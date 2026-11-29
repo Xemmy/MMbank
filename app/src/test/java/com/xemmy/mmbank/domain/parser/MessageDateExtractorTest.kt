@@ -138,4 +138,19 @@ class MessageDateExtractorTest {
         val result = extract("Spent AED 10 on 12/06/2025 1:05 PM at Costa")
         assertEquals(millis(2025, 6, 12, 13, 5), result?.epochMillis)
     }
+
+    @Test
+    fun `month-first dates as ADCB prints them are read`() {
+        val result = extract("AED1288.00 بتاريخ. Nov 29 2025 10:08PM")
+        assertEquals(millis(2025, 11, 29, 22, 8), result?.epochMillis)
+        assertTrue(result!!.hasTimeOfDay)
+        assertEquals(millis(2025, 6, 12), extract("posted Jun 12, 2025")?.epochMillis)
+        assertEquals(millis(2025, 6, 12), extract("posted June 12th 2025")?.epochMillis)
+    }
+
+    @Test
+    fun `a word and number that are not a date are not read as month-first`() {
+        assertNull(extract("Ref Order 12 2025 pending"))
+        assertEquals(millis(2025, 6, 12), extract("12 Jun 2025")?.epochMillis)
+    }
 }

@@ -115,7 +115,7 @@ interface TransactionDao {
           AND isDemo = 0
           AND ABS(timestamp - :timestamp) <= :windowMillis
         ORDER BY ABS(timestamp - :timestamp) ASC
-        LIMIT 20
+        LIMIT 50
         """
     )
     suspend fun findDuplicateCandidatesInWindow(
@@ -125,6 +125,30 @@ interface TransactionDao {
         timestamp: Long,
         windowMillis: Long,
     ): List<TransactionEntity>
+
+    // --- Merging a duplicate capture into the row that stays (see TransactionRepositoryImpl.mergeCaptureDuplicate) ---
+
+    @Query("UPDATE OR IGNORE transaction_labels SET transactionId = :keep WHERE transactionId = :remove")
+    suspend fun moveLabels(remove: Long, keep: Long)
+
+    @Query("UPDATE OR IGNORE subscription_links SET transactionId = :keep WHERE transactionId = :remove")
+    suspend fun moveSubscriptionLink(remove: Long, keep: Long)
+
+    @Query("DELETE FROM subscription_links WHERE transactionId = :remove")
+    suspend fun dropSubscriptionLink(remove: Long)
+
+    @Query("UPDATE pay_later_plans SET sourceTransactionId = :keep WHERE sourceTransactionId = :remove")
+    suspend fun movePlanSource(remove: Long, keep: Long)
+
+    @Query("UPDATE pay_later_installments SET paymentTransactionId = :keep WHERE paymentTransactionId = :remove")
+    suspend fun moveInstallmentPayment(remove: Long, keep: Long)
+
+    @Query("UPDATE transactions SET refundOfId = :keep WHERE refundOfId = :remove")
+    suspend fun moveRefundLinks(remove: Long, keep: Long)
+
+    /** Remembers the captures merged into a row (see CaptureCopies). */
+    @Query("UPDATE transactions SET captureCopies = :copies WHERE id = :id")
+    suspend fun setCaptureCopies(id: Long, copies: String?)
 
     /** Keeps the bill line a merged provider SMS named (never overwrites one already stored). */
     @Query("UPDATE transactions SET billRef = :ref WHERE id = :id AND billRef IS NULL")

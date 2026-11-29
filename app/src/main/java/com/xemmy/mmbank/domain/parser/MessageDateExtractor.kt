@@ -9,10 +9,11 @@ import java.time.ZoneId
  * Pulls the event date (and time, when the message carries one) out of a bank
  * message's own text.
  *
- * Only the pasted-import path needs this: a live capture already knows exactly
- * when it arrived, but a message pasted from a backlog would otherwise land in
- * the ledger dated today. Reading the date the bank itself printed puts those
- * rows where they belong.
+ * The pasted-import path uses it to date a backlog message (it would otherwise
+ * land in the ledger dated today), and capture dedup uses it to recognise a copy
+ * of a message that arrived late through another app: the time the bank printed
+ * is the same in both copies however late one was delivered (see
+ * [com.xemmy.mmbank.domain.ledger.CaptureAnchors]).
  *
  * Deliberately conservative, because a wrong date is worse than no date:
  *  - a date needs all three components, so a card expiry ("exp 12/26") can't be
@@ -40,6 +41,8 @@ object MessageDateExtractor {
 
     private val NUMERIC_DATE = Regex("(\\d{1,4})[/.\\-](\\d{1,2})[/.\\-](\\d{2,4})")
     private val NAMED_DATE = Regex("(\\d{1,2})[\\s\\-]([A-Za-z]{3,9})[\\s\\-](\\d{2,4})")
+    /** Month first, as ADCB prints it: "Nov 29 2026 10:08PM", also "Nov 29, 2026". */
+    private val MONTH_FIRST_DATE = Regex("\\b([A-Za-z]{3,9})\\.?[\\s\\-](\\d{1,2})(?:st|nd|rd|th)?,?[\\s\\-](\\d{2,4})(?!\\d)")
     private val TIME = Regex("(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*([AaPp][Mm])?(?![A-Za-z])")
 
     private val MONTHS = mapOf(
@@ -65,6 +68,7 @@ object MessageDateExtractor {
     private fun findDate(text: String): LocalDate? =
         NUMERIC_DATE.findAll(text).firstNotNullOfOrNull { numericDate(it) }
             ?: NAMED_DATE.findAll(text).firstNotNullOfOrNull { namedDate(it) }
+            ?: MONTH_FIRST_DATE.findAll(text).firstNotNullOfOrNull { monthFirstDate(it) }
 
     private fun numericDate(match: MatchResult): LocalDate? {
         val (first, second, third) = match.destructured
@@ -84,6 +88,12 @@ object MessageDateExtractor {
 
     private fun namedDate(match: MatchResult): LocalDate? {
         val (day, monthName, year) = match.destructured
+        val month = MONTHS[monthName.take(3).lowercase()] ?: return null
+        return date(year = fullYear(year), month = month, day = day.toInt())
+    }
+
+    private fun monthFirstDate(match: MatchResult): LocalDate? {
+        val (monthName, day, year) = match.destructured
         val month = MONTHS[monthName.take(3).lowercase()] ?: return null
         return date(year = fullYear(year), month = month, day = day.toInt())
     }

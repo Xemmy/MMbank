@@ -11,6 +11,7 @@ import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
 import com.xemmy.mmbank.domain.account.AccountNumberMatcher
 import com.xemmy.mmbank.data.local.entity.MerchantKindMappingEntity
 import com.xemmy.mmbank.domain.intelligence.BillDetector
+import com.xemmy.mmbank.domain.ledger.CaptureCopies
 import com.xemmy.mmbank.domain.ledger.CaptureDedupPolicy
 import com.xemmy.mmbank.domain.ledger.MerchantKindMatcher
 import com.xemmy.mmbank.domain.ledger.PersonLearner
@@ -162,27 +163,21 @@ class TransactionRepositoryImpl(
         // A telecom / utility payment: the provider's receipt can trail the bank SMS by hours.
         val isBillPayment = BillDetector.isBiller(parsed.merchant)
         val incomingBillRef = if (isBillPayment) BillDetector.accountRef(message.body) else null
+        val incoming = CaptureDedupPolicy.Side(
+            message.source, message.body, parsed.accountNumberSuffix, parsed.merchant, sender = message.sender,
+            reportedBalance = parsed.reportedBalance, reportedBalanceKind = parsed.reportedBalanceKind,
+        )
         val existing = if (dedupWindow) {
-            val incoming = CaptureDedupPolicy.Side(
-                message.source, message.body, parsed.accountNumberSuffix, parsed.merchant, sender = message.sender,
-            )
             dao.findDuplicateCandidatesInWindow(
                 amount = parsed.amount,
                 currencyCode = parsed.currencyCode,
                 direction = parsed.direction,
                 timestamp = message.timestampMillis,
-                // Beyond the normal 2 minutes only a provider receipt (bills) or the SMS app's
-                // copy of the same SMS may merge; the policy decides which applies.
-                windowMillis = if (isBillPayment) {
-                    maxOf(BILL_DEDUP_WINDOW_MILLIS, CaptureDedupPolicy.MIRROR_WINDOW_MILLIS)
-                } else {
-                    CaptureDedupPolicy.MIRROR_WINDOW_MILLIS
-                },
+                // The widest window any rule may use; the policy decides which one applies
+                // (a late copy must prove itself by the bank's printed time or balance).
+                windowMillis = CaptureDedupPolicy.DELAYED_WINDOW_MILLIS,
             ).firstOrNull { row ->
-                val side = CaptureDedupPolicy.Side(
-                    row.source, row.rawMessage, row.accountNumberSuffix, row.merchant, row.billRef, row.sender,
-                )
-                CaptureDedupPolicy.isDuplicate(side, row.timestamp, incoming, message.timestampMillis)
+                CaptureDedupPolicy.isDuplicate(row.toDedupSide(), row.timestamp, incoming, message.timestampMillis)
             }
         } else {
             null
@@ -199,6 +194,10 @@ class TransactionRepositoryImpl(
             if (existing.accountId == null && incomingSuffix != null) {
                 dao.adoptAccount(existing.id, detectAccountByNumber(incomingSuffix, parsed.currencyCode), incomingSuffix)
             }
+            // Remember which channel and text this copy came from, so the row never takes a second,
+            // different message from that channel (a second payment) -- see CaptureCopies.
+            val copies = CaptureCopies.append(existing.captureCopies, incoming.ownCopy())
+            if (copies != existing.captureCopies) dao.setCaptureCopies(existing.id, copies)
             IngestResult.Duplicate(existing.id)
         } else {
             // Rule pin > account number printed in the message > learned
@@ -353,6 +352,52 @@ class TransactionRepositoryImpl(
             onRecorded((dao.getById(id) ?: entity.copy(id = id)).toDomain())
             IngestResult.Inserted(id)
         }
+    }
+
+    private fun TransactionEntity.toDedupSide() = CaptureDedupPolicy.Side(
+        source, rawMessage, accountNumberSuffix, merchant, billRef, sender,
+        copies = CaptureCopies.parse(captureCopies),
+        reportedBalance = reportedBalance, reportedBalanceKind = reportedBalanceKind,
+    )
+
+    override suspend fun mergeCaptureDuplicate(keepId: Long, removeId: Long): Boolean = database.withTransaction {
+        if (keepId == removeId) return@withTransaction false
+        val keep = dao.getById(keepId) ?: return@withTransaction false
+        val remove = dao.getById(removeId) ?: return@withTransaction false
+        dao.moveLabels(removeId, keepId)
+        dao.moveSubscriptionLink(removeId, keepId)
+        dao.dropSubscriptionLink(removeId)
+        dao.movePlanSource(removeId, keepId)
+        dao.moveInstallmentPayment(removeId, keepId)
+        dao.moveRefundLinks(removeId, keepId)
+        // What the user decided on the copy is not lost; what the capture decided never overrides the kept row.
+        val takeCategory = keep.categorySource != AssignmentSource.USER && remove.categorySource == AssignmentSource.USER
+        val takePerson = keep.personSource != AssignmentSource.USER && remove.personSource == AssignmentSource.USER
+        val takeKind = !keep.kindUserSet && remove.kindUserSet && keep.linkedTransactionId == null
+        val merged = keep.copy(
+            accountId = keep.accountId ?: remove.accountId,
+            accountNumberSuffix = keep.accountNumberSuffix ?: remove.accountNumberSuffix,
+            billRef = keep.billRef ?: remove.billRef,
+            note = keep.note?.takeIf { it.isNotBlank() } ?: remove.note,
+            categoryId = if (takeCategory) remove.categoryId else keep.categoryId,
+            spendingCategory = if (takeCategory) remove.spendingCategory else keep.spendingCategory,
+            categorySource = if (takeCategory) remove.categorySource else keep.categorySource,
+            person = if (takePerson) remove.person else keep.person,
+            personSource = if (takePerson) remove.personSource else keep.personSource,
+            kind = if (takeKind) remove.kind else keep.kind,
+            kindUserSet = keep.kindUserSet || takeKind,
+            // The kept row now also heard from the copy's channel (and whatever the copy had absorbed).
+            // A row's own channel lives in source/sender, never in the copies.
+            captureCopies = CaptureCopies.encode(
+                (CaptureCopies.parse(keep.captureCopies) + remove.toDedupSide().ownCopy() + CaptureCopies.parse(remove.captureCopies))
+                    .filterNot { it == keep.toDedupSide().ownCopy() }
+                    .distinct(),
+            ),
+        )
+        if (merged != keep) dao.update(merged)
+        // Removing the copy also writes the account change log, so the balance moves back by its amount.
+        deleteAndRelease(listOf(removeId))
+        true
     }
 
     override suspend fun findIdByRawMessage(rawMessage: String): Long? =

@@ -145,6 +145,18 @@ class EntityMappersTest {
     }
 
     @Test
+    fun `transaction round-trip keeps the capture copies`() {
+        val tx = com.xemmy.mmbank.domain.model.Transaction(
+            id = 6, amount = BigDecimal("1288.00"), currencyCode = "AED",
+            direction = com.xemmy.mmbank.domain.model.TransactionDirection.DEBIT,
+            source = com.xemmy.mmbank.domain.model.TransactionSource.PUSH_NOTIFICATION, timestampMillis = 1_700_000_000_000,
+            captureCopies = "push:com.adcb.nextgen|0123456789abcdef",
+        )
+        assertEquals(tx, tx.toEntity().toDomain())
+        assertEquals("push:com.adcb.nextgen|0123456789abcdef", tx.toEntity().captureCopies)
+    }
+
+    @Test
     fun `transaction entity defaults excludeFromStats to false`() {
         // Mirrors the migration's NOT NULL DEFAULT 0: rows predating v9 load unflagged.
         val entity = TransactionEntity(

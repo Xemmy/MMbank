@@ -80,6 +80,7 @@ object AppViewModelProvider {
         initializer { SubscriptionLinkViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.paylater.QuickSplitViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.paylater.TabbySplitReviewViewModel(mmBankApp().container) }
+        initializer { com.xemmy.mmbank.ui.screens.transactions.CaptureDuplicatesViewModel(mmBankApp().container) }
     }
 
     private fun CreationExtras.mmBankApp(): MMBankApp =

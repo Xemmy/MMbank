@@ -53,6 +53,14 @@ interface TransactionRepository {
         dedupWindow: Boolean = true,
     ): IngestResult
 
+    /**
+     * Merges [removeId], a duplicate capture of the same payment, into [keepId]: everything that
+     * pointed at the removed row (labels, subscription link, Pay Later links, refund link) moves
+     * to the kept one, a value the user set on the copy fills what the kept row lacks, then the
+     * copy is deleted. False when either row is gone. Defaults to a no-op so test fakes needn't implement it.
+     */
+    suspend fun mergeCaptureDuplicate(keepId: Long, removeId: Long): Boolean = false
+
     /** Id of the transaction already captured from this exact message text, if any. */
     suspend fun findIdByRawMessage(rawMessage: String): Long?
 

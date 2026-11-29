@@ -347,6 +347,8 @@ data class Transaction(
      * provider's own SMS -- kept even when that SMS was merged into the bank's deduction SMS.
      */
     val billRef: String? = null,
+    /** Captures merged into this row at capture time (capture dedup bookkeeping, not backed up); see CaptureCopies. */
+    val captureCopies: String? = null,
 ) {
     /** In no account and not set aside as history: the rows the app still asks the user to sort. */
     val needsAccount: Boolean get() = accountId == null && !historyOnly

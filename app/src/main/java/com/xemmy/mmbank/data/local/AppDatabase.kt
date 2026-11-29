@@ -94,7 +94,7 @@ import com.xemmy.mmbank.data.local.entity.WalletBalanceEntity
         SubscriptionLinkEntity::class,
         MerchantAliasEntity::class,
     ],
-    version = 49,
+    version = 50,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -828,6 +828,11 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** v45 -> v46: merchant_aliases (see [MigrationSql.MIGRATION_45_46_SQL]). */
+        /** v49 -> v50: transactions.captureCopies (see [MigrationSql.MIGRATION_49_50_SQL]). */
+        val MIGRATION_49_50 = object : Migration(49, 50) {
+            override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.MIGRATION_49_50_SQL.forEach(db::execSQL)
+        }
+
         /** v48 -> v49: subscriptions.anchorDay (see [MigrationSql.MIGRATION_48_49_SQL]). */
         val MIGRATION_48_49 = object : Migration(48, 49) {
             override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.MIGRATION_48_49_SQL.forEach(db::execSQL)
@@ -935,7 +940,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29,
                     MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35,
                     MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40,
-                    MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49,
+                    MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49, MIGRATION_49_50,
                 )
                 // Sideloaded test builds get installed out of order; reinstalling
                 // an older APK over a newer DB must not hard-crash at launch.

@@ -1,29 +1,42 @@
 package com.xemmy.mmbank.domain.ledger
 
 import com.xemmy.mmbank.domain.intelligence.BillDetector
+import com.xemmy.mmbank.domain.model.ReportedBalanceKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
 import com.xemmy.mmbank.util.Digits
+import java.math.BigDecimal
+import java.util.Locale
+import kotlin.math.abs
 
 /**
- * Decides whether two captures inside the dedup window are the SAME purchase
- * (Improvement Plan B4). The amount/currency/direction/time match is done by
- * the DAO; this pure policy then vetoes the false positives:
+ * Decides whether a new capture is a copy of a transaction already recorded (Improvement Plan
+ * B4; reworked in 0.144.0). The DAO hands over the rows of the same amount, currency and
+ * direction near the capture; this pure policy decides which, if any, is the same payment.
  *
- *  - Dedup is for the *same purchase arriving over two channels* (SMS and a
- *    bank-app push). Two messages from the SAME channel are two purchases
- *    (two AED 4 Salik gates a minute apart) unless their text is identical,
- *    which is a redelivery of one message.
- *  - Two captures whose card endings are both known and differ belong to
- *    different cards, so they are never the same purchase.
+ * **Channels.** Dedup exists because one payment reaches the app through several delivery
+ * channels: the SMS inbox ([TransactionSource.SMS], whichever bank sent it), the SMS app's
+ * notification of that SMS, and the bank's own app push. Every app that posts a notification is
+ * its own channel ([channelKey]): Google Messages and the ADCB app are two channels even though
+ * both arrive as [TransactionSource.PUSH_NOTIFICATION]. A row hears from each channel once: a
+ * second, different message from a channel the row already holds is a second payment (two AED 4
+ * Salik gates a minute apart); only an identical redelivery merges ([CaptureCopies] remembers
+ * which channels a row has absorbed). "Identical" ignores layout ([CaptureText]).
  *
- * [isDuplicate] is the single entry point the repository uses: within
- * [NEAR_WINDOW_MILLIS] the rules above apply; further apart only a bill
- * payment's bank SMS + provider receipt ([isBillPair], up to
- * [BILL_WINDOW_MILLIS]), a Tabby installment's receipt + card charge
- * ([isPayLaterReceiptPair], up to [MIRROR_WINDOW_MILLIS]) or an SMS and the
- * messaging app's notification copy of that same SMS ([isSmsMirror], up to
- * [MIRROR_WINDOW_MILLIS]) can merge.
+ * **Late copies.** A notification carries its delivery time. With mobile data off the bank app's
+ * push trails its SMS by hours (with no signal it is the other way round), so beyond
+ * [NEAR_WINDOW_MILLIS] a copy must prove it is the same payment: the same printed event time or
+ * the same printed balance ([CaptureAnchors], up to [DELAYED_WINDOW_MILLIS]), or the very same
+ * text (up to [MIRROR_WINDOW_MILLIS]). A late copy that proves nothing is left as its own row;
+ * the Activity review offers it as a possible duplicate ([isPossibleDuplicate]).
+ *
+ * **Vetoes.** Known card endings that differ, printed balances (same kind) that differ, and
+ * printed event times that differ are always two payments.
+ *
+ * Bill payments (bank SMS + provider receipt, [isBillPair], up to [BILL_WINDOW_MILLIS]) and
+ * Tabby installments (receipt + card charge, [isPayLaterReceiptPair], up to
+ * [MIRROR_WINDOW_MILLIS]) are two different messages from one channel by nature and keep their
+ * own rules, checked first.
  */
 object CaptureDedupPolicy {
 
@@ -34,11 +47,20 @@ object CaptureDedupPolicy {
     const val BILL_WINDOW_MILLIS: Long = 24 * 60 * 60 * 1000
 
     /**
-     * How late the SMS app's notification may trail its SMS. The SMS keeps the carrier's
-     * send time; the notification carries the delivery time, so an SMS held up by no signal
-     * or flight mode arrives with the two clocks hours apart.
+     * How late a copy with the very same text may trail the first one. The SMS keeps the
+     * carrier's send time; a notification carries its delivery time, so an SMS held up by no
+     * signal or flight mode arrives with the two clocks hours apart.
      */
     const val MIRROR_WINDOW_MILLIS: Long = 12 * 60 * 60 * 1000
+
+    /**
+     * How late a copy may arrive when the bank's printed time or balance ties it to the payment:
+     * mobile data off abroad until the next day's Wi-Fi. The widest window the DAO searches.
+     */
+    const val DELAYED_WINDOW_MILLIS: Long = 72 * 60 * 60 * 1000
+
+    /** How far apart the Activity review still offers two captures as a possible duplicate. */
+    const val POSSIBLE_WINDOW_MILLIS: Long = 24 * 60 * 60 * 1000
 
     data class Side(
         val source: TransactionSource,
@@ -49,33 +71,119 @@ object CaptureDedupPolicy {
         val billRef: String? = null,
         /** SMS sender or notifying app package, when known. */
         val sender: String? = null,
-    )
+        /** Captures already merged into this row (transactions.captureCopies); empty for a new capture. */
+        val copies: List<CaptureCopies.Copy> = emptyList(),
+        /** The balance the bank printed in this message, if any. */
+        val reportedBalance: BigDecimal? = null,
+        val reportedBalanceKind: ReportedBalanceKind? = null,
+    ) {
+        val channel: String get() = CaptureDedupPolicy.channelKey(source, sender)
 
-    /**
-     * Whether [existing] (captured at [existingAt]) and [incoming] (at [incomingAt]),
-     * already equal in amount, currency and direction, are one payment.
-     */
-    fun isDuplicate(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
-        val gap = kotlin.math.abs(existingAt - incomingAt)
-        if (gap <= NEAR_WINDOW_MILLIS) return isSameTransaction(existing, incoming)
-        if (gap <= BILL_WINDOW_MILLIS && isBillPair(existing, incoming)) return true
-        if (gap <= MIRROR_WINDOW_MILLIS && isPayLaterReceiptPair(existing, incoming)) return true
-        return isSmsMirror(existing, existingAt, incoming, incomingAt)
+        /** This side's own channel and text. */
+        fun ownCopy(): CaptureCopies.Copy = CaptureCopies.Copy(channel, CaptureText.hash(rawMessage))
+
+        /** Every channel this row has heard from: its own, then each merged copy. */
+        fun heardFrom(): List<CaptureCopies.Copy> = listOf(ownCopy()) + copies
     }
 
-    fun isSameTransaction(existing: Side, incoming: Side): Boolean {
+    /**
+     * The delivery channel of a capture: each notifying app is its own channel; every other
+     * source (the SMS inbox above all, whichever bank sent the SMS) is one channel. A push with
+     * no recorded package (very old rows) is `push`, which [sameChannel] treats as any push.
+     */
+    fun channelKey(source: TransactionSource, sender: String?): String = when (source) {
+        TransactionSource.PUSH_NOTIFICATION ->
+            sender?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }?.let { "$PUSH_PREFIX$it" } ?: PUSH
+        else -> source.name.lowercase(Locale.ROOT)
+    }
+
+    fun sameChannel(a: String, b: String): Boolean =
+        a == b || (a == PUSH && b.startsWith(PUSH_PREFIX)) || (b == PUSH && a.startsWith(PUSH_PREFIX))
+
+    /**
+     * Whether [incoming] (captured at [incomingAt]) is a copy of the payment [existing] (captured
+     * at [existingAt]) records. Both already agree in amount, currency and direction.
+     */
+    fun isDuplicate(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
+        val gap = abs(existingAt - incomingAt)
+        if (gap > DELAYED_WINDOW_MILLIS) return false
         if (endingsConflict(existing.cardEnding, incoming.cardEnding)) return false
         // A telecom / utility payment arrives as the bank's deduction SMS AND the provider's
         // receipt SMS: same channel, different text, same payment -- unless they name different lines.
-        if (isBillPair(existing, incoming)) return true
-        if (isPayLaterReceiptPair(existing, incoming)) return true
-        if (existing.source == incoming.source) {
-            val a = existing.rawMessage?.trim()
-            val b = incoming.rawMessage?.trim()
-            return !a.isNullOrEmpty() && a == b
+        if (gap <= BILL_WINDOW_MILLIS && isBillPair(existing, incoming)) return true
+        if (gap <= MIRROR_WINDOW_MILLIS && isPayLaterReceiptPair(existing, incoming)) return true
+        if (balancesConflict(existing, incoming)) return false
+        if (printedTimesConflict(existing, existingAt, incoming, incomingAt)) return false
+
+        // One copy per channel: from a channel the row already heard, only a redelivery of that
+        // very message (moments later) is the same payment.
+        val incomingHash = CaptureText.hash(incoming.rawMessage)
+        val heardHere = existing.heardFrom().filter { sameChannel(it.channel, incoming.channel) }
+        if (heardHere.isNotEmpty()) {
+            return gap <= NEAR_WINDOW_MILLIS && incomingHash.isNotEmpty() && heardHere.any { it.textHash == incomingHash }
+        }
+
+        // A channel new to this row.
+        if (gap <= NEAR_WINDOW_MILLIS) return true
+        if (isAnchoredCopy(existing, existingAt, incoming, incomingAt)) return true
+        return gap <= MIRROR_WINDOW_MILLIS && isLateCopyOfSameText(existing, existingAt, incoming, incomingAt)
+    }
+
+    /** [isDuplicate] for two captures at the same moment. */
+    fun isSameTransaction(existing: Side, incoming: Side): Boolean = isDuplicate(existing, 0L, incoming, 0L)
+
+    /**
+     * Looser than [isDuplicate], for the Activity review only (the user confirms): another
+     * channel's capture of the same amount within [POSSIBLE_WINDOW_MILLIS] that nothing says is a
+     * different payment -- no conflicting card ending, printed balance or printed time, and a
+     * channel the row has not heard from yet. This is the late copy that printed nothing to match on.
+     */
+    fun isPossibleDuplicate(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
+        if (abs(existingAt - incomingAt) > POSSIBLE_WINDOW_MILLIS) return false
+        if (endingsConflict(existing.cardEnding, incoming.cardEnding)) return false
+        if (balancesConflict(existing, incoming)) return false
+        if (printedTimesConflict(existing, existingAt, incoming, incomingAt)) return false
+        return existing.heardFrom().none { sameChannel(it.channel, incoming.channel) }
+    }
+
+    /**
+     * A late copy tied to the payment by what the bank printed: the same balance (and no
+     * disagreeing printed time), or the same printed event time.
+     */
+    private fun isAnchoredCopy(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
+        val a = CaptureAnchors.printedTime(existing.rawMessage, existingAt)
+        val b = CaptureAnchors.printedTime(incoming.rawMessage, incomingAt)
+        if (CaptureAnchors.timesAgree(a, b)) return true
+        return !CaptureAnchors.timesConflict(a, b) && CaptureAnchors.balancesAgree(
+            existing.reportedBalance, existing.reportedBalanceKind, incoming.reportedBalance, incoming.reportedBalanceKind,
+        )
+    }
+
+    /**
+     * The very same text (layout aside, [CaptureText]) as a message the row holds, within
+     * [MIRROR_WINDOW_MILLIS]. An SMS keeps the carrier's send time, so a notification copy of it
+     * can only be later, never earlier.
+     */
+    private fun isLateCopyOfSameText(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
+        val hash = CaptureText.hash(incoming.rawMessage)
+        if (hash.isEmpty() || existing.heardFrom().none { it.textHash == hash }) return false
+        val existingSms = existing.source == TransactionSource.SMS
+        val incomingSms = incoming.source == TransactionSource.SMS
+        if (existingSms != incomingSms) {
+            val lag = if (existingSms) incomingAt - existingAt else existingAt - incomingAt
+            if (lag < -NEAR_WINDOW_MILLIS) return false
         }
         return true
     }
+
+    private fun printedTimesConflict(a: Side, aAt: Long, b: Side, bAt: Long): Boolean =
+        CaptureAnchors.timesConflict(CaptureAnchors.printedTime(a.rawMessage, aAt), CaptureAnchors.printedTime(b.rawMessage, bAt))
+
+    private fun balancesConflict(a: Side, b: Side): Boolean =
+        CaptureAnchors.balancesConflict(a.reportedBalance, a.reportedBalanceKind, b.reportedBalance, b.reportedBalanceKind)
+
+    private const val PUSH = "push"
+    private const val PUSH_PREFIX = "push:"
 
     /**
      * Both messages are the same provider's payment, exactly one names a line (or both name
@@ -96,7 +204,7 @@ object CaptureDedupPolicy {
         if (existingRef != null && existingTextRef == null && incomingRef == null) return false
         if (existingRef != null && incomingRef != null) {
             return existingRef == incomingRef &&
-                existing.rawMessage?.trim() != incoming.rawMessage?.trim() &&
+                !CaptureText.same(existing.rawMessage, incoming.rawMessage) &&
                 !(existingTextRef != null && sameSender(existing, incoming))
         }
         // Two number-less bank SMS are two payments (two lines); one numbered + one plain is the pair.
@@ -122,34 +230,6 @@ object CaptureDedupPolicy {
         if (existingReceipt && !existing.cardEnding.isNullOrBlank()) return false
         return !endingsConflict(existing.cardEnding, incoming.cardEnding)
     }
-
-    /**
-     * An SMS and the notification the SMS app posted for it: one is [TransactionSource.SMS], the
-     * other [TransactionSource.PUSH_NOTIFICATION], the text is identical (whitespace aside), and the
-     * notification is not earlier than the SMS was sent (it can only be later) nor more than
-     * [MIRROR_WINDOW_MILLIS] after it.
-     */
-    fun isSmsMirror(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
-        val (sms, smsAt, push, pushAt) = when {
-            existing.source == TransactionSource.SMS && incoming.source == TransactionSource.PUSH_NOTIFICATION ->
-                Quad(existing, existingAt, incoming, incomingAt)
-            incoming.source == TransactionSource.SMS && existing.source == TransactionSource.PUSH_NOTIFICATION ->
-                Quad(incoming, incomingAt, existing, existingAt)
-            else -> return false
-        }
-        val lag = pushAt - smsAt
-        if (lag < -NEAR_WINDOW_MILLIS || lag > MIRROR_WINDOW_MILLIS) return false
-        if (endingsConflict(sms.cardEnding, push.cardEnding)) return false
-        val a = normalized(sms.rawMessage)
-        return a.isNotEmpty() && a == normalized(push.rawMessage)
-    }
-
-    private data class Quad(val sms: Side, val smsAt: Long, val push: Side, val pushAt: Long)
-
-    private val WHITESPACE = Regex("\\s+")
-
-    private fun normalized(text: String?): String =
-        text.orEmpty().replace(' ', ' ').replace(WHITESPACE, " ").trim()
 
     private fun sameSender(a: Side, b: Side): Boolean {
         val x = a.sender?.trim().orEmpty()

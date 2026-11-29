@@ -370,6 +370,11 @@ class AppPreferences(context: Context) {
             .mapNotNull { it.toLongOrNull() }.toSet()
         set(value) = prefs.edit().putStringSet(KEY_DISMISSED_PAY_LATER_SPLITS, value.map { it.toString() }.toSet()).apply()
 
+    /** Capture-duplicate pairs ("minId-maxId") the user said are "Not a duplicate"; not in backups. */
+    var dismissedCaptureDuplicateKeys: Set<String>
+        get() = prefs.getStringSet(KEY_DISMISSED_CAPTURE_DUPLICATES, emptySet()) ?: emptySet()
+        set(value) = prefs.edit().putStringSet(KEY_DISMISSED_CAPTURE_DUPLICATES, value).apply()
+
     /**
      * Months of transaction history to keep before the opt-in retention job
      * (see [com.xemmy.mmbank.data.retention.TransactionRetentionWorker]) prunes
@@ -546,6 +551,7 @@ class AppPreferences(context: Context) {
         const val KEY_SUBSCRIPTION_REMINDERS_SENT = "subscription_reminders_sent"
         const val KEY_NEVER_SUBSCRIPTION = "never_subscription_keys"
         const val KEY_DISMISSED_PAY_LATER_SPLITS = "dismissed_pay_later_split_ids"
+        const val KEY_DISMISSED_CAPTURE_DUPLICATES = "dismissed_capture_duplicates"
         const val KEY_NOT_BILL = "not_bill_ids"
         const val KEY_INTEGRITY_MUTED = "integrity_muted_keys"
         const val KEY_TRANSACTION_RETENTION_MONTHS = "transaction_retention_months"

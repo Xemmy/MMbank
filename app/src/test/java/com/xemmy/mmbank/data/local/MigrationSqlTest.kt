@@ -16,10 +16,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Executes the v25 -> v49 migrations against real SQLite (sqlite-jdbc) and
+ * Executes the v25 -> v50 migrations against real SQLite (sqlite-jdbc) and
  * checks two things Room only finds out on a device:
  *
- *  1. **Schema**: an upgraded database must look exactly like a fresh v49
+ *  1. **Schema**: an upgraded database must look exactly like a fresh v50
  *     install, or Room refuses to open it ("Migration didn't properly
  *     handle..."). The fresh install is built from the schema JSON Room's
  *     compiler exports during this same build (`app/schemas/.../46.json`), so
@@ -40,10 +40,10 @@ class MigrationSqlTest {
 
     private val schema: JsonObject by lazy {
         val file = listOf(
-            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/49.json"),
-            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/49.json"),
+            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/50.json"),
+            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/50.json"),
         ).firstOrNull { it.exists() }
-            ?: error("Room schema 49.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
+            ?: error("Room schema 50.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
         Json.parseToJsonElement(file.readText()).jsonObject["database"]!!.jsonObject
     }
 
@@ -64,7 +64,7 @@ class MigrationSqlTest {
 
     /** Columns each table gained in 26-31; removed to rebuild the v25 shape. */
     private val addedColumns = mapOf(
-        "transactions" to listOf("kind", "kindUserSet", "reportedBalance", "reportedBalanceKind", "categorySource", "personSource", "refundOfId", "historyOnly", "note", "billRef"),
+        "transactions" to listOf("kind", "kindUserSet", "reportedBalance", "reportedBalanceKind", "categorySource", "personSource", "refundOfId", "historyOnly", "note", "billRef", "captureCopies"),
         "parsing_rules" to listOf("assignKind"),
         "accounts" to listOf("creditLimit", "cardEndings", "accentColor", "sortOrder", "excludeFromTotals"),
         "categories" to listOf("sortOrder", "flow"),
@@ -111,6 +111,7 @@ class MigrationSqlTest {
         MigrationSql.MIGRATION_46_47_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_47_48_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_48_49_SQL.forEach { migrated.exec(it) }
+        MigrationSql.MIGRATION_49_50_SQL.forEach { migrated.exec(it) }
     }
 
     private fun migrateTo42() {
@@ -164,7 +165,7 @@ class MigrationSqlTest {
         }
 
     @Test
-    fun `an upgraded database matches a fresh v49 install table for table`() {
+    fun `an upgraded database matches a fresh v50 install table for table`() {
         migrate()
         val touched = addedColumns.keys + addedTables
         touched.forEach { table ->
@@ -581,6 +582,23 @@ class MigrationSqlTest {
             st.executeQuery("SELECT anchorDay FROM subscriptions WHERE id = 1").use { rs ->
                 rs.next()
                 assertEquals(0, rs.getInt(1))
+            }
+        }
+    }
+
+    @Test
+    fun `v50 adds the capture copies memory to transactions, empty by default`() {
+        migrate()
+        assertTrue(migrated.columns("transactions").any { it.startsWith("captureCopies:TEXT") })
+        migrated.exec(
+            "INSERT INTO transactions (id, amount, currencyCode, direction, source, timestamp, createdAt, category, " +
+                "spendingCategory, excludeFromStats, isDemo, needsCategoryApproval) " +
+                "VALUES (1, '1', 'AED', 'DEBIT', 'SMS', 0, 0, 'NORMAL', 'UNCATEGORIZED', 0, 0, 0)",
+        )
+        migrated.createStatement().use { st ->
+            st.executeQuery("SELECT captureCopies FROM transactions WHERE id = 1").use { rs ->
+                rs.next()
+                assertEquals(null, rs.getString(1))
             }
         }
     }

@@ -259,6 +259,11 @@ fun TransactionsScreen(
     val splitCandidates by splitReview.candidates.collectAsStateWithLifecycle()
     val splitAccountNames by splitReview.accountNames.collectAsStateWithLifecycle()
     val splitPlans by splitReview.plans.collectAsStateWithLifecycle()
+    // Payments recorded twice (see CaptureDuplicatesReview).
+    val duplicatesReview: CaptureDuplicatesViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(factory = AppViewModelProvider.Factory)
+    val captureDuplicates by duplicatesReview.matches.collectAsStateWithLifecycle()
+    var duplicatesOpen by remember { mutableStateOf(false) }
     var splitListOpen by remember { mutableStateOf(false) }
     var splitReviewId by remember { mutableStateOf<Long?>(null) }
     var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
@@ -422,6 +427,7 @@ fun TransactionsScreen(
                 if (uncategorizedCount > 0) {
                     UncategorizedBanner(count = uncategorizedCount, onClick = onOpenUncategorizedQueue)
                 }
+                CaptureDuplicatesBanner(captureDuplicates.size) { duplicatesOpen = true }
                 com.xemmy.mmbank.ui.screens.paylater.TabbySplitBanner(splitCandidates) {
                     val single = splitCandidates.singleOrNull()
                     if (single != null) splitReviewId = single.purchase.id else splitListOpen = true
@@ -623,6 +629,17 @@ fun TransactionsScreen(
     }
     subscriptionTarget?.let { tx ->
         com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionPickerDialog(charge = tx, onDismiss = { subscriptionTarget = null })
+    }
+
+    if (duplicatesOpen && captureDuplicates.isNotEmpty()) {
+        CaptureDuplicatesDialog(
+            matches = captureDuplicates,
+            bankName = { sender -> viewModel.bankNameFor(sender, state.senderLabels) },
+            onMerge = duplicatesReview::merge,
+            onMergeAll = duplicatesReview::mergeAll,
+            onNotADuplicate = duplicatesReview::dismiss,
+            onDismiss = { duplicatesOpen = false },
+        )
     }
 
     val reviewedSplit = splitReviewId?.let { id -> splitCandidates.firstOrNull { it.purchase.id == id } }

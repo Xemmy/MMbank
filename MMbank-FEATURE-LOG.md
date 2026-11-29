@@ -5022,3 +5022,23 @@ Not covered by CI:
 - the new Room updates (`stampPlanCategory` / `stampPlanPerson`) and the repository re-file paths on a real database (KSP only checks the SQL compiles);
 - the one-time pass at startup on real data;
 - the Activity / editor / Review flows calling the re-file, and the editor's "Follows its Pay Later plan" line on a device.
+
+## One payment, two apps: capture dedup by channel (0.144.0)
+An ADCB transfer of AED 1,288.00 at 22:08 was saved twice: once from Google Messages (shown as "GOOGLE"), once from the ADCB app. Both were push notifications, so the dedup policy called them "the same channel" and, for a same-channel pair, required the two texts to be identical after a plain `trim()`. Google Messages keeps the SMS's line breaks and the bank app joins them, so they differed and the second copy was inserted. Delayed delivery (mobile data off: SMS on time, app push hours later, or the reverse) was never covered for two apps either.
+
+**Capture** (`CaptureDedupPolicy`, rewritten):
+- A channel is the SMS inbox or one notifying app (`channelKey`); Google Messages and a bank app are two channels. A row hears from each channel once: another, different message from a channel the row already holds is a second payment (two Salik gates). The row remembers merged copies in the new `transactions.captureCopies` column (`CaptureCopies`, `channel|textHash` lines, max 8, not backed up).
+- "Same text" ignores layout (`CaptureText.key`: whitespace, bidi/format characters, Arabic digits, case).
+- Late copies are tied to the payment by what the bank printed (`CaptureAnchors`): the printed event time ("Nov 29 2026 10:08PM", read in one fixed zone and only compared with another printed time, never the phone clock) or the printed balance. Up to 72 h. Same text without anchors: 12 h (the old SMS-mirror rule, now push↔push too). Different printed balances or times are always two payments.
+- `MessageDateExtractor` now reads month-first dates ("Nov 29 2026", "Jun 12, 2025").
+- `BankNames`: SMS apps show as "SMS" instead of "GOOGLE".
+
+**Cleanup of rows already doubled**: Activity banner "N payments recorded twice" → review dialog (`CaptureDuplicatesReview`, `CaptureDuplicateFinder`). "Duplicate" = what capture would now merge; "possible" = another channel's same-amount capture within 24 h that printed nothing to match on, confirmed one at a time. Merge (`mergeCaptureDuplicate`) keeps the row filed in an account / linked / more edited, moves labels, subscription link, Pay Later links and refund links to it, keeps what the user set on the copy, and deletes the copy through the change log (the balance moves back). "Not a duplicate" is remembered in `dismissedCaptureDuplicateKeys` (not backed up). Nothing is deleted without a tap.
+
+**Also in this release**: e& money's "Your transfer of AED 1,300.00 is initiated." was never captured (no spend keyword); new rule `builtin.en.debit.transfer-initiated`.
+
+Schema: v50, `transactions.captureCopies TEXT` (`MIGRATION_49_50`).
+
+Tests: `CaptureDedupDelayedCopiesTest` (new, incl. data-off, no-signal, two transfers in an outage, balance/time vetoes), `CaptureDedupScenarioTest` (real ADCB texts through the parser), `CaptureDuplicateFinderTest`, `CaptureTextTest`, `CaptureCopiesTest`, `CaptureAnchorsTest`, `BankNamesTest`, `TransferInitiatedRuleTest`, + `MessageDateExtractorTest`, `EntityMappersTest`, `MigrationSqlTest`.
+
+Not covered by CI: the banner/dialog on a device; the real package names the phone reports (`com.adcb.*`, the Messages app); the merge's re-pointing SQL and `captureCopies` bookkeeping on a real Room database (KSP only checks it compiles); the exact line layout of the real ADCB notification (fixtures are hand-built from the screenshots).

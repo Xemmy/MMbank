@@ -566,6 +566,7 @@ Plan debt payoff                   ›
 - **Retention prune deletes with no preview.** Show "This will delete 1,240 transactions from 2023" and require a fresh backup first (backlog #58).
 
 > **B4 dedup** ✅ 0.75.3 (CI runs 466/467 green): `CaptureDedupPolicy` — only cross-channel (SMS↔push) matches merge; two same-channel messages are two purchases unless the text is identical; differing known card endings never merge. Still ⬜: "Also arrived by SMS" merged-row display + Split back out.
+> **B4 dedup, per-app channels + late copies** ✅ 0.144.0: each notifying app is its own channel, rows remember merged copies (`captureCopies`), layout-insensitive text match, late copies tied by printed time/balance (72 h), Activity review to merge existing doubles.
 
 ### B.3 Capture loop (the growth loop for accuracy)
 

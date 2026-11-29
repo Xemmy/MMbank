@@ -291,6 +291,17 @@ object BuiltInRules {
             11,
         ),
 
+        // --- Money-transfer app: "Your transfer of AED 1,300.00 is initiated." (priority 11) ---
+        // e& money's remittance SMS (to a GCash wallet in the Philippines, say) names no spend
+        // verb, so no keyword rule read it and the outgoing transfer was never captured. The
+        // wallet's later "your transfer is on its way" messages carry no amount and stay unread.
+        rule(
+            "builtin.en.debit.transfer-initiated",
+            "\\btransfer\\s+of\\s+$CUR\\s?$AMT\\s+(?:has\\s+been\\s+|is\\s+)?initiated",
+            TransactionDirection.DEBIT,
+            11,
+        ),
+
         // --- Arabic card-use notification (priority 11) ---
         // "تم استخدام البطاقة الائتمانية المنتهية بالرقم XX0000 لإجراء معاملة بقيمة
         //  AED12.34 بتاريخ 01/01/2026 في 00:00:00 لدى EXAMPLE CAFE في EXAMPLE CITY-AE."
