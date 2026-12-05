@@ -9,7 +9,7 @@ class StarterCategoriesTest {
     fun freshInstallSeedsEveryStarterCategoryOnce() {
         val inserts = AppDatabase.starterCategoryInserts()
         val names = inserts.map { it.second[0] as String }
-        assertEquals(AppDatabase.DEFAULT_CATEGORIES.size + AppDatabase.DEFAULT_CATEGORIES_V22.size, inserts.size)
+        assertEquals(AppDatabase.DEFAULT_CATEGORIES.size + AppDatabase.DEFAULT_CATEGORIES_V22.size + AppDatabase.DEFAULT_CATEGORIES_V51.size, inserts.size)
         assertEquals(names.size, names.toSet().size)
         assertTrue("Uncategorized" in names && "Income" in names && "Fuel" in names)
         assertTrue(inserts.all { it.first.startsWith("INSERT INTO categories") && it.second.size == 5 })

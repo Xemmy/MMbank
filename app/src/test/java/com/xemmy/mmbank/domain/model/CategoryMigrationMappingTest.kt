@@ -9,7 +9,7 @@ class CategoryMigrationMappingTest {
 
     /** Every dynamic category name a mapping can target -- what v21->v22 seeds. */
     private val seededCategoryNames: Set<String> =
-        (AppDatabase.DEFAULT_CATEGORIES.map { it.first } + AppDatabase.DEFAULT_CATEGORIES_V22.map { it.first }).toSet()
+        (AppDatabase.DEFAULT_CATEGORIES.map { it.first } + AppDatabase.DEFAULT_CATEGORIES_V22.map { it.first } + AppDatabase.DEFAULT_CATEGORIES_V51.map { it.first }).toSet()
 
     @Test
     fun `every SpendingCategory value has a mapping entry`() {

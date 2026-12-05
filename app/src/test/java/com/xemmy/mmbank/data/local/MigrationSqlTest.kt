@@ -301,6 +301,8 @@ class MigrationSqlTest {
             listOf(
                 Triple("Apple", 0, "EXPENSE"), Triple("Wages", 1, "INCOME"),
                 Triple("Zebra", 2, "EXPENSE"), Triple("Custom A", 3, "EXPENSE"),
+                // v51 appends the Loans category after the last one.
+                Triple("Loans", 4, "EXPENSE"),
             ),
             categoryRows(),
         )
@@ -313,10 +315,12 @@ class MigrationSqlTest {
         assertEquals(listOf(Triple("Groceries", 0, "EXPENSE")), categoryRows().take(1))
         assertEquals(
             listOf("Salary", "Business", "Gifts received", "Other income"),
-            categoryRows().drop(1).map { it.first },
+            categoryRows().drop(1).take(4).map { it.first },
         )
-        assertTrue(categoryRows().drop(1).all { it.third == "INCOME" })
-        assertEquals(listOf(1, 2, 3, 4), categoryRows().drop(1).map { it.second })
+        assertTrue(categoryRows().drop(1).take(4).all { it.third == "INCOME" })
+        assertEquals(listOf(1, 2, 3, 4), categoryRows().drop(1).take(4).map { it.second })
+        // v51 then appends Loans (an expense) after them.
+        assertEquals(Triple("Loans", 5, "EXPENSE"), categoryRows().last())
     }
 
     @Test
@@ -324,7 +328,7 @@ class MigrationSqlTest {
         category(1, "Income", 0)
         category(2, "Food", 0)
         migrate()
-        assertEquals(2, categoryRows().size)
+        assertEquals(3, categoryRows().size) // Income, Food, and v51's Loans
         assertEquals("INCOME", categoryRows().first { it.first == "Income" }.third)
     }
 
