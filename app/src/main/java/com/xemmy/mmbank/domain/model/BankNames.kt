@@ -39,6 +39,15 @@ object BankNames {
         "binance" to "Binance",
         "com.cbd.mobile" to "CBD",
         "cbd" to "CBD",
+        // The phone's SMS app posts a notification copy of every bank SMS; it is the SMS app,
+        // not the company behind its package name ("com.google.android.apps.messaging" is not Google).
+        "com.google.android.apps.messaging" to "SMS",
+        "com.samsung.android.messaging" to "SMS",
+        "com.android.mms" to "SMS",
+        "com.android.messaging" to "SMS",
+        "com.oneplus.mms" to "SMS",
+        "com.miui.mms" to "SMS",
+        "com.android.mms.service" to "SMS",
     )
 
     /**
