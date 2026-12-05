@@ -496,6 +496,7 @@ class AppContainer(context: Context) {
                 refreshSubscriptionForMerchant(transaction)
                 matchPayLaterInstallment(transaction)
                 matchProviderBill(transaction)
+                matchLoanPayment(transaction)
                 checkUnusualCharge(transaction)
             },
             onBillRefLearned = { transaction -> reassignProviderBill(transaction) },
@@ -948,6 +949,55 @@ class AppContainer(context: Context) {
                     payLaterRepository.matchInstallment(it.installment.id, transaction.id, transaction.timestampMillis)
                 }
             }.onFailure { recordError("AppContainer.matchPayLaterInstallment", it) }
+        }
+    }
+
+    /** A captured loan instalment ("payment ... in respect of financing facility ref ...") is linked to its LOAN account. */
+    private fun matchLoanPayment(transaction: Transaction) {
+        if (transaction.kind != TransactionKind.SPEND ||
+            !com.xemmy.mmbank.domain.intelligence.LoanPayment.isLoanPayment(transaction.merchant, transaction.rawMessage, transaction.sender)
+        ) return
+        applicationScope.launch {
+            runCatching {
+                val accounts = accountRepository.observeActiveReal().first()
+                com.xemmy.mmbank.domain.account.LoanAutoMatch.match(accounts, transaction)?.let {
+                    transactionRepository.setLoanAccount(transaction.id, it)
+                }
+            }.onFailure { recordError("AppContainer.matchLoanPayment", it) }
+        }
+    }
+
+    /**
+     * One-time pass (0.145.0) for loan payments captured before they were recognised: the row gets the
+     * name "Loan payment" when it has none, the Loans category when nothing the user chose is there,
+     * and is linked to its LOAN account. A category the user picked is never touched.
+     */
+    fun fileLoanPaymentsOnce() {
+        if (preferences.loanPaymentsFiled) return
+        applicationScope.launch {
+            runCatching {
+                val loansId = categoryRepository.findCategoryIdByName("Loans")
+                val accounts = accountRepository.observeActiveReal().first()
+                transactionRepository.getAllReal()
+                    .filter { it.kind == TransactionKind.SPEND && it.direction == TransactionDirection.DEBIT }
+                    .filter { com.xemmy.mmbank.domain.intelligence.LoanPayment.isLoanPayment(it.merchant, it.rawMessage, it.sender) }
+                    .forEach { tx ->
+                        val userPicked = tx.categorySource == com.xemmy.mmbank.domain.model.AssignmentSource.USER
+                        val updated = tx.copy(
+                            merchant = tx.merchant?.takeIf { it.isNotBlank() } ?: com.xemmy.mmbank.domain.intelligence.LoanPayment.MERCHANT,
+                            spendingCategory = if (userPicked) tx.spendingCategory else com.xemmy.mmbank.domain.model.SpendingCategory.LOANS,
+                            categoryId = if (userPicked) tx.categoryId else loansId ?: tx.categoryId,
+                            categorySource = if (userPicked) tx.categorySource else com.xemmy.mmbank.domain.model.AssignmentSource.KEYWORD,
+                        )
+                        if (updated != tx) transactionRepository.update(updated)
+                        if (tx.loanAccountId == null) {
+                            com.xemmy.mmbank.domain.account.LoanAutoMatch.match(accounts, updated)?.let {
+                                transactionRepository.setLoanAccount(tx.id, it)
+                            }
+                        }
+                    }
+                preferences.loanPaymentsFiled = true
+            }.onFailure { recordError("AppContainer.fileLoanPaymentsOnce", it) }
         }
     }
 

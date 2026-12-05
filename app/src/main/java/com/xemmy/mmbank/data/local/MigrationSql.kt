@@ -120,6 +120,18 @@ object MigrationSql {
         "CREATE INDEX IF NOT EXISTS `index_pay_later_installments_planId` ON `pay_later_installments` (`planId`)",
     )
 
+    /**
+     * v51 (from v50): the loan account a recognised loan payment was matched to (additive, nullable), and the
+     * "Loans" category row. The insert is guarded: `categories.name` has no unique index, and the user may
+     * already have made a "Loans" category of their own, which is then reused rather than duplicated.
+     */
+    val MIGRATION_50_51_SQL: List<String> = listOf(
+        "ALTER TABLE `transactions` ADD COLUMN `loanAccountId` INTEGER",
+        "INSERT INTO categories (name, icon, colorHex, isCustom, sortOrder, flow) " +
+            "SELECT 'Loans', '🏠', '#8D6E63', 0, COALESCE((SELECT MAX(sortOrder) FROM categories), 0) + 1, 'EXPENSE' " +
+            "WHERE NOT EXISTS (SELECT 1 FROM categories WHERE name = 'Loans' COLLATE NOCASE)",
+    )
+
     /** v50 (from v49): the captures merged into a transaction (capture dedup memory). Additive, nullable. */
     val MIGRATION_49_50_SQL: List<String> = listOf(
         "ALTER TABLE `transactions` ADD COLUMN `captureCopies` TEXT",

@@ -94,7 +94,7 @@ import com.xemmy.mmbank.data.local.entity.WalletBalanceEntity
         SubscriptionLinkEntity::class,
         MerchantAliasEntity::class,
     ],
-    version = 50,
+    version = 51,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -689,6 +689,11 @@ abstract class AppDatabase : RoomDatabase() {
             Triple("Fees", "🏦", "#EF5350"),
         )
 
+        /** Seeded by [MIGRATION_50_51] (the migration's own SQL holds the same row). */
+        val DEFAULT_CATEGORIES_V51 = listOf(
+            Triple("Loans", "🏠", "#8D6E63"),
+        )
+
         const val DB_NAME = "mmbank.db"
 
         /**
@@ -699,7 +704,7 @@ abstract class AppDatabase : RoomDatabase() {
          * databases already have them from the migrations).
          */
         fun starterCategoryInserts(): List<Pair<String, Array<Any?>>> =
-            (DEFAULT_CATEGORIES + DEFAULT_CATEGORIES_V22).mapIndexed { index, (name, icon, colorHex) ->
+            (DEFAULT_CATEGORIES + DEFAULT_CATEGORIES_V22 + DEFAULT_CATEGORIES_V51).mapIndexed { index, (name, icon, colorHex) ->
                 "INSERT INTO categories (name, icon, colorHex, isCustom, sortOrder, flow) VALUES (?, ?, ?, 0, ?, ?)" to
                     arrayOf<Any?>(name, icon, colorHex, index, if (name.equals("Income", ignoreCase = true)) "INCOME" else "EXPENSE")
             }
@@ -828,6 +833,11 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /** v45 -> v46: merchant_aliases (see [MigrationSql.MIGRATION_45_46_SQL]). */
+        /** v50 -> v51: transactions.loanAccountId + the Loans category (see [MigrationSql.MIGRATION_50_51_SQL]). */
+        val MIGRATION_50_51 = object : Migration(50, 51) {
+            override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.MIGRATION_50_51_SQL.forEach(db::execSQL)
+        }
+
         /** v49 -> v50: transactions.captureCopies (see [MigrationSql.MIGRATION_49_50_SQL]). */
         val MIGRATION_49_50 = object : Migration(49, 50) {
             override fun migrate(db: SupportSQLiteDatabase) = MigrationSql.MIGRATION_49_50_SQL.forEach(db::execSQL)
@@ -940,7 +950,7 @@ abstract class AppDatabase : RoomDatabase() {
                     MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29,
                     MIGRATION_29_30, MIGRATION_30_31, MIGRATION_31_32, MIGRATION_32_33, MIGRATION_33_34, MIGRATION_34_35,
                     MIGRATION_35_36, MIGRATION_36_37, MIGRATION_37_38, MIGRATION_38_39, MIGRATION_39_40,
-                    MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49, MIGRATION_49_50,
+                    MIGRATION_40_41, MIGRATION_41_42, MIGRATION_42_43, MIGRATION_43_44, MIGRATION_44_45, MIGRATION_45_46, MIGRATION_46_47, MIGRATION_47_48, MIGRATION_48_49, MIGRATION_49_50, MIGRATION_50_51,
                 )
                 // Sideloaded test builds get installed out of order; reinstalling
                 // an older APK over a newer DB must not hard-crash at launch.

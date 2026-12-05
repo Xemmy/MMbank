@@ -150,6 +150,10 @@ interface TransactionDao {
     @Query("UPDATE transactions SET captureCopies = :copies WHERE id = :id")
     suspend fun setCaptureCopies(id: Long, copies: String?)
 
+    /** Links a loan payment to its LOAN account (null unlinks). */
+    @Query("UPDATE transactions SET loanAccountId = :loanAccountId WHERE id = :id")
+    suspend fun setLoanAccount(id: Long, loanAccountId: Long?)
+
     /** Keeps the bill line a merged provider SMS named (never overwrites one already stored). */
     @Query("UPDATE transactions SET billRef = :ref WHERE id = :id AND billRef IS NULL")
     suspend fun setBillRef(id: Long, ref: String)

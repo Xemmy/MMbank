@@ -224,6 +224,8 @@ data class TransactionEntity(
     val billRef: String? = null,
     /** Captures merged into this row at capture time; see [com.xemmy.mmbank.domain.ledger.CaptureCopies]. */
     val captureCopies: String? = null,
+    /** The LOAN account a recognised loan payment belongs to; see [Transaction.loanAccountId]. */
+    val loanAccountId: Long? = null,
 )
 
 /** A tag the user can put on transactions (several per row); see [com.xemmy.mmbank.domain.model.Label]. */
@@ -693,7 +695,7 @@ fun TransactionEntity.toDomain() = Transaction(
     spendingCategory, excludeFromStats, linkedTransactionId, isDemo,
     categoryId, needsCategoryApproval, suggestedCategoryName, suggestedCategoryIcon, suggestedCategoryColorHex,
     extractedMerchant, aiConfidence, kind, kindUserSet, reportedBalance, reportedBalanceKind,
-    categorySource, personSource, refundOfId, historyOnly, note, billRef, captureCopies,
+    categorySource, personSource, refundOfId, historyOnly, note, billRef, captureCopies, loanAccountId,
 )
 
 fun Transaction.toEntity() = TransactionEntity(
@@ -734,6 +736,7 @@ fun Transaction.toEntity() = TransactionEntity(
     note = note,
     billRef = billRef,
     captureCopies = captureCopies,
+    loanAccountId = loanAccountId,
 )
 
 fun CategoryEntity.toDomain() = Category(id, name, icon, colorHex, isCustom, monthlyCap, parentCategoryId, sortOrder, flow)

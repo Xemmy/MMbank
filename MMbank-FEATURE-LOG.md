@@ -5042,3 +5042,24 @@ Schema: v50, `transactions.captureCopies TEXT` (`MIGRATION_49_50`).
 Tests: `CaptureDedupDelayedCopiesTest` (new, incl. data-off, no-signal, two transfers in an outage, balance/time vetoes), `CaptureDedupScenarioTest` (real ADCB texts through the parser), `CaptureDuplicateFinderTest`, `CaptureTextTest`, `CaptureCopiesTest`, `CaptureAnchorsTest`, `BankNamesTest`, `TransferInitiatedRuleTest`, + `MessageDateExtractorTest`, `EntityMappersTest`, `MigrationSqlTest`.
 
 Not covered by CI: the banner/dialog on a device; the real package names the phone reports (`com.adcb.*`, the Messages app); the merge's re-pointing SQL and `captureCopies` bookkeeping on a real Room database (KSP only checks it compiles); the exact line layout of the real ADCB notification (fixtures are hand-built from the screenshots).
+
+## Loan payments: named, filed under Loans, linked to the loan (0.145.0)
+ADCB's push "payment of AED 20835.66 has been made in respect of financing facility ref. No. 550R… on 05-DEC-2026" was captured by the generic debit rule with no merchant (the sheet showed the app's package name), Uncategorized, and in no account. Nothing in the app knew about loan payments.
+
+**What changed**
+- `LoanPayment` (new, pure): recognises a loan instalment in any bank's wording, English or Arabic. It needs a loan word (loan, financing facility, mortgage, EMI...) AND a payment word, so a promo or a mention of "finance" is not one. Offers, "is due" reminders, credit-card statement payments and Pay Later (Tabby) instalments are vetoed. `refOf` reads the facility reference (Arabic digits folded).
+- Parser rule `builtin.en.debit.loan-payment` (priority 20, `keepDirection`): "payment/instalment/EMI of AED X has/was been made/paid/debited... " followed within 100 characters by a loan/financing word becomes a DEBIT named "Loan payment".
+- New category **Loans** (`SpendingCategory.LOANS`, `MIGRATION_50_51` seeds the row once, fresh installs seed it too). `MerchantCategorizer` files recognised loan payments there; it still counts as spending.
+- `LoanAutoMatch` (new, pure): links a payment to the user's LOAN account by facility reference (the loan's number or notes), else same bank + amount within 1% of the loan's instalment, else the only loan at that bank. Two candidates means no link.
+- `transactions.loanAccountId` (v51, nullable; not in backups, like `captureCopies`). `AppContainer.matchLoanPayment` links on capture; `fileLoanPaymentsOnce` runs once at startup for payments already captured (name, Loans category, link). A category the user picked is never changed.
+
+**Not changed (by design)**: the loan account's balance. The payment is still a Spent row on the account it was paid from, and that account stays unassigned when the SMS names none.
+
+Schema: v51, `transactions.loanAccountId INTEGER` (`MIGRATION_50_51`).
+
+Tests: `LoanPaymentTest`, `LoanPaymentRuleTest`, `LoanAutoMatchTest` (new), `MerchantCategorizerTest` (+1), `EntityMappersTest` (+1), `MigrationSqlTest` (+1, schema 51).
+
+Not covered by CI:
+- the Room migration and the one-time startup pass on a real database;
+- the real `com.adcb.*` notification text reaching the rule, and other banks' loan wording;
+- nothing in the UI shows the loan link yet (no "Matched to ..." line in the detail sheet, no "Last payment" on the loan screen).

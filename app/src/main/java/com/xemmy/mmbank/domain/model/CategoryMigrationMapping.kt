@@ -28,6 +28,7 @@ object CategoryMigrationMapping {
         SpendingCategory.TRANSFERS to "Transfers",
         SpendingCategory.INCOME to "Income",
         SpendingCategory.FEES to "Fees",
+        SpendingCategory.LOANS to "Loans",
         SpendingCategory.OTHER to "Uncategorized",
     )
 

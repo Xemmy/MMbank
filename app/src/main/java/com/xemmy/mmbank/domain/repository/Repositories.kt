@@ -97,6 +97,8 @@ interface TransactionRepository {
     suspend fun delete(transactionId: Long)
     /** Stores the bill line a provider SMS named on [transactionId] (only when none is stored yet). */
     suspend fun setBillRef(transactionId: Long, ref: String) {}
+    /** Links a loan payment to its LOAN account (null unlinks). */
+    suspend fun setLoanAccount(transactionId: Long, loanAccountId: Long?) {}
     /** Multi-select edit: sets spending category on every id in [ids] at once. Returns affected count. */
     suspend fun bulkSetCategory(ids: List<Long>, category: SpendingCategory): Int
     /** Multi-select edit: sets the analytics-exclusion flag on every id in [ids] at once. Returns affected count. */

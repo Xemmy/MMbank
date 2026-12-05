@@ -22,6 +22,8 @@ class MMBankApp : Application() {
         container.reclassifyLedgerOnce()
         // One-time: existing Pay Later payments take their purchase's category and person.
         container.refileSplitsOnce()
+        // One-time: loan payments captured before 0.145.0 get their name, the Loans category and their loan link.
+        container.fileLoanPaymentsOnce()
         // Re-arms the opt-in subscription reminder if it's on. Idempotent
         // (unique work, KEEP), and a no-op entirely while the toggle is off.
         container.ensureSubscriptionReminderWork()

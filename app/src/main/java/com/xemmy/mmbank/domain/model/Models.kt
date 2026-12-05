@@ -102,6 +102,7 @@ enum class SpendingCategory(val label: String, val emoji: String) {
     TRANSFERS("Transfers", "🔁"),
     INCOME("Income", "💰"),
     FEES("Fees", "🏦"),
+    LOANS("Loans", "🏠"),
     OTHER("Other", "•"),
 }
 
@@ -349,6 +350,8 @@ data class Transaction(
     val billRef: String? = null,
     /** Captures merged into this row at capture time (capture dedup bookkeeping, not backed up); see CaptureCopies. */
     val captureCopies: String? = null,
+    /** The LOAN account a recognised loan payment was matched to (LoanAutoMatch); null = unlinked. Not backed up. */
+    val loanAccountId: Long? = null,
 ) {
     /** In no account and not set aside as history: the rows the app still asks the user to sort. */
     val needsAccount: Boolean get() = accountId == null && !historyOnly

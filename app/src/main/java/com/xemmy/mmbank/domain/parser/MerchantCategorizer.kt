@@ -152,6 +152,9 @@ object MerchantCategorizer {
             rawText?.let { append(it) }
         }.lowercase()
         if (haystack.isBlank()) return SpendingCategory.UNCATEGORIZED
+        // A loan instalment needs a loan word AND a payment word, so it is a phrase check rather
+        // than a keyword that would claim every message that mentions "finance".
+        if (com.xemmy.mmbank.domain.intelligence.LoanPayment.isLoanPayment(merchant, rawText)) return SpendingCategory.LOANS
 
         for ((category, keywords) in rules) {
             if (keywords.any { matches(haystack, it) }) return category

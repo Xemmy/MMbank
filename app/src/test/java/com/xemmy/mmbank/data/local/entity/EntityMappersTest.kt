@@ -157,6 +157,18 @@ class EntityMappersTest {
     }
 
     @Test
+    fun `transaction loan link round-trips`() {
+        val tx = com.xemmy.mmbank.domain.model.Transaction(
+            id = 7, amount = BigDecimal("20835.66"), currencyCode = "AED",
+            direction = com.xemmy.mmbank.domain.model.TransactionDirection.DEBIT,
+            source = com.xemmy.mmbank.domain.model.TransactionSource.PUSH_NOTIFICATION, timestampMillis = 1_700_000_000_000,
+            loanAccountId = 42,
+        )
+        assertEquals(tx, tx.toEntity().toDomain())
+        assertEquals(42L, tx.toEntity().loanAccountId)
+    }
+
+    @Test
     fun `transaction entity defaults excludeFromStats to false`() {
         // Mirrors the migration's NOT NULL DEFAULT 0: rows predating v9 load unflagged.
         val entity = TransactionEntity(

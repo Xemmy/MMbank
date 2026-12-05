@@ -111,6 +111,9 @@ object BuiltInRules {
     /** Tabby's "We received your first payment of AED 231.00" -- one installment, paid by the user. */
     const val PAY_LATER_RECEIPT_RULE = "builtin.en.debit.paylater.receipt"
 
+    /** A bank's "payment of AED X has been made in respect of financing facility ref. No. ..." -- a loan instalment. */
+    const val LOAN_PAYMENT_RULE = "builtin.en.debit.loan-payment"
+
     private fun rule(
         name: String,
         pattern: String,
@@ -199,6 +202,25 @@ object BuiltInRules {
             senderPattern = "tabby",
             keepDirection = true,
             fixedMerchant = "Tabby",
+        ),
+
+        // --- Loan / financing instalment paid (priority 20) ---
+        // ADCB "Dear Customer, payment of AED 20835.66 has been made in respect of financing
+        // facility ref. No. 550R217253040167 on 05-DEC-2026". It named no merchant ("in respect
+        // of" is not one of the merchant prepositions), so the row showed the app's package name
+        // and no category. Any bank's wording that says an instalment/payment was made AND names a
+        // loan/financing facility within the next 100 characters is a debit named "Loan payment"
+        // (LoanPayment.MERCHANT), which the categorizer files under Loans and LoanAutoMatch links
+        // to the user's LOAN account. A reminder ("is due") has no "has been made" so never matches.
+        rule(
+            LOAN_PAYMENT_RULE,
+            "\\b(?:payment|repayment|instal+ment|EMI)\\s+of\\s+$CUR\\s?$AMT\\s+(?:has|have|was|were)\\s+(?:been\\s+)?" +
+                "(?:successfully\\s+)?(?:made|paid|processed|debited|deducted|received)\\b[\\s\\S]{0,100}?" +
+                "\\b(?:financing\\s+facility|finance\\s+facility|loan|mortgage|personal\\s+finance|auto\\s+finance|car\\s+finance|home\\s+finance)\\b",
+            TransactionDirection.DEBIT,
+            20,
+            keepDirection = true,
+            fixedMerchant = "Loan payment",
         ),
 
         // --- Purchases with a trailing cashback line (priority 12) ---

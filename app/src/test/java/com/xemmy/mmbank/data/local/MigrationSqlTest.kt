@@ -16,10 +16,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Executes the v25 -> v50 migrations against real SQLite (sqlite-jdbc) and
+ * Executes the v25 -> v51 migrations against real SQLite (sqlite-jdbc) and
  * checks two things Room only finds out on a device:
  *
- *  1. **Schema**: an upgraded database must look exactly like a fresh v50
+ *  1. **Schema**: an upgraded database must look exactly like a fresh v51
  *     install, or Room refuses to open it ("Migration didn't properly
  *     handle..."). The fresh install is built from the schema JSON Room's
  *     compiler exports during this same build (`app/schemas/.../46.json`), so
@@ -40,10 +40,10 @@ class MigrationSqlTest {
 
     private val schema: JsonObject by lazy {
         val file = listOf(
-            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/50.json"),
-            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/50.json"),
+            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/51.json"),
+            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/51.json"),
         ).firstOrNull { it.exists() }
-            ?: error("Room schema 50.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
+            ?: error("Room schema 51.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
         Json.parseToJsonElement(file.readText()).jsonObject["database"]!!.jsonObject
     }
 
@@ -64,7 +64,7 @@ class MigrationSqlTest {
 
     /** Columns each table gained in 26-31; removed to rebuild the v25 shape. */
     private val addedColumns = mapOf(
-        "transactions" to listOf("kind", "kindUserSet", "reportedBalance", "reportedBalanceKind", "categorySource", "personSource", "refundOfId", "historyOnly", "note", "billRef", "captureCopies"),
+        "transactions" to listOf("kind", "kindUserSet", "reportedBalance", "reportedBalanceKind", "categorySource", "personSource", "refundOfId", "historyOnly", "note", "billRef", "captureCopies", "loanAccountId"),
         "parsing_rules" to listOf("assignKind"),
         "accounts" to listOf("creditLimit", "cardEndings", "accentColor", "sortOrder", "excludeFromTotals"),
         "categories" to listOf("sortOrder", "flow"),
@@ -112,6 +112,7 @@ class MigrationSqlTest {
         MigrationSql.MIGRATION_47_48_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_48_49_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_49_50_SQL.forEach { migrated.exec(it) }
+        MigrationSql.MIGRATION_50_51_SQL.forEach { migrated.exec(it) }
     }
 
     private fun migrateTo42() {
@@ -165,7 +166,7 @@ class MigrationSqlTest {
         }
 
     @Test
-    fun `an upgraded database matches a fresh v50 install table for table`() {
+    fun `an upgraded database matches a fresh v51 install table for table`() {
         migrate()
         val touched = addedColumns.keys + addedTables
         touched.forEach { table ->
@@ -601,6 +602,19 @@ class MigrationSqlTest {
                 assertEquals(null, rs.getString(1))
             }
         }
+    }
+
+    @Test
+    fun `v51 adds the loan link to transactions and seeds the Loans category once`() {
+        migrate()
+        assertTrue(migrated.columns("transactions").any { it.startsWith("loanAccountId:INTEGER") })
+        fun loans(): Int = migrated.createStatement().use { st ->
+            st.executeQuery("SELECT COUNT(*) FROM categories WHERE name = 'Loans'").use { rs -> rs.next(); rs.getInt(1) }
+        }
+        assertEquals(1, loans())
+        // Running the category insert again (or a user's own "loans" category) must not duplicate it.
+        MigrationSql.MIGRATION_50_51_SQL.last().let { migrated.exec(it) }
+        assertEquals(1, loans())
     }
 
     private fun Connection.count(table: String): Int =
