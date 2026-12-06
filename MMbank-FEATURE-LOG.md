@@ -5102,7 +5102,7 @@ Not covered by CI:
 - TalkBack reading only the final amounts;
 - the Motion radio group switching live, and whether a returning tab replays its count-up (depends on saved state).
 
-## Playful extras: lists that arrive, tab pop, press squish, haptics, confetti (0.148.0)
+## Playful extras: lists that arrive, tab pop, press squish, haptics, confetti (0.148.0, CI run 47649957228 green)
 With the Motion setting in place (0.147.0), the app still felt static between screens: lists appeared all at once, nothing acknowledged a tap or a save, and reaching a goal or clearing the Review queue went by without a word.
 
 **What changed** (all through `MotionSpec`; Subtle keeps only fades and short tweens, Off none)
