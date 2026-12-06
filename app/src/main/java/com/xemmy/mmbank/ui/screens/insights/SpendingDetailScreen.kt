@@ -37,6 +37,7 @@ import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.theme.colorFromHexOrNull
 import java.util.Locale
 
 /** Where the period's spending went: a donut / bars / line and every category, tappable. */
@@ -83,7 +84,7 @@ fun SpendingDetailScreen(
                         CompositionLocalProvider(LocalHideBalances provides hidden) {
                             when (chart) {
                                 DetailChart.DONUT -> DonutChart(
-                                    slices = b.spending.map { DonutSlice(it.category.name, it.amount) },
+                                    slices = b.spending.map { DonutSlice(it.category.name, it.amount, color = colorFromHexOrNull(it.category.colorHex)) },
                                     title = "Spending by category",
                                     centerLabel = moneyLabel(b.spendTotal, currency, hidden),
                                     valueLabel = { moneyLabel(it, currency, hidden) },

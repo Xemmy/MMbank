@@ -30,11 +30,33 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.ui.theme.contrastRatio
+import com.xemmy.mmbank.ui.theme.mixSrgb
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 
-/** Gradient stops per [AccountType] — purely decorative, kept as data rather than logic. */
-internal fun walletGradient(type: AccountType): List<Color> =
-    rawWalletGradient(type).map { lerp(it, WALLET_INK, 0.45f) }
+/**
+ * Gradient stops for a wallet card. With no [accent] (the account's chosen
+ * colour) this is the per-[AccountType] gradient, unchanged. With one, the card
+ * runs from the accent to a deeper shade of it. Every stop of the accent
+ * gradient is darkened toward the app canvas until white text clears 4.5:1
+ * ([whiteTextStop]); a fixed 45% mix is not enough for light swatches such as
+ * yellow.
+ */
+internal fun walletGradient(type: AccountType, accent: Int? = null): List<Color> {
+    if (accent == null) return rawWalletGradient(type).map { lerp(it, WALLET_INK, 0.45f) }
+    val base = Color(accent).copy(alpha = 1f)
+    return listOf(base, mixSrgb(base, WALLET_INK, 0.30f)).map(::whiteTextStop)
+}
+
+/** [color] mixed toward [WALLET_INK] from 45% in 5% steps until white text clears 4.5:1 (pure ink at worst). */
+internal fun whiteTextStop(color: Color): Color {
+    var stop = color
+    for (step in 9..20) {
+        stop = mixSrgb(color, WALLET_INK, step / 20f)
+        if (contrastRatio(Color.White, stop) >= 4.5f) return stop
+    }
+    return stop
+}
 
 /** App canvas colour mixed into every stop so white text keeps >=4.5:1 contrast. */
 private val WALLET_INK = Color(0xFF0B0E14)
@@ -60,8 +82,8 @@ private val CARD_WIDTH = 260.dp
 private val CARD_HEIGHT = 160.dp
 
 /**
- * Glassmorphism bank-account card: a brand-gradient background (by
- * [AccountType]) with a translucent sheen overlay and a masked account
+ * Glassmorphism bank-account card: a brand-gradient background (the
+ * account's own colour, else by [AccountType]) with a translucent sheen overlay and a masked account
  * number, in the same visual language as [com.xemmy.mmbank.ui.theme.glassSurface].
  * Tappable to select it in [AccountCarousel]; [selected] draws a bright ring
  * and a checkmark badge so the active card is unambiguous in a scrolling row.
@@ -79,7 +101,7 @@ fun GlassWalletCard(
         modifier
             .size(width = CARD_WIDTH, height = CARD_HEIGHT)
             .clip(CARD_SHAPE)
-            .background(Brush.verticalGradient(walletGradient(account.type)), CARD_SHAPE)
+            .background(Brush.verticalGradient(walletGradient(account.type, account.accentColor)), CARD_SHAPE)
             .border(
                 width = if (selected) 2.dp else 1.dp,
                 color = if (selected) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f),

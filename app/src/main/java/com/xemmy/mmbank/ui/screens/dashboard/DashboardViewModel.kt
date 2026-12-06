@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.domain.account.CardPaymentReminders
@@ -9,6 +10,7 @@ import com.xemmy.mmbank.domain.layout.ScreenLayout
 import com.xemmy.mmbank.domain.layout.ScreenLayoutCodec
 import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
 import com.xemmy.mmbank.di.AppContainer
+import com.xemmy.mmbank.ui.designsystem.DonutSlice
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.domain.intelligence.CashFlowForecaster
@@ -70,8 +72,18 @@ data class PersonSpend(val person: String, val amount: Double)
 /** Selected-period spend grouped by dynamic category. */
 data class CategorySpend(val category: Category, val amount: Double)
 
-/** One donut-chart slice: a category's own color, or the fixed grey for the "Other" rollup. */
-data class CategorySlice(val name: String, val amount: Double, val color: Long)
+/**
+ * One donut-chart slice: a category's own color, or the fixed grey for the "Other"
+ * rollup, which [isOther] marks (everything past the top categories).
+ */
+data class CategorySlice(val name: String, val amount: Double, val color: Long, val isOther: Boolean = false)
+
+/**
+ * The design-system donut slice for this category: its own colour, or the
+ * neutral token grey for the "Other" rollup (it is not a real category).
+ */
+internal fun CategorySlice.toDonutSlice(): DonutSlice =
+    DonutSlice(name, amount, color = if (isOther) null else Color(color), neutral = isOther)
 
 /**
  * The Dashboard's date filter — month-oriented (unlike the Activity tab's
@@ -843,7 +855,7 @@ internal fun categorySlicesFrom(categorySpends: List<CategorySpend>): List<Categ
     val slices = top.map { spend ->
         CategorySlice(spend.category.name, spend.amount, colorLongFromHex(spend.category.colorHex))
     }
-    return if (other > 0.0) slices + CategorySlice("Other", other, OTHER_SLICE_COLOR) else slices
+    return if (other > 0.0) slices + CategorySlice("Other", other, OTHER_SLICE_COLOR, isOther = true) else slices
 }
 
 /**

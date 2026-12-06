@@ -36,8 +36,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.screens.dashboard.RecentTransactionRow
+import com.xemmy.mmbank.ui.screens.dashboard.toDonutSlice
 import com.xemmy.mmbank.ui.designsystem.DonutChart
-import com.xemmy.mmbank.ui.designsystem.DonutSlice
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
@@ -246,7 +246,7 @@ private fun CategoryDonutCard(state: AnalyticsUiState) {
             Text("Spend by category", style = MaterialTheme.typography.titleSmall)
             CompositionLocalProvider(LocalHideBalances provides state.hideBalances) {
                 DonutChart(
-                    slices = slices.map { DonutSlice(it.name, it.amount) },
+                    slices = slices.map { it.toDonutSlice() },
                     title = "Spend by category",
                     centerLabel = moneyLabel(total, state.baseCurrency, state.hideBalances),
                     valueLabel = { moneyLabel(it, state.baseCurrency, state.hideBalances) },

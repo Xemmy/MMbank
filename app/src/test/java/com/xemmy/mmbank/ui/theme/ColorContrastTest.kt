@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.theme
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -179,6 +180,29 @@ class ColorContrastTest {
         palettes.forEach { (name, c) ->
             assertTrue("$name on surface", contrastRatio(c.textSecondary, c.surface) >= AA)
             assertTrue("$name on surfaceRaised", contrastRatio(c.textSecondary, c.surfaceRaised) >= AA)
+        }
+    }
+
+    // -- Home hero glow (0.146.0): the accent wash must never cost the hero text its AA ----
+
+    @Test
+    fun `hero glow keeps hero text AA in every palette`() {
+        val palettes = mapOf(
+            "obsidian dark" to darkMMColors(),
+            "obsidian light" to lightMMColors(),
+            "graphite dark" to graphiteDarkMMColors(),
+            "graphite light" to graphiteLightMMColors(),
+        )
+        palettes.forEach { (name, c) ->
+            val glow = c.heroGlow()
+            val peak = glow.compositeOver(c.surface)
+            for ((tn, text) in listOf("textPrimary" to c.textPrimary, "textSecondary" to c.textSecondary, "accent" to c.accent, "moneyOut" to c.moneyOut)) {
+                val r = contrastRatio(text, peak)
+                assertTrue("$name $tn on hero glow = $r", r >= AA)
+            }
+            // Visible, not a token gesture: the glow keeps at least 6% of the accent.
+            assertTrue("$name glow alpha ${glow.alpha}", glow.alpha >= 0.06f)
+            assertTrue("$name glow alpha ${glow.alpha}", glow.alpha <= HERO_GLOW_MAX_ALPHA_DARK + 0.005f)
         }
     }
 }

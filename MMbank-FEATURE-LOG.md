@@ -5063,3 +5063,22 @@ Not covered by CI:
 - the Room migration and the one-time startup pass on a real database;
 - the real `com.adcb.*` notification text reaching the rule, and other banks' loan wording;
 - nothing in the UI shows the loan link yet (no "Matched to ..." line in the detail sheet, no "Last payment" on the loan screen).
+
+## Colour: category donuts, account cards, Home glow (0.146.0)
+Charts and cards carried little of the colour users had already chosen: the Insights, Analytics and Spending donuts coloured slices by position and ignored each category's colour, the colour picked in the account form was saved (`Account.accentColor`) but never drawn, and the Home net-worth card was a flat card.
+
+**What changed**
+- `ColorMath` (new, pure, `ui/theme`): `contrastRatio`, `mixSrgb`, `readableOn` (mixes toward white on dark, black on light, in 5% steps, until 3:1 against every background), `oklabDistance`, `colorFromHexOrNull` (a JVM-safe stand-in for `categoryColor`).
+- `ChartColors` (new, `ui/designsystem`): `resolveSeriesColors` / `MMColors.seriesColors`. Each slice keeps its category's colour, nudged to 3:1 against `surface` and `surfaceRaised`; a colour within Oklab 0.06 of one already used (seeded Fuel and Loans are both `#8D6E63`) moves to the next distinct `chart1..7`; "Other" takes the neutral `chart8`. A chart with no own colours looks exactly as before.
+- `DonutSlice` gains `color` and `neutral`; arcs and legend dots use the same resolved colours. `CategorySlice` gains `isOther` and `toDonutSlice()`; Insights, Analytics and Spending detail pass category colours.
+- Wallet cards: `walletGradient(type, accent)`. With an account colour the card runs from that colour to a deeper shade of it; each stop is darkened toward the canvas until white text clears 4.5:1 (`whiteTextStop`; light swatches such as yellow need more than the old fixed 45%). No colour keeps the account-type gradient, unchanged.
+- Home hero: `MMCard(glow = …)` draws a radial accent wash from the top-left; `MMColors.heroGlow()` uses 16% (dark) / 10% (light) of the accent and steps down only if the hero's text would drop under 4.5:1.
+
+Tests: `ColorMathTest`, `ChartColorsTest` (new; includes every top-4 + "Other" combination of the seeded and preset colours in all four palettes), `WalletCardTest` (+5), `DashboardViewModelTest` (+3), `ColorContrastTest` (+1, hero glow).
+
+Not covered by CI:
+- how the donuts look in each palette (light is beta), and that legend dots match the arcs on screen;
+- some seeded colours (e.g. yellow `#FFCA28`) are drawn darker in light theme than the category swatch;
+- the wallet card tint for each swatch, with the selected ring and badge;
+- the hero glow on a real screen, in Obsidian and Graphite, dark and light.
+

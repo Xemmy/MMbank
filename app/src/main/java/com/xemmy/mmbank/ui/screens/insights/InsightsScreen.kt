@@ -71,9 +71,9 @@ import com.xemmy.mmbank.ui.screens.dashboard.GoalState
 import com.xemmy.mmbank.ui.screens.dashboard.InsightTone
 import com.xemmy.mmbank.ui.screens.dashboard.SmartInsight
 import com.xemmy.mmbank.ui.screens.dashboard.netFlow
+import com.xemmy.mmbank.ui.screens.dashboard.toDonutSlice
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.DonutChart
-import com.xemmy.mmbank.ui.designsystem.DonutSlice
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMAssistChip
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -896,7 +896,7 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
             }
             CompositionLocalProvider(LocalHideBalances provides hidden) {
                 DonutChart(
-                    slices = slices.map { DonutSlice(it.name, it.amount) },
+                    slices = slices.map { it.toDonutSlice() },
                     title = "${state.stats.periodLabel} by category",
                     centerLabel = moneyLabel(total, state.baseCurrency, hidden),
                     valueLabel = { moneyLabel(it, state.baseCurrency, hidden) },

@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -35,8 +36,18 @@ import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 
-/** One slice: its [label] and positive [value]. */
-data class DonutSlice(val label: String, val value: Double)
+/**
+ * One slice: its [label] and positive [value]. [color] is the slice's own colour
+ * (a category's colour), nudged for readability and de-duplicated by
+ * [seriesColors]; [neutral] marks a rollup such as "Other" (token grey). With
+ * neither set the slice takes the next chart token by position.
+ */
+data class DonutSlice(
+    val label: String,
+    val value: Double,
+    val color: Color? = null,
+    val neutral: Boolean = false,
+)
 
 /**
  * Ring chart with real angular gaps between slices, a centre total and a
@@ -60,6 +71,7 @@ fun DonutChart(
     val values = remember(slices) { slices.map { it.value } }
     val arcs = remember(values) { donutArcs(values) }
     val shares = remember(values) { sharePercents(values) }
+    val sliceColors = remember(slices, colors) { colors.seriesColors(slices.map { SeriesTint(it.color, it.neutral) }) }
     val summary = if (hidden) {
         hiddenChartSummary(title)
     } else {
@@ -88,7 +100,7 @@ fun DonutChart(
                 } else {
                     arcs.forEachIndexed { i, arc ->
                         if (arc.sweep > 0f) {
-                            val base = colors.chartSeriesColor(i)
+                            val base = sliceColors[i]
                             drawArc(
                                 color = if (selected == null || selected == i) base else base.copy(alpha = 0.35f),
                                 startAngle = arc.startAngle,
@@ -145,7 +157,7 @@ fun DonutChart(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm),
             ) {
-                Box(Modifier.size(MMSpacing.md).background(colors.chartSeriesColor(i), CircleShape))
+                Box(Modifier.size(MMSpacing.md).background(sliceColors[i], CircleShape))
                 Text(
                     text = slice.label,
                     modifier = Modifier.weight(1f),

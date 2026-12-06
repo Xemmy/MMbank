@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import androidx.compose.ui.graphics.Color
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
@@ -172,6 +173,38 @@ class DashboardViewModelTest {
             listOf(0xFF4CAF50L, 0xFFFF7043L, 0xFF29B6F6L, 0xFFFFCA28L, 0xFF6C757DL),
             slices.map { it.color },
         )
+    }
+
+    @Test
+    fun `categorySlicesFrom flags only the Other rollup`() {
+        val spends = listOf(
+            CategorySpend(groceries, 600.0),
+            CategorySpend(dining, 400.0),
+            CategorySpend(transport, 300.0),
+            CategorySpend(shopping, 200.0),
+            CategorySpend(fuel, 80.0),
+        )
+        val slices = categorySlicesFrom(spends)
+
+        assertEquals(listOf(false, false, false, false, true), slices.map { it.isOther })
+    }
+
+    @Test
+    fun `a real category becomes a donut slice with its own colour`() {
+        val slice = CategorySlice("Groceries", 600.0, 0xFF4CAF50L).toDonutSlice()
+
+        assertEquals("Groceries", slice.label)
+        assertEquals(600.0, slice.value, 1e-9)
+        assertEquals(Color(0xFF4CAF50), slice.color)
+        assertFalse(slice.neutral)
+    }
+
+    @Test
+    fun `the Other rollup becomes a neutral donut slice with no colour of its own`() {
+        val slice = CategorySlice("Other", 100.0, 0xFF6C757DL, isOther = true).toDonutSlice()
+
+        assertNull(slice.color)
+        assertTrue(slice.neutral)
     }
 
     @Test

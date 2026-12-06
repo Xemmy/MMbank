@@ -141,7 +141,7 @@ Component tokens (inside ui/designsystem/*)   e.g. TransactionRowDefaults.amount
 
 **Pro principle: calm money colours.** Spending is the normal state of a ledger. Painting every debit red or copper makes the app feel like an alarm. Show debits in `textPrimary` with a "−" sign, credits in `moneyIn` with "+", and transfers in `moneyNeutral`. Keep `danger` for things that need action (over budget, overdue, failed capture). This is the convention used by top fintech apps. If you prefer coloured debits, use a soft copper, but only through the `moneyOut` token.
 
-**Brand accents per account, not string matching.** `GlowTones.forAccountOrigin` checks for "binance"/"tabby" in names. Instead, add `Account.accentColor: Long?` (schema v32; per CLAUDE.md, mirror it in Entity, Model and both mappers, add a round-trip test and an explicit `MIGRATION_31_32`). Default it from a small bank registry (`domain/model/BankNames.kt`). Render it as a 3dp leading accent bar or avatar tint, and drop the per-row radial blooms.
+**Brand accents per account, not string matching.** 🟡 0.146.0: the account's `accentColor` now tints its Home wallet card; account rows and the brand-glow string matching are still open. `GlowTones.forAccountOrigin` checks for "binance"/"tabby" in names. Instead, add `Account.accentColor: Long?` (schema v32; per CLAUDE.md, mirror it in Entity, Model and both mappers, add a round-trip test and an explicit `MIGRATION_31_32`). Default it from a small bank registry (`domain/model/BankNames.kt`). Render it as a 3dp leading accent bar or avatar tint, and drop the per-row radial blooms.
 
 **Ambient background.** Keep it as the signature, but make it real:
 - Remove the 88% scrim (`AmbientBackground.kt:88`).
@@ -889,7 +889,7 @@ Every batch above is verified by a green CI run (unit tests, the design-lint rat
 - Scheduled automatic backups (#67): a chosen folder (SAF) and a backup-key policy.
 - SMS inbox import at onboarding (#11): a new READ_SMS permission and a privacy decision.
 - Goals consolidation (B.4): the Insights "Savings goal" card measures progress by your **total net worth** against a target, while the Goals screen tracks a **manually entered amount** per goal. Folding one into the other changes what "progress" means for anyone with an existing goal, so it needs a choice: keep the net-worth meaning (e.g. as an optional "track against net worth" goal type) or switch the card to the top Goals-screen goal and migrate the old target as a manual goal.
-- Swapping the Transactions list onto the design-system `TransactionRow`; a colour picker for `accentColor`; device checks 0.3 / 0.4.
+- Swapping the Transactions list onto the design-system `TransactionRow`; ~~a colour picker for `accentColor`~~ ✅ 0.146.0 (the picker is in the account form; the colour now tints the account's Home wallet card); device checks 0.3 / 0.4.
 
 **Not covered by CI (to check on a device):** tab bar, gear and search placement, the tablet rail, AI notice look, the retention-preview text and refresh timing, predictive-back preview (Android 14+), transition feel, the "≈" note and the Budgets "not counted" / "carried over" notices as rendered, the global-search, statement-compare and year-in-review screens, the real Room v32→v33 migration, a live request to an online AI provider with redaction on, and the weekly prune actually running once a backup exists.
 
@@ -899,3 +899,4 @@ Every batch above is verified by a green CI run (unit tests, the design-lint rat
 - ✅ (0.124.0) Customizable Insights: same for the Insights boxes and shortcut rows ("Customize Insights").
 - ✅ (0.141.0) Export from Activity: the filtered list (or bulk selection) as CSV for spreadsheets or JSON for AI, via an Export chip and dialog.
 - ✅ (0.143.0) Split ×X / Pay Later payments follow their purchase: category and person come from the purchase, not from the "Tabby" name; editing any row of a split re-files the whole split; Tabby rows no longer teach merchant category rules; existing splits fixed once on update; quick split preselects the provider's last "Paid from" card.
+- ✅ (0.146.0) Colour: donuts use your category colours (nudged to 3:1, near-duplicates moved to a chart token, "Other" in neutral grey); an account's chosen colour tints its Home wallet card; the Home net-worth card has a soft accent glow.

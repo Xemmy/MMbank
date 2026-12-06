@@ -74,6 +74,7 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.designsystem.moneyLabelWhole
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.theme.heroGlow
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.asDateTime
@@ -562,7 +563,7 @@ private fun NetWorthCard(
     onRefresh: () -> Unit,
 ) {
     val colors = MMTheme.colors
-    MMCard(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), glow = colors.heroGlow()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Net worth", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
