@@ -5064,7 +5064,7 @@ Not covered by CI:
 - the real `com.adcb.*` notification text reaching the rule, and other banks' loan wording;
 - nothing in the UI shows the loan link yet (no "Matched to ..." line in the detail sheet, no "Last payment" on the loan screen).
 
-## Colour: category donuts, account cards, Home glow (0.146.0)
+## Colour: category donuts, account cards, Home glow (0.146.0, CI run 47648697670 green)
 Charts and cards carried little of the colour users had already chosen: the Insights, Analytics and Spending donuts coloured slices by position and ignored each category's colour, the colour picked in the account form was saved (`Account.accentColor`) but never drawn, and the Home net-worth card was a flat card.
 
 **What changed**
@@ -5081,4 +5081,24 @@ Not covered by CI:
 - some seeded colours (e.g. yellow `#FFCA28`) are drawn darker in light theme than the category swatch;
 - the wallet card tint for each swatch, with the selected ring and badge;
 - the hero glow on a real screen, in Obsidian and Graphite, dark and light.
+
+## Motion: a Motion setting, counting numbers, growing charts (0.147.0)
+Almost nothing moved: amounts appeared at their final value, charts were drawn complete, progress bars jumped. The planned motion tokens (Improvement Plan §1.5) did not exist, and the system "Remove animations" flag was read once per screen and never again.
+
+**What changed**
+- **Settings → Appearance → Motion**: Full (default) / Subtle / Off (`MotionLevel`, pref `motion_level`, `AppContainer.motionLevel` StateFlow; not in backups, like the theme). The phone's "Remove animations" forces Off (`MotionLevel.effective`) and is now re-read on every resume (`rememberSystemReduceMotion`).
+- `MMMotion` tokens (150/250/350 ms, emphasized easings) and `MotionSpec` (`LocalMotion`, `MMTheme.motion`): one data class says what each level animates. Full: count-up 650 ms, chart reveal 700 ms with a 40 ms bar stagger, progress 600 ms. Subtle: reveals and fills at 350 ms, no count-up, no bounce. Off: final state at once. Every animation reads it; the nav transitions, loading pulse, AI shader and the detail-sheet spring moved over from the raw system flag.
+- `MotionMath` (new, pure): `animationStart` (first value counts from 0; under half a cent, hidden balances or Subtle/Off snap), `countUpValue` (Double, rounded to the currency's digits, exact at the end), `revealedArcs` (clockwise wipe), `staggeredFraction` / `staggerWindow`, `partialPolyline`.
+- `Reveal.kt` (new): `rememberRevealProgress` (plays once per data set; the played key is saved so scrolling back or returning to a tab does not replay), `rememberCountUp`, `rememberAnimatedFraction`, `CountUpAmountText`, `CountUpText`, and `MoneyText(countUp = true)`. TalkBack reads only the final figure.
+- Applied: Home net worth, the month card's net, the All accounts and wallet card balances, the Insights period tiles count up; the donut sweeps in, bar charts and the Insights cash-flow columns grow, sparklines draw left to right, the pacing gauge and every `MMProgressBar` (budgets, goals) fill, the Insights savings-goal bar fills; the Review "All caught up" check bounces only at Full.
+- Hidden balances never animate: count-up snaps and charts are drawn complete; un-hiding does not replay.
+
+Tests: `MotionLevelTest`, `MotionSpecTest`, `MotionMathTest` (new).
+
+Not covered by CI:
+- the feel and timing of every animation, and smoothness on a low-end phone;
+- the font stepping down mid-count in the auto-sized net-worth figure;
+- the phone's "Remove animations" switching Motion Off after returning to the app;
+- TalkBack reading only the final amounts;
+- the Motion radio group switching live, and whether a returning tab replays its count-up (depends on saved state).
 

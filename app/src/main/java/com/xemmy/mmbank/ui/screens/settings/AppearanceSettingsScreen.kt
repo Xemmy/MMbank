@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import com.xemmy.mmbank.domain.model.ColorPalette
+import com.xemmy.mmbank.domain.model.MotionLevel
+import com.xemmy.mmbank.ui.util.rememberSystemReduceMotion
 import com.xemmy.mmbank.ui.theme.mmColors
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +63,7 @@ fun AppearanceSettingsScreen(
     val current by viewModel.backgroundStyle.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val palette by viewModel.colorPalette.collectAsStateWithLifecycle()
+    val motionLevel by viewModel.motionLevel.collectAsStateWithLifecycle()
     SettingsSubpage(title = "Appearance & Backgrounds", onBack = onBack) {
         Text("Theme", style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
@@ -126,6 +129,42 @@ fun AppearanceSettingsScreen(
                 }
             }
         }
+        Text("Motion", style = MaterialTheme.typography.titleSmall)
+        Column(Modifier.selectableGroup()) {
+            MotionLevel.entries.forEach { option ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .selectable(selected = option == motionLevel, role = Role.RadioButton, onClick = { viewModel.setMotionLevel(option) })
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    RadioButton(selected = option == motionLevel, onClick = null)
+                    Column(Modifier.weight(1f)) {
+                        Text(option.displayName, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            option.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        if (rememberSystemReduceMotion()) {
+            Text(
+                "Off for now: your phone's \"Remove animations\" setting is on.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            "Vibration feedback follows your phone's touch-feedback setting.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text("Widgets", style = MaterialTheme.typography.titleSmall)
         val context = androidx.compose.ui.platform.LocalContext.current
         var widgetNote by remember { mutableStateOf<String?>(null) }

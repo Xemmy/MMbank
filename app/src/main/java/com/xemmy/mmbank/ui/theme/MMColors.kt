@@ -243,4 +243,8 @@ val LocalMMColors = staticCompositionLocalOf { darkMMColors() }
 object MMTheme {
     val colors: MMColors
         @Composable @ReadOnlyComposable get() = LocalMMColors.current
+
+    /** The effective Motion setting (Full / Subtle / Off) as data; see [MotionSpec]. */
+    val motion: MotionSpec
+        @Composable @ReadOnlyComposable get() = LocalMotion.current
 }

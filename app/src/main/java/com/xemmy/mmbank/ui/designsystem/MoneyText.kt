@@ -10,6 +10,8 @@ import androidx.compose.ui.text.TextStyle
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AmountText
+import com.xemmy.mmbank.ui.motion.rememberCountUp
+import com.xemmy.mmbank.ui.util.fractionDigitsFor
 
 /** The semantic colour for [tone] from the current theme (calm money colours, Improvement Plan §1.1). */
 @Composable
@@ -41,10 +43,17 @@ fun MoneyText(
     fitWidth: Boolean = false,
     /** Whole-unit / K-M-B display for tight tiles; TalkBack still reads the exact amount. */
     compact: Boolean = false,
+    /** Count up to [amount] when it first shows or changes (Motion Full); TalkBack reads only the final amount. */
+    countUp: Boolean = false,
 ) {
     val description = moneyContentDescription(amount, currencyCode, kind, hidden)
+    val shown = if (countUp) {
+        rememberCountUp(amount, enabled = !hidden, fractionDigits = fractionDigitsFor(currencyCode)).value
+    } else {
+        amount
+    }
     AmountText(
-        display = if (compact) moneyDisplayStringCompact(amount, currencyCode, kind, hidden) else moneyDisplayString(amount, currencyCode, kind, hidden),
+        display = if (compact) moneyDisplayStringCompact(shown, currencyCode, kind, hidden) else moneyDisplayString(shown, currencyCode, kind, hidden),
         color = color ?: moneyColor(moneyToneFor(kind)),
         modifier = modifier.semantics { contentDescription = description },
         style = style,

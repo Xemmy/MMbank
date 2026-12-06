@@ -184,10 +184,10 @@ Component tokens (inside ui/designsystem/*)   e.g. TransactionRowDefaults.amount
 
 ### 1.5 Motion & haptics
 
-- **`MMMotion` tokens:** short 150ms, medium 250ms, long 350ms; emphasized easing for enter/exit.
+- **`MMMotion` tokens:** short 150ms, medium 250ms, long 350ms; emphasized easing for enter/exit. ✅ 0.147.0 (`ui/theme/MMMotion.kt`, with `MotionSpec`/`LocalMotion`).
 - **NavHost:** tab switches fade through (~200ms); pushes slide on the X axis plus a fade (~300ms), with matching pop transitions. Today everything is the default 700ms crossfade.
 - Set `android:enableOnBackInvokedCallback="true"` to get predictive back.
-- Honour reduce motion (`ANIMATOR_DURATION_SCALE == 0`): skip springs and the AGSL shader.
+- Honour reduce motion (`ANIMATOR_DURATION_SCALE == 0`): skip springs and the AGSL shader. ✅ 0.147.0: Settings → Appearance → Motion (Full / Subtle / Off); the system setting forces Off and is re-read on resume.
 - **Haptics:** a confirm tick on save, on reaching the swipe threshold, on entering bulk select and on PIN success; a reject pattern on a wrong PIN.
 
 ### 1.6 Merge Classic/Premium (your decision)
@@ -899,4 +899,5 @@ Every batch above is verified by a green CI run (unit tests, the design-lint rat
 - ✅ (0.124.0) Customizable Insights: same for the Insights boxes and shortcut rows ("Customize Insights").
 - ✅ (0.141.0) Export from Activity: the filtered list (or bulk selection) as CSV for spreadsheets or JSON for AI, via an Export chip and dialog.
 - ✅ (0.143.0) Split ×X / Pay Later payments follow their purchase: category and person come from the purchase, not from the "Tabby" name; editing any row of a split re-files the whole split; Tabby rows no longer teach merchant category rules; existing splits fixed once on update; quick split preselects the provider's last "Paid from" card.
-- ✅ (0.146.0) Colour: donuts use your category colours (nudged to 3:1, near-duplicates moved to a chart token, "Other" in neutral grey); an account's chosen colour tints its Home wallet card; the Home net-worth card has a soft accent glow.
+- ✅ (0.146.0, CI run 47648697670 green) Colour: donuts use your category colours (nudged to 3:1, near-duplicates moved to a chart token, "Other" in neutral grey); an account's chosen colour tints its Home wallet card; the Home net-worth card has a soft accent glow.
+- ✅ (0.147.0) Motion: a Full / Subtle / Off setting; amounts count up (Home net worth, month net, wallet cards, Insights tiles), donuts sweep in, bars grow, sparklines draw, pacing and progress bars fill, each once per data set.

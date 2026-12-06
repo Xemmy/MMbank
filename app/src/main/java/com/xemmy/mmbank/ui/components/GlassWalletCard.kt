@@ -33,6 +33,8 @@ import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.ui.theme.contrastRatio
 import com.xemmy.mmbank.ui.theme.mixSrgb
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
+import com.xemmy.mmbank.ui.motion.CountUpText
+import com.xemmy.mmbank.ui.util.fractionDigitsFor
 
 /**
  * Gradient stops for a wallet card. With no [accent] (the account's chosen
@@ -137,11 +139,14 @@ fun GlassWalletCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.height(6.dp))
-            Text(
-                balance.asMoneyOrMask(account.currencyCode, hidden),
+            CountUpText(
+                value = balance,
+                hidden = hidden,
+                display = { it.asMoneyOrMask(account.currencyCode, hidden) },
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
+                fractionDigits = fractionDigitsFor(account.currencyCode),
             )
         }
         if (selected) {

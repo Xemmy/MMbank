@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
+import com.xemmy.mmbank.ui.motion.rememberRevealProgress
+import com.xemmy.mmbank.ui.motion.revealedArcs
 
 /**
  * One slice: its [label] and positive [value]. [color] is the slice's own colour
@@ -72,6 +74,8 @@ fun DonutChart(
     val arcs = remember(values) { donutArcs(values) }
     val shares = remember(values) { sharePercents(values) }
     val sliceColors = remember(slices, colors) { colors.seriesColors(slices.map { SeriesTint(it.color, it.neutral) }) }
+    // Clockwise sweep from 12 o'clock, once per data set; drawn complete while hidden.
+    val reveal = rememberRevealProgress(values.hashCode(), enabled = !hidden)
     val summary = if (hidden) {
         hiddenChartSummary(title)
     } else {
@@ -98,7 +102,7 @@ fun DonutChart(
                         style = Stroke(width = strokeWidth),
                     )
                 } else {
-                    arcs.forEachIndexed { i, arc ->
+                    revealedArcs(arcs, reveal.value).forEachIndexed { i, arc ->
                         if (arc.sweep > 0f) {
                             val base = sliceColors[i]
                             drawArc(

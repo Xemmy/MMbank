@@ -6,6 +6,7 @@ import com.xemmy.mmbank.domain.ai.AiProviderMode
 import com.xemmy.mmbank.domain.model.BackgroundStyle
 import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.model.ColorPalette
+import com.xemmy.mmbank.domain.model.MotionLevel
 import com.xemmy.mmbank.domain.model.ThemeMode
 
 /** Non-sensitive app settings. */
@@ -263,6 +264,11 @@ class AppPreferences(context: Context) {
     var colorPalette: ColorPalette
         get() = ColorPalette.fromStored(prefs.getString(KEY_COLOR_PALETTE, null))
         set(value) = prefs.edit().putString(KEY_COLOR_PALETTE, value.name).apply()
+
+    /** How much the app animates (Full / Subtle / Off). Full by default; unknown stored values fall back to it. */
+    var motionLevel: MotionLevel
+        get() = MotionLevel.fromStored(prefs.getString(KEY_MOTION_LEVEL, null))
+        set(value) = prefs.edit().putString(KEY_MOTION_LEVEL, value.name).apply()
 
     /** Ambient background style drawn behind the whole app. Minimal Slate by default. */
     var backgroundPreset: BackgroundStyle
@@ -549,6 +555,7 @@ class AppPreferences(context: Context) {
         const val KEY_DESIGN_MODE = "design_mode"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_COLOR_PALETTE = "color_palette"
+        const val KEY_MOTION_LEVEL = "motion_level"
         const val KEY_PERIOD_UNIT = "period_unit"
         const val KEY_FILTER_BAR_LAYOUT = "filter_bar_layout"
         const val KEY_BACKGROUND_PRESET = "background_preset"

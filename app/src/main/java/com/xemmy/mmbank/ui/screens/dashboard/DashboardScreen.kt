@@ -75,6 +75,9 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabelWhole
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.heroGlow
+import com.xemmy.mmbank.ui.motion.CountUpAmountText
+import com.xemmy.mmbank.ui.motion.CountUpText
+import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.asDateTime
@@ -568,11 +571,14 @@ private fun NetWorthCard(
             Column(Modifier.weight(1f)) {
                 Text("Net worth", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                 Spacer(Modifier.height(MMSpacing.xs))
-                AmountText(
-                    display = netWorthDisplay(netWorth, currency, approximate, hidden),
+                CountUpAmountText(
+                    value = netWorth,
+                    hidden = hidden,
+                    display = { netWorthDisplay(it, currency, approximate, hidden) },
                     color = if (!hidden && netWorth < 0) colors.moneyOut else colors.accent,
                     style = MaterialTheme.typography.headlineMedium,
                     fitWidth = true,
+                    fractionDigits = fractionDigitsFor(currency),
                 )
                 if (approximate && !hidden) {
                     Text(
@@ -873,10 +879,13 @@ private fun MonthCard(state: DashboardUiState, hidden: Boolean, onOpen: () -> Un
                 Text("This month", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
                 Text("Cash flow ›", style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
             }
-            Text(
-                (if (net < 0) "\u2212" else if (net > 0) "+" else "") + moneyLabel(kotlin.math.abs(net), currency, hidden),
-                style = MaterialTheme.typography.headlineSmall,
+            CountUpText(
+                value = net,
+                hidden = hidden,
+                display = { v -> (if (v < 0) "\u2212" else if (v > 0) "+" else "") + moneyLabel(kotlin.math.abs(v), currency, hidden) },
                 color = MMTheme.colors.textPrimary,
+                style = MaterialTheme.typography.headlineSmall,
+                fractionDigits = fractionDigitsFor(currency),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("In ${moneyLabel(current.income, currency, hidden)}", style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.moneyIn)

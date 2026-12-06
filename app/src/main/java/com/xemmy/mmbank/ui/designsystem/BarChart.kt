@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.motion.rememberRevealProgress
+import com.xemmy.mmbank.ui.motion.staggerWindow
+import com.xemmy.mmbank.ui.motion.staggeredFraction
 
 /** One bar: a short [label] under it and its [value]. */
 data class BarEntry(val label: String, val value: Double)
@@ -55,6 +58,10 @@ fun BarChart(
         barChartSummary(title, entries.map { it.label }, entries.map { it.value }, valueLabel)
     }
     val picked = selected?.let { entries.getOrNull(it) }
+    // Bars grow from the baseline, neighbours a beat apart (Motion Full), once per data set.
+    val motion = MMTheme.motion
+    val reveal = rememberRevealProgress(entries.hashCode(), enabled = !hidden)
+    val window = staggerWindow(entries.size, motion.chartStaggerMillis, motion.chartRevealMillis ?: 0)
     val readout = when {
         hidden -> "Values hidden"
         picked != null -> "${picked.label}: ${valueLabel(picked.value)}"
@@ -83,8 +90,10 @@ fun BarChart(
             val barWidth = slot * 0.6f
             val radius = CornerRadius(MMSpacing.xs.toPx())
             val minBar = MMSpacing.xxs.toPx()
+            val progress = reveal.value
             fractions.forEachIndexed { i, f ->
-                val barHeight = if (f > 0f) (size.height * f).coerceAtLeast(minBar) else 0f
+                val grown = staggeredFraction(i, n, progress, window)
+                val barHeight = if (f > 0f) (size.height * f).coerceAtLeast(minBar) * grown else 0f
                 val topLeft = Offset(slot * i + (slot - barWidth) / 2f, size.height - barHeight)
                 val barSize = Size(barWidth, barHeight)
                 val isSelected = selected == i

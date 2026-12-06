@@ -43,7 +43,6 @@ import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
-import com.xemmy.mmbank.ui.util.rememberReduceMotion
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.moneyColor
@@ -125,7 +124,8 @@ fun TransactionDetailSheet(
         },
         text = {
             GlassDialogBackdrop()
-            val reduceMotion = rememberReduceMotion()
+            // Only the playful (Full) level bounces; Subtle and Off open at full size.
+            val reduceMotion = !MMTheme.motion.springs
             val entranceScale = remember { Animatable(if (reduceMotion) 1f else 0.92f) }
             LaunchedEffect(reduceMotion) {
                 if (!reduceMotion) {

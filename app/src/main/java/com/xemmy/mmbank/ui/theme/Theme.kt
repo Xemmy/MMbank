@@ -5,9 +5,12 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.xemmy.mmbank.domain.model.ColorPalette
+import com.xemmy.mmbank.domain.model.MotionLevel
+import com.xemmy.mmbank.ui.util.rememberSystemReduceMotion
 
 /**
  * Financial-status semantic tokens (Zero-Conflict Color System spec). Resolved
@@ -72,16 +75,25 @@ object GlowPalette {
     }
 }
 
-/** One design for everyone: Classic/Premium was merged (Improvement Plan §1.6). */
+/**
+ * One design for everyone: Classic/Premium was merged (Improvement Plan §1.6).
+ * [motion] is the user's Motion setting; the system's "Remove animations"
+ * forces it Off, and the result is provided as [LocalMotion].
+ */
 @Composable
 fun MMbankTheme(
     darkTheme: Boolean = true,
     palette: ColorPalette = ColorPalette.OBSIDIAN,
+    motion: MotionLevel = MotionLevel.FULL,
     content: @Composable () -> Unit,
 ) {
     val mmColors = mmColors(palette, darkTheme)
     val colorScheme = mmColors.toColorScheme()
-    CompositionLocalProvider(LocalMMColors provides mmColors) {
+    val systemReduceMotion = rememberSystemReduceMotion()
+    val motionSpec = remember(motion, systemReduceMotion) {
+        MotionSpec.of(MotionLevel.effective(motion, systemReduceMotion))
+    }
+    CompositionLocalProvider(LocalMMColors provides mmColors, LocalMotion provides motionSpec) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = ObsidianTypography,

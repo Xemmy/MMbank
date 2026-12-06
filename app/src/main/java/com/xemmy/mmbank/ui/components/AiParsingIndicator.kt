@@ -18,7 +18,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.GlowPalette
-import com.xemmy.mmbank.ui.util.rememberReduceMotion
+import com.xemmy.mmbank.ui.theme.MMTheme
 
 /**
  * Pure API gate, split out so it's JVM-testable without a device: the fluid
@@ -60,7 +60,7 @@ private const val FLUID_SHADER = """
 fun AiParsingIndicator(
     modifier: Modifier = Modifier,
 ) {
-    if (AiParsingIndicatorSpec.usesShader(Build.VERSION.SDK_INT, rememberReduceMotion())) {
+    if (AiParsingIndicatorSpec.usesShader(Build.VERSION.SDK_INT, !MMTheme.motion.ambient)) {
         FluidShaderIndicator(modifier)
     } else {
         CircularProgressIndicator(modifier = modifier, strokeWidth = 2.dp)

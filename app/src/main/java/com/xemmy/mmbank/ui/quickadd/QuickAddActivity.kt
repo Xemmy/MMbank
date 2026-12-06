@@ -58,7 +58,8 @@ class QuickAddActivity : ComponentActivity() {
         setContent {
             val themeMode by container.themeMode.collectAsStateWithLifecycle()
             val colorPalette by container.colorPalette.collectAsStateWithLifecycle()
-            MMbankTheme(darkTheme = themeMode.resolve(androidx.compose.foundation.isSystemInDarkTheme()), palette = colorPalette) {
+            val motionLevel by container.motionLevel.collectAsStateWithLifecycle()
+            MMbankTheme(darkTheme = themeMode.resolve(androidx.compose.foundation.isSystemInDarkTheme()), palette = colorPalette, motion = motionLevel) {
                 QuickAddSheet(
                     currency = container.preferences.defaultCurrency,
                     onCancel = { finish() },

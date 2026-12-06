@@ -5,6 +5,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.motion.rememberAnimatedFraction
 
 /** Clamps value/max to 0..1; a non-positive or NaN max gives 0. */
 fun progressFraction(value: Double, max: Double): Float {
@@ -27,8 +28,10 @@ fun MMProgressBar(
     tone: MMTone? = progressTone(fraction),
 ) {
     val colors = MMTheme.colors
+    // Fills from empty the first time it is shown, then eases between values (snaps with Motion Off).
+    val animated = rememberAnimatedFraction(fraction.coerceIn(0f, 1f))
     LinearProgressIndicator(
-        progress = { fraction.coerceIn(0f, 1f) },
+        progress = { animated.value },
         modifier = modifier.fillMaxWidth(),
         color = if (tone != null) colors.toneColor(tone) else colors.accent,
         trackColor = colors.borderSubtle,

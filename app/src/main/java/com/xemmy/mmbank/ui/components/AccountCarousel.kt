@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.screens.dashboard.AccountRow
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
+import com.xemmy.mmbank.ui.motion.CountUpText
+import com.xemmy.mmbank.ui.util.fractionDigitsFor
 
 private val ALL_ACCOUNTS_GRADIENT = listOf(Color(0xFF3A3D46), Color(0xFF1C1E24))
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
@@ -126,11 +128,14 @@ private fun AllAccountsCard(
                 style = MaterialTheme.typography.bodySmall,
             )
             Spacer(Modifier.height(6.dp))
-            Text(
-                total.asMoneyOrMask(currency, hidden),
+            CountUpText(
+                value = total,
+                hidden = hidden,
+                display = { it.asMoneyOrMask(currency, hidden) },
                 color = Color.White,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
+                fractionDigits = fractionDigitsFor(currency),
             )
         }
         if (selected) {

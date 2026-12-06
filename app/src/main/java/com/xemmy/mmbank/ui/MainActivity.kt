@@ -77,7 +77,7 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.xemmy.mmbank.ui.navigation.NavTransitionKind
 import com.xemmy.mmbank.ui.navigation.NavTransitions
-import com.xemmy.mmbank.ui.util.rememberReduceMotion
+import com.xemmy.mmbank.ui.theme.LocalMotion
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -190,7 +190,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
             val colorPalette by container.colorPalette.collectAsStateWithLifecycle()
-            MMbankTheme(darkTheme = darkTheme, palette = colorPalette) {
+            val motionLevel by container.motionLevel.collectAsStateWithLifecycle()
+            MMbankTheme(darkTheme = darkTheme, palette = colorPalette, motion = motionLevel) {
                 val locked by container.appLock.locked.collectAsStateWithLifecycle()
                 val backgroundStyle by container.backgroundPreset.collectAsStateWithLifecycle()
                 Box {
@@ -442,7 +443,7 @@ private fun AppNavHost(
     startDestination: String,
     modifier: Modifier = Modifier,
 ) {
-    val reduceMotion = rememberReduceMotion()
+    val reduceMotion = !LocalMotion.current.navTransitions
     fun AnimatedContentTransitionScope<NavBackStackEntry>.kindFor(isPop: Boolean) =
         NavTransitions.kind(
             initialState.destination.route,

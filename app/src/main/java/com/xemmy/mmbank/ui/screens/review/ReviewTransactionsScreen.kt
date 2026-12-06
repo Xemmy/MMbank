@@ -3,6 +3,7 @@ package com.xemmy.mmbank.ui.screens.review
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
@@ -42,6 +43,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.screens.review.components.BatchApprovalBanner
 import com.xemmy.mmbank.ui.screens.review.components.TransactionDetailReviewCard
+import com.xemmy.mmbank.ui.theme.MMMotion
 import com.xemmy.mmbank.ui.theme.MMTheme
 
 /**
@@ -124,14 +126,20 @@ fun ReviewTransactionsScreen(
 
 @Composable
 private fun ReviewEmptyState(modifier: Modifier = Modifier) {
-    var visible by remember { mutableStateOf(false) }
+    val motion = MMTheme.motion
+    // Off: shown at once. Subtle: a short fade. Full: the bouncy pop.
+    var visible by remember { mutableStateOf(motion.chartRevealMillis == null) }
     LaunchedEffect(Unit) { visible = true }
 
     Box(modifier, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             AnimatedVisibility(
                 visible = visible,
-                enter = scaleIn(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn(),
+                enter = if (motion.springs) {
+                    scaleIn(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy)) + fadeIn()
+                } else {
+                    fadeIn(tween(MMMotion.MEDIUM))
+                },
             ) {
                 Icon(
                     Icons.Filled.CheckCircle,

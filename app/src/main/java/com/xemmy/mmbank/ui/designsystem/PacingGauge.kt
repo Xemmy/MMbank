@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 
 /**
@@ -40,6 +41,7 @@ fun PacingGauge(
     val tone = pacingTone(p.status)
     val fillColor = if (tone != null) colors.toneColor(tone) else colors.accent
     val summary = if (hidden) hiddenChartSummary(title) else pacingSummary(title, p, valueLabel)
+    val reveal = rememberRevealProgress(p.hashCode(), enabled = !hidden)
 
     Column(
         modifier.chartSummary(summary),
@@ -62,7 +64,7 @@ fun PacingGauge(
             val radius = CornerRadius(barHeight / 2f)
             drawRoundRect(colors.borderSubtle, Offset(0f, top), Size(size.width, barHeight), radius)
             if (!hidden && p.status != PacingStatus.NO_BUDGET) {
-                val fillWidth = size.width * p.spentFraction
+                val fillWidth = size.width * p.spentFraction * reveal.value
                 if (fillWidth > 0f) {
                     drawRoundRect(fillColor, Offset(0f, top), Size(fillWidth.coerceAtLeast(barHeight), barHeight), radius)
                 }

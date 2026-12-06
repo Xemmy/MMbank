@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
-import com.xemmy.mmbank.ui.util.rememberReduceMotion
 
 /** Empty list / no data: icon, title, optional body and a primary action. */
 @Composable
@@ -103,7 +102,7 @@ fun LoadingState(
     modifier: Modifier = Modifier,
     rows: Int = 6,
 ) {
-    val reduceMotion = rememberReduceMotion()
+    val reduceMotion = !MMTheme.motion.ambient
     val transition = rememberInfiniteTransition(label = "loading")
     val pulse by transition.animateFloat(
         initialValue = 0.55f,

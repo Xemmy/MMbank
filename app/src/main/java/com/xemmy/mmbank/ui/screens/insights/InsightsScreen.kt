@@ -54,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -91,6 +93,10 @@ import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.designsystem.chartSeries
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.motion.rememberAnimatedFraction
+import com.xemmy.mmbank.ui.motion.rememberRevealProgress
+import com.xemmy.mmbank.ui.motion.staggerWindow
+import com.xemmy.mmbank.ui.motion.staggeredFraction
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -526,6 +532,7 @@ private fun PeriodStatTile(
                 hidden = hidden,
                 compact = true,
                 fitWidth = true,
+                countUp = true,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -603,8 +610,9 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                 val remaining = (goal.targetAmount - saved).coerceAtLeast(0.0)
                 val pace = if (goal.monthlySaving > 0.0) goal.monthlySaving else state.stats.avgMonthlyNet
 
+                val filled = rememberAnimatedFraction(progress)
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = { filled.value },
                     color = MMTheme.colors.accent,
                     trackColor = MMTheme.colors.borderSubtle,
                     modifier = Modifier
@@ -793,6 +801,10 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
     val monthly = state.stats.monthly
     val hidden = state.hideBalances
     val maxValue = monthly.maxOf { maxOf(it.income, it.spend) }.takeIf { it > 0.0 } ?: 1.0
+    // Columns grow from the baseline, month by month, once per data set.
+    val motion = MMTheme.motion
+    val reveal = rememberRevealProgress(monthly.hashCode(), enabled = !hidden)
+    val window = staggerWindow(monthly.size, motion.chartStaggerMillis, motion.chartRevealMillis ?: 0)
 
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
@@ -807,14 +819,15 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
                     .height(110.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {
-                monthly.forEach { month ->
+                monthly.forEachIndexed { index, month ->
                     Column(
                         Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
+                        val grown = { staggeredFraction(index, monthly.size, reveal.value, window) }
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                            ChartBar(fraction = (month.income / maxValue).toFloat(), color = MMTheme.colors.moneyIn)
-                            ChartBar(fraction = (month.spend / maxValue).toFloat(), color = MMTheme.colors.moneyOut)
+                            ChartBar(fraction = (month.income / maxValue).toFloat(), color = MMTheme.colors.moneyIn, grown = grown)
+                            ChartBar(fraction = (month.spend / maxValue).toFloat(), color = MMTheme.colors.moneyOut, grown = grown)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
@@ -858,13 +871,18 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
     }
 }
 
+/** One cash-flow column; [grown] (0..1, read in the draw phase) scales it up from the baseline. */
 @Composable
-private fun ChartBar(fraction: Float, color: Color) {
+private fun ChartBar(fraction: Float, color: Color, grown: () -> Float = { 1f }) {
     val barHeight = (fraction.coerceIn(0f, 1f) * 88).dp
     Box(
         Modifier
             .width(12.dp)
             .height(maxOf(barHeight, 2.dp))
+            .graphicsLayer {
+                scaleY = grown()
+                transformOrigin = TransformOrigin(0.5f, 1f)
+            }
             .background(
                 if (barHeight > 2.dp) color else MMTheme.colors.borderSubtle,
                 RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp),
