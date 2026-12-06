@@ -92,3 +92,11 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - Late copies (mobile data off, no signal) match on the bank's printed time or balance (`CaptureAnchors`), up to 72 h; printed times are never compared with the phone clock. Different printed balances/times always mean two payments.
 - Already-doubled rows are cleaned by the user from Activity (`CaptureDuplicateFinder`, `mergeCaptureDuplicate`); never auto-delete.
 
+## Working notes: Colour & Motion (0.146 → 0.148, Dec 2026)
+- Every animation reads `LocalMotion.current` / `MMTheme.motion` (`MotionSpec`, from Settings → Appearance → Motion: Full / Subtle / Off). Never read `ANIMATOR_DURATION_SCALE` elsewhere: only `MMbankTheme` does (`rememberSystemReduceMotion`), and it forces Off.
+- Pure animation maths lives in `ui/motion/MotionMath.kt` (count-up, reveal, stagger, polyline, pop, squish) and `Confetti`; composables in `ui/motion/` only drive a 0..1 clock. Read animated values in draw / `graphicsLayer` lambdas, not in composition (count-up text is the one exception).
+- Count-ups and chart reveals are off while balances are hidden; TalkBack reads only final figures (`clearAndSetSemantics`).
+- Categorical chart colours go through `resolveSeriesColors` / `MMColors.seriesColors` (own colour nudged to 3:1, near-duplicates moved to a chart token, "Other" neutral). Colour maths: `ui/theme/ColorMath.kt`; tests can't call `categoryColor()` (Android), use `colorFromHexOrNull`.
+- Lazy lists: wrap keyed items with `revealItem` (or `motionItem().revealIn(reveal, key)` on the item's root); the wrapper is a Column because an item with several roots stacks them.
+- Celebrations: `LocalCelebration.current.celebrate()` (hosted in MainActivity); trigger only on a transition observed this visit, never on opening a screen.
+

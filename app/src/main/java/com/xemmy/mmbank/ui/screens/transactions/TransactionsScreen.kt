@@ -103,6 +103,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.xemmy.mmbank.ui.motion.motionItem
+import com.xemmy.mmbank.ui.motion.rememberListReveal
+import com.xemmy.mmbank.ui.motion.revealIn
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -518,6 +521,9 @@ fun TransactionsScreen(
                 val grouped = remember(state.transactions) {
                     state.transactions.groupBy { it.timestampMillis.toLocalDate() }
                 }
+                // Rows fade/slide in on first show and animate as filters add or remove them.
+                val reveal = rememberListReveal()
+                val listHaptic = LocalHapticFeedback.current
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     // Bottom clearance so the "+" FAB never floats over the last
@@ -529,7 +535,7 @@ fun TransactionsScreen(
                             DayPill(day = day, today = today, total = dayTotals[day], currency = state.defaultCurrency, hidden = hideBalances)
                         }
                         items(dayTransactions, key = { it.id }) { tx ->
-                            Column {
+                            Column(motionItem().revealIn(reveal, tx.id)) {
                                 SwipeToActionBox(
                                     enabled = !state.isInBulkMode,
                                     onFlag = { viewModel.toggleExcludeFromStats(tx) },
@@ -553,7 +559,10 @@ fun TransactionsScreen(
                                         onEdit = { onOpenEditor(tx.id) },
                                         onDelete = { deleteTarget = tx },
                                         onCardClick = { selectedTransaction = tx },
-                                        onLongPress = { viewModel.enterBulkMode(tx.id) },
+                                        onLongPress = {
+                                            listHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            viewModel.enterBulkMode(tx.id)
+                                        },
                                         onToggleSelected = { viewModel.toggleSelected(tx.id) },
                                         labelNames = labelNamesByTx[tx.id].orEmpty(),
                                     )
@@ -766,11 +775,11 @@ private fun SwipeToActionBox(
         confirmValueChange = { value ->
             when (value) {
                 SwipeToDismissBoxValue.StartToEnd -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     currentOnFlag()
                 }
                 SwipeToDismissBoxValue.EndToStart -> {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     currentOnCategorize()
                 }
                 SwipeToDismissBoxValue.Settled -> Unit

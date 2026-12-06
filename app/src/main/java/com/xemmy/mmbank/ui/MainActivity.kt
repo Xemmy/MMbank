@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -39,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +80,10 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import com.xemmy.mmbank.ui.navigation.NavTransitionKind
 import com.xemmy.mmbank.ui.navigation.NavTransitions
 import com.xemmy.mmbank.ui.theme.LocalMotion
+import com.xemmy.mmbank.ui.motion.CelebrationState
+import com.xemmy.mmbank.ui.motion.ConfettiOverlay
+import com.xemmy.mmbank.ui.motion.LocalCelebration
+import com.xemmy.mmbank.ui.motion.rememberSelectionPop
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -194,11 +200,15 @@ class MainActivity : FragmentActivity() {
             MMbankTheme(darkTheme = darkTheme, palette = colorPalette, motion = motionLevel) {
                 val locked by container.appLock.locked.collectAsStateWithLifecycle()
                 val backgroundStyle by container.backgroundPreset.collectAsStateWithLifecycle()
+                val celebration = remember { CelebrationState() }
+                CompositionLocalProvider(LocalCelebration provides celebration) {
                 Box {
                     // While locked, hide the ledger from TalkBack as well as from touch.
                     Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
                     MMbankApp(openUncategorizedQueue = openUncategorizedQueue, backgroundStyle = backgroundStyle)
                     }
+                    // Milestone confetti above every screen, below the lock gate; takes no touches.
+                    ConfettiOverlay(celebration)
                     // Opaque gate over (not instead of) the app so navigation
                     // and screen state survive a lock/unlock round-trip.
                     if (locked) {
@@ -215,6 +225,7 @@ class MainActivity : FragmentActivity() {
                             checkPin = { pin -> container.checkAppPin(pin) },
                         )
                     }
+                }
                 }
             }
         }
@@ -337,10 +348,14 @@ fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: Backgrou
                             selected = selected,
                             onClick = { onTabClick(dest) },
                             icon = {
+                                val pop = rememberSelectionPop(selected)
                                 Icon(
                                     if (selected) visual.selectedIcon else visual.unselectedIcon,
                                     contentDescription = dest.label,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(22.dp).graphicsLayer {
+                                        scaleX = pop.value
+                                        scaleY = pop.value
+                                    },
                                 )
                             },
                             label = {
@@ -375,10 +390,14 @@ fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: Backgrou
                         selected = selected,
                         onClick = { onTabClick(dest) },
                         icon = {
+                            val pop = rememberSelectionPop(selected)
                             Icon(
                                 if (selected) visual.selectedIcon else visual.unselectedIcon,
                                 contentDescription = dest.label,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(22.dp).graphicsLayer {
+                                    scaleX = pop.value
+                                    scaleY = pop.value
+                                },
                             )
                         },
                         label = { Text(dest.label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },

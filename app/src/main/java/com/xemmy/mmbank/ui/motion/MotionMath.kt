@@ -97,3 +97,31 @@ fun partialPolyline(points: List<ChartPoint>, t: Float): List<ChartPoint> {
     val b = points[whole + 1]
     return head + ChartPoint(a.x + (b.x - a.x) * frac, a.y + (b.y - a.y) * frac)
 }
+
+/** Decelerating ease (fast start, gentle settle) for 0..1 progress; clamps outside it. */
+fun easeOutCubic(x: Float): Float {
+    val t = 1f - x.coerceIn(0f, 1f)
+    return 1f - t * t * t
+}
+
+/**
+ * Entrance progress (0..1, eased) of list row [index] at [elapsedMillis] of a
+ * list's first show: each row takes [itemMillis] and starts [stepMillis] after
+ * the one above it, capped at [maxStaggered] rows so a long screen never waits.
+ * Rows composed after the entrance ended get 1. [itemMillis] 0 means "no entrance".
+ */
+fun staggeredProgress(index: Int, elapsedMillis: Float, itemMillis: Int, stepMillis: Int, maxStaggered: Int = MAX_STAGGERED_ROWS): Float {
+    if (itemMillis <= 0) return 1f
+    val start = index.coerceIn(0, (maxStaggered - 1).coerceAtLeast(0)) * stepMillis.coerceAtLeast(0)
+    return easeOutCubic((elapsedMillis - start) / itemMillis)
+}
+
+/** Rows past this many enter together with the last staggered one. */
+const val MAX_STAGGERED_ROWS = 8
+
+/** A bottom-bar icon pops only when it becomes selected, not when it loses selection or stays put. */
+fun shouldPop(wasSelected: Boolean, selected: Boolean): Boolean = !wasSelected && selected
+
+/** Scale of a card while [pressed]; [pressScale] 1 (Subtle/Off) never squishes. */
+fun pressScaleTarget(pressed: Boolean, pressScale: Float): Float = if (pressed) pressScale.coerceIn(0.5f, 1f) else 1f
+

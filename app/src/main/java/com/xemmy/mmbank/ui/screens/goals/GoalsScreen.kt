@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,14 @@ import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.motion.LocalCelebration
+import com.xemmy.mmbank.ui.motion.motionItem
+import com.xemmy.mmbank.ui.motion.rememberListReveal
+import com.xemmy.mmbank.ui.motion.revealIn
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -62,6 +71,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -137,11 +149,22 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    private val _goalReached = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    /** One event (the goal's title) each time an allocation takes a goal across its target. */
+    val goalReached: SharedFlow<String> = _goalReached.asSharedFlow()
+
     /** Adds [amount] to [goalId]'s progress -- "Auto-Allocate Surplus". */
     fun allocateSurplus(goalId: Long, amount: BigDecimal) {
         if (amount.signum() <= 0) return
+        val before = uiState.value.goals.firstOrNull { it.id == goalId }
         viewModelScope.launch {
             runCatching { container.savingsGoalRepository.allocate(goalId, amount) }
+                .onSuccess {
+                    if (before != null && reachesTarget(before.currentAmount, amount, before.targetAmount)) {
+                        _goalReached.tryEmit(before.title)
+                    }
+                }
                 .onFailure { container.recordError("GoalsViewModel.allocateSurplus", it) }
         }
     }
@@ -168,10 +191,23 @@ fun GoalsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addOpen by remember { mutableStateOf(false) }
     var allocateOpen by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val haptic = LocalHapticFeedback.current
+    val celebration = LocalCelebration.current
+    // A goal crossing its target: confetti (Motion Full), a confirm tick and a message TalkBack reads.
+    LaunchedEffect(viewModel) {
+        viewModel.goalReached.collect { title ->
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            celebration.celebrate()
+            snackbar.showSnackbar("\uD83C\uDF89 $title reached!")
+        }
+    }
+    val reveal = rememberListReveal()
 
     MMScaffold(
         title = "Savings goals",
         onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { addOpen = true }) {
                 Icon(Icons.Filled.Add, contentDescription = "Add goal")
@@ -225,12 +261,14 @@ fun GoalsScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(state.goals, key = { it.id }) { goal ->
-                        GoalRow(
-                            goal,
-                            state.currency,
-                            forecast = state.forecastByGoalId[goal.id],
-                            onArchive = { viewModel.archive(goal.id) },
-                        )
+                        Column(motionItem().revealIn(reveal, goal.id)) {
+                            GoalRow(
+                                goal,
+                                state.currency,
+                                forecast = state.forecastByGoalId[goal.id],
+                                onArchive = { viewModel.archive(goal.id) },
+                            )
+                        }
                     }
                 }
             }

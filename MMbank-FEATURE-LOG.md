@@ -5082,7 +5082,7 @@ Not covered by CI:
 - the wallet card tint for each swatch, with the selected ring and badge;
 - the hero glow on a real screen, in Obsidian and Graphite, dark and light.
 
-## Motion: a Motion setting, counting numbers, growing charts (0.147.0)
+## Motion: a Motion setting, counting numbers, growing charts (0.147.0, CI run 47649319371 green)
 Almost nothing moved: amounts appeared at their final value, charts were drawn complete, progress bars jumped. The planned motion tokens (Improvement Plan §1.5) did not exist, and the system "Remove animations" flag was read once per screen and never again.
 
 **What changed**
@@ -5101,4 +5101,23 @@ Not covered by CI:
 - the phone's "Remove animations" switching Motion Off after returning to the app;
 - TalkBack reading only the final amounts;
 - the Motion radio group switching live, and whether a returning tab replays its count-up (depends on saved state).
+
+## Playful extras: lists that arrive, tab pop, press squish, haptics, confetti (0.148.0)
+With the Motion setting in place (0.147.0), the app still felt static between screens: lists appeared all at once, nothing acknowledged a tap or a save, and reaching a goal or clearing the Review queue went by without a word.
+
+**What changed** (all through `MotionSpec`; Subtle keeps only fades and short tweens, Off none)
+- Lists arrive: `ListReveal` (one clock per list, rows staggered 35 ms in first-composition order, at most 8, fade + 16 dp slide at Full, fade only at Subtle; never replays on scroll or a restored screen) and `motionItem()` (`animateItem`: springs at Full, 250 ms tweens at Subtle). Applied to every Home card (`revealItem`), the Home recent rows, Activity rows (not the sticky day headers) and Savings goals.
+- Bottom bar and rail: the chosen tab's icon dips to 82% and springs back (`rememberSelectionPop`).
+- Tappable cards (`MMCard(onClick)`, the wallet cards and All accounts) squish to 97% while pressed (`pressSquish`).
+- Haptics (they follow the phone's touch-feedback setting, not Motion): Confirm on saving a transaction, on a swipe action and on PIN success; LongPress on entering bulk select; Reject on a wrong PIN.
+- Confetti (`Confetti`, pure physics: two corner cannons, gravity, air drag, capped fall, fade over the last 0.5 s; `ConfettiOverlay` above the app and below the lock screen, no touches, hidden from TalkBack, nothing composed while idle). It fires when an allocation takes a savings goal across its target (`reachesTarget`; with a Confirm tick and a "… reached!" message) and when a Review queue worked through on this visit reaches zero (`clearedNow`; once per visit, never on opening an empty queue).
+
+Tests: `ConfettiTest`, `GoalCelebrationTest`, `ReviewCelebrationTest` (new), `MotionMathTest` (+8: `easeOutCubic`, `staggeredProgress`, `shouldPop`, `pressScaleTarget`).
+
+Not covered by CI:
+- how the entrance and `animateItem` look with Activity's sticky day headers and swipe rows;
+- the feel of the tab pop and the press squish;
+- haptics on real hardware (Confirm/Reject fall back to a plain click on older Android versions);
+- confetti look and smoothness; it draws under dialogs and bottom sheets (separate windows), so a sheet closing as the Review queue empties covers the first moment;
+- the goal snackbar and its TalkBack reading.
 

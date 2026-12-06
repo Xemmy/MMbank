@@ -49,7 +49,7 @@ fun PinPad(
     val haptic = LocalHapticFeedback.current
     // Reject buzz whenever a new error message appears.
     LaunchedEffect(message, messageIsError) {
-        if (messageIsError && message != null) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (messageIsError && message != null) haptic.performHapticFeedback(HapticFeedbackType.Reject)
     }
 
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {

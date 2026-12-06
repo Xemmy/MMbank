@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +35,7 @@ import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.ui.theme.contrastRatio
 import com.xemmy.mmbank.ui.theme.mixSrgb
+import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.motion.CountUpText
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
@@ -99,8 +103,10 @@ fun GlassWalletCard(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
+            .pressSquish(interaction)
             .size(width = CARD_WIDTH, height = CARD_HEIGHT)
             .clip(CARD_SHAPE)
             .background(Brush.verticalGradient(walletGradient(account.type, account.accentColor)), CARD_SHAPE)
@@ -109,7 +115,13 @@ fun GlassWalletCard(
                 color = if (selected) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f),
                 shape = CARD_SHAPE,
             )
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         // Glass translucent overlay: a soft sheen from the top-left, same
         // "glass over a colored surface" trick as glassSurface's blur fallback.

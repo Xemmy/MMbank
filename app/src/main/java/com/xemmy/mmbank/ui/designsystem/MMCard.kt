@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,6 +11,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -19,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.theme.MMTheme
 
 /**
@@ -65,12 +68,15 @@ fun MMCard(
         )
     }
     if (onClick != null) {
+        // Tappable cards squish a little while pressed (Motion Full).
+        val interaction = remember { MutableInteractionSource() }
         Card(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier.pressSquish(interaction),
             shape = MaterialTheme.shapes.medium,
             colors = cardColors,
             border = border,
+            interactionSource = interaction,
             content = body,
         )
     } else {

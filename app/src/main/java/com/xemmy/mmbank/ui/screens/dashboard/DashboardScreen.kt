@@ -77,6 +77,10 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.heroGlow
 import com.xemmy.mmbank.ui.motion.CountUpAmountText
 import com.xemmy.mmbank.ui.motion.CountUpText
+import com.xemmy.mmbank.ui.motion.motionItem
+import com.xemmy.mmbank.ui.motion.rememberListReveal
+import com.xemmy.mmbank.ui.motion.revealIn
+import com.xemmy.mmbank.ui.motion.revealItem
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
@@ -150,6 +154,8 @@ fun DashboardScreen(
         // auto-increment ids, so an unprefixed `it.id` collides the moment an
         // account and a transaction share the same numeric id. Every key below
         // must stay prefixed per section.
+        // Cards and rows fade and slide in, top to bottom, the first time Home shows.
+        val reveal = rememberListReveal()
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
@@ -161,7 +167,7 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(MMSpacing.cardGap),
         ) {
             captureHealth?.takeIf { it.showBanner }?.let { health ->
-                item(key = "capture_health") {
+                revealItem("capture_health", reveal) {
                     CaptureHealthBanner(
                         health = health,
                         onFix = onOpenCaptureSettings,
@@ -171,7 +177,7 @@ fun DashboardScreen(
             }
 
             onboarding?.let { checklist ->
-                item(key = "onboarding") {
+                revealItem("onboarding", reveal) {
                     OnboardingCard(
                         checklist = checklist,
                         onAct = { step ->
@@ -188,7 +194,7 @@ fun DashboardScreen(
             }
 
             if (pendingReviewCount > 0) {
-                item(key = "review_badge") {
+                revealItem("review_badge", reveal) {
                     ReviewBadgeCard(count = pendingReviewCount, onClick = onOpenReview)
                 }
             }
@@ -197,13 +203,13 @@ fun DashboardScreen(
                 when (sectionId) {
                     HomeSections.WEEKLY_DIGEST -> {
                         weeklyDigest?.let { digest ->
-                            item(key = "weekly_digest") {
+                            revealItem("weekly_digest", reveal) {
                                 WeeklyDigestCard(digest = digest, currency = state.baseCurrency, hidden = hidden)
                             }
                         }
                     }
                     HomeSections.NET_WORTH -> {
-                        item(key = "net_worth") {
+                        revealItem("net_worth", reveal) {
                             NetWorthCard(
                                 netWorth = state.netWorthInBase,
                                 currency = state.baseCurrency,
@@ -219,18 +225,18 @@ fun DashboardScreen(
                     }
                     HomeSections.FINANCIAL_HEALTH -> {
                         financialHealth.metrics?.let { metrics ->
-                            item(key = "financial_health") {
+                            revealItem("financial_health", reveal) {
                                 FinancialHealthCard(metrics, financialHealth.cashFlow, state.baseCurrency, hidden)
                             }
                         }
                     }
                     HomeSections.MONTH_CARD -> {
-                        item(key = "month_card") {
+                        revealItem("month_card", reveal) {
                             MonthCard(state, hidden, onOpenCashFlow)
                         }
                     }
                     HomeSections.ACCOUNTS -> {
-                        item(key = "account_carousel") {
+                        revealItem("account_carousel", reveal) {
                             AccountCarousel(
                                 accounts = state.accounts,
                                 selectedAccountId = state.selectedAccountId,
@@ -244,14 +250,14 @@ fun DashboardScreen(
                     }
                     HomeSections.CARDS_DUE -> {
                         if (cardsDue.isNotEmpty()) {
-                            item(key = "cards_due") { CardsDueCard(cardsDue, hidden) }
+                            revealItem("cards_due", reveal) { CardsDueCard(cardsDue, hidden) }
                         }
                     }
                     HomeSections.UNASSIGNED -> {
                         // Money in no account is in no balance above -- say so rather than
                         // letting it silently vanish from the net worth figure.
                         if (!state.unassigned.isEmpty) {
-                            item(key = "unassigned_total") {
+                            revealItem("unassigned_total", reveal) {
                                 UnassignedRow(
                                     unassigned = state.unassigned,
                                     hidden = hidden,
@@ -262,8 +268,8 @@ fun DashboardScreen(
                     }
                     HomeSections.CRYPTO -> {
                         if (state.cryptoBalances.isNotEmpty() || state.cryptoWallets.isNotEmpty()) {
-                            item { SectionHeader("Crypto (Binance)") }
-                            item(key = "crypto_group") {
+                            revealItem("crypto_header", reveal) { SectionHeader("Crypto (Binance)") }
+                            revealItem("crypto_group", reveal) {
                                 CryptoCard(state)
                             }
                         }
@@ -271,7 +277,7 @@ fun DashboardScreen(
                     HomeSections.RECENT -> {
                         state.selectedAccountId?.let { accountId ->
                             val accountName = state.accounts.firstOrNull { it.account.id == accountId }?.account?.name
-                            item(key = "account_filter_chip") {
+                            revealItem("account_filter_chip", reveal) {
                                 AccountFilterChip(
                                     label = accountName ?: "Account",
                                     onClear = { viewModel.selectAccount(null) },
@@ -279,9 +285,9 @@ fun DashboardScreen(
                             }
                         }
 
-                        item { SectionHeader("Recent activity") }
+                        revealItem("recent_header", reveal) { SectionHeader("Recent activity") }
                         if (state.recent.isEmpty()) {
-                            item {
+                            revealItem("recent_empty", reveal) {
                                 Text(
                                     "No transactions captured yet. Enable notification access and SMS " +
                                         "permission in Settings, then wait for a bank message.",
@@ -291,7 +297,7 @@ fun DashboardScreen(
                             }
                         } else {
                             recentByDay.forEach { (day, rows) ->
-                                item(key = "recent_day_$day") {
+                                revealItem("recent_day_$day", reveal) {
                                     Row(
                                         Modifier.fillMaxWidth().padding(top = 8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -315,8 +321,10 @@ fun DashboardScreen(
                                     // User-defined label wins, then the built-in bank map — so
                                     // "com.adib.mobile" shows as "ADIB", not the raw package.
                                     val bankName = tx.sender?.let { state.senderLabels[it] ?: BankNames.displayName(it) }
-                                    RecentTransactionRow(tx, bankName, hidden)
-                                    HorizontalDivider(color = MMTheme.colors.borderSubtle)
+                                    Column(motionItem().revealIn(reveal, "recent_${tx.id}")) {
+                                        RecentTransactionRow(tx, bankName, hidden)
+                                        HorizontalDivider(color = MMTheme.colors.borderSubtle)
+                                    }
                                 }
                             }
                         }
@@ -324,7 +332,7 @@ fun DashboardScreen(
                 }
             }
 
-            item(key = "customize_layout") {
+            revealItem("customize_layout", reveal) {
                 TextButton(
                     onClick = { showCustomize = true },
                     modifier = Modifier.fillMaxWidth(),

@@ -41,6 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -140,6 +142,7 @@ private fun EditorBody(
         ),
     ) { mutableStateOf(initial) }
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var saving by rememberSaveable { mutableStateOf(false) }
     var discardOpen by rememberSaveable { mutableStateOf(false) }
     var datePickerOpen by rememberSaveable { mutableStateOf(false) }
@@ -199,6 +202,8 @@ private fun EditorBody(
                 )?.let { viewModel.createRepeatBill(it) }
             }
             if (bill != null) viewModel.markBillPaid(bill.id)
+            // A short confirm tick: the save landed (haptics follow the phone's touch-feedback setting).
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onClose()
         }
     }

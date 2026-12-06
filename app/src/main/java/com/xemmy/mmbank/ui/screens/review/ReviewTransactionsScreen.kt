@@ -43,6 +43,10 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.screens.review.components.BatchApprovalBanner
 import com.xemmy.mmbank.ui.screens.review.components.TransactionDetailReviewCard
+import com.xemmy.mmbank.ui.motion.LocalCelebration
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.runtime.mutableIntStateOf
 import com.xemmy.mmbank.ui.theme.MMMotion
 import com.xemmy.mmbank.ui.theme.MMTheme
 
@@ -64,6 +68,20 @@ fun ReviewTransactionsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pickerFor by remember { mutableStateOf<Transaction?>(null) }
+    // Confetti (Motion Full) and a confirm tick once, when a queue worked through on this visit reaches zero.
+    var peak by remember { mutableIntStateOf(0) }
+    var celebrated by remember { mutableStateOf(false) }
+    val celebration = LocalCelebration.current
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(state.items.size) {
+        val count = state.items.size
+        if (count > peak) peak = count
+        if (clearedNow(peak, count, celebrated)) {
+            celebrated = true
+            haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            celebration.celebrate()
+        }
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {

@@ -4,6 +4,7 @@ import com.xemmy.mmbank.ui.designsystem.ArcSpec
 import com.xemmy.mmbank.ui.designsystem.ChartPoint
 import com.xemmy.mmbank.ui.designsystem.donutArcs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -200,5 +201,64 @@ class MotionMathTest {
     fun `short lines are returned as they are`() {
         assertEquals(emptyList<ChartPoint>(), partialPolyline(emptyList(), 0.5f))
         assertEquals(line.take(1), partialPolyline(line.take(1), 0.5f))
+    }
+
+    // -- easeOutCubic / staggeredProgress (list entrance) -------------------------
+
+    @Test
+    fun `ease out runs 0 to 1, starts fast and clamps`() {
+        assertEquals(0f, easeOutCubic(0f), 0f)
+        assertEquals(1f, easeOutCubic(1f), 0f)
+        assertEquals(0.875f, easeOutCubic(0.5f), 0.0001f)
+        assertEquals(0f, easeOutCubic(-1f), 0f)
+        assertEquals(1f, easeOutCubic(2f), 0f)
+    }
+
+    @Test
+    fun `a row is hidden before its turn and complete after it`() {
+        assertEquals(0f, staggeredProgress(2, elapsedMillis = 69f, itemMillis = 300, stepMillis = 35), 0f)
+        assertEquals(1f, staggeredProgress(2, elapsedMillis = 370f, itemMillis = 300, stepMillis = 35), 0f)
+    }
+
+    @Test
+    fun `rows enter top to bottom`() {
+        val at = (0 until 8).map { staggeredProgress(it, elapsedMillis = 150f, itemMillis = 300, stepMillis = 35) }
+        assertTrue(at.zipWithNext().all { (a, b) -> a >= b })
+        assertTrue(at.first() > at.last())
+    }
+
+    @Test
+    fun `rows past the cap enter with the last staggered row`() {
+        val last = staggeredProgress(MAX_STAGGERED_ROWS - 1, 400f, 300, 35)
+        assertEquals(last, staggeredProgress(40, 400f, 300, 35), 0f)
+    }
+
+    @Test
+    fun `no entrance time means rows are already in`() {
+        assertEquals(1f, staggeredProgress(3, 0f, itemMillis = 0, stepMillis = 0), 0f)
+    }
+
+    @Test
+    fun `fade-only entrance has every row together`() {
+        val at = (0 until 5).map { staggeredProgress(it, 100f, itemMillis = 200, stepMillis = 0) }
+        assertTrue(at.all { it == at.first() })
+    }
+
+    // -- tab pop / press squish -----------------------------------------------------
+
+    @Test
+    fun `a tab icon pops only when it becomes selected`() {
+        assertTrue(shouldPop(wasSelected = false, selected = true))
+        assertFalse(shouldPop(wasSelected = true, selected = true))
+        assertFalse(shouldPop(wasSelected = true, selected = false))
+        assertFalse(shouldPop(wasSelected = false, selected = false))
+    }
+
+    @Test
+    fun `a card squishes only while pressed and never below half size`() {
+        assertEquals(0.97f, pressScaleTarget(pressed = true, pressScale = 0.97f), 0f)
+        assertEquals(1f, pressScaleTarget(pressed = false, pressScale = 0.97f), 0f)
+        assertEquals(1f, pressScaleTarget(pressed = true, pressScale = 1f), 0f)
+        assertEquals(0.5f, pressScaleTarget(pressed = true, pressScale = 0.1f), 0f)
     }
 }

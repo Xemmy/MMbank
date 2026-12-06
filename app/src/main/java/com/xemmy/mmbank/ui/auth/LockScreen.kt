@@ -23,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.auth.AppPinGate
@@ -52,6 +54,7 @@ fun LockScreen(
     checkPin: suspend (String) -> PinCheck = { PinCheck.Wrong(0L) },
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var prompting by remember { mutableStateOf(false) }
     // Straight to the PIN pad when there's no system prompt to show.
     var usePin by remember { mutableStateOf(pinAvailable && !biometricAvailable) }
@@ -64,7 +67,10 @@ fun LockScreen(
         scope.launch {
             try {
                 when (val result = checkPin(pin)) {
-                    PinCheck.Ok -> onUnlocked()
+                    PinCheck.Ok -> {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onUnlocked()
+                    }
                     is PinCheck.Wrong -> pinMessage = if (result.lockedForMillis > 0L) {
                         "Wrong PIN. ${AppPinGate.waitText(result.lockedForMillis)}."
                     } else {

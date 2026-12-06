@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.screens.dashboard.AccountRow
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.motion.CountUpText
+import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
 
 private val ALL_ACCOUNTS_GRADIENT = listOf(Color(0xFF3A3D46), Color(0xFF1C1E24))
@@ -97,8 +101,10 @@ private fun AllAccountsCard(
     hidden: Boolean,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
+            .pressSquish(interaction)
             .size(width = 260.dp, height = 160.dp)
             .clip(CARD_SHAPE)
             .background(Brush.verticalGradient(ALL_ACCOUNTS_GRADIENT), CARD_SHAPE)
@@ -107,7 +113,7 @@ private fun AllAccountsCard(
                 color = if (selected) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.22f),
                 shape = CARD_SHAPE,
             )
-            .clickable(onClick = onClick),
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick),
     ) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Icon(
