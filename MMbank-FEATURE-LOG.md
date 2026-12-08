@@ -5259,7 +5259,7 @@ First part of Slice 4 (data you can trust).
 - A new card on the Money coach screen: "Of 120 spending rows in the last 90 days, 90% have a category: MMbank filed 70 on its own (25 from what it learned from you), you chose 38, Pay Later plans filed 2, and 12 are still unfiled." It uses the recorded decider of each row's category (`categorySource`), so it shows how much of the categorising the app now does alone.
 - Needs at least 10 spending rows in the window; otherwise the card is hidden.
 
-CI: pending.
+CI green: run 48092432056 (commit cf35e57).
 
 Tests: `LearningAccuracyTest` (counts by decider, old rows and too few rows, empty).
 
