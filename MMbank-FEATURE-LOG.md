@@ -5146,7 +5146,7 @@ Not covered by CI (the real NavController is not exercised; check on the phone):
 - Insights -> Activity drill -> tap Insights: you land on the Insights root.
 - The tab-switch fade and the lit tab while moving between tabs.
 
-## Money coach: advice from your own numbers (0.149.0)
+## Money coach: advice from your own numbers (0.149.0, CI run 47961198008 green)
 MMbank described your money well (Smart insights, the weekly digest, safe-to-spend) but never said what to do next, why, or how far the data could be trusted. This adds a rules-only coach on the phone (no model, no network). Research, thresholds and the later slices are in `MMbank-ADVICE-PLAN.md` (tracker Part H).
 
 **What changed**
