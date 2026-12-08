@@ -5246,7 +5246,7 @@ Last part of Slice 3 (backlog #40).
 - `IncomeSources` groups income over the last 6 complete months by who paid (merchant, brand-normalised like subscriptions; credits with no payer text are "Other"). It uses `LedgerMath`, so refunds and transfers are not income.
 - Money coach card "Acme is 92% of your income": shown when one payer is 85% or more of income across at least 3 months with income. It ties that to the emergency-fund target from the Money profile and opens Goals. Dismissible like every card.
 
-CI: pending (commit recorded below once green).
+CI green: run 48089477919 (commit 1684c6e).
 
 Tests: `IncomeSourcesTest` (grouping and order, this month and old months ignored, rule thresholds, wording).
 
