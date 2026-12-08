@@ -35,6 +35,12 @@ class CopilotResponderTest {
     }
 
     @Test
+    fun `can I afford an amount is its own decision, with or without AI`() {
+        assertEquals(CopilotDecision.CanAfford(5_000.0), decide("can I afford 5000", ai = false))
+        assertEquals(CopilotDecision.CanAfford(5_000.0), decide("Can I afford AED 5,000?", ai = true))
+    }
+
+    @Test
     fun `without AI an open question gets help`() {
         assertEquals(CopilotDecision.Help, decide("any tips for me", ai = false))
         assertTrue(CopilotResponder.helpText(aiConfigured = false).contains("Settings"))

@@ -51,6 +51,7 @@ import com.xemmy.mmbank.domain.intelligence.FinancialCopilotQueryHandler
 import com.xemmy.mmbank.domain.intelligence.copilot.CopilotAnswerEngine
 import com.xemmy.mmbank.domain.intelligence.copilot.CopilotDecision
 import com.xemmy.mmbank.domain.intelligence.copilot.CopilotQueryParser
+import com.xemmy.mmbank.domain.advice.AffordCheck
 import com.xemmy.mmbank.domain.intelligence.copilot.CopilotResponder
 import com.xemmy.mmbank.domain.intelligence.copilot.CopilotSuggestions
 import com.xemmy.mmbank.domain.model.Transaction
@@ -181,6 +182,15 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                     text = answer.text,
                     onDevice = true,
                     drill = answer.drillDown?.takeUnless { it.isEmpty }?.encode(),
+                )
+            }
+            is CopilotDecision.CanAfford -> {
+                val snapshot = container.buildAdviceSnapshot(container.adviceProfile.value)
+                val verdict = AffordCheck.evaluate(decision.amount, snapshot)
+                ChatMessage(
+                    fromUser = false,
+                    text = AffordCheck.wording(verdict) { moneyLabel(it, base) },
+                    onDevice = true,
                 )
             }
             is CopilotDecision.AskAi -> {

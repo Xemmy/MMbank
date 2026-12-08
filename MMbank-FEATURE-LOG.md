@@ -5211,3 +5211,15 @@ CI green: run 47978195582 (commit 5708a3f; one re-run after a Gradle plugin down
 Tests: `LumpyCostsTest` (termly forecast, cheque runs merged, monthly / irregular / small / uncategorised ignored, card shown and hidden), `AdviceWordingTest` (+1).
 
 Not covered by CI: how the card reads on real data. It needs two earlier payments of the same bill in one category; a bill seen only once is not forecast. Still to do in Slice 3: "Can I afford X?", the month-end projection band, income by source.
+
+## Copilot: "Can I afford X?" (0.152.0)
+Second part of Slice 3 in `MMbank-ADVICE-PLAN.md`.
+
+**What changed**
+- Ask the Copilot "Can I afford 5000?", "can I afford AED 2,500", "a 5k laptop" (Arabic digits work too). The answer comes from the phone, never the AI, from the same numbers as the Money coach: cash and savings you hold, what is due before payday (bills, subscriptions, card dues, instalments), and a typical month of needs.
+- Four answers: **fits** (cash covers it, what is due, and a month of needs), **tight** (covered, but less than a month of needs would remain), **not yet** (you hold the cash but would be short by AED X before payday), **not from what you hold**. It also says how many months of essentials the cash left would cover, and when no payday is known it says nothing was reserved.
+- The Copilot's help text mentions the question.
+
+Tests: `AffordCheckTest` (amount parsing, every band and its boundary, no payday, wording), `CopilotResponderTest` (+1).
+
+Not covered by CI: the chat reply on a device (it builds the snapshot like the Money coach screen does). It judges a one-off purchase from cash only; it does not look at income arriving before payday.

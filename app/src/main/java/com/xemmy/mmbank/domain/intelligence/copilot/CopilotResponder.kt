@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.intelligence.copilot
 
+import com.xemmy.mmbank.domain.advice.AffordCheck
 import com.xemmy.mmbank.domain.model.Category
 import java.time.LocalDate
 
@@ -7,6 +8,9 @@ import java.time.LocalDate
 sealed interface CopilotDecision {
     /** Understood on the phone: answer with [CopilotAnswerEngine]. */
     data class Local(val query: CopilotQuery) : CopilotDecision
+
+    /** "Can I afford X?": judged from cash, what is due before payday and a month of needs. */
+    data class CanAfford(val amount: Double) : CopilotDecision
 
     /** Not understood, but an AI provider is set up: ask it, with numbers for [range]. */
     data class AskAi(val range: CopilotRange) : CopilotDecision
@@ -30,6 +34,7 @@ object CopilotResponder {
         today: LocalDate,
         aiConfigured: Boolean,
     ): CopilotDecision {
+        AffordCheck.parseAmount(question)?.let { return CopilotDecision.CanAfford(it) }
         CopilotQueryParser.parse(question, categories, merchants, today)?.let { return CopilotDecision.Local(it) }
         if (!aiConfigured) return CopilotDecision.Help
         return CopilotDecision.AskAi(
@@ -41,7 +46,7 @@ object CopilotResponder {
         append("I didn't catch that. On this phone I can answer things like: ")
         append("how much you spent (on a category, at a merchant), what you received, ")
         append("your top categories or merchants, your biggest expense, how a period compares with the one before, ")
-        append("your savings rate, how many purchases, or your daily average, ")
+        append("your savings rate, how many purchases, your daily average, or whether you can afford an amount (\"can I afford 5000?\"), ")
         append("for today, this or last week, month or year, a month like \"October\", or \"the last 30 days\".")
         if (!aiConfigured) append(" Set up AI in Settings > Local AI parsing for open-ended questions.")
     }
