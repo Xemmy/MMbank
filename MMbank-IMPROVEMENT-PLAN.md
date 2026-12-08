@@ -867,6 +867,19 @@ Full design in **MMbank-UNASSIGNED-PLAN.md**.
 
 > **G2 Manual subscription links** ✅ 0.126.0: schema v42 adds `subscriptions.isManual` and a `subscription_links` table (explicit additive `MIGRATION_41_42`; manual subscriptions and links ride in backup extras, an older backup restores to none). The transaction editor has **Add to subscription** on a saved spend: pick an active subscription, or start a new one from the charge. Subscriptions → **Add** types one in by hand (name, amount, currency, cadence, next renewal), and the link icon on a row opens its charges: unlink linked ones, add recent unlinked purchases in the same currency. A link is applied by renaming the transaction to the subscription's merchant before detection (`SubscriptionLinks.apply`), so linked charges count toward occurrences, last seen and next due, in the full scan and the per-merchant capture rescan; no transaction is changed. A rescan keeps a manual row's typed amount and cadence and never removes it. **Changed from the plan:** a link is keyed by the subscription's merchant name rather than a row id with a foreign key, so it survives a rescan and a deleted-then-re-added row, and a link to a deleted transaction is simply ignored; the charges dialog lists linked charges only, not the ones matched by name. **0.126.1:** the Subscriptions screen now uses the standard scaffold (title no longer wraps, Scan is a top-bar icon) with a bottom-right **+** that asks whether to start from an existing transaction (searchable list) or add a new one by hand. **Not covered by CI:** how the dialogs and the editor button render and behave, the real Room v41→v42 migration on a device, and the repository's link / rescan path on a real database.
 
+## Part H — Money coach (advice from your own data)
+
+Full design and research in **MMbank-ADVICE-PLAN.md**.
+
+| # | Item | Target | Status |
+|---|---|---|---|
+| H0 | Navigation: a tab tap always opens that tab's root; back arrows fall back to Home | 0.148.1 | ✅ 0.148.1 |
+| H1 | Advice engine, health check, data confidence, needs/wants, money profile, Advice screen + Home card + Insights box; safe-to-spend and runway fixes | 0.149.0 | ⬜ |
+| H2 | Debt & credit coach: minimum-payment trap, utilisation, BNPL stacking, early-settlement cap | 0.150.0 | ⬜ |
+| H3 | Plan ahead: sinking funds, "Can I afford X?", month-end projection band, income by source | 0.151.0 | ⬜ |
+| H4 | Data you can trust: Data-health page, monthly close, learning accuracy | 0.152.0 | ⬜ |
+| H5 | Nudges: digest carries top advice, overspend alert, payday reminder, weekday patterns | 0.153.0 | ⬜ |
+
 ## Where things stand after 0.99.0
 
 Every batch above is verified by a green CI run (unit tests, the design-lint ratchet, and a built APK). The latest feature run is 43335508720 for 0.99.0. CI proves logic and that the APK builds; it does **not** prove how anything looks or feels on a device.
