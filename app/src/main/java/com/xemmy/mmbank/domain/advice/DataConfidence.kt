@@ -16,6 +16,7 @@ enum class AdviceAction {
     GOALS,
     CREATE_EMERGENCY_GOAL,
     BUDGETS,
+    PAY_LATER,
     MONEY_PROFILE,
     NONE,
 }

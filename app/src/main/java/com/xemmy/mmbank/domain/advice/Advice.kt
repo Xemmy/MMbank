@@ -52,6 +52,27 @@ sealed interface AdviceFacts {
 
     data class SavingsRate(val ratePercent: Double, val payYourselfFirst: Double) : AdviceFacts
 
+    /** A card (or loan) balance at its own minimum payment: [months] is null when the minimum never clears it. */
+    data class MinimumTrap(
+        val debtName: String,
+        val owed: Double,
+        val months: Int?,
+        val interest: Double?,
+    ) : AdviceFacts
+
+    /** [utilisation] is owed over the limit, 0..1 and beyond. */
+    data class CardUtilisation(val cardName: String, val utilisation: Double) : AdviceFacts
+
+    data class PayLaterStacking(val plans: Int, val dueIn30Days: Double, val shareOfIncome: Double?) : AdviceFacts
+
+    /** Settling [loanName] early: the bank's fee against the interest left to pay. */
+    data class EarlySettlement(
+        val loanName: String,
+        val outstanding: Double,
+        val fee: Double,
+        val interestSaved: Double,
+    ) : AdviceFacts
+
     data class SpendingCreep(
         val categoryName: String,
         val recent: Double,
@@ -83,6 +104,12 @@ data class CardDueInput(
 /** A card with a limit that has not been used lately: a candidate to close for borrowing room. */
 data class IdleCard(val name: String, val limit: Double)
 
+/** How much of a card's limit is in use (owed / limit). */
+data class CardUse(val name: String, val utilisation: Double)
+
+/** A loan with a stated balance and rate, for the early-settlement check. */
+data class LoanInfo(val name: String, val outstanding: Double, val aprPercent: Double, val monthsLeft: Int)
+
 /** A "want" category's spending, recent vs before. */
 data class WantTrend(val categoryName: String, val recentMedian: Double, val priorMedian: Double)
 
@@ -102,4 +129,9 @@ data class AdviceSnapshot(
     val idleCards: List<IdleCard>,
     val monthlyDebtObligation: Double,
     val wantTrends: List<WantTrend>,
+    val cardUse: List<CardUse> = emptyList(),
+    /** Pay Later plans with something still to pay, and what falls due in the next 30 days. */
+    val payLaterPlans: Int = 0,
+    val payLaterDue30: Double = 0.0,
+    val loans: List<LoanInfo> = emptyList(),
 )

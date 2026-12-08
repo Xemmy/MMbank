@@ -27,18 +27,20 @@ class AdviceAssemblerTest {
         instalment: String? = null,
         owed: String? = null,
         dueDay: Int? = null,
+        maturity: LocalDate? = null,
     ) = Account(
         id = id, name = name, type = type, currencyCode = "AED",
         creditLimit = limit?.let { BigDecimal(it) }, profitRatePa = apr,
         nextInstallmentAmount = instalment?.let { BigDecimal(it) }, outstandingBalance = owed?.let { BigDecimal(it) },
         dueDayOfMonth = dueDay,
+        maturityDateMillis = maturity?.atStartOfDay(UTC)?.toInstant()?.toEpochMilli(),
     )
 
-    private fun card(account: Account, status: CreditCardStatusCalculator.Status, due: String, days: Long) =
+    private fun card(account: Account, status: CreditCardStatusCalculator.Status, due: String, days: Long, utilisation: Double? = null) =
         CardPaymentReminders.CardReminder(
             accountId = account.id, accountName = account.name, currencyCode = "AED",
             status = CreditCardStatusCalculator.CardStatus(
-                outstanding = BigDecimal(due), creditLimit = account.creditLimit, available = null, utilisation = null,
+                outstanding = BigDecimal(due), creditLimit = account.creditLimit, available = null, utilisation = utilisation,
                 cycleStart = null, statementBalance = BigDecimal(due), paidSinceStatement = BigDecimal.ZERO,
                 amountDue = BigDecimal(due), dueDate = today.plusDays(days), daysUntilDue = days,
                 spentThisCycle = BigDecimal.ZERO, status = status, estimated = false,
@@ -74,9 +76,10 @@ class AdviceAssemblerTest {
         profile: AdviceProfile = AdviceProfile(),
         backupDays: Long? = 5,
         rates: Map<String, Double> = emptyMap(),
+        payLater: List<com.xemmy.mmbank.domain.paylater.PayLaterSummary.Row> = emptyList(),
     ) = AdviceAssembler.Inputs(
         transactions = txs, categories = categories, accounts = accounts, cards = cards,
-        bills = emptyList(), subscriptions = emptyList(), payLater = emptyList(), goals = emptyList(),
+        bills = emptyList(), subscriptions = emptyList(), payLater = payLater, goals = emptyList(),
         baseCurrency = "AED",
         toBase = { amount, currency -> if (currency == "AED") amount else rates[currency]?.let { amount / it } },
         profile = profile, manualPaydayOfMonth = payday, captureHealthy = true, daysSinceBackup = backupDays,
@@ -198,6 +201,39 @@ class AdviceAssemblerTest {
         assertEquals("Dining", trend.categoryName)
         assertEquals(1_500.0, trend.recentMedian, 0.001)
         assertEquals(1_000.0, trend.priorMedian, 0.001)
+    }
+
+    private fun payLaterRow(planId: Long, number: Int, inDays: Long, amount: String): com.xemmy.mmbank.domain.paylater.PayLaterSummary.Row {
+        val plan = com.xemmy.mmbank.domain.model.PayLaterPlan(
+            id = planId, merchant = "Shop $planId", totalAmount = BigDecimal("400"), currencyCode = "AED", installmentCount = 4, createdAt = 0,
+        )
+        val due = today.plusDays(inDays)
+        return com.xemmy.mmbank.domain.paylater.PayLaterSummary.Row(
+            plan,
+            com.xemmy.mmbank.domain.model.PayLaterInstallment(planId = planId, number = number, amount = BigDecimal(amount), dueDateMillis = millisOf(due.year, due.monthValue, due.dayOfMonth)),
+            due, inDays,
+        )
+    }
+
+    @Test
+    fun `card use, pay later load and settleable loans reach the snapshot`() {
+        val used = account(4, "Used card", AccountType.CREDIT_CARD, limit = "10000", apr = 36.0)
+        val carLoan = account(6, "Car loan", AccountType.LOAN, instalment = "1100", owed = "40000", apr = 6.0, maturity = LocalDate.of(2029, 12, 8))
+        val s = AdviceAssembler.assemble(
+            inputs(
+                accounts = listOf(
+                    AccountBalance(checking, BigDecimal("8000")), AccountBalance(used, BigDecimal("-2000")), AccountBalance(carLoan, BigDecimal.ZERO),
+                ),
+                cards = listOf(card(used, CreditCardStatusCalculator.Status.DUE_SOON, "2000", 3, utilisation = 0.2)),
+                payLater = listOf(payLaterRow(1, 2, 5, "100"), payLaterRow(2, 1, 10, "150"), payLaterRow(1, 3, 40, "100")),
+            ),
+        )
+        assertEquals(listOf(CardUse("Used card", 0.2)), s.cardUse)
+        // Two plans with something left to pay; 250 of it due inside 30 days (the third payment is 40 days out).
+        assertEquals(2, s.payLaterPlans)
+        assertEquals(250.0, s.payLaterDue30, 0.001)
+        // 36 whole months to the end date.
+        assertEquals(listOf(LoanInfo("Car loan", 40_000.0, 6.0, 36)), s.loans)
     }
 
     @Test

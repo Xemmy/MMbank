@@ -22,13 +22,24 @@ object AdviceRules {
     const val CREEP_RATIO = 1.25
     const val CREEP_MIN_EXCESS = 200.0
     const val SAVINGS_TARGET = 0.10
+
+    /** A minimum payment that takes this many months or more is the "minimum-payment trap". */
+    const val MINIMUM_TRAP_MONTHS = 24
+    const val UTILISATION_WARN = 0.50
+    const val PAY_LATER_PLANS_WARN = 3
+    const val PAY_LATER_INCOME_SHARE_WARN = 0.10
+
+    /** CBUAE: an early-settlement fee is at most 1% of the balance, capped at AED 10,000 (bank schedules can differ). */
+    const val EARLY_SETTLEMENT_FEE_RATE = 0.01
+    const val EARLY_SETTLEMENT_FEE_CAP = 10_000.0
     private const val MAX_IDLE_CARDS = 3
 
     fun all(s: AdviceSnapshot): List<Advice> =
         listOfNotNull(fixData(s)) + cardDue(s) +
             listOfNotNull(
                 cashShortfall(s), emergencyFund(s), highInterestDebt(s),
-                debtBurden(s), savingsRate(s), spendingCreep(s),
+                minimumTrap(s), debtBurden(s), cardUtilisation(s), payLaterStacking(s), earlySettlement(s),
+                savingsRate(s), spendingCreep(s),
             )
 
     fun fixData(s: AdviceSnapshot): Advice? {
@@ -117,6 +128,79 @@ object AdviceRules {
                 snowballFirst = snowballFirst,
                 monthlyBudget = budget.toDouble(),
             ),
+        )
+    }
+
+    fun minimumTrap(s: AdviceSnapshot): Advice? {
+        val worst = s.debts
+            .filter { it.balance.signum() > 0 && it.aprPercent >= HIGH_APR_PERCENT && it.minimumPayment.signum() > 0 }
+            .maxByOrNull { it.balance } ?: return null
+        val plan = DebtPayoffSimulator.simulate(listOf(worst), worst.minimumPayment, DebtPayoffSimulator.Strategy.AVALANCHE)
+        val clears = plan.outcome == DebtPayoffSimulator.Outcome.PAID_OFF
+        if (clears && plan.months < MINIMUM_TRAP_MONTHS) return null
+        return Advice(
+            key = AdviceDismissals.cleanKey("minimum_trap:${worst.name}"),
+            tier = 3,
+            impact = if (clears) plan.totalInterest.toDouble() else null,
+            action = AdviceAction.DEBT_PLANNER,
+            facts = AdviceFacts.MinimumTrap(
+                debtName = worst.name,
+                owed = worst.balance.toDouble(),
+                months = if (clears) plan.months else null,
+                interest = if (clears) plan.totalInterest.toDouble() else null,
+            ),
+        )
+    }
+
+    fun cardUtilisation(s: AdviceSnapshot): Advice? {
+        val worst = s.cardUse.filter { it.utilisation >= UTILISATION_WARN }.maxByOrNull { it.utilisation } ?: return null
+        return Advice(
+            key = AdviceDismissals.cleanKey("card_utilisation:${worst.name}"),
+            tier = 4,
+            impact = null,
+            action = AdviceAction.ACCOUNTS,
+            facts = AdviceFacts.CardUtilisation(worst.name, worst.utilisation),
+        )
+    }
+
+    fun payLaterStacking(s: AdviceSnapshot): Advice? {
+        val income = s.baselines.medianIncome
+        val share = if (income > 0.0) s.payLaterDue30 / income else null
+        val tooMany = s.payLaterPlans >= PAY_LATER_PLANS_WARN
+        val tooMuch = share != null && share >= PAY_LATER_INCOME_SHARE_WARN
+        if (!tooMany && !tooMuch) return null
+        return Advice(
+            key = "pay_later_stacking",
+            tier = 4,
+            impact = s.payLaterDue30,
+            action = AdviceAction.PAY_LATER,
+            facts = AdviceFacts.PayLaterStacking(s.payLaterPlans, s.payLaterDue30, share),
+        )
+    }
+
+    /**
+     * Interest left on a loan is approximated as a declining balance: outstanding × rate × years left ÷ 2.
+     * It fires only when that is at least twice the fee and the cash on hand covers the balance plus three
+     * months of needs, so settling never leaves you exposed.
+     */
+    fun earlySettlement(s: AdviceSnapshot): Advice? {
+        val cashAfter = s.baselines.medianNeed * 3.0
+        val best = s.loans
+            .filter { it.outstanding > 0.0 && it.aprPercent > 0.0 && it.monthsLeft >= 6 }
+            .map { loan ->
+                val fee = minOf(loan.outstanding * EARLY_SETTLEMENT_FEE_RATE, EARLY_SETTLEMENT_FEE_CAP)
+                val saved = loan.outstanding * (loan.aprPercent / 100.0) * (loan.monthsLeft / 12.0) / 2.0
+                Triple(loan, fee, saved)
+            }
+            .filter { (loan, fee, saved) -> saved >= 2.0 * fee && s.liquidBalance >= loan.outstanding + cashAfter }
+            .maxByOrNull { (_, fee, saved) -> saved - fee } ?: return null
+        val (loan, fee, saved) = best
+        return Advice(
+            key = AdviceDismissals.cleanKey("early_settlement:${loan.name}"),
+            tier = 4,
+            impact = saved - fee,
+            action = AdviceAction.ACCOUNTS,
+            facts = AdviceFacts.EarlySettlement(loan.name, loan.outstanding, fee, saved),
         )
     }
 

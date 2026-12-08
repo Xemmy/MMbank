@@ -59,6 +59,27 @@ class AdviceWording(private val money: (Double) -> String) {
                 actionLabel = label,
                 how = "(loan instalments + 5% of every card limit + Pay Later due in 30 days) ÷ a typical month's income. The 50% cap is the Central Bank's; the 5% is common bank practice.",
             )
+            is AdviceFacts.MinimumTrap -> minimumTrap(f, label)
+            is AdviceFacts.CardUtilisation -> RenderedAdvice(
+                title = "${f.cardName} is ${pct(f.utilisation)} used",
+                why = "A card used this much leaves little room for an emergency and is a common sign of strain. Keeping it under about a third of the limit is a good rule of thumb.",
+                actionLabel = label,
+                how = "What you owe on the card divided by its limit. The one-third mark is a rule of thumb, not a bank rule.",
+            )
+            is AdviceFacts.PayLaterStacking -> RenderedAdvice(
+                title = "${f.plans} Pay Later plan${if (f.plans == 1) "" else "s"} running, ${money(f.dueIn30Days)} due in 30 days",
+                why = "Splits feel small one at a time but add up." +
+                    (f.shareOfIncome?.let { " This is ${pct(it)} of a typical month's income." } ?: "") +
+                    " They have no interest, so the risk is overlap: pay the oldest first and hold off on new ones.",
+                actionLabel = label,
+                how = "Plans with an unpaid payment, and everything they ask for in the next 30 days, against a typical month's income. Flagged at 3 or more plans, or 10% of income.",
+            )
+            is AdviceFacts.EarlySettlement -> RenderedAdvice(
+                title = "Settling ${f.loanName} early could save about ${money(f.interestSaved - f.fee)}",
+                why = "About ${money(f.interestSaved)} of interest is left to pay, against a fee of about ${money(f.fee)}. You hold enough cash to settle it and still keep three months of needs.",
+                actionLabel = label,
+                how = "Interest left is estimated as balance × rate × years left ÷ 2. The fee is at most 1% of the balance, capped at AED 10,000, by Central Bank rules; your contract may say otherwise, so check it with the bank first.",
+            )
             is AdviceFacts.SavingsRate -> RenderedAdvice(
                 title = "Pay yourself first on payday",
                 why = "You keep about ${pct(f.ratePercent / 100.0)} of your income. Moving ${money(f.payYourselfFirst)} to savings the day your salary arrives builds the habit before the month's spending starts.",
@@ -72,6 +93,27 @@ class AdviceWording(private val money: (Double) -> String) {
                 how = "The median of the last 3 months compared with the 6 months before: flagged when it is up by 25% and by more than ${money(AdviceRules.CREEP_MIN_EXCESS)} a month.",
             )
         }
+    }
+
+    private fun minimumTrap(f: AdviceFacts.MinimumTrap, label: String): RenderedAdvice {
+        val months = f.months
+        val interest = f.interest
+        val title = if (months != null) {
+            "Paying only the minimum on ${f.debtName} takes ${years(months)}"
+        } else {
+            "The minimum payment on ${f.debtName} never clears it"
+        }
+        val cost = if (months != null && interest != null) {
+            "${money(f.owed)} at the current minimum costs about ${money(interest)} in interest before it is gone."
+        } else {
+            "${money(f.owed)} grows faster than the minimum pays it down."
+        }
+        return RenderedAdvice(
+            title = title,
+            why = "$cost Paying more than the minimum, even a little, shortens it a lot.",
+            actionLabel = label,
+            how = "Month-by-month simulation at the card's yearly rate (or a typical 36% when it is not set) with the minimum payment held at today's figure. A bank's minimum usually shrinks with the balance, so the real time can be longer.",
+        )
     }
 
     private fun fixData(f: AdviceFacts.FixData, label: String): RenderedAdvice {
@@ -133,6 +175,7 @@ class AdviceWording(private val money: (Double) -> String) {
         AdviceAction.GOALS -> "Open goals"
         AdviceAction.CREATE_EMERGENCY_GOAL -> "Create the goal"
         AdviceAction.BUDGETS -> "Open budgets"
+        AdviceAction.PAY_LATER -> "Open Pay Later"
         AdviceAction.MONEY_PROFILE -> "Tell us about you"
         AdviceAction.NONE -> ""
     }
@@ -143,6 +186,16 @@ class AdviceWording(private val money: (Double) -> String) {
         days == 0L -> "today"
         days == 1L -> "by tomorrow"
         else -> "by its due date in $days days"
+    }
+
+    private fun years(months: Int): String {
+        val y = months / 12
+        val m = months % 12
+        return when {
+            y == 0 -> "$m months"
+            m == 0 -> if (y == 1) "1 year" else "$y years"
+            else -> "${if (y == 1) "1 year" else "$y years"} $m months"
+        }
     }
 
     private fun pct(share: Double): String = "${Math.round(share * 100.0)}%"

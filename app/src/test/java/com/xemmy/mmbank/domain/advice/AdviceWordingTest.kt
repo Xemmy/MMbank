@@ -76,6 +76,34 @@ class AdviceWordingTest {
     }
 
     @Test
+    fun `the minimum-payment trap says how long and how much, or that it never clears`() {
+        fun title(months: Int?) = wording.render(advice(AdviceFacts.MinimumTrap("Card A", 10_000.0, months, if (months == null) null else 5_500.0))).title
+        assertEquals("Paying only the minimum on Card A takes 2 years 7 months", title(31))
+        assertEquals("Paying only the minimum on Card A takes 1 year", title(12))
+        assertEquals("Paying only the minimum on Card A takes 2 years", title(24))
+        assertEquals("Paying only the minimum on Card A takes 5 months", title(5))
+        assertEquals("The minimum payment on Card A never clears it", title(null))
+        val why = wording.render(advice(AdviceFacts.MinimumTrap("Card A", 10_000.0, 31, 5_500.0))).why
+        assertTrue(why.contains("AED 10,000 at the current minimum costs about AED 5,500"))
+        assertTrue(wording.render(advice(AdviceFacts.MinimumTrap("Card A", 10_000.0, null, null))).why.contains("grows faster"))
+    }
+
+    @Test
+    fun `utilisation, pay later and early settlement cards`() {
+        assertEquals("Visa is 63% used", wording.render(advice(AdviceFacts.CardUtilisation("Visa", 0.63))).title)
+        val stack = wording.render(advice(AdviceFacts.PayLaterStacking(3, 800.0, 0.08)))
+        assertEquals("3 Pay Later plans running, AED 800 due in 30 days", stack.title)
+        assertTrue(stack.why.contains("8% of a typical month's income"))
+        val one = wording.render(advice(AdviceFacts.PayLaterStacking(1, 1_000.0, null)))
+        assertEquals("1 Pay Later plan running, AED 1,000 due in 30 days", one.title)
+        assertEquals(false, one.why.contains("typical month's income"))
+        val early = wording.render(advice(AdviceFacts.EarlySettlement("Car loan", 40_000.0, 400.0, 3_600.0)))
+        assertEquals("Settling Car loan early could save about AED 3,200", early.title)
+        assertTrue(early.how.contains("1% of the balance"))
+        assertTrue(early.how.contains("check it with the bank"))
+    }
+
+    @Test
     fun `savings and creep cards`() {
         val save = wording.render(advice(AdviceFacts.SavingsRate(5.0, 1_000.0)))
         assertEquals("Pay yourself first on payday", save.title)

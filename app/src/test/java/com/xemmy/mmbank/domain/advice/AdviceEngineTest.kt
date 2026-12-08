@@ -26,6 +26,10 @@ class AdviceEngineTest {
         idle: List<IdleCard> = emptyList(),
         obligation: Double = 1_000.0,
         trends: List<WantTrend> = emptyList(),
+        cardUse: List<CardUse> = emptyList(),
+        payLaterPlans: Int = 0,
+        payLaterDue30: Double = 0.0,
+        loans: List<LoanInfo> = emptyList(),
     ) = AdviceSnapshot(
         baselines = baselines,
         confidence = confidence,
@@ -42,6 +46,10 @@ class AdviceEngineTest {
         idleCards = idle,
         monthlyDebtObligation = obligation,
         wantTrends = trends,
+        cardUse = cardUse,
+        payLaterPlans = payLaterPlans,
+        payLaterDue30 = payLaterDue30,
+        loans = loans,
     )
 
     private fun keys(s: AdviceSnapshot, dismissals: Map<String, Long> = emptyMap(), now: Long = 0L, max: Int = 8) =
@@ -202,6 +210,87 @@ class AdviceEngineTest {
         // Several: the biggest rise wins.
         val worst = AdviceRules.spendingCreep(snapshot(trends = listOf(big, WantTrend("Shopping", 3_000.0, 2_000.0))))!!
         assertEquals("creep:Shopping", worst.key)
+    }
+
+    @Test
+    fun `a minimum payment that takes years is called out with the interest it costs`() {
+        // 10,000 at 36% a year with 500 a month: 0.4 = 1 - 0.03 x 10,000 / 500, so n = -ln(0.4) / ln(1.03) = about 31 months.
+        val debts = listOf(DebtPayoffSimulator.Debt(1, "Card A", BigDecimal("10000"), 36.0, BigDecimal("500")))
+        val a = AdviceRules.minimumTrap(snapshot(debts = debts))!!
+        val f = a.facts as AdviceFacts.MinimumTrap
+        assertEquals("Card A", f.debtName)
+        assertTrue(f.months!! in 29..33)
+        assertTrue(f.interest!! > 4_000.0)
+        assertEquals(3, a.tier)
+        assertEquals("minimum_trap:Card A", a.key)
+    }
+
+    @Test
+    fun `a minimum that cannot even cover the interest never clears the debt`() {
+        val debts = listOf(DebtPayoffSimulator.Debt(3, "Deep", BigDecimal("20000"), 36.0, BigDecimal("500")))
+        val f = AdviceRules.minimumTrap(snapshot(debts = debts))!!.facts as AdviceFacts.MinimumTrap
+        assertNull(f.months)
+        assertNull(f.interest)
+    }
+
+    @Test
+    fun `a short or cheap debt is not a minimum-payment trap, and the biggest balance is the one named`() {
+        val quick = listOf(DebtPayoffSimulator.Debt(2, "Small", BigDecimal("2000"), 36.0, BigDecimal("400")))
+        assertNull(AdviceRules.minimumTrap(snapshot(debts = quick)))
+        val cheap = listOf(DebtPayoffSimulator.Debt(1, "Car loan", BigDecimal("10000"), 10.0, BigDecimal("500")))
+        assertNull(AdviceRules.minimumTrap(snapshot(debts = cheap)))
+        val two = listOf(
+            DebtPayoffSimulator.Debt(1, "Card A", BigDecimal("10000"), 36.0, BigDecimal("500")),
+            DebtPayoffSimulator.Debt(3, "Deep", BigDecimal("20000"), 36.0, BigDecimal("500")),
+        )
+        assertEquals("minimum_trap:Deep", AdviceRules.minimumTrap(snapshot(debts = two))!!.key)
+    }
+
+    @Test
+    fun `a card used above half its limit is flagged, the highest first`() {
+        val use = listOf(CardUse("A", 0.40), CardUse("B", 0.63), CardUse("C", 0.50))
+        val a = AdviceRules.cardUtilisation(snapshot(cardUse = use))!!
+        assertEquals("card_utilisation:B", a.key)
+        assertEquals(4, a.tier)
+        assertNull(AdviceRules.cardUtilisation(snapshot(cardUse = listOf(CardUse("A", 0.49)))))
+        assertNull(AdviceRules.cardUtilisation(snapshot()))
+    }
+
+    @Test
+    fun `pay later stacking needs three plans or a tenth of income due in a month`() {
+        assertNotNull(AdviceRules.payLaterStacking(snapshot(payLaterPlans = 3, payLaterDue30 = 100.0)))
+        val byAmount = AdviceRules.payLaterStacking(snapshot(payLaterPlans = 1, payLaterDue30 = 1_000.0))!!
+        assertEquals(0.1, (byAmount.facts as AdviceFacts.PayLaterStacking).shareOfIncome!!, 0.0001)
+        assertEquals(AdviceAction.PAY_LATER, byAmount.action)
+        assertNull(AdviceRules.payLaterStacking(snapshot(payLaterPlans = 2, payLaterDue30 = 999.0)))
+        assertNull(AdviceRules.payLaterStacking(snapshot()))
+        // No income to compare with: only the number of plans counts.
+        assertNull(AdviceRules.payLaterStacking(snapshot(baselines = sampleBaselines(income = 0.0), payLaterPlans = 1, payLaterDue30 = 5_000.0)))
+    }
+
+    @Test
+    fun `early settlement needs interest worth twice the fee and cash to spare`() {
+        // 40,000 at 6% with 36 months left: fee 400 (1%), interest left about 40,000 x 0.06 x 3 / 2 = 3,600.
+        val loan = LoanInfo("Car loan", 40_000.0, 6.0, 36)
+        val a = AdviceRules.earlySettlement(snapshot(liquid = 60_000.0, loans = listOf(loan)))!!
+        val f = a.facts as AdviceFacts.EarlySettlement
+        assertEquals(400.0, f.fee, 0.001)
+        assertEquals(3_600.0, f.interestSaved, 0.001)
+        assertEquals(3_200.0, a.impact!!, 0.001)
+        // Settling must leave three months of needs (12,000) after the 40,000.
+        assertNull(AdviceRules.earlySettlement(snapshot(liquid = 51_999.0, loans = listOf(loan))))
+        assertNotNull(AdviceRules.earlySettlement(snapshot(liquid = 52_000.0, loans = listOf(loan))))
+    }
+
+    @Test
+    fun `the early settlement fee is capped at AED 10,000, and short or free loans are left alone`() {
+        val big = LoanInfo("Mortgage", 2_000_000.0, 4.0, 120)
+        val f = AdviceRules.earlySettlement(snapshot(liquid = 3_000_000.0, loans = listOf(big)))!!.facts as AdviceFacts.EarlySettlement
+        assertEquals(10_000.0, f.fee, 0.001)
+        assertNull(AdviceRules.earlySettlement(snapshot(liquid = 3_000_000.0, loans = listOf(LoanInfo("Soon", 40_000.0, 6.0, 5)))))
+        assertNull(AdviceRules.earlySettlement(snapshot(liquid = 3_000_000.0, loans = listOf(LoanInfo("Free", 40_000.0, 0.0, 36)))))
+        // Interest left not worth the fee: 40,000 at 0.5% with 6 months left is 50 against a fee of 400.
+        assertNull(AdviceRules.earlySettlement(snapshot(liquid = 3_000_000.0, loans = listOf(LoanInfo("Cheap", 40_000.0, 0.5, 6)))))
     }
 
     /** Cash short (2,000), a card due (impact 40), a thin first month (tier 2) and a 2% savings rate (tier 5). */

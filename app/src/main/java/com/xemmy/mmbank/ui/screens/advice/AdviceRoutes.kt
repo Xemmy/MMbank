@@ -20,6 +20,7 @@ object AdviceRoutes {
         AdviceAction.GOALS -> Routes.GOALS
         AdviceAction.CREATE_EMERGENCY_GOAL -> Routes.GOALS
         AdviceAction.BUDGETS -> Routes.BUDGETS
+        AdviceAction.PAY_LATER -> Routes.PAY_LATER
         AdviceAction.MONEY_PROFILE -> SettingsEntry.MONEY_PROFILE.route
         AdviceAction.NONE -> null
     }

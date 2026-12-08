@@ -166,6 +166,18 @@ object AdviceAssembler {
             ),
         )
 
+        val cardUse = i.cards.mapNotNull { c -> c.status.utilisation?.let { CardUse(c.accountName, it) } }
+        val payLaterPlans = i.payLater.filter { !it.installment.isPaid }.map { it.plan.id }.toSet().size
+        // Loans with a stated balance, rate and end date, for the early-settlement check.
+        val loanInfos = accounts.filter { it.type == AccountType.LOAN && !it.archived }.mapNotNull { a ->
+            val owed = a.outstandingBalance?.takeIf { it.signum() > 0 } ?: return@mapNotNull null
+            val apr = a.profitRatePa?.takeIf { it > 0.0 } ?: return@mapNotNull null
+            val maturity = a.maturityDateMillis ?: return@mapNotNull null
+            val monthsLeft = ChronoUnit.MONTHS.between(i.today, Instant.ofEpochMilli(maturity).atZone(i.zone).toLocalDate()).toInt()
+            val outstanding = amountToBase(owed, a.currencyCode) ?: return@mapNotNull null
+            LoanInfo(a.name, outstanding, apr, monthsLeft)
+        }
+
         return AdviceSnapshot(
             baselines = baselines,
             confidence = confidence(i, baselines, committed30.unconverted, byId, explicit, toBaseTx),
@@ -180,6 +192,10 @@ object AdviceAssembler {
             idleCards = idleCards,
             monthlyDebtObligation = obligation,
             wantTrends = wantTrends(i, byId, explicit, toBaseTx),
+            cardUse = cardUse,
+            payLaterPlans = payLaterPlans,
+            payLaterDue30 = payLater30,
+            loans = loanInfos,
         )
     }
 

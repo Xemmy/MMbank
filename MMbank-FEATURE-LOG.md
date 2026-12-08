@@ -5182,3 +5182,17 @@ Tests: `AdviceProfileTest` (+target amount), `AdviceEngineTest` (+`fromProfile`)
 
 Not covered by CI: how the link row, the "What this changes" card and the button render and behave.
 
+## Money coach: debt and credit cards (0.150.0)
+Slice 2 of `MMbank-ADVICE-PLAN.md`: four more advice cards on the same engine, no new screens.
+
+**What changed**
+- **Minimum-payment trap:** for the biggest card or loan at 15% a year or more (or a card carrying a balance past its due date, at a typical 36% when its own rate is not set), a month-by-month simulation at today's minimum payment: "Paying only the minimum on Card A takes 2 years 7 months" and the interest it costs, or "never clears it" when the minimum does not even cover the interest. Fires at 24 months or more.
+- **Card use:** a card above half its limit ("Visa is 63% used"; under a third is the rule of thumb given).
+- **Pay Later stacking:** 3 or more plans with something unpaid, or 10% of a typical month's income due in the next 30 days (no interest, so the advice is about overlap). Opens Pay Later.
+- **Early settlement:** a loan with a stated balance, rate and end date, when the interest left (balance × rate × years left ÷ 2) is at least twice the fee (1% of the balance, capped at AED 10,000, the Central Bank limit) and cash covers the balance plus three months of needs. The card tells you to check your contract.
+- The snapshot carries card use, Pay Later load and loan details (`AdviceAssembler`).
+
+Tests: `AdviceEngineTest` (+7: trap, never clears, quick or cheap debt, utilisation, Pay Later stacking, early settlement and its cap), `AdviceWordingTest` (+2), `AdviceAssemblerTest` (+1).
+
+Not covered by CI: how the new cards read on real accounts; the thresholds (24 months, 50%, 3 plans / 10%) are rules of thumb, not tuned; a bank's minimum usually shrinks with the balance, so the real time can be longer than the simulation; early-settlement terms differ by bank and loan type.
+
