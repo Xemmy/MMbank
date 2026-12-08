@@ -92,6 +92,13 @@ class AdviceWording(private val money: (Double) -> String) {
                 actionLabel = label,
                 how = "Your own past ${f.name} payments: charges within 10 days count as one, and the next date is the last one plus your usual gap. Shown when it is due within 5 months and your cash does not already cover it plus 3 months of needs.",
             )
+            is AdviceFacts.AbovePace -> RenderedAdvice(
+                title = "You are ${money(f.spentSoFar - f.typicalSoFar)} above your usual pace this month",
+                why = "By day ${f.dayOfMonth} you have spent ${money(f.spentSoFar)}; a typical month is at ${money(f.typicalSoFar)} by now. " +
+                    "If the rest of the month is typical you would finish near ${money(f.projectedMonth)}, against a usual ${money(f.typicalMonth)}.",
+                actionLabel = label,
+                how = "Your spending through the same day of the month in each of the last 6 complete months (median), against this month so far. Shown from day ${AdviceRules.PACE_MIN_DAY} when you are over by 15% and at least ${money(AdviceRules.PACE_MIN_EXCESS)}.",
+            )
             is AdviceFacts.SpendingCreep -> RenderedAdvice(
                 title = "${f.categoryName} is up ${money(f.recent - f.prior)} a month",
                 why = "It is costing ${money(f.yearlyCost)} a year more than before. A monthly cap of ${money(f.prior)} brings it back.",

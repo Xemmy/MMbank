@@ -37,12 +37,17 @@ object AdviceRules {
     /** A sinking-fund card is skipped when cash already covers the bill plus this many months of needs. */
     const val SINKING_FUND_SPARE_MONTHS = 3.0
 
+    /** Pace: wait until this day of the month, then flag spending this far (ratio and amount) above the usual. */
+    const val PACE_MIN_DAY = 7
+    const val PACE_RATIO = 1.15
+    const val PACE_MIN_EXCESS = 500.0
+
     fun all(s: AdviceSnapshot): List<Advice> =
         listOfNotNull(fixData(s)) + cardDue(s) +
             listOfNotNull(
                 cashShortfall(s), emergencyFund(s), highInterestDebt(s),
                 minimumTrap(s), debtBurden(s), cardUtilisation(s), payLaterStacking(s), earlySettlement(s),
-                sinkingFund(s), savingsRate(s), spendingCreep(s),
+                sinkingFund(s), monthPace(s), savingsRate(s), spendingCreep(s),
             )
 
     fun fixData(s: AdviceSnapshot): Advice? {
@@ -244,6 +249,21 @@ object AdviceRules {
 
     private fun LumpyCost.liquidShort(liquid: Double, need: Double): Boolean =
         liquid < amount + SINKING_FUND_SPARE_MONTHS * need
+
+    /** This month's spending so far is well above what the same days usually cost. */
+    fun monthPace(s: AdviceSnapshot): Advice? {
+        val p = s.pace ?: return null
+        if (p.dayOfMonth < PACE_MIN_DAY || p.typicalSoFar <= 0.0 || p.typicalMonth <= 0.0) return null
+        val excess = p.spentSoFar - p.typicalSoFar
+        if (p.spentSoFar < p.typicalSoFar * PACE_RATIO || excess < PACE_MIN_EXCESS) return null
+        return Advice(
+            key = "month_pace",
+            tier = 4,
+            impact = excess,
+            action = AdviceAction.BUDGETS,
+            facts = AdviceFacts.AbovePace(p.dayOfMonth, p.spentSoFar, p.typicalSoFar, p.projectedMonth, p.typicalMonth),
+        )
+    }
 
     fun savingsRate(s: AdviceSnapshot): Advice? {
         val b = s.baselines

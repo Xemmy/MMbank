@@ -81,6 +81,15 @@ sealed interface AdviceFacts {
         val perMonth: Double,
     ) : AdviceFacts
 
+    /** This month's spending is running above a typical month at the same point. */
+    data class AbovePace(
+        val dayOfMonth: Int,
+        val spentSoFar: Double,
+        val typicalSoFar: Double,
+        val projectedMonth: Double,
+        val typicalMonth: Double,
+    ) : AdviceFacts
+
     data class SpendingCreep(
         val categoryName: String,
         val recent: Double,
@@ -144,4 +153,6 @@ data class AdviceSnapshot(
     val loans: List<LoanInfo> = emptyList(),
     /** Big bills that come round every few months, soonest first. */
     val lumpyCosts: List<LumpyCost> = emptyList(),
+    /** This month against a typical month at the same point; null with too little history. */
+    val pace: MonthPace? = null,
 )
