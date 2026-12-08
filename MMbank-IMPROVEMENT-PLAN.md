@@ -878,7 +878,7 @@ Full design and research in **MMbank-ADVICE-PLAN.md**.
 | H1.1 | Money coach always findable; the profile page shows what the answers change | 0.149.1 | ✅ 0.149.1 |
 | H2 | Debt & credit coach: minimum-payment trap, utilisation, BNPL stacking, early-settlement cap | 0.150.0 | ✅ 0.150.0 |
 | H3 | Plan ahead: sinking funds, "Can I afford X?", month-end projection band, income by source | 0.154.0 | ✅ sinking funds 0.151.0, Can I afford X 0.152.0, month pace 0.153.0, income by source 0.154.0 |
-| H4 | Data you can trust: Data-health page, monthly close, learning accuracy | 0.152.0 | ⬜ |
+| H4 | Data you can trust: Data-health page, monthly close, learning accuracy | 0.155.0 | 🟡 learning accuracy ✅ 0.155.0; Data-health page and monthly close to do |
 | H5 | Nudges: digest carries top advice, overspend alert, payday reminder, weekday patterns | 0.153.0 | ⬜ |
 
 ## Where things stand after 0.99.0

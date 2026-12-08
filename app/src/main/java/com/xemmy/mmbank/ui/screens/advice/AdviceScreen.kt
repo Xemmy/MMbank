@@ -31,6 +31,7 @@ import com.xemmy.mmbank.domain.advice.AdviceFacts
 import com.xemmy.mmbank.domain.advice.AdviceWording
 import com.xemmy.mmbank.domain.advice.Confidence
 import com.xemmy.mmbank.domain.advice.DataConfidence
+import com.xemmy.mmbank.domain.advice.LearningAccuracy
 import com.xemmy.mmbank.domain.advice.HealthCheck
 import com.xemmy.mmbank.domain.advice.HealthLevel
 import com.xemmy.mmbank.domain.advice.RenderedAdvice
@@ -91,6 +92,7 @@ fun AdviceScreen(
                     }
                 }
                 state.health?.let { health -> item(key = "health") { HealthCard(health) } }
+                state.learning?.let { learning -> item(key = "learning") { LearningCard(learning) } }
                 if (state.advice.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
@@ -200,6 +202,26 @@ private fun ConfidenceCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LearningCard(learning: LearningAccuracy) {
+    val colors = MMTheme.colors
+    val pct = Math.round(learning.filedShare * 100.0)
+    MMCard {
+        Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+            Text("How well MMbank files your spending", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+            Text(
+                "Of ${learning.total} spending rows in the last 90 days, $pct% have a category: " +
+                    "MMbank filed ${learning.byApp} on its own (${learning.learned} from what it learned from you), " +
+                    "you chose ${learning.byUser}" +
+                    (if (learning.byPlan > 0) ", Pay Later plans filed ${learning.byPlan}" else "") +
+                    ", and ${learning.unfiled} are still unfiled.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+            )
         }
     }
 }

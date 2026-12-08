@@ -9,6 +9,7 @@ import com.xemmy.mmbank.domain.advice.AdviceEngine
 import com.xemmy.mmbank.domain.advice.AdviceProfile
 import com.xemmy.mmbank.domain.advice.DataConfidence
 import com.xemmy.mmbank.domain.advice.HealthCheck
+import com.xemmy.mmbank.domain.advice.LearningAccuracy
 import com.xemmy.mmbank.domain.advice.MoneyBaselines
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.ui.util.recoverAndRetry
@@ -31,6 +32,7 @@ data class AdviceUiState(
     val health: HealthCheck? = null,
     val confidence: DataConfidence.Result? = null,
     val baselines: MoneyBaselines? = null,
+    val learning: LearningAccuracy? = null,
     val profile: AdviceProfile = AdviceProfile(),
 )
 
@@ -70,6 +72,7 @@ class AdviceViewModel(private val container: AppContainer) : ViewModel() {
                 health = snapshot.health,
                 confidence = snapshot.confidence,
                 baselines = snapshot.baselines,
+                learning = snapshot.learning,
                 profile = profile,
             )
         }

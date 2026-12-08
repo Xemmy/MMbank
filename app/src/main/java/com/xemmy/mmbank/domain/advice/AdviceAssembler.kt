@@ -199,6 +199,7 @@ object AdviceAssembler {
             lumpyCosts = LumpyCosts.detect(i.transactions, byId, toBaseTx, i.today, i.zone),
             pace = MonthPace.compute(i.transactions, toBaseTx, i.today, i.zone),
             incomeSources = IncomeSources.compute(i.transactions, toBaseTx, i.today, i.zone),
+            learning = LearningAccuracy.compute(i.transactions, byId, i.today, i.zone),
         )
     }
 

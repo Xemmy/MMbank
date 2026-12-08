@@ -159,4 +159,5 @@ data class AdviceSnapshot(
     /** This month against a typical month at the same point; null with too little history. */
     val pace: MonthPace? = null,
     val incomeSources: IncomeSources? = null,
+    val learning: LearningAccuracy? = null,
 )
