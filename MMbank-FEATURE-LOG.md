@@ -5220,6 +5220,8 @@ Second part of Slice 3 in `MMbank-ADVICE-PLAN.md`.
 - Four answers: **fits** (cash covers it, what is due, and a month of needs), **tight** (covered, but less than a month of needs would remain), **not yet** (you hold the cash but would be short by AED X before payday), **not from what you hold**. It also says how many months of essentials the cash left would cover, and when no payday is known it says nothing was reserved.
 - The Copilot's help text mentions the question.
 
+CI green: run 47981179640 (commit 9082500).
+
 Tests: `AffordCheckTest` (amount parsing, every band and its boundary, no payday, wording), `CopilotResponderTest` (+1).
 
 Not covered by CI: the chat reply on a device (it builds the snapshot like the Money coach screen does). It judges a one-off purchase from cash only; it does not look at income arriving before payday.
