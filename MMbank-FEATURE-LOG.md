@@ -5178,7 +5178,7 @@ After answering the Money profile questions nothing visibly happened, and the Mo
 - Settings → Money → Money profile: a live "What this changes" card: the emergency target in months and in money (months × a typical month of needs, or a note that it needs a couple of months of categorised spending), the payday in force (yours, or detected), and an "Open Money coach" button.
 - The emergency-fund card says whether its target comes from your Money profile, or invites you to answer the questions.
 
-Tests: `AdviceProfileTest` (+target amount), `AdviceEngineTest` (+`fromProfile`), `AdviceWordingTest`.
+Tests: `AdviceProfileTest` (+target amount), `AdviceEngineTest` (+`fromProfile`), `AdviceWordingTest`. CI green (commit 4aa1f86).
 
 Not covered by CI: how the link row, the "What this changes" card and the button render and behave.
 
@@ -5191,6 +5191,8 @@ Slice 2 of `MMbank-ADVICE-PLAN.md`: four more advice cards on the same engine, n
 - **Pay Later stacking:** 3 or more plans with something unpaid, or 10% of a typical month's income due in the next 30 days (no interest, so the advice is about overlap). Opens Pay Later.
 - **Early settlement:** a loan with a stated balance, rate and end date, when the interest left (balance × rate × years left ÷ 2) is at least twice the fee (1% of the balance, capped at AED 10,000, the Central Bank limit) and cash covers the balance plus three months of needs. The card tells you to check your contract.
 - The snapshot carries card use, Pay Later load and loan details (`AdviceAssembler`).
+
+CI green: run 47976786617 (commit 8b5acda).
 
 Tests: `AdviceEngineTest` (+7: trap, never clears, quick or cheap debt, utilisation, Pay Later stacking, early settlement and its cap), `AdviceWordingTest` (+2), `AdviceAssemblerTest` (+1).
 
