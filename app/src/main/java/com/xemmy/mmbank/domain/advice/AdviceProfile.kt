@@ -35,6 +35,9 @@ data class AdviceProfile(
     /** The target in force: the user's own, else the suggestion. */
     fun targetMonths(): Int = emergencyMonthsTarget ?: suggestedMonths()
 
+    /** The target in money: [targetMonths] times a typical month of needs; null when there are no needs to size it from. */
+    fun targetAmount(medianNeed: Double): Double? = if (medianNeed > 0.0) targetMonths() * medianNeed else null
+
     /** Compact storage form, e.g. `h=D;v=1;i=V;e=9`; unanswered fields are left out. */
     fun encode(): String = buildList {
         household?.let { add("h=${if (it == Household.DEPENDENTS) "D" else "S"}") }

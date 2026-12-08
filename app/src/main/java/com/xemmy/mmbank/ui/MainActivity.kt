@@ -759,7 +759,12 @@ private fun AppNavHost(
         composable(Routes.ADVICE) {
             AdviceScreen(onBack = { navController.goBack() }, onOpen = { route -> navController.navigate(route) })
         }
-        composable("settings_money_profile") { MoneyProfileSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_money_profile") {
+            MoneyProfileSettingsScreen(
+                onBack = { navController.goBack() },
+                onOpenCoach = { navController.navigate(Routes.ADVICE) },
+            )
+        }
         composable("settings_capture") { CaptureSettingsScreen(onBack = { navController.goBack() }) }
         composable("settings_merchant_renames") { MerchantRenamesSettingsScreen(onBack = { navController.goBack() }) }
         composable("settings_import") { ImportMessagesSettingsScreen(onBack = { navController.goBack() }) }

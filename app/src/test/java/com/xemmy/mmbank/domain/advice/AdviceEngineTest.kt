@@ -112,6 +112,17 @@ class AdviceEngineTest {
     }
 
     @Test
+    fun `the emergency card says whether the target came from the profile`() {
+        val untouched = AdviceRules.emergencyFund(snapshot(liquid = 10_000.0))!!.facts as AdviceFacts.EmergencyFund
+        assertEquals(false, untouched.fromProfile)
+        val answered = AdviceRules.emergencyFund(
+            snapshot(liquid = 10_000.0, profile = AdviceProfile(visaTiedToJob = false)),
+        )!!.facts as AdviceFacts.EmergencyFund
+        assertEquals(true, answered.fromProfile)
+        assertEquals(3, answered.targetMonths) // visa not tied to the job: the base 3 months
+    }
+
+    @Test
     fun `emergency fund is quiet at the target, with a lower own target, or without needs`() {
         assertNull(AdviceRules.emergencyFund(snapshot(liquid = 24_000.0)))
         assertNull(AdviceRules.emergencyFund(snapshot(liquid = 12_000.0, profile = AdviceProfile(emergencyMonthsTarget = 3))))

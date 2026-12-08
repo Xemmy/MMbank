@@ -28,6 +28,8 @@ sealed interface AdviceFacts {
         val gap: Double,
         val perMonth: Double,
         val hasGoal: Boolean,
+        /** True once the user has answered something in the Money profile, so the target is theirs. */
+        val fromProfile: Boolean = false,
     ) : AdviceFacts
 
     data class HighInterestDebt(

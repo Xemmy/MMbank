@@ -221,6 +221,16 @@ fun InsightsScreen(
                         item(key = "advice_card") {
                             AdviceSummaryCard(advice, state.hideBalances, maxCards = 3, heading = "Money coach", onOpenAdvice = onOpenAdvice)
                         }
+                    } else {
+                        // Nothing to act on (or still working it out): the coach stays one tap away.
+                        item(key = "advice_row") {
+                            NavigationRow(
+                                icon = Icons.Filled.Savings,
+                                title = "Money coach",
+                                subtitle = "Your health check and next best steps",
+                                onClick = onOpenAdvice,
+                            )
+                        }
                     }
                 }
                 InsightsSections.NET_WORTH_TREND -> {

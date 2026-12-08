@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,7 +28,10 @@ import com.xemmy.mmbank.domain.advice.AdviceProfile
 import com.xemmy.mmbank.domain.advice.Household
 import com.xemmy.mmbank.domain.advice.IncomeType
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.screens.advice.AdviceViewModel
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
@@ -46,10 +51,14 @@ class MoneyProfileViewModel(private val container: AppContainer) : ViewModel() {
 @Composable
 fun MoneyProfileSettingsScreen(
     onBack: () -> Unit,
+    onOpenCoach: () -> Unit = {},
     viewModel: MoneyProfileViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val profile by viewModel.profile.collectAsStateWithLifecycle()
     val payday by viewModel.payday.collectAsStateWithLifecycle()
+    val adviceViewModel: AdviceViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val advice by adviceViewModel.uiState.collectAsStateWithLifecycle()
+    val hidden by adviceViewModel.hideBalances.collectAsStateWithLifecycle()
     var paydayText by rememberSaveable { mutableStateOf(if (payday in 1..31) payday.toString() else "") }
     val colors = MMTheme.colors
 
@@ -64,6 +73,39 @@ fun MoneyProfileSettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
+
+            // What the answers change, live, so setting them is never a silent action.
+            MMCard {
+                Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                    Text("What this changes", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                    val need = advice.baselines?.medianNeed ?: 0.0
+                    val target = profile.targetAmount(need)
+                    Text(
+                        if (target != null) {
+                            "Emergency target: ${profile.targetMonths()} months of needs, about ${moneyLabel(target, advice.currency, hidden)} " +
+                                "(a typical month of needs is ${moneyLabel(need, advice.currency, hidden)})."
+                        } else {
+                            "Emergency target: ${profile.targetMonths()} months of needs. MMbank needs a couple of months of " +
+                                "categorised spending to turn that into an amount."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                    )
+                    Text(
+                        if (payday in 1..31) {
+                            "Payday: day $payday of the month. Home's \"safe to spend\" counts down to it."
+                        } else {
+                            "Payday: detected from your salary. Home's \"safe to spend\" counts down to it."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textSecondary,
+                    )
+                    Button(
+                        onClick = onOpenCoach,
+                        colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
+                    ) { Text("Open Money coach") }
+                }
+            }
 
             Question("Who relies on your income?") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {

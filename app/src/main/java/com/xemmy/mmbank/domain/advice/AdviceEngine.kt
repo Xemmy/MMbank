@@ -89,7 +89,7 @@ object AdviceRules {
             tier = if (stage == 1) 2 else 4,
             impact = gap,
             action = if (s.hasEmergencyGoal) AdviceAction.GOALS else AdviceAction.CREATE_EMERGENCY_GOAL,
-            facts = AdviceFacts.EmergencyFund(stage, months, target, goalAmount, gap, perMonth, s.hasEmergencyGoal),
+            facts = AdviceFacts.EmergencyFund(stage, months, target, goalAmount, gap, perMonth, s.hasEmergencyGoal, !s.profile.isEmpty),
         )
     }
 

@@ -51,6 +51,10 @@ class AdviceWordingTest {
         val grow = wording.render(advice(AdviceFacts.EmergencyFund(2, 2.5, 6, 24_000.0, 14_000.0, 1_200.0, true)))
         assertEquals("Grow your emergency fund to 6 months", grow.title)
         assertTrue(grow.why.contains("AED 14,000"))
+        // Not answered yet: the card invites the profile; answered: it says where the target came from.
+        assertTrue(grow.why.contains("Answer a few questions in your Money profile"))
+        val own = wording.render(advice(AdviceFacts.EmergencyFund(2, 2.5, 6, 24_000.0, 14_000.0, 1_200.0, true, fromProfile = true)))
+        assertTrue(own.why.contains("The target comes from your Money profile."))
     }
 
     @Test

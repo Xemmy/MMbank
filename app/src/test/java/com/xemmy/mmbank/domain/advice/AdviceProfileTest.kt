@@ -41,6 +41,14 @@ class AdviceProfileTest {
     }
 
     @Test
+    fun `the target in money is months times a typical month of needs`() {
+        assertEquals(24_000.0, AdviceProfile().targetAmount(4_000.0)!!, 0.001) // default 6 months
+        assertEquals(36_000.0, AdviceProfile(emergencyMonthsTarget = 9).targetAmount(4_000.0)!!, 0.001)
+        assertNull(AdviceProfile().targetAmount(0.0))
+        assertNull(AdviceProfile().targetAmount(-5.0))
+    }
+
+    @Test
     fun `a profile survives encode and decode`() {
         val p = AdviceProfile(Household.DEPENDENTS, visaTiedToJob = true, incomeType = IncomeType.VARIABLE, emergencyMonthsTarget = 9)
         assertEquals("h=D;v=1;i=V;e=9", p.encode())

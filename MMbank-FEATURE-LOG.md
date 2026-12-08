@@ -5170,3 +5170,15 @@ Not covered by CI:
 - the new safe-to-spend and runway figures on your accounts;
 - Home / Insights cards appearing for existing layouts (new boxes slot in after "Financial health" / "Smart insights").
 
+## Money coach: always findable, and the profile shows what it changed (0.149.1)
+After answering the Money profile questions nothing visibly happened, and the Money coach screen opened only from Home / Insights cards that exist only when there is advice.
+
+**What changed**
+- Insights: the "Money coach" box stays a summary card when there is advice; with none it is a plain link row ("Your health check and next best steps"), so the screen is always one tap away.
+- Settings → Money → Money profile: a live "What this changes" card: the emergency target in months and in money (months × a typical month of needs, or a note that it needs a couple of months of categorised spending), the payday in force (yours, or detected), and an "Open Money coach" button.
+- The emergency-fund card says whether its target comes from your Money profile, or invites you to answer the questions.
+
+Tests: `AdviceProfileTest` (+target amount), `AdviceEngineTest` (+`fromProfile`), `AdviceWordingTest`.
+
+Not covered by CI: how the link row, the "What this changes" card and the button render and behave.
+

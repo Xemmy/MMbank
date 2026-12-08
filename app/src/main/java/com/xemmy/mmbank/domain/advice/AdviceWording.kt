@@ -113,7 +113,8 @@ class AdviceWording(private val money: (Double) -> String) {
         } else {
             RenderedAdvice(
                 title = "Grow your emergency fund to ${f.targetMonths} months",
-                why = "Your cash covers about $held months of needs; ${f.targetMonths} is the target. ${money(f.perMonth)} a month closes the ${money(f.gap)} gap.",
+                why = "Your cash covers about $held months of needs; ${f.targetMonths} is the target. ${money(f.perMonth)} a month closes the ${money(f.gap)} gap. " +
+                    if (f.fromProfile) "The target comes from your Money profile." else "Answer a few questions in your Money profile to fit the target to you.",
                 actionLabel = label,
                 how = "Target months × a typical month of needs. The target comes from your Money profile (visa tied to your job, dependents, income that varies), or your own number.",
             )

@@ -875,6 +875,7 @@ Full design and research in **MMbank-ADVICE-PLAN.md**.
 |---|---|---|---|
 | H0 | Navigation: a tab tap always opens that tab's root; back arrows fall back to Home | 0.148.1 | ✅ 0.148.1 (CI run 47955152976 green) |
 | H1 | Advice engine, health check, data confidence, needs/wants, money profile, Advice screen + Home card + Insights box; safe-to-spend and runway fixes | 0.149.0 | ✅ 0.149.0 (CI run 47961198008 green) |
+| H1.1 | Money coach always findable; the profile page shows what the answers change | 0.149.1 | ✅ 0.149.1 |
 | H2 | Debt & credit coach: minimum-payment trap, utilisation, BNPL stacking, early-settlement cap | 0.150.0 | ⬜ |
 | H3 | Plan ahead: sinking funds, "Can I afford X?", month-end projection band, income by source | 0.151.0 | ⬜ |
 | H4 | Data you can trust: Data-health page, monthly close, learning accuracy | 0.152.0 | ⬜ |
