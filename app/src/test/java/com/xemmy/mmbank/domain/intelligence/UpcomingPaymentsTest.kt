@@ -153,4 +153,22 @@ class UpcomingPaymentsTest {
         )
         assertEquals(listOf("Carrefour · 2 of 4"), items.map { it.name })
     }
+
+    @Test
+    fun `loan instalments join the list, uppercased, and respect the horizon`() {
+        val items = UpcomingPayments.build(
+            emptyList(), emptyList(), emptyList(), today, utc, 30L,
+            loans = listOf(
+                UpcomingPayments.LoanDue("ADCB loan", BigDecimal("2500"), "aed", today.plusDays(4)),
+                UpcomingPayments.LoanDue("Far loan", BigDecimal("900"), "AED", today.plusDays(45)),
+            ),
+        )
+        assertEquals(1, items.size)
+        val item = items.single()
+        assertEquals(Kind.LOAN, item.kind)
+        assertEquals("ADCB loan", item.name)
+        assertEquals("AED", item.currencyCode)
+        assertEquals(4L, item.daysUntil)
+        assertEquals(BigDecimal("2500"), item.amount)
+    }
 }

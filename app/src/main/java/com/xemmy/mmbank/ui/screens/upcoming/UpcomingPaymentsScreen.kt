@@ -149,6 +149,7 @@ private fun routeFor(kind: UpcomingPayments.Kind): String = when (kind) {
     UpcomingPayments.Kind.SUBSCRIPTION -> Routes.SUBSCRIPTIONS
     UpcomingPayments.Kind.CARD -> Routes.ACCOUNTS
     UpcomingPayments.Kind.PAY_LATER -> Routes.PAY_LATER
+    UpcomingPayments.Kind.LOAN -> Routes.ACCOUNTS
 }
 
 /** "Today", "Tomorrow", "in 5 days", "3 days overdue", with the date. */

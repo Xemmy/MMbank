@@ -21,8 +21,11 @@ import java.time.temporal.ChronoUnit
 object UpcomingPayments {
 
     enum class Kind(val label: String) {
-        BILL("Bill"), SUBSCRIPTION("Subscription"), CARD("Card payment"), PAY_LATER("Pay Later"),
+        BILL("Bill"), SUBSCRIPTION("Subscription"), CARD("Card payment"), PAY_LATER("Pay Later"), LOAN("Loan instalment"),
     }
+
+    /** A loan's next instalment (see [com.xemmy.mmbank.domain.advice.LoanSchedule]). */
+    data class LoanDue(val name: String, val amount: BigDecimal, val currencyCode: String, val dueDate: LocalDate)
 
     data class Item(
         val kind: Kind,
@@ -53,6 +56,8 @@ object UpcomingPayments {
         horizonDays: Long = DEFAULT_HORIZON_DAYS,
         /** Unpaid Pay Later installments (see [com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid]). */
         payLater: List<com.xemmy.mmbank.domain.paylater.PayLaterSummary.Row> = emptyList(),
+        /** Next instalment of each loan that still owes money. */
+        loans: List<LoanDue> = emptyList(),
     ): List<Item> {
         fun dateOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
         fun days(date: LocalDate): Long = ChronoUnit.DAYS.between(today, date)
@@ -79,7 +84,10 @@ object UpcomingPayments {
                 r.installment.amount, r.plan.currencyCode.uppercase(), r.dueDate, days(r.dueDate),
             )
         }
-        return (billItems + subscriptionItems + cardItems + payLaterItems)
+        val loanItems = loans.map { l ->
+            Item(Kind.LOAN, l.name, l.amount, l.currencyCode.uppercase(), l.dueDate, days(l.dueDate))
+        }
+        return (billItems + subscriptionItems + cardItems + payLaterItems + loanItems)
             .filter { it.daysUntil <= horizonDays }
             .sortedWith(compareBy<Item> { it.dueDate }.thenBy { it.kind.ordinal }.thenBy { it.name.lowercase() })
     }

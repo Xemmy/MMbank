@@ -1,0 +1,103 @@
+package com.xemmy.mmbank.domain.advice
+
+import com.xemmy.mmbank.domain.account.DebtPayoffSimulator
+
+/** The numbers behind one card, typed so the wording can say them and the engine can be tested. */
+sealed interface AdviceFacts {
+
+    data class FixData(val fix: FixKind, val count: Int) : AdviceFacts
+
+    /** A card statement due (or overdue); [interestIfLate] is one month of interest on [amountDue]. */
+    data class CardDue(
+        val cardName: String,
+        val amountDue: Double,
+        val daysUntilDue: Long,
+        val interestIfLate: Double,
+        /** True when the card's own rate is unknown and a typical UAE rate was used. */
+        val rateIsTypical: Boolean,
+    ) : AdviceFacts
+
+    data class CashShortfall(val shortfall: Double, val daysToPayday: Int) : AdviceFacts
+
+    /** [stage] 1 = build one month of needs, 2 = reach [targetMonths]. */
+    data class EmergencyFund(
+        val stage: Int,
+        val monthsCovered: Double,
+        val targetMonths: Int,
+        val goalAmount: Double,
+        val gap: Double,
+        val perMonth: Double,
+        val hasGoal: Boolean,
+    ) : AdviceFacts
+
+    data class HighInterestDebt(
+        val debtCount: Int,
+        val totalOwed: Double,
+        /** Interest saved by avalanche over snowball; null when either plan does not pay off. */
+        val avalancheSaves: Double?,
+        /** The debt snowball would clear first, when it differs from avalanche's first. */
+        val snowballFirst: String?,
+        val monthlyBudget: Double,
+    ) : AdviceFacts
+
+    data class DebtBurden(
+        val dbr: Double,
+        val critical: Boolean,
+        val idleCards: List<String>,
+        /** Monthly borrowing room freed by closing the idle cards (5% of their limits). */
+        val freedPerMonth: Double,
+    ) : AdviceFacts
+
+    data class SavingsRate(val ratePercent: Double, val payYourselfFirst: Double) : AdviceFacts
+
+    data class SpendingCreep(
+        val categoryName: String,
+        val recent: Double,
+        val prior: Double,
+        val yearlyCost: Double,
+    ) : AdviceFacts
+}
+
+/** One card on the Advice screen. Lower [tier] shows first; ties by [impact] (bigger first). */
+data class Advice(
+    /** Stable across runs, so a snooze or dismissal sticks. Never holds `=` or a line break. */
+    val key: String,
+    val tier: Int,
+    /** Money at stake in the base currency, for ranking; null when there is no honest figure. */
+    val impact: Double?,
+    val action: AdviceAction,
+    val facts: AdviceFacts,
+)
+
+/** A card statement now due, in the base currency. */
+data class CardDueInput(
+    val name: String,
+    val amountDue: Double,
+    val daysUntilDue: Long,
+    /** The card's annual rate in percent, when known. */
+    val aprPercent: Double?,
+)
+
+/** A card with a limit that has not been used lately: a candidate to close for borrowing room. */
+data class IdleCard(val name: String, val limit: Double)
+
+/** A "want" category's spending, recent vs before. */
+data class WantTrend(val categoryName: String, val recentMedian: Double, val priorMedian: Double)
+
+/** Everything the rules read, already in the base currency. Built by the app, judged here. */
+data class AdviceSnapshot(
+    val baselines: MoneyBaselines,
+    val confidence: DataConfidence.Result,
+    val health: HealthCheck,
+    val profile: AdviceProfile,
+    val liquidBalance: Double,
+    val hasEmergencyGoal: Boolean,
+    val cardsDue: List<CardDueInput>,
+    /** Everything due before the next payday; null when no payday is known. */
+    val dueBeforePayday: Double?,
+    val daysToPayday: Int?,
+    val debts: List<DebtPayoffSimulator.Debt>,
+    val idleCards: List<IdleCard>,
+    val monthlyDebtObligation: Double,
+    val wantTrends: List<WantTrend>,
+)
