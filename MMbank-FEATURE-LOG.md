@@ -5233,6 +5233,8 @@ Third part of Slice 3 (the month-end projection of backlog #42), as an advice ca
 - `MonthPace` compares this month's spending so far with what the same days cost in each of the last 6 complete months (median), and a typical whole month. Same-days comparison, not a straight line, so rent or a school fee paid on day 1 does not read as overspending.
 - Money coach card "You are AED 1,600 above your usual pace this month": by day 10 you have spent AED 3,600 against a typical AED 2,000, and if the rest of the month is typical you would finish near AED 6,600 against a usual AED 5,000. Shown from day 7 when you are over by 15% and at least AED 500, and with at least 3 earlier months of spending. Opens Budgets.
 
+CI green: run 47982699278 (commit 3fb7cef).
+
 Tests: `MonthPaceTest` (same-day comparison, later days ignored, too little history, projection floor, rule thresholds, wording).
 
 Not covered by CI: how the card reads on real data. The projection assumes the rest of the month is typical; a one-off big purchase later in the month is not predicted (the set-aside card covers regular big bills). Still to do in Slice 3: income by source.
