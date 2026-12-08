@@ -178,7 +178,7 @@ class AdviceEngineTest {
 
     @Test
     fun `spending creep needs both a quarter more and AED 200 more a month`() {
-        val big = WantTrend("Dining", recent = 1_500.0, prior = 1_000.0)
+        val big = WantTrend("Dining", recentMedian = 1_500.0, priorMedian = 1_000.0)
         val a = AdviceRules.spendingCreep(snapshot(trends = listOf(big)))!!
         assertEquals(AdviceFacts.SpendingCreep("Dining", 1_500.0, 1_000.0, 6_000.0), a.facts)
         assertEquals("creep:Dining", a.key)
