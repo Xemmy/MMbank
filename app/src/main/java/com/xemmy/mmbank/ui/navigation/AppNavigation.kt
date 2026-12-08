@@ -166,15 +166,27 @@ object TabRouting {
     }
 
     /**
-     * Tapping [tapped] while deeper inside that same tab's stack returns to its
-     * root: the index in [stackRoutes] to pop back to (keeping it). Null when
-     * the tap should go through the normal tab switch instead — a different
-     * tab, or already on the root.
+     * What a tap on [tapped] in the bottom bar / rail does, given the back stack
+     * ([stackRoutes], bottom first, route patterns as the NavController holds
+     * them) and, parallel to it, whether each entry carries a filter or drill
+     * argument ([entryHasArgs]; missing entries count as none).
+     *
+     * A tab tap always ends on that tab's plain root, never on a child screen
+     * that tab happened to hold last. The old rule saved and restored each
+     * tab's stack, so tapping Insights after Insights -> Activity (drill) put
+     * the same screen straight back, and Home -> Unassigned kept the filter
+     * when Activity was tapped.
      */
-    fun reselectRootIndex(stackRoutes: List<String?>, tapped: AppTab): Int? {
-        val rootIndex = nearestTabRootIndex(stackRoutes)
-        if (rootIndex < 0 || rootIndex == stackRoutes.lastIndex) return null
-        return rootIndex.takeIf { tabFor(stackRoutes[it]) == tapped }
+    fun planTabTap(
+        stackRoutes: List<String?>,
+        entryHasArgs: List<Boolean>,
+        tapped: AppTab,
+    ): TabTapAction {
+        val rootIndex = stackRoutes.indexOfLast { baseRoute(it) == tapped.route }
+        if (rootIndex < 0) return TabTapAction.Fresh
+        // A root that carries a filter is not "the root": re-open it plain.
+        if (entryHasArgs.getOrElse(rootIndex) { false }) return TabTapAction.ResetRoot(rootIndex)
+        return if (rootIndex == stackRoutes.lastIndex) TabTapAction.Stay else TabTapAction.PopTo(rootIndex)
     }
 
     /**
@@ -183,6 +195,21 @@ object TabRouting {
      */
     fun startRoute(recoveredFromCrash: Boolean): String =
         if (recoveredFromCrash) Routes.SETTINGS else Routes.HOME
+}
+
+/** The outcome of tapping a tab; see [TabRouting.planTabTap]. */
+sealed interface TabTapAction {
+    /** Already on this tab's plain root: nothing to do. */
+    data object Stay : TabTapAction
+
+    /** The tab's root is in the stack: pop back to the entry at [index], keeping it. */
+    data class PopTo(val index: Int) : TabTapAction
+
+    /** The tab's root at [index] carries a filter / drill: pop it and open the plain root. */
+    data class ResetRoot(val index: Int) : TabTapAction
+
+    /** The tab's root is not in the stack: open it fresh above Home. */
+    data object Fresh : TabTapAction
 }
 
 /** How a navigation step should animate. */

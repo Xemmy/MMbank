@@ -37,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.ui.graphics.Color
@@ -100,6 +101,7 @@ import com.xemmy.mmbank.ui.auth.LockScreen
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.navigation.TabRouting
+import com.xemmy.mmbank.ui.navigation.TabTapAction
 import com.xemmy.mmbank.ui.screens.integrity.IntegrityScreen
 import com.xemmy.mmbank.ui.screens.accounts.AccountsScreen
 import com.xemmy.mmbank.ui.screens.cashback.CashbackScreen
@@ -303,27 +305,28 @@ fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: Backgrou
     }
 
     val chrome = AdaptiveLayout.chrome(LocalConfiguration.current.screenWidthDp)
-    val goToTab: (AppTab) -> Unit = { dest ->
-        navController.navigate(dest.route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-            launchSingleTop = true
-            restoreState = true
-        }
-    }
     // The highlighted tab comes from the whole back stack, so a Plan screen
     // opened from an Insights card keeps Insights lit (TabRouting.tabForStack).
     val backStack by navController.currentBackStack.collectAsState()
     val stackRoutes = backStack.map { it.destination.route }
     val currentTab = TabRouting.tabForStack(stackRoutes)
-    // Tapping the tab you're already deep inside returns to its root; with
-    // saveState/restoreState a plain goToTab would restore the same screen.
+    // A tab tap always ends on that tab's plain root (TabRouting.planTabTap). The
+    // old saveState/restoreState switch brought back whichever child screen the
+    // tab held last, so the bar looked stuck until you used the back arrow.
     val onTabClick: (AppTab) -> Unit = { dest ->
-        val rootIndex = TabRouting.reselectRootIndex(stackRoutes, dest)
-        val root = rootIndex?.let { backStack.getOrNull(it) }
-        if (root != null) {
-            navController.popBackStack(root.destination.id, inclusive = false)
-        } else {
-            goToTab(dest)
+        val entryHasArgs = backStack.map { it.hasFilterArgs() }
+        when (val action = TabRouting.planTabTap(stackRoutes, entryHasArgs, dest)) {
+            TabTapAction.Stay -> Unit
+            is TabTapAction.PopTo ->
+                backStack.getOrNull(action.index)?.let { navController.popBackStack(it.destination.id, inclusive = false) }
+            is TabTapAction.ResetRoot -> {
+                backStack.getOrNull(action.index)?.let { navController.popBackStack(it.destination.id, inclusive = true) }
+                navController.navigate(dest.route) { launchSingleTop = true }
+            }
+            TabTapAction.Fresh -> navController.navigate(dest.route) {
+                popUpTo(navController.graph.findStartDestination().id)
+                launchSingleTop = true
+            }
         }
     }
 
@@ -448,6 +451,7 @@ fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: Backgrou
             AppNavHost(
                 navController = navController,
                 startDestination = startDestination,
+                onOpenTab = onTabClick,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -460,8 +464,12 @@ fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: Backgrou
 private fun AppNavHost(
     navController: androidx.navigation.NavHostController,
     startDestination: String,
+    onOpenTab: (AppTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The graph builder below must not capture a lambda that changes on every back-stack
+    // change (that would rebuild the graph), so read the latest one through a State.
+    val openTab by rememberUpdatedState(onOpenTab)
     val reduceMotion = !LocalMotion.current.navTransitions
     fun AnimatedContentTransitionScope<NavBackStackEntry>.kindFor(isPop: Boolean) =
         NavTransitions.kind(
@@ -552,21 +560,21 @@ private fun AppNavHost(
             TransactionEditorScreen(
                 transactionId = entry.arguments?.getLong("id")?.takeIf { it > 0 },
                 billId = entry.arguments?.getLong("bill")?.takeIf { it > 0 },
-                onClose = { navController.popBackStack() },
+                onClose = { navController.goBack() },
                 onSplitWithPayLater = { id -> navController.navigate(Routes.payLaterEditor(fromTransactionId = id)) },
             )
         }
         // The old standalone Uncategorized queue was merged into the Review inbox;
         // the route stays so the Activity banner, the widget and notifications still land somewhere.
         composable(Routes.UNCATEGORIZED_QUEUE) {
-            ReviewTransactionsScreen(onBack = { navController.popBackStack() })
+            ReviewTransactionsScreen(onBack = { navController.goBack() })
         }
         composable("review_transactions") {
-            ReviewTransactionsScreen(onBack = { navController.popBackStack() })
+            ReviewTransactionsScreen(onBack = { navController.goBack() })
         }
         composable("integrity_check") {
             IntegrityScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenAccounts = { navController.navigate("accounts") },
                 onOpenUnassigned = { navController.navigate(Routes.ACTIVITY_UNASSIGNED) },
                 onOpenStatement = { navController.navigate(Routes.STATEMENT_RECONCILE) },
@@ -590,15 +598,15 @@ private fun AppNavHost(
         }
         composable(Routes.SPENDING_DETAIL) {
             SpendingDetailScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenActivity = { drill -> navController.navigate(Routes.activityDrill(drill)) },
             )
         }
-        composable(Routes.CASH_FLOW_DETAIL) { CashFlowDetailScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.CASH_FLOW_DETAIL) { CashFlowDetailScreen(onBack = { navController.goBack() }) }
         composable(Routes.PLAN) {
             PlanScreen(onOpen = { route -> navController.navigate(route) })
         }
-        composable("analytics") { AnalyticsScreen(onBack = { navController.popBackStack() }) }
+        composable("analytics") { AnalyticsScreen(onBack = { navController.goBack() }) }
         composable("accounts") {
             AccountsScreen(
                 onOpenUnassigned = { navController.navigate(Routes.ACTIVITY_UNASSIGNED) },
@@ -614,27 +622,27 @@ private fun AppNavHost(
                 navArgument("drift") { type = NavType.BoolType; defaultValue = false },
             ),
         ) {
-            AccountHistoryScreen(onBack = { navController.popBackStack() })
+            AccountHistoryScreen(onBack = { navController.goBack() })
         }
-        composable("debt_planner") { DebtPlannerScreen(onBack = { navController.popBackStack() }) }
+        composable("debt_planner") { DebtPlannerScreen(onBack = { navController.goBack() }) }
         composable("cashback") { CashbackScreen() }
         composable("subscriptions") {
             SubscriptionsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenMerchant = { merchant -> navController.navigate(Routes.merchantDetail(Uri.encode(merchant))) },
                 onEditTransaction = { id -> navController.navigate(Routes.transactionEditor(id)) },
             )
         }
-        composable("goals") { GoalsScreen(onBack = { navController.popBackStack() }) }
+        composable("goals") { GoalsScreen(onBack = { navController.goBack() }) }
         composable("bills") {
             BillsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onLogPayment = { billId -> navController.navigate(Routes.transactionEditorForBill(billId)) },
             )
         }
         composable("splits") {
             SplitsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenGroup = { groupId -> navController.navigate(Routes.splitsGroup(groupId)) },
             )
         }
@@ -642,33 +650,33 @@ private fun AppNavHost(
             route = Routes.SPLITS_GROUP_PATTERN,
             arguments = listOf(navArgument("groupId") { type = NavType.LongType }),
         ) {
-            GroupDetailScreen(onBack = { navController.popBackStack() })
+            GroupDetailScreen(onBack = { navController.goBack() })
         }
-        composable("labels") { LabelsScreen(onBack = { navController.popBackStack() }) }
+        composable("labels") { LabelsScreen(onBack = { navController.goBack() }) }
         composable(Routes.BUDGETS) {
             BudgetsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenCategories = { navController.navigate("categories") },
             )
         }
         composable("categories") {
-            CategoriesAndPeopleScreen(onBack = { navController.popBackStack() }, initialTab = 0)
+            CategoriesAndPeopleScreen(onBack = { navController.goBack() }, initialTab = 0)
         }
         composable("monthly_report") {
             MonthlyReportScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenYear = { navController.navigate(Routes.YEAR_IN_REVIEW) },
             )
         }
         composable(Routes.UPCOMING) {
             UpcomingPaymentsScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpen = { route -> navController.navigate(route) },
             )
         }
         composable(Routes.PAY_LATER) {
             PayLaterScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onAddPlan = { navController.navigate(Routes.payLaterEditor()) },
                 onOpenPlan = { id -> navController.navigate(Routes.payLaterDetail(id)) },
             )
@@ -679,7 +687,7 @@ private fun AppNavHost(
         ) { entry ->
             PayLaterDetailScreen(
                 planId = entry.arguments?.getLong("planId") ?: -1L,
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onEdit = { id -> navController.navigate(Routes.payLaterEditor(planId = id)) },
             )
         }
@@ -693,43 +701,37 @@ private fun AppNavHost(
             PayLaterEditorScreen(
                 planId = entry.arguments?.getLong("planId")?.takeIf { it > 0 },
                 transactionId = entry.arguments?.getLong("txId")?.takeIf { it > 0 },
-                onClose = { navController.popBackStack() },
+                onClose = { navController.goBack() },
             )
         }
-        composable(Routes.YEAR_IN_REVIEW) { YearInReviewScreen(onBack = { navController.popBackStack() }) }
+        composable(Routes.YEAR_IN_REVIEW) { YearInReviewScreen(onBack = { navController.goBack() }) }
         composable(
             route = Routes.MERCHANT_DETAIL_PATTERN,
             arguments = listOf(navArgument("merchant") { type = NavType.StringType }),
         ) {
-            MerchantDetailScreen(onBack = { navController.popBackStack() })
+            MerchantDetailScreen(onBack = { navController.goBack() })
         }
         composable("copilot") {
             CopilotChatScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpenActivity = { drill -> navController.navigate(Routes.activityDrill(Uri.encode(drill))) },
             )
         }
         composable(Routes.STATEMENT_RECONCILE) {
-            StatementReconcileScreen(onBack = { navController.popBackStack() })
+            StatementReconcileScreen(onBack = { navController.goBack() })
         }
         composable(Routes.SEARCH) {
             SearchScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
                 onOpen = { target ->
                     when (target) {
                         is SearchTarget.Merchant ->
                             navController.navigate(Routes.merchantDetail(Uri.encode(target.merchant)))
                         is SearchTarget.Rule -> navController.navigate(Routes.ruleEditor(target.ruleId))
-                        is SearchTarget.Route ->
-                            if (NavTransitions.isTabRoot(target.route)) {
-                                navController.navigate(target.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            } else {
-                                navController.navigate(target.route)
-                            }
+                        is SearchTarget.Route -> {
+                            val tab = AppTab.values().firstOrNull { it.route == target.route }
+                            if (tab != null) openTab(tab) else navController.navigate(target.route)
+                        }
                     }
                 },
             )
@@ -738,32 +740,44 @@ private fun AppNavHost(
             RulesScreen(
                 onEditRule = { id -> navController.navigate(Routes.ruleEditor(id)) },
                 onNewRule = { navController.navigate(Routes.NEW_RULE) },
-                onBack = { navController.popBackStack() },
+                onBack = { navController.goBack() },
             )
         }
         composable(
             route = Routes.RULE_EDITOR_PATTERN,
             arguments = listOf(navArgument("ruleId") { type = NavType.LongType; defaultValue = -1L }),
         ) {
-            RuleEditorScreen(onDone = { navController.popBackStack() })
+            RuleEditorScreen(onDone = { navController.goBack() })
         }
         composable("settings") {
             SettingsScreen(onOpen = { route -> navController.navigate(route) })
         }
-        composable("settings_capture") { CaptureSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_merchant_renames") { MerchantRenamesSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_import") { ImportMessagesSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_notifications") { NotificationsSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_prefs") { PreferencesSettingsScreen(onBack = { navController.popBackStack() }) }
+        composable("settings_capture") { CaptureSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_merchant_renames") { MerchantRenamesSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_import") { ImportMessagesSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_notifications") { NotificationsSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_prefs") { PreferencesSettingsScreen(onBack = { navController.goBack() }) }
         composable("settings_categories_people") {
-            CategoriesAndPeopleScreen(onBack = { navController.popBackStack() }, initialTab = 0)
+            CategoriesAndPeopleScreen(onBack = { navController.goBack() }, initialTab = 0)
         }
-        composable("settings_binance") { BinanceSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_backup") { BackupSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_diagnostics") { DiagnosticsSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_security") { SecuritySettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_ai") { AiSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_appearance") { AppearanceSettingsScreen(onBack = { navController.popBackStack() }) }
-        composable("settings_demo") { DemoSettingsScreen(onBack = { navController.popBackStack() }) }
+        composable("settings_binance") { BinanceSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_backup") { BackupSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_diagnostics") { DiagnosticsSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_security") { SecuritySettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_ai") { AiSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_appearance") { AppearanceSettingsScreen(onBack = { navController.goBack() }) }
+        composable("settings_demo") { DemoSettingsScreen(onBack = { navController.goBack() }) }
     }
+}
+
+/** A filter or drill-down travels with an Activity entry; the plain tab root has neither. */
+private fun NavBackStackEntry.hasFilterArgs(): Boolean =
+    arguments?.let { !it.getString("accountFilter").isNullOrEmpty() || !it.getString("drill").isNullOrEmpty() } == true
+
+/**
+ * The back arrow: pops one screen, and when nothing is left to pop goes Home, so a
+ * screen is never a dead end (e.g. the only entry after a crash-recovery start).
+ */
+private fun androidx.navigation.NavHostController.goBack() {
+    if (!popBackStack()) navigate(Routes.HOME) { launchSingleTop = true }
 }

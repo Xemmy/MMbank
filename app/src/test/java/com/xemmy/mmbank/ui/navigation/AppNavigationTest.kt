@@ -176,29 +176,79 @@ class AppNavigationTest {
         assertNull(TabRouting.tabForStack(emptyList()))
     }
 
+    private fun plan(tapped: AppTab, vararg routes: String?, args: List<Boolean> = emptyList()): TabTapAction =
+        TabRouting.planTabTap(stack(*routes), args, tapped)
+
     @Test fun reTappingTheTabYouAreInPopsToItsRoot() {
-        val insightsSubs = stack(Routes.HOME, Routes.INSIGHTS, Routes.SUBSCRIPTIONS)
-        assertEquals(2, TabRouting.reselectRootIndex(insightsSubs, AppTab.INSIGHTS))
+        // stack(...) puts the nav graph entry at index 0, so Home is index 1.
+        assertEquals(TabTapAction.PopTo(2), plan(AppTab.INSIGHTS, Routes.HOME, Routes.INSIGHTS, Routes.SUBSCRIPTIONS))
         // Settings opened from the Insights gear: tapping Insights goes back to it too.
-        assertEquals(2, TabRouting.reselectRootIndex(stack(Routes.HOME, Routes.INSIGHTS, Routes.SETTINGS), AppTab.INSIGHTS))
-        assertEquals(1, TabRouting.reselectRootIndex(stack(Routes.HOME, Routes.REVIEW_TRANSACTIONS), AppTab.HOME))
+        assertEquals(TabTapAction.PopTo(2), plan(AppTab.INSIGHTS, Routes.HOME, Routes.INSIGHTS, Routes.SETTINGS))
+        assertEquals(TabTapAction.PopTo(1), plan(AppTab.HOME, Routes.HOME, Routes.REVIEW_TRANSACTIONS))
         assertEquals(
-            2,
-            TabRouting.reselectRootIndex(
-                stack(Routes.HOME, Routes.ACTIVITY_PATTERN, Routes.TRANSACTION_EDITOR_PATTERN),
-                AppTab.ACTIVITY,
-            ),
+            TabTapAction.PopTo(2),
+            plan(AppTab.ACTIVITY, Routes.HOME, Routes.ACTIVITY_PATTERN, Routes.TRANSACTION_EDITOR_PATTERN),
         )
     }
 
-    @Test fun otherTabsAndTheRootItselfUseTheNormalSwitch() {
-        val insightsSubs = stack(Routes.HOME, Routes.INSIGHTS, Routes.SUBSCRIPTIONS)
-        assertNull(TabRouting.reselectRootIndex(insightsSubs, AppTab.PLAN))
-        assertNull(TabRouting.reselectRootIndex(insightsSubs, AppTab.HOME))
-        assertNull(TabRouting.reselectRootIndex(stack(Routes.HOME, Routes.INSIGHTS), AppTab.INSIGHTS))
-        assertNull(TabRouting.reselectRootIndex(stack(Routes.HOME), AppTab.HOME))
-        assertNull(TabRouting.reselectRootIndex(stack(Routes.SETTINGS), AppTab.HOME))
-        assertNull(TabRouting.reselectRootIndex(emptyList(), AppTab.HOME))
+    @Test fun aTabTapNeverRestoresAChildScreen() {
+        // Insights -> Subscriptions, then another tab and back: the tap on Plan opens Plan fresh.
+        assertEquals(TabTapAction.Fresh, plan(AppTab.PLAN, Routes.HOME, Routes.INSIGHTS, Routes.SUBSCRIPTIONS))
+        // Settings page opened from Home, tap Accounts: leaves Settings, no restore.
+        assertEquals(TabTapAction.Fresh, plan(AppTab.ACCOUNTS, Routes.HOME, Routes.SETTINGS, "settings_backup"))
+        // The crash-recovery stack has no Home: tapping Home opens it.
+        assertEquals(TabTapAction.Fresh, plan(AppTab.HOME, Routes.SETTINGS))
+        assertEquals(TabTapAction.Fresh, TabRouting.planTabTap(emptyList(), emptyList(), AppTab.HOME))
+    }
+
+    @Test fun aTabRootOpenedOnTopOfAnotherTabIsLeftByTappingTheFirst() {
+        // Insights -> Activity drill: the old restore put [insights, transactions] straight back.
+        val s = arrayOf(Routes.HOME, Routes.INSIGHTS, Routes.ACTIVITY_PATTERN)
+        assertEquals(TabTapAction.PopTo(2), plan(AppTab.INSIGHTS, *s))
+        assertEquals(TabTapAction.PopTo(1), plan(AppTab.HOME, *s))
+        // The Activity root itself carries the drill, so tapping Activity re-opens it plain.
+        assertEquals(
+            TabTapAction.ResetRoot(3),
+            plan(AppTab.ACTIVITY, *s, args = listOf(false, false, false, true)),
+        )
+    }
+
+    @Test fun aFilteredActivityIsResetByTappingActivity() {
+        // Home -> Unassigned opens transactions?accountFilter=unassigned.
+        val args = listOf(false, false, true)
+        assertEquals(TabTapAction.ResetRoot(2), plan(AppTab.ACTIVITY, Routes.HOME, Routes.ACTIVITY_PATTERN, args = args))
+        // A child screen above the filtered root still resets it (the root is below the editor).
+        assertEquals(
+            TabTapAction.ResetRoot(2),
+            plan(
+                AppTab.ACTIVITY, Routes.HOME, Routes.ACTIVITY_PATTERN, Routes.TRANSACTION_EDITOR_PATTERN,
+                args = listOf(false, false, true, false),
+            ),
+        )
+        // An unfiltered Activity root is simply popped to / stayed on.
+        assertEquals(TabTapAction.Stay, plan(AppTab.ACTIVITY, Routes.HOME, Routes.ACTIVITY_PATTERN, args = listOf(false, false, false)))
+    }
+
+    @Test fun tappingTheTabYouAreOnItsRootDoesNothing() {
+        assertEquals(TabTapAction.Stay, plan(AppTab.INSIGHTS, Routes.HOME, Routes.INSIGHTS))
+        assertEquals(TabTapAction.Stay, plan(AppTab.HOME, Routes.HOME))
+        // A short args list (an entry with no arguments bundle) counts as no filter.
+        assertEquals(TabTapAction.Stay, plan(AppTab.PLAN, Routes.HOME, Routes.PLAN, args = listOf(false)))
+    }
+
+    @Test fun everyScreenIsOwnedByATabOrDeliberatelyNot() {
+        // Plain destinations only: patterns, builders' prefixes and query variants are covered elsewhere.
+        val deliberatelyUnowned = setOf(
+            Routes.SETTINGS, Routes.SETTINGS_CAPTURE, Routes.SEARCH, Routes.COPILOT, Routes.RULES,
+        )
+        val plain = Routes::class.java.declaredFields
+            .filter { java.lang.reflect.Modifier.isStatic(it.modifiers) && it.type == String::class.java }
+            .filter { !it.name.endsWith("_PATTERN") }
+            .map { it.get(null) as String }
+            .filter { '?' !in it && '/' !in it }
+        assertTrue("expected the plain Routes constants", plain.size > 20)
+        val orphaned = plain.filter { TabRouting.tabFor(it) == null && it !in deliberatelyUnowned }
+        assertTrue("screens that no tab owns and nobody listed as unowned: $orphaned", orphaned.isEmpty())
     }
 
     @Test fun transitionKinds() {

@@ -100,3 +100,7 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - Lazy lists: wrap keyed items with `revealItem` (or `motionItem().revealIn(reveal, key)` on the item's root); the wrapper is a Column because an item with several roots stacks them.
 - Celebrations: `LocalCelebration.current.celebrate()` (hosted in MainActivity); trigger only on a transition observed this visit, never on opening a screen.
 
+## Working notes: Navigation (0.148.1)
+- A bottom-bar / rail tap always ends on that tab's plain root: `TabRouting.planTabTap` (pure, tested) decides Stay / PopTo / ResetRoot / Fresh. Never reintroduce `saveState`/`restoreState` on tab switches (it restored child screens and made the bar look stuck), and route any new "jump to a tab" through `onTabClick`.
+- Back arrows call `navController.goBack()` (pop, or Home when nothing is left); a new plain route must be owned in `TabRouting.ownerByBaseRoute` or listed as deliberately unowned in `AppNavigationTest.everyScreenIsOwnedByATabOrDeliberatelyNot`.
+

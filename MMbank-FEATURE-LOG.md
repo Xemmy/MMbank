@@ -5121,3 +5121,28 @@ Not covered by CI:
 - confetti look and smoothness; it draws under dialogs and bottom sheets (separate windows), so a sheet closing as the Review queue empties covers the first moment;
 - the goal snackbar and its TalkBack reading.
 
+## Tab taps always open the tab's root; one back-arrow rule (0.148.1)
+Inside a child screen, tapping the bottom bar could leave you on the same screen, so the only way out was the back arrow at the top.
+
+**Cause.** The bar switched tabs with `popUpTo(Home){saveState}` + `restoreState`, which brings back whatever stack a tab held last, child screens included. The only "go to root" path (`reselectRootIndex`) fired when the tapped tab owned the nearest tab root, so it missed these cases:
+- Insights -> Activity drill (stack Home, Insights, Activity): tapping Insights saved `[Insights, Activity]` and restored the same pair.
+- Home -> Unassigned (Activity opened with `accountFilter=unassigned`): tapping Activity hit `launchSingleTop` on the filtered entry and kept the filter.
+- Insights -> Subscriptions, tap Home, tap Insights: Insights came back with Subscriptions on top (same for Settings pages and Review).
+- The Search screen's jump to a tab repeated the same save/restore switch.
+
+**What changed**
+- `TabRouting.planTabTap(stackRoutes, entryHasArgs, tapped)` (pure) replaces `reselectRootIndex`. It returns `Stay` (already on the plain root), `PopTo(index)` (the tab's root is in the stack: pop to its last occurrence, dropping everything above it, even another tab's root), `ResetRoot(index)` (that root carries a filter or drill: pop it and open the plain root) or `Fresh` (not in the stack: open it above Home).
+- The bar, the rail and Search's tab jump all use it; nothing is saved or restored any more, so a tab never reopens on a child screen. A tab no longer remembers its scroll position when you leave it.
+- Every back arrow goes through `NavHostController.goBack()`: pop one screen, and if nothing is left to pop go Home (so a screen is never a dead end).
+- Audit: all 29 plain `Routes` constants are owned by a tab or listed as deliberately unowned (Settings, Capture settings, Search, Copilot, Rules); a test fails if a future route is neither.
+
+Tests: `AppNavigationTest` (the two `reselectRootIndex` tests became `planTabTap` cases: re-tap pops to the root; no child restored; a root opened on top of another tab; a filtered Activity reset; tapping the current root does nothing; every screen owned or deliberately not).
+
+Not covered by CI (the real NavController is not exercised; check on the phone):
+- Insights -> a Plan tool -> tap Home, then Insights: you land on the Insights root.
+- Home -> Unassigned -> tap Activity: the unfiltered list opens.
+- Settings sub-page -> tap any tab: you leave Settings.
+- Search -> jump to a tab: you land on its root.
+- Insights -> Activity drill -> tap Insights: you land on the Insights root.
+- The tab-switch fade and the lit tab while moving between tabs.
+
