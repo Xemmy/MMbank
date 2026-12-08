@@ -5238,3 +5238,16 @@ CI green: run 47982699278 (commit 3fb7cef).
 Tests: `MonthPaceTest` (same-day comparison, later days ignored, too little history, projection floor, rule thresholds, wording).
 
 Not covered by CI: how the card reads on real data. The projection assumes the rest of the month is typical; a one-off big purchase later in the month is not predicted (the set-aside card covers regular big bills). Still to do in Slice 3: income by source.
+
+## Money coach: income by source (0.154.0)
+Last part of Slice 3 (backlog #40).
+
+**What changed**
+- `IncomeSources` groups income over the last 6 complete months by who paid (merchant, brand-normalised like subscriptions; credits with no payer text are "Other"). It uses `LedgerMath`, so refunds and transfers are not income.
+- Money coach card "Acme is 92% of your income": shown when one payer is 85% or more of income across at least 3 months with income. It ties that to the emergency-fund target from the Money profile and opens Goals. Dismissible like every card.
+
+CI: pending (commit recorded below once green).
+
+Tests: `IncomeSourcesTest` (grouping and order, this month and old months ignored, rule thresholds, wording).
+
+Not covered by CI: how payer names read on real data (they are the merchant text of each credit, so a salary SMS with a changing reference could split into several sources).

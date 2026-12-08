@@ -90,6 +90,9 @@ sealed interface AdviceFacts {
         val typicalMonth: Double,
     ) : AdviceFacts
 
+    /** One payer is [share] (0..1) of income over [months] complete months. */
+    data class IncomeConcentration(val source: String, val share: Double, val months: Int, val targetMonths: Int) : AdviceFacts
+
     data class SpendingCreep(
         val categoryName: String,
         val recent: Double,
@@ -155,4 +158,5 @@ data class AdviceSnapshot(
     val lumpyCosts: List<LumpyCost> = emptyList(),
     /** This month against a typical month at the same point; null with too little history. */
     val pace: MonthPace? = null,
+    val incomeSources: IncomeSources? = null,
 )

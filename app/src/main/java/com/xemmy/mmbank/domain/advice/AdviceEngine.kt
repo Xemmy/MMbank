@@ -42,12 +42,16 @@ object AdviceRules {
     const val PACE_RATIO = 1.15
     const val PACE_MIN_EXCESS = 500.0
 
+    /** Income concentration: one payer at or above this share, over at least this many months with income. */
+    const val CONCENTRATION_SHARE = 0.85
+    const val CONCENTRATION_MIN_MONTHS = 3
+
     fun all(s: AdviceSnapshot): List<Advice> =
         listOfNotNull(fixData(s)) + cardDue(s) +
             listOfNotNull(
                 cashShortfall(s), emergencyFund(s), highInterestDebt(s),
                 minimumTrap(s), debtBurden(s), cardUtilisation(s), payLaterStacking(s), earlySettlement(s),
-                sinkingFund(s), monthPace(s), savingsRate(s), spendingCreep(s),
+                sinkingFund(s), monthPace(s), incomeConcentration(s), savingsRate(s), spendingCreep(s),
             )
 
     fun fixData(s: AdviceSnapshot): Advice? {
@@ -262,6 +266,21 @@ object AdviceRules {
             impact = excess,
             action = AdviceAction.BUDGETS,
             facts = AdviceFacts.AbovePace(p.dayOfMonth, p.spentSoFar, p.typicalSoFar, p.projectedMonth, p.typicalMonth),
+        )
+    }
+
+    /** One payer is nearly all income: a job loss or a lost client would stop everything at once. */
+    fun incomeConcentration(s: AdviceSnapshot): Advice? {
+        val inc = s.incomeSources ?: return null
+        val top = inc.top ?: return null
+        if (inc.months < CONCENTRATION_MIN_MONTHS || top.share < CONCENTRATION_SHARE) return null
+        val target = s.profile.targetMonths()
+        return Advice(
+            key = "income_concentration",
+            tier = 5,
+            impact = null,
+            action = AdviceAction.GOALS,
+            facts = AdviceFacts.IncomeConcentration(top.name, top.share, inc.months, target),
         )
     }
 

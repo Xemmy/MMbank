@@ -99,6 +99,12 @@ class AdviceWording(private val money: (Double) -> String) {
                 actionLabel = label,
                 how = "Your spending through the same day of the month in each of the last 6 complete months (median), against this month so far. Shown from day ${AdviceRules.PACE_MIN_DAY} when you are over by 15% and at least ${money(AdviceRules.PACE_MIN_EXCESS)}.",
             )
+            is AdviceFacts.IncomeConcentration -> RenderedAdvice(
+                title = "${f.source} is ${pct(f.share)} of your income",
+                why = "If it stopped, almost everything would stop with it. A cushion of ${f.targetMonths} months of essential spending is what covers that gap, so it is worth keeping the emergency fund on track.",
+                actionLabel = label,
+                how = "Credits over the last ${f.months} months with income, grouped by who paid. Shown when one payer is 85% or more of the total.",
+            )
             is AdviceFacts.SpendingCreep -> RenderedAdvice(
                 title = "${f.categoryName} is up ${money(f.recent - f.prior)} a month",
                 why = "It is costing ${money(f.yearlyCost)} a year more than before. A monthly cap of ${money(f.prior)} brings it back.",

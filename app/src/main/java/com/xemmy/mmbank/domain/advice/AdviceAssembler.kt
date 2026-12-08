@@ -198,6 +198,7 @@ object AdviceAssembler {
             loans = loanInfos,
             lumpyCosts = LumpyCosts.detect(i.transactions, byId, toBaseTx, i.today, i.zone),
             pace = MonthPace.compute(i.transactions, toBaseTx, i.today, i.zone),
+            incomeSources = IncomeSources.compute(i.transactions, toBaseTx, i.today, i.zone),
         )
     }
 
