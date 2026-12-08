@@ -143,6 +143,7 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
         monthlyCap: BigDecimal?,
         parentCategoryId: Long?,
         flow: com.xemmy.mmbank.domain.model.CategoryFlow = com.xemmy.mmbank.domain.model.CategoryFlow.EXPENSE,
+        spendKind: com.xemmy.mmbank.domain.advice.SpendKind? = null,
     ) {
         val clean = name.trim()
         if (clean.isEmpty()) return
@@ -157,6 +158,7 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
                         monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
                         parentCategoryId = parentCategoryId,
                         flow = flow,
+                        spendKind = spendKind,
                     )
                 )
             }.onFailure { container.recordError("CategoriesViewModel.create", it) }
@@ -175,6 +177,7 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
         colorHex: String,
         monthlyCap: BigDecimal?,
         parentCategoryId: Long?,
+        spendKind: com.xemmy.mmbank.domain.advice.SpendKind?,
     ) {
         val clean = name.trim()
         if (clean.isEmpty()) return
@@ -187,6 +190,7 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
                         colorHex = colorHex.trim().ifBlank { category.colorHex },
                         monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
                         parentCategoryId = parentCategoryId,
+                        spendKind = spendKind,
                     )
                 )
             }.onFailure { container.recordError("CategoriesViewModel.save", it) }
@@ -351,8 +355,8 @@ fun CategoriesTabContent(
             currency = state.currency,
             allCategories = state.categories,
             onDismiss = { onCreatingNewChange(false) },
-            onSave = { name, icon, colorHex, cap, parentId ->
-                viewModel.create(name, icon, colorHex, cap, parentId, side)
+            onSave = { name, icon, colorHex, cap, parentId, spendKind ->
+                viewModel.create(name, icon, colorHex, cap, parentId, side, spendKind)
                 onCreatingNewChange(false)
             },
         )
@@ -387,8 +391,8 @@ fun CategoriesTabContent(
             currency = state.currency,
             allCategories = state.categories,
             onDismiss = { editing = null },
-            onSave = { name, icon, colorHex, cap, parentId ->
-                viewModel.save(category, name, icon, colorHex, cap, parentId)
+            onSave = { name, icon, colorHex, cap, parentId, spendKind ->
+                viewModel.save(category, name, icon, colorHex, cap, parentId, spendKind)
                 editing = null
             },
         )

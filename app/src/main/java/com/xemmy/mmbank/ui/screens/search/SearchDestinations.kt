@@ -19,6 +19,7 @@ object SearchDestinations {
         SettingsEntry.AI to ("Local AI parsing" to "ai model online provider privacy gemma"),
         SettingsEntry.NOTIFICATIONS to ("Notifications" to "alerts reminders weekly digest unusual charge subscription bill due"),
         SettingsEntry.PREFERENCES to ("Currency & preferences" to "default currency forex rates exchange default person retention"),
+        SettingsEntry.MONEY_PROFILE to ("Money profile" to "advice family dependents visa job income emergency fund target payday salary day"),
         SettingsEntry.CATEGORIES_PEOPLE to ("Categories & People" to "category people person manage"),
         SettingsEntry.LABELS to ("Labels" to "tags label tag transactions rename merge"),
         SettingsEntry.MERCHANT_RENAMES to ("Merchant renames" to "merchant rename alias name subscription"),
@@ -42,6 +43,7 @@ object SearchDestinations {
     private val tools = listOf(
         SearchDestination("Monthly report", "statement month export", Routes.MONTHLY_REPORT),
         SearchDestination("Year in review", "annual yearly summary totals wrapped", Routes.YEAR_IN_REVIEW),
+        SearchDestination("Money coach", "advice tips next step health check emergency fund debt savings", Routes.ADVICE),
         SearchDestination("Copilot", "ask question chat assistant", Routes.COPILOT),
         SearchDestination("To review", "review uncategorized categorize queue inbox suggestions", Routes.REVIEW_TRANSACTIONS),
         SearchDestination("Compare with a bank statement", "reconcile csv statement missing transactions", Routes.STATEMENT_RECONCILE),

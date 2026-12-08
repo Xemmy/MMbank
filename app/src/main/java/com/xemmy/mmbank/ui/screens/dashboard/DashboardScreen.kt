@@ -60,6 +60,8 @@ import com.xemmy.mmbank.domain.model.FinancialHealthMetrics
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.screens.accounts.UnassignedTotal
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.screens.advice.AdviceSummaryCard
+import com.xemmy.mmbank.ui.screens.advice.AdviceViewModel
 import com.xemmy.mmbank.domain.layout.HomeSections
 import com.xemmy.mmbank.ui.components.AccountCarousel
 import com.xemmy.mmbank.ui.components.CustomizeLayoutSheet
@@ -106,9 +108,12 @@ fun DashboardScreen(
     onOpenBackup: () -> Unit = {},
     /** The month card at the top opens the Cash flow page. */
     onOpenCashFlow: () -> Unit = {},
+    onOpenAdvice: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val adviceViewModel: AdviceViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val advice by adviceViewModel.uiState.collectAsStateWithLifecycle()
     val captureHealth by viewModel.captureHealth.collectAsStateWithLifecycle()
     val onboarding by viewModel.onboarding.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -227,6 +232,13 @@ fun DashboardScreen(
                         financialHealth.metrics?.let { metrics ->
                             revealItem("financial_health", reveal) {
                                 FinancialHealthCard(metrics, financialHealth.cashFlow, state.baseCurrency, hidden)
+                            }
+                        }
+                    }
+                    HomeSections.NEXT_STEP -> {
+                        if (advice.loaded && advice.advice.isNotEmpty()) {
+                            revealItem("next_step", reveal) {
+                                AdviceSummaryCard(advice, hidden, maxCards = 1, heading = "Next best step", onOpenAdvice = onOpenAdvice)
                             }
                         }
                     }

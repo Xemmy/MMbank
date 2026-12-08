@@ -52,7 +52,8 @@ data class MoneyBaselines(
 
         /**
          * The window is the last [window] complete months before [today]'s month, but no earlier
-         * than the month of the first row that counts. [explicit] holds the kinds the user set.
+         * than the month of the first row that counts. [explicit] holds the kinds the user set (by default
+         * read off [categories]).
          */
         fun compute(
             transactions: List<Transaction>,
@@ -61,7 +62,7 @@ data class MoneyBaselines(
             today: LocalDate,
             zone: ZoneId = ZoneId.systemDefault(),
             window: Int = DEFAULT_WINDOW_MONTHS,
-            explicit: Map<Long, SpendKind> = emptyMap(),
+            explicit: Map<Long, SpendKind> = categories.mapNotNull { c -> c.spendKind?.let { c.id to it } }.toMap(),
         ): MoneyBaselines {
             val byId = categories.associateBy { it.id }
             val counting = transactions.filter { LedgerMath.spendSign(it) != 0 || LedgerMath.isIncome(it) }

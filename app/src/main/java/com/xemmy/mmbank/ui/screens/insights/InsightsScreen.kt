@@ -61,6 +61,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.layout.InsightsSections
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.screens.advice.AdviceSummaryCard
+import com.xemmy.mmbank.ui.screens.advice.AdviceViewModel
 import com.xemmy.mmbank.ui.components.CustomizeLayoutSheet
 import com.xemmy.mmbank.ui.screens.dashboard.NetWorthTrend
 import com.xemmy.mmbank.ui.screens.budgets.CategoryBudgetSummaryCard
@@ -126,9 +128,12 @@ fun InsightsScreen(
     onOpenSplits: () -> Unit = {},
     onOpenSpending: () -> Unit = {},
     onOpenCashFlow: () -> Unit = {},
+    onOpenAdvice: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val adviceViewModel: AdviceViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val advice by adviceViewModel.uiState.collectAsStateWithLifecycle()
     val netWorthTrend by viewModel.netWorthTrend.collectAsStateWithLifecycle()
     val hasData = state.stats.monthly.any { it.income > 0.0 || it.spend > 0.0 }
     val layout by viewModel.insightsLayout.collectAsStateWithLifecycle()
@@ -209,6 +214,13 @@ fun InsightsScreen(
                     val insights = state.stats.insights.filter { !(tilesShown && it is SmartInsight.SpendTrend) }
                     if (insights.isNotEmpty()) {
                         item(key = "insights_card") { SmartInsightsCard(state, insights) }
+                    }
+                }
+                InsightsSections.ADVICE -> {
+                    if (advice.loaded && advice.advice.isNotEmpty()) {
+                        item(key = "advice_card") {
+                            AdviceSummaryCard(advice, state.hideBalances, maxCards = 3, heading = "Money coach", onOpenAdvice = onOpenAdvice)
+                        }
                     }
                 }
                 InsightsSections.NET_WORTH_TREND -> {

@@ -53,6 +53,7 @@ object HomeSections {
     const val WEEKLY_DIGEST = "weekly_digest"
     const val NET_WORTH = "net_worth"
     const val FINANCIAL_HEALTH = "financial_health"
+    const val NEXT_STEP = "next_step"
     const val MONTH_CARD = "month_card"
     const val ACCOUNTS = "accounts"
     const val CARDS_DUE = "cards_due"
@@ -64,6 +65,7 @@ object HomeSections {
         SectionSpec(WEEKLY_DIGEST, "Weekly digest"),
         SectionSpec(NET_WORTH, "Net worth"),
         SectionSpec(FINANCIAL_HEALTH, "Financial health"),
+        SectionSpec(NEXT_STEP, "Next best step"),
         SectionSpec(MONTH_CARD, "This month"),
         SectionSpec(ACCOUNTS, "Accounts"),
         SectionSpec(CARDS_DUE, "Cards due"),
@@ -76,6 +78,7 @@ object HomeSections {
 object InsightsSections {
     const val PERIOD_TILES = "period_tiles"
     const val INSIGHTS_CARD = "insights_card"
+    const val ADVICE = "advice_card"
     const val NET_WORTH_TREND = "net_worth_trend"
     const val GOAL_CARD = "goal_card"
     const val CATEGORY_BUDGETS = "category_budgets_card"
@@ -95,6 +98,7 @@ object InsightsSections {
     val specs = listOf(
         SectionSpec(PERIOD_TILES, "Period totals"),
         SectionSpec(INSIGHTS_CARD, "Smart insights"),
+        SectionSpec(ADVICE, "Money coach"),
         SectionSpec(NET_WORTH_TREND, "Net worth trend"),
         SectionSpec(GOAL_CARD, "Savings goal"),
         SectionSpec(CATEGORY_BUDGETS, "Category budgets"),

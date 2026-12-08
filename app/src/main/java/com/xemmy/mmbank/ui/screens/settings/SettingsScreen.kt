@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
@@ -109,6 +110,10 @@ fun SettingsScreen(
                                 "Currency ${viewModel.defaultCurrency}" +
                                     (viewModel.defaultPerson.takeIf { it.isNotBlank() }?.let { " · default person $it" } ?: "") +
                                     " · Forex rates",
+                            )
+                            SettingsEntry.MONEY_PROFILE -> MenuRowSpec(
+                                Icons.Filled.Savings, "Money profile",
+                                "Family, visa and income type tune your advice · payday",
                             )
                             SettingsEntry.NOTIFICATIONS -> MenuRowSpec(
                                 Icons.Filled.Notifications, "Notifications",

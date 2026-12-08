@@ -42,6 +42,7 @@ object Routes {
     const val BUDGETS = "budgets"
     const val MONTHLY_REPORT = "monthly_report"
     const val COPILOT = "copilot"
+    const val ADVICE = "advice"
     const val RULES = "rules"
     const val SETTINGS_CAPTURE = "settings_capture"
     const val SEARCH = "search"
@@ -123,6 +124,7 @@ object TabRouting {
         Routes.CATEGORIES to AppTab.PLAN,
         Routes.BUDGETS to AppTab.PLAN,
         Routes.MONTHLY_REPORT to AppTab.INSIGHTS,
+        Routes.ADVICE to AppTab.INSIGHTS,
         Routes.YEAR_IN_REVIEW to AppTab.INSIGHTS,
         Routes.UPCOMING to AppTab.PLAN,
         Routes.PAY_LATER to AppTab.PLAN,

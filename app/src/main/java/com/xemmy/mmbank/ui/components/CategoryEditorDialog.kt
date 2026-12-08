@@ -28,7 +28,14 @@ fun CategoryEditorDialog(
     /** Every known category, for computing which ones are valid parents. */
     allCategories: List<Category>,
     onDismiss: () -> Unit,
-    onSave: (name: String, icon: String, colorHex: String, monthlyCap: BigDecimal?, parentCategoryId: Long?) -> Unit,
+    onSave: (
+        name: String,
+        icon: String,
+        colorHex: String,
+        monthlyCap: BigDecimal?,
+        parentCategoryId: Long?,
+        spendKind: com.xemmy.mmbank.domain.advice.SpendKind?,
+    ) -> Unit,
 ) {
     // Excludes itself and any category that has it as a parent -- self-reparenting would create a cycle.
     val candidateParents = remember(allCategories, initial) {
@@ -43,6 +50,7 @@ fun CategoryEditorDialog(
                 colorHex = initial?.colorHex ?: PRESET_COLORS.first(),
                 monthlyCapText = initial?.monthlyCap?.toPlainString().orEmpty(),
                 parent = candidateParents.find { it.id == initial?.parentCategoryId },
+                spendKind = initial?.spendKind,
             ),
         )
     }
@@ -58,6 +66,7 @@ fun CategoryEditorDialog(
                     onStateChange = { state = it },
                     currency = currency,
                     candidateParents = candidateParents,
+                    showSpendKind = true,
                 )
             }
         },
@@ -71,6 +80,7 @@ fun CategoryEditorDialog(
                         state.colorHex.trim(),
                         state.capValue(),
                         state.parent?.id,
+                        state.spendKind,
                     )
                 },
             ) { Text("Save") }

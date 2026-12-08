@@ -192,6 +192,8 @@ data class BackupCategory(
     /** Format 18. Absent on older backups: the category keeps its place in the list. */
     val sortOrder: Int = 0,
     val flow: String = "EXPENSE",
+    /** Format 25. Absent on older backups: the kind is decided by the category's name. */
+    val spendKind: String? = null,
 )
 
 @Serializable
@@ -234,6 +236,9 @@ data class BackupPayload(
      *
      * 19 = adds [BackupAccount.sortOrder] and [BackupAccount.excludeFromTotals]. No gate: absent means
      * position 0 and counted in net worth.
+     *
+     * 25 = adds [BackupCategory.spendKind] and, in [BackupExtras], the money profile and payday. No gate: absent
+     * means "decided by the category's name" and "not answered".
      *
      * 18 = adds [BackupCategory.sortOrder] and [BackupCategory.flow]. No gate: an older category keeps
      * its backup position and counts as an expense category.
@@ -323,6 +328,9 @@ data class BackupExtras(
     val goalMonthlySaving: Double? = null,
     val monthlySpendBudget: Double? = null,
     val fixedMonthlyExpenses: Double? = null,
+    /** Format 25: the optional money profile ([com.xemmy.mmbank.domain.advice.AdviceProfile.encode]) and the manual payday. */
+    val adviceProfileRaw: String? = null,
+    val paycheckDayOfMonth: Int? = null,
 )
 
 /** A hand-added subscription; detected ones are rebuilt by a scan, so only manual rows are backed up. */
@@ -486,7 +494,7 @@ class BackupManager(
         val transactionRows = database.transactionDao().getAll()
         val transactionIds = transactionRows.mapTo(HashSet()) { it.id }
         val payload = BackupPayload(
-            formatVersion = 24,
+            formatVersion = 25,
             exportedAtMillis = System.currentTimeMillis(),
             defaultCurrency = preferences.defaultCurrency,
             cashbackSpendRaw = preferences.cashbackSpendRaw,
@@ -527,6 +535,8 @@ class BackupManager(
                 goalMonthlySaving = preferences.goalMonthlySaving,
                 monthlySpendBudget = preferences.monthlySpendBudget,
                 fixedMonthlyExpenses = preferences.fixedMonthlyExpenses,
+                adviceProfileRaw = preferences.adviceProfileRaw.takeIf { it.isNotBlank() },
+                paycheckDayOfMonth = preferences.paycheckDayOfMonth.takeIf { it in 1..31 },
             ),
         )
         BackupCrypto.encrypt(json.encodeToString(payload).toByteArray(Charsets.UTF_8), password)
@@ -720,6 +730,8 @@ class BackupManager(
             it.goalMonthlySaving?.let { v -> preferences.goalMonthlySaving = v }
             it.monthlySpendBudget?.let { v -> preferences.monthlySpendBudget = v }
             it.fixedMonthlyExpenses?.let { v -> preferences.fixedMonthlyExpenses = v }
+            it.adviceProfileRaw?.let { v -> preferences.adviceProfileRaw = v }
+            it.paycheckDayOfMonth?.let { v -> preferences.paycheckDayOfMonth = v }
         }
         return payload.accounts.size to payload.transactions.size
     }
@@ -941,6 +953,7 @@ internal fun CategoryEntity.toBackup() = BackupCategory(
     parentCategoryId = parentCategoryId,
     sortOrder = sortOrder,
     flow = flow.name,
+    spendKind = spendKind,
 )
 
 internal fun BackupCategory.toEntity() = CategoryEntity(
@@ -953,6 +966,7 @@ internal fun BackupCategory.toEntity() = CategoryEntity(
     parentCategoryId = parentCategoryId,
     sortOrder = sortOrder,
     flow = com.xemmy.mmbank.domain.model.CategoryFlow.fromStored(flow),
+    spendKind = spendKind,
 )
 
 internal fun MerchantAccountMappingEntity.toBackup() = BackupMerchantAccountMapping(

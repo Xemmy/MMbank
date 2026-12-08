@@ -104,3 +104,9 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - A bottom-bar / rail tap always ends on that tab's plain root: `TabRouting.planTabTap` (pure, tested) decides Stay / PopTo / ResetRoot / Fresh. Never reintroduce `saveState`/`restoreState` on tab switches (it restored child screens and made the bar look stuck), and route any new "jump to a tab" through `onTabClick`.
 - Back arrows call `navController.goBack()` (pop, or Home when nothing is left); a new plain route must be owned in `TabRouting.ownerByBaseRoute` or listed as deliberately unowned in `AppNavigationTest.everyScreenIsOwnedByATabOrDeliberatelyNot`.
 
+## Working notes: Money coach (0.149.0)
+- Advice is deterministic rules on the user's numbers, pure in `domain/advice/` (`AdviceAssembler` joins the app's data into an `AdviceSnapshot`, `AdviceRules` / `AdviceEngine` judge it, `AdviceWording` words it with an injected money formatter). The app side only fetches data (`AppContainer.buildAdviceSnapshot`) and renders (`ui/screens/advice/`). Plan, research and thresholds: `MMbank-ADVICE-PLAN.md`; tracker Part H.
+- One definition of every number: typical months are `MoneyBaselines` (median of complete months, via `LedgerMath`), "due before payday" is `CommittedOutflows.dueWithin` over `UpcomingPayments` (bills, subscriptions, card dues, Pay Later, loan instalments via `LoanSchedule`). Home's safe-to-spend and the advice read the same functions; don't reintroduce a second reserve calculation.
+- Needs / wants: `categories.spendKind` (user's choice) wins, else `SpendKindResolver` by name. New advice cards need a stable key (`AdviceDismissals.cleanKey`), a tier, an `AdviceFacts` type with wording, an `AdviceAction` mapped in `AdviceRoutes`, and a test.
+- The money profile and payday are container flows (`adviceProfile`, `paydayOfMonth`); a restore calls `reloadAdviceSettings()`. Dismissals are not in backups.
+

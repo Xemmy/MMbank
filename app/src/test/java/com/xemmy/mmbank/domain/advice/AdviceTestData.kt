@@ -27,6 +27,7 @@ internal fun debit(
     currency: String = "AED",
     kind: TransactionKind = TransactionKind.SPEND,
     excluded: Boolean = false,
+    accountId: Long? = null,
 ) = Transaction(
     amount = BigDecimal(amount),
     currencyCode = currency,
@@ -36,6 +37,7 @@ internal fun debit(
     categoryId = categoryId,
     kind = kind,
     excludeFromStats = excluded,
+    accountId = accountId,
 )
 
 internal fun credit(
@@ -44,6 +46,7 @@ internal fun credit(
     month: Int,
     kind: TransactionKind = TransactionKind.INCOME,
     currency: String = "AED",
+    accountId: Long? = null,
 ) = Transaction(
     amount = BigDecimal(amount),
     currencyCode = currency,
@@ -51,6 +54,7 @@ internal fun credit(
     source = TransactionSource.MANUAL,
     timestampMillis = millisOf(year, month, 25),
     kind = kind,
+    accountId = accountId,
 )
 
 /** Six complete months (Jun-Nov 2026) with the given per-month net, income 10,000, spend 8,000 unless set. */

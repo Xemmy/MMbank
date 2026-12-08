@@ -430,6 +430,19 @@ class EntityMappersTest {
     }
 
     @Test
+    fun `category round-trip preserves a need or want kind, and an unknown stored kind reads as not set`() {
+        val need = Category(id = 6, name = "Rent", icon = "x", colorHex = "#000000", spendKind = com.xemmy.mmbank.domain.advice.SpendKind.NEED)
+        assertEquals(need, need.toEntity().toDomain())
+        assertEquals("NEED", need.toEntity().spendKind)
+        val want = need.copy(spendKind = com.xemmy.mmbank.domain.advice.SpendKind.WANT)
+        assertEquals(want, want.toEntity().toDomain())
+        val unset = need.copy(spendKind = null)
+        assertNull(unset.toEntity().spendKind)
+        assertNull(unset.toEntity().toDomain().spendKind)
+        assertNull(unset.toEntity().copy(spendKind = "SOMETHING_ELSE").toDomain().spendKind)
+    }
+
+    @Test
     fun `category round-trip preserves a null parentCategoryId for a top-level category`() {
         val original = Category(id = 4, name = "Groceries", icon = "🛒", colorHex = "#4CAF50")
         val roundTripped = original.toEntity().toDomain()

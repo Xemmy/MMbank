@@ -504,6 +504,20 @@ class BackupMappersTest {
     }
 
     @Test
+    fun `a category's need or want kind survives a backup, and an older backup has none`() {
+        val entity = com.xemmy.mmbank.data.local.entity.CategoryEntity(
+            id = 3, name = "Rent", icon = "x", colorHex = "#000000", spendKind = "NEED",
+        )
+        assertEquals(entity, entity.toBackup().toEntity())
+        assertEquals("NEED", entity.toBackup().spendKind)
+        val old = json.decodeFromString(
+            BackupCategory.serializer(),
+            """{"id":1,"name":"Food","icon":"x","colorHex":"#000000","isCustom":false,"monthlyCap":null,"parentCategoryId":null}""",
+        )
+        assertEquals(null, old.toEntity().spendKind)
+    }
+
+    @Test
     fun `account order and the net worth switch survive a backup, older backups default`() {
         val entity = com.xemmy.mmbank.data.local.entity.AccountEntity(
             id = 2, name = "Savings", type = AccountType.SAVINGS, currencyCode = "AED", openingBalance = BigDecimal.ZERO,

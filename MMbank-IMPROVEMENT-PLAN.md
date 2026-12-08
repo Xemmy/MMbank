@@ -873,8 +873,8 @@ Full design and research in **MMbank-ADVICE-PLAN.md**.
 
 | # | Item | Target | Status |
 |---|---|---|---|
-| H0 | Navigation: a tab tap always opens that tab's root; back arrows fall back to Home | 0.148.1 | ✅ 0.148.1 |
-| H1 | Advice engine, health check, data confidence, needs/wants, money profile, Advice screen + Home card + Insights box; safe-to-spend and runway fixes | 0.149.0 | ⬜ |
+| H0 | Navigation: a tab tap always opens that tab's root; back arrows fall back to Home | 0.148.1 | ✅ 0.148.1 (CI run 47955152976 green) |
+| H1 | Advice engine, health check, data confidence, needs/wants, money profile, Advice screen + Home card + Insights box; safe-to-spend and runway fixes | 0.149.0 | ✅ 0.149.0 |
 | H2 | Debt & credit coach: minimum-payment trap, utilisation, BNPL stacking, early-settlement cap | 0.150.0 | ⬜ |
 | H3 | Plan ahead: sinking funds, "Can I afford X?", month-end projection band, income by source | 0.151.0 | ⬜ |
 | H4 | Data you can trust: Data-health page, monthly close, learning accuracy | 0.152.0 | ⬜ |
@@ -915,4 +915,4 @@ Every batch above is verified by a green CI run (unit tests, the design-lint rat
 - ✅ (0.146.0, CI run 47648697670 green) Colour: donuts use your category colours (nudged to 3:1, near-duplicates moved to a chart token, "Other" in neutral grey); an account's chosen colour tints its Home wallet card; the Home net-worth card has a soft accent glow.
 - ✅ (0.147.0, CI run 47649319371 green) Motion: a Full / Subtle / Off setting; amounts count up (Home net worth, month net, wallet cards, Insights tiles), donuts sweep in, bars grow, sparklines draw, pacing and progress bars fill, each once per data set.
 - ✅ (0.148.0, CI run 47649957228 green) Playful extras: Home cards, recent rows, Activity rows and goals fade and slide in on first show and animate as they are added, removed or moved; bottom-bar icons pop when chosen; tappable cards squish when pressed; haptics on save, swipe, bulk select and PIN; confetti when a goal crosses its target or the Review queue is cleared.
-- ✅ (0.148.1) Navigation: a tab tap always opens that tab's root (no restored child screens, filtered Activity reset, Search's tab jump included); every back arrow falls back to Home when nothing is left to pop.
+- ✅ (0.148.1, CI run 47955152976 green) Navigation: a tab tap always opens that tab's root (no restored child screens, filtered Activity reset, Search's tab jump included); every back arrow falls back to Home when nothing is left to pop.

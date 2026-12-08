@@ -120,6 +120,11 @@ object MigrationSql {
         "CREATE INDEX IF NOT EXISTS `index_pay_later_installments_planId` ON `pay_later_installments` (`planId`)",
     )
 
+    /** v52 (from v51): whether a category counts as a need or a want (additive, nullable: empty = decided by name). */
+    val MIGRATION_51_52_SQL: List<String> = listOf(
+        "ALTER TABLE `categories` ADD COLUMN `spendKind` TEXT",
+    )
+
     /**
      * v51 (from v50): the loan account a recognised loan payment was matched to (additive, nullable), and the
      * "Loans" category row. The insert is guarded: `categories.name` has no unique index, and the user may

@@ -78,6 +78,7 @@ None of these needs an AI model, a network call or a new permission. Each
 notification is opt-in (Settings → Preferences, off by default); the in-app
 versions always show.
 
+- **Money coach** (0.149): what to do next, from your own numbers: a four-pillar health check, ranked cards (pay a card in full, cash short before payday, build an emergency fund sized to you, pay down expensive debt, debt-burden vs the 50% bank limit, pay yourself first) and how reliable the data behind them is. Optional Money profile in Settings; rules only, no model.
 - **Copilot answers offline**: "How much on dining last month?", "biggest
   expense this year?", "compare with last month", "savings rate" — parsed and
   answered from the ledger on the phone, with question chips from your own top

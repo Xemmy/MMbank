@@ -26,6 +26,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.account.CardPaymentReminders
+import com.xemmy.mmbank.domain.advice.LoanSchedule
 import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
@@ -75,6 +76,7 @@ class UpcomingPaymentsViewModel(container: AppContainer) : ViewModel() {
                 cards = CardPaymentReminders.build(c.accounts, c.transactions, c.entries, today),
                 today = today,
                 payLater = PayLaterSummary.unpaid(payLater.first, payLater.second, today, java.time.ZoneId.systemDefault()),
+                loans = LoanSchedule.due(c.accounts, c.transactions, today),
             ),
             loaded = true,
         )
@@ -101,7 +103,7 @@ fun UpcomingPaymentsScreen(
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
                 Text(
                     if (state.loaded) {
-                        "Nothing coming up. Bills you add, subscriptions MMbank detects and credit-card dues show here, in date order."
+                        "Nothing coming up. Bills you add, subscriptions MMbank detects, credit-card dues, Pay Later and loan instalments show here, in date order."
                     } else {
                         "Loading…"
                     },

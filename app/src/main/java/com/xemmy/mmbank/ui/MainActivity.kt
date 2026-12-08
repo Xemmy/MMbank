@@ -103,6 +103,8 @@ import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.navigation.TabRouting
 import com.xemmy.mmbank.ui.navigation.TabTapAction
 import com.xemmy.mmbank.ui.screens.integrity.IntegrityScreen
+import com.xemmy.mmbank.ui.screens.advice.AdviceScreen
+import com.xemmy.mmbank.ui.screens.settings.MoneyProfileSettingsScreen
 import com.xemmy.mmbank.ui.screens.accounts.AccountsScreen
 import com.xemmy.mmbank.ui.screens.cashback.CashbackScreen
 import com.xemmy.mmbank.ui.screens.accounts.DebtPlannerScreen
@@ -521,6 +523,7 @@ private fun AppNavHost(
                 onOpenAccounts = { navController.navigate("accounts") },
                 onOpenBackup = { navController.navigate("settings_backup") },
                 onOpenCashFlow = { navController.navigate(Routes.CASH_FLOW_DETAIL) },
+                onOpenAdvice = { navController.navigate(Routes.ADVICE) },
             )
         }
         // The optional args let Home and Accounts deep-link straight into the
@@ -594,6 +597,7 @@ private fun AppNavHost(
                 onOpenSplits = { navController.navigate("splits") },
                 onOpenSpending = { navController.navigate(Routes.SPENDING_DETAIL) },
                 onOpenCashFlow = { navController.navigate(Routes.CASH_FLOW_DETAIL) },
+                onOpenAdvice = { navController.navigate(Routes.ADVICE) },
             )
         }
         composable(Routes.SPENDING_DETAIL) {
@@ -752,6 +756,10 @@ private fun AppNavHost(
         composable("settings") {
             SettingsScreen(onOpen = { route -> navController.navigate(route) })
         }
+        composable(Routes.ADVICE) {
+            AdviceScreen(onBack = { navController.goBack() }, onOpen = { route -> navController.navigate(route) })
+        }
+        composable("settings_money_profile") { MoneyProfileSettingsScreen(onBack = { navController.goBack() }) }
         composable("settings_capture") { CaptureSettingsScreen(onBack = { navController.goBack() }) }
         composable("settings_merchant_renames") { MerchantRenamesSettingsScreen(onBack = { navController.goBack() }) }
         composable("settings_import") { ImportMessagesSettingsScreen(onBack = { navController.goBack() }) }

@@ -899,6 +899,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 // Import clears every table (demo rows included) and restores real
                 // data, so Demo mode must not stay on pointing at an empty partition.
                 container.forceDemoModeOff()
+                container.reloadAdviceSettings()
                 demoModeEnabled = false
                 defaultCurrency = container.preferences.defaultCurrency
                 statusMessage = "Backup restored: $accounts accounts, $transactions transactions"

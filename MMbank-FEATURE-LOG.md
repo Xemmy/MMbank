@@ -5121,7 +5121,7 @@ Not covered by CI:
 - confetti look and smoothness; it draws under dialogs and bottom sheets (separate windows), so a sheet closing as the Review queue empties covers the first moment;
 - the goal snackbar and its TalkBack reading.
 
-## Tab taps always open the tab's root; one back-arrow rule (0.148.1)
+## Tab taps always open the tab's root; one back-arrow rule (0.148.1, CI run 47955152976 green)
 Inside a child screen, tapping the bottom bar could leave you on the same screen, so the only way out was the back arrow at the top.
 
 **Cause.** The bar switched tabs with `popUpTo(Home){saveState}` + `restoreState`, which brings back whatever stack a tab held last, child screens included. The only "go to root" path (`reselectRootIndex`) fired when the tapped tab owned the nearest tab root, so it missed these cases:
@@ -5145,4 +5145,28 @@ Not covered by CI (the real NavController is not exercised; check on the phone):
 - Search -> jump to a tab: you land on its root.
 - Insights -> Activity drill -> tap Insights: you land on the Insights root.
 - The tab-switch fade and the lit tab while moving between tabs.
+
+## Money coach: advice from your own numbers (0.149.0)
+MMbank described your money well (Smart insights, the weekly digest, safe-to-spend) but never said what to do next, why, or how far the data could be trusted. This adds a rules-only coach on the phone (no model, no network). Research, thresholds and the later slices are in `MMbank-ADVICE-PLAN.md` (tracker Part H).
+
+**What changed**
+- **Money coach screen** (Insights → Money coach, also searchable): how reliable the numbers are (high / medium / low, with the fixes that would sharpen it, e.g. uncategorised spending, rows in no account, capture stopped, too little history), a four-pillar health check ("5 of 8 checks healthy": Spend, Save, Borrow, Plan, our own indicators, no 0-100 score), then up to 8 ranked cards, each with one action, "Not now" (30 days), "Not for me" and "How we worked this out".
+- **Cards:** fix the data (only when confidence is low); pay a card statement in full by its due date (interest at stake); cash short before payday; emergency fund (first month of needs, then the target, with a one-tap "Create the goal"); high-interest debt (avalanche vs snowball, AED saved); debt burden vs the 50% bank limit (unused cards that eat borrowing room, 5% of each limit); pay yourself first when under 10% is kept; a "want" category creeping up (needs +25% and +AED 200 a month).
+- **Home** gets a "Next best step" card and **Insights** a "Money coach" box (both appear only when there is advice; movable or hideable via Customize).
+- **Needs / wants:** each category has a "Counts as" Auto / Need / Want row in its editor (Auto reads the name: Groceries, Rent, School fees = need; Dining, Shopping, Entertainment = want). Schema v52 (`categories.spendKind`, additive); in backups (format 25).
+- **Settings → Money → Money profile:** household, visa tied to the job, income type, emergency-fund target (suggested 3-12 months, 6 when nothing is answered) and the **payday** (it had no screen before). On the phone and in the encrypted backup.
+- **Home fixes on the same maths:** safe-to-spend until payday now also holds back card statements, Pay Later instalments and loan instalments (overdue items included), and the Cash runway falls back to a typical month of needs when the fixed-expenses setting (which had no screen) is empty, so it no longer reads "—". Loan instalments also show in Upcoming payments.
+- Typical months use the median of the last complete months (the month in progress is left out), through `LedgerMath`, so every figure agrees with the other screens. Amounts with no exchange rate are left out and counted, never read as zero.
+
+Schema: v52 (`MIGRATION_51_52`, `categories.spendKind`). Backup format 25 (`BackupCategory.spendKind`, `BackupExtras.adviceProfileRaw` / `paycheckDayOfMonth`).
+
+Tests: `domain/advice` (`SpendKindResolverTest`, `MoneyBaselinesTest`, `AdviceProfileTest`, `AdviceDismissalsTest`, `DataConfidenceTest`, `HealthCheckTest`, `AdviceEngineTest`, `AdviceAssemblerTest`, `AdviceWordingTest`, `LoanScheduleTest`, `CommittedOutflowsTest`), `ComputeFinancialHealthTest` (first tests for that function), `AdviceRoutesTest`, plus `UpcomingPaymentsTest`, `MigrationSqlTest`, `EntityMappersTest`, `BackupMappersTest`, `AppNavigationTest`.
+
+Not covered by CI:
+- how the Money coach screen, the Home / Insights cards, the Money profile page and the "Counts as" chips render and behave;
+- the real Room v51→v52 migration on a device (only its SQL runs on sqlite-jdbc);
+- the one-tap "Create the goal" persisting a goal;
+- whether the advice reads sensibly on your real data (thresholds are from research, not tuned): report from the screen with screenshots;
+- the new safe-to-spend and runway figures on your accounts;
+- Home / Insights cards appearing for existing layouts (new boxes slot in after "Financial health" / "Smart insights").
 

@@ -34,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.domain.advice.SpendKind
+import com.xemmy.mmbank.domain.advice.SpendKindResolver
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import java.math.BigDecimal
 
 /** Hoisted state for [CategoryEditorFields] -- shared by [CategoryEditorDialog] and [CategoryPickerBottomSheet]'s create form. */
@@ -44,6 +47,8 @@ data class CategoryEditorFormState(
     val colorHex: String = PRESET_COLORS.first(),
     val monthlyCapText: String = "",
     val parent: Category? = null,
+    /** The user's own pick of need or want; null = Auto (decided from the name). */
+    val spendKind: SpendKind? = null,
 )
 
 /** Blank name, or a non-blank cap that fails to parse as a number. */
@@ -68,6 +73,8 @@ fun CategoryEditorFields(
     currency: String,
     /** Categories this one can be filed under. */
     candidateParents: List<Category>,
+    /** Show the "Counts as" Need / Want / Auto row; only the category editor stores it. */
+    showSpendKind: Boolean = false,
 ) {
     var parentMenuOpen by remember { mutableStateOf(false) }
     val capValue = state.monthlyCapText.trim().takeIf { it.isNotBlank() }?.toBigDecimalOrNull()
@@ -143,6 +150,35 @@ fun CategoryEditorFields(
             }
         }
 
+        if (showSpendKind) {
+            val suggested = SpendKindResolver.fromName(state.name)
+                ?: state.parent?.let { SpendKindResolver.fromName(it.name) }
+            Text("Counts as", style = MaterialTheme.typography.labelMedium)
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MMFilterChip(
+                    label = "Auto" + (suggested?.let { " (${spendKindLabel(it)})" } ?: ""),
+                    selected = state.spendKind == null,
+                    onClick = { onStateChange(state.copy(spendKind = null)) },
+                )
+                MMFilterChip(
+                    label = spendKindLabel(SpendKind.NEED),
+                    selected = state.spendKind == SpendKind.NEED,
+                    onClick = { onStateChange(state.copy(spendKind = SpendKind.NEED)) },
+                )
+                MMFilterChip(
+                    label = spendKindLabel(SpendKind.WANT),
+                    selected = state.spendKind == SpendKind.WANT,
+                    onClick = { onStateChange(state.copy(spendKind = SpendKind.WANT)) },
+                )
+            }
+            Text(
+                "Needs are what you must pay (rent, groceries, bills); wants are choices. The Money coach uses this to size your emergency fund.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         OutlinedTextField(
             value = state.monthlyCapText,
             onValueChange = { input -> if (input.all { it.isDigit() || it == '.' }) onStateChange(state.copy(monthlyCapText = input)) },
@@ -181,3 +217,5 @@ fun CategoryEditorFields(
         }
     }
 }
+
+private fun spendKindLabel(kind: SpendKind): String = if (kind == SpendKind.NEED) "Need" else "Want"

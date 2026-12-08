@@ -1,6 +1,6 @@
 # MMbank — Money coach: advice from your own data
 
-**Status:** slice 1 (0.149.0) in progress; slices 2-5 planned. Tracker rows: `MMbank-IMPROVEMENT-PLAN.md`, Part H.
+**Status:** slice 1 (0.149.0) built, awaiting a device check; slices 2-5 planned. Tracker rows: `MMbank-IMPROVEMENT-PLAN.md`, Part H.
 
 ## 1. Why
 

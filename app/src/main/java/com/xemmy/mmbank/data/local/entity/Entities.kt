@@ -276,6 +276,8 @@ data class CategoryEntity(
     /** See [Category.flow]. */
     @androidx.room.ColumnInfo(defaultValue = "'EXPENSE'") val flow: com.xemmy.mmbank.domain.model.CategoryFlow =
         com.xemmy.mmbank.domain.model.CategoryFlow.EXPENSE,
+    /** See [Category.spendKind]: "NEED", "WANT" or null. Kept as text so an unknown value can never crash a read. */
+    val spendKind: String? = null,
 )
 
 @Entity(
@@ -739,8 +741,11 @@ fun Transaction.toEntity() = TransactionEntity(
     loanAccountId = loanAccountId,
 )
 
-fun CategoryEntity.toDomain() = Category(id, name, icon, colorHex, isCustom, monthlyCap, parentCategoryId, sortOrder, flow)
-fun Category.toEntity() = CategoryEntity(id, name, icon, colorHex, isCustom, monthlyCap, parentCategoryId, sortOrder, flow)
+fun CategoryEntity.toDomain() = Category(
+    id, name, icon, colorHex, isCustom, monthlyCap, parentCategoryId, sortOrder, flow,
+    com.xemmy.mmbank.domain.advice.SpendKind.fromStored(spendKind),
+)
+fun Category.toEntity() = CategoryEntity(id, name, icon, colorHex, isCustom, monthlyCap, parentCategoryId, sortOrder, flow, spendKind?.name)
 
 fun MerchantCategoryMappingEntity.toDomain() = MerchantCategoryMapping(
     id, merchantPattern, categoryId, isExactMatch, pending, suggestedName, suggestedIcon, suggestedColorHex,

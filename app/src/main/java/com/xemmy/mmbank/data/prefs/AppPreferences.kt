@@ -365,6 +365,16 @@ class AppPreferences(context: Context) {
         get() = prefs.getStringSet(KEY_NOT_BILL, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_NOT_BILL, value).apply()
 
+    /** The optional money profile as [com.xemmy.mmbank.domain.advice.AdviceProfile.encode] writes it; "" = none. Backed up. */
+    var adviceProfileRaw: String
+        get() = prefs.getString(KEY_ADVICE_PROFILE, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_ADVICE_PROFILE, value).apply()
+
+    /** Advice cards the user snoozed or dismissed, as [com.xemmy.mmbank.domain.advice.AdviceDismissals.encode] writes it; not in backups. */
+    var adviceDismissalsRaw: String
+        get() = prefs.getString(KEY_ADVICE_DISMISSALS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_ADVICE_DISMISSALS, value).apply()
+
     /** Integrity-check hints the user muted (IntegrityChecker.mutedCurrencyKey / mutedDueDayKey); not in backups. */
     var integrityMutedKeys: Set<String>
         get() = prefs.getStringSet(KEY_INTEGRITY_MUTED, emptySet()) ?: emptySet()
@@ -552,6 +562,8 @@ class AppPreferences(context: Context) {
         const val KEY_MONTHLY_SPEND_BUDGET = "monthly_spend_budget"
         const val KEY_FIXED_MONTHLY_EXPENSES = "fixed_monthly_expenses"
         const val KEY_PAYCHECK_DAY_OF_MONTH = "paycheck_day_of_month"
+        const val KEY_ADVICE_PROFILE = "advice_profile"
+        const val KEY_ADVICE_DISMISSALS = "advice_dismissals"
         const val KEY_DESIGN_MODE = "design_mode"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_COLOR_PALETTE = "color_palette"

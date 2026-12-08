@@ -165,6 +165,43 @@ class AppContainer(context: Context) {
         _integrityMuted.value = keys
     }
 
+    // The money profile and the advice cards the user waved away: read by Home, Insights, the Advice
+    // screen and the profile page, so they are container-level flows (see hideBalances).
+    private val _adviceProfile by lazy {
+        MutableStateFlow(com.xemmy.mmbank.domain.advice.AdviceProfile.decode(preferences.adviceProfileRaw))
+    }
+    val adviceProfile: StateFlow<com.xemmy.mmbank.domain.advice.AdviceProfile> by lazy { _adviceProfile.asStateFlow() }
+
+    fun setAdviceProfile(profile: com.xemmy.mmbank.domain.advice.AdviceProfile) {
+        preferences.adviceProfileRaw = profile.encode()
+        _adviceProfile.value = profile
+    }
+
+    private val _adviceDismissals by lazy {
+        MutableStateFlow(com.xemmy.mmbank.domain.advice.AdviceDismissals.decode(preferences.adviceDismissalsRaw))
+    }
+    val adviceDismissals: StateFlow<Map<String, Long>> by lazy { _adviceDismissals.asStateFlow() }
+
+    fun setAdviceDismissals(map: Map<String, Long>) {
+        preferences.adviceDismissalsRaw = com.xemmy.mmbank.domain.advice.AdviceDismissals.encode(map)
+        _adviceDismissals.value = map
+    }
+
+    /** The manual payday (1-31, 0 = auto-detect); a flow because Home's safe-to-spend and the advice both read it. */
+    private val _paydayOfMonth by lazy { MutableStateFlow(preferences.paycheckDayOfMonth) }
+    val paydayOfMonth: StateFlow<Int> by lazy { _paydayOfMonth.asStateFlow() }
+
+    fun setPaydayOfMonth(day: Int) {
+        preferences.paycheckDayOfMonth = day
+        _paydayOfMonth.value = preferences.paycheckDayOfMonth
+    }
+
+    /** After a restore wrote the preferences directly, bring the live flows back in line with them. */
+    fun reloadAdviceSettings() {
+        _adviceProfile.value = com.xemmy.mmbank.domain.advice.AdviceProfile.decode(preferences.adviceProfileRaw)
+        _paydayOfMonth.value = preferences.paycheckDayOfMonth
+    }
+
     // Single reactive source of truth for the Dark/Light/System theme: every
     // screen renders through it, so it's a container-level flow.
     private val _themeMode by lazy { MutableStateFlow(preferences.themeMode) }
@@ -1176,21 +1213,7 @@ class AppContainer(context: Context) {
             .filter { it.baseCode.equals(base, ignoreCase = true) }
             .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
         val now = System.currentTimeMillis()
-        val health = CaptureHealthEvaluator.evaluate(
-            CaptureHealthEvaluator.Inputs(
-                notificationAccess = CaptureAccess.notificationAccess(appContext),
-                smsPermission = CaptureAccess.sms(appContext),
-                batteryExempt = CaptureAccess.batteryExempt(appContext),
-                lastListenerEventAt = preferences.captureLastEventAt,
-                listenerConnectedAt = preferences.captureListenerConnectedAt,
-                listenerDisconnectedAt = preferences.captureListenerDisconnectedAt,
-                capturedAt = transactions
-                    .filter { it.source == TransactionSource.SMS || it.source == TransactionSource.PUSH_NOTIFICATION }
-                    .map { it.createdAt },
-                snoozedUntil = 0L,
-                now = now,
-            ),
-        )
+        val health = captureHealthNow(transactions, now)
         return WhatChangedDigest.build(
             transactions = transactions,
             categories = categoryRepository.observeAll().first(),
@@ -1252,6 +1275,18 @@ class AppContainer(context: Context) {
      */
     suspend fun cardStatuses(): List<com.xemmy.mmbank.domain.account.CardPaymentReminders.CardReminder> {
         val transactions = transactionRepository.getAllReal()
+        return com.xemmy.mmbank.domain.account.CardPaymentReminders.build(
+            accounts = accountRepository.observeActiveReal().first(),
+            transactions = transactions,
+            entries = fxLedgerEntries(transactions),
+            today = java.time.LocalDate.now(),
+        )
+    }
+
+    /** The ledger rows every balance is built from, with foreign-currency rows converted (see [ledgerFxFlow]). */
+    private suspend fun fxLedgerEntries(
+        transactions: List<Transaction>,
+    ): List<com.xemmy.mmbank.domain.account.AccountBalanceCalculator.LedgerEntry> {
         val entries = transactions.map {
             com.xemmy.mmbank.domain.account.AccountBalanceCalculator.LedgerEntry(
                 accountId = it.accountId,
@@ -1261,11 +1296,74 @@ class AppContainer(context: Context) {
                 historyOnly = it.historyOnly,
             )
         }
-        return com.xemmy.mmbank.domain.account.CardPaymentReminders.build(
-            accounts = accountRepository.observeActiveReal().first(),
-            transactions = transactions,
-            entries = ledgerFxFlow.first().apply(entries),
-            today = java.time.LocalDate.now(),
+        return ledgerFxFlow.first().apply(entries)
+    }
+
+    private fun captureHealthNow(transactions: List<Transaction>, now: Long): CaptureHealthEvaluator.Health =
+        CaptureHealthEvaluator.evaluate(
+            CaptureHealthEvaluator.Inputs(
+                notificationAccess = CaptureAccess.notificationAccess(appContext),
+                smsPermission = CaptureAccess.sms(appContext),
+                batteryExempt = CaptureAccess.batteryExempt(appContext),
+                lastListenerEventAt = preferences.captureLastEventAt,
+                listenerConnectedAt = preferences.captureListenerConnectedAt,
+                listenerDisconnectedAt = preferences.captureListenerDisconnectedAt,
+                capturedAt = transactions
+                    .filter { it.source == TransactionSource.SMS || it.source == TransactionSource.PUSH_NOTIFICATION }
+                    .map { it.createdAt },
+                snoozedUntil = 0L,
+                now = now,
+            ),
+        )
+
+    /**
+     * Gathers everything the advice rules read and joins it ([com.xemmy.mmbank.domain.advice.AdviceAssembler]).
+     * Real accounts and rows only; balances come from the same ledger every screen uses.
+     */
+    suspend fun buildAdviceSnapshot(
+        profile: com.xemmy.mmbank.domain.advice.AdviceProfile,
+    ): com.xemmy.mmbank.domain.advice.AdviceSnapshot {
+        val now = System.currentTimeMillis()
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        val base = preferences.defaultCurrency
+        val transactions = transactionRepository.getAllReal()
+        val accounts = accountRepository.observeActiveReal().first()
+        val entries = fxLedgerEntries(transactions)
+        val net = com.xemmy.mmbank.domain.account.AccountBalanceCalculator.netByAccount(entries)
+        val ratesFromBase = ratesRepository.observeRates().first()
+            .filter { it.baseCode.equals(base, ignoreCase = true) }
+            .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
+        val lastBackup = preferences.lastBackupAt
+        return com.xemmy.mmbank.domain.advice.AdviceAssembler.assemble(
+            com.xemmy.mmbank.domain.advice.AdviceAssembler.Inputs(
+                transactions = transactions,
+                categories = categoryRepository.observeAll().first(),
+                accounts = accounts.map {
+                    com.xemmy.mmbank.domain.advice.AdviceAssembler.AccountBalance(
+                        it,
+                        com.xemmy.mmbank.domain.account.AccountBalanceCalculator.balanceOf(it, net),
+                    )
+                },
+                cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today),
+                bills = billRepository.observeAll().first(),
+                subscriptions = subscriptionRepository.observeActive().first(),
+                payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
+                    payLaterRepository.observePlans().first(),
+                    payLaterRepository.observeInstallments().first(),
+                    today,
+                    zone,
+                ),
+                goals = savingsGoalRepository.observeActive().first(),
+                baseCurrency = base,
+                toBase = { amount, currency -> CurrencyMath.toBase(amount, currency, base, ratesFromBase) },
+                profile = profile,
+                manualPaydayOfMonth = preferences.paycheckDayOfMonth.takeIf { it in 1..31 },
+                captureHealthy = captureHealthNow(transactions, now).state == CaptureHealthEvaluator.State.HEALTHY,
+                daysSinceBackup = if (lastBackup > 0L) (now - lastBackup) / (24L * 60 * 60 * 1000) else null,
+                today = today,
+                zone = zone,
+            ),
         )
     }
 

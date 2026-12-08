@@ -549,10 +549,14 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     val financialHealth: StateFlow<FinancialHealthState> = combine(
         ledgerState,
         container.transactionRepository.observeTransactions(),
-        container.subscriptionRepository.observeActive(),
-        container.ratesRepository.observeRates(),
-        container.billRepository.observeAll(),
-    ) { ledger, transactions, subscriptions, rates, bills ->
+        combine(container.subscriptionRepository.observeActive(), container.billRepository.observeAll()) { s, b -> s to b },
+        combine(
+            container.ratesRepository.observeRates(),
+            container.categoryRepository.observeAll(),
+            container.paydayOfMonth,
+        ) { r, c, d -> Triple(r, c, d) },
+        combine(container.payLaterRepository.observePlans(), container.payLaterRepository.observeInstallments()) { p, i -> p to i },
+    ) { ledger, transactions, (subscriptions, bills), (rates, categories, payday), (plans, installments) ->
         computeFinancialHealth(
             // Every active account: carousel visibility is display-only and must
             // not change the balances the health card reasons about.
@@ -563,7 +567,11 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             rates = rates,
             baseCurrency = container.preferences.defaultCurrency,
             fixedMonthlyExpenses = container.preferences.fixedMonthlyExpenses,
-            manualPaydayOfMonth = container.preferences.paycheckDayOfMonth.takeIf { it in 1..31 },
+            manualPaydayOfMonth = payday.takeIf { it in 1..31 },
+            payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
+                plans, installments, LocalDate.now(), ZoneId.systemDefault(),
+            ),
+            categories = categories,
         )
     }.recoverAndRetry("DashboardViewModel.financialHealth", container) { FinancialHealthState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinancialHealthState())
@@ -1495,6 +1503,10 @@ internal fun computeFinancialHealth(
     manualPaydayOfMonth: Int?,
     zone: ZoneId = ZoneId.systemDefault(),
     today: LocalDate = LocalDate.now(zone),
+    /** Unpaid Pay Later instalments; reserved before payday like any other bill. */
+    payLater: List<com.xemmy.mmbank.domain.paylater.PayLaterSummary.Row> = emptyList(),
+    /** Lets the runway fall back to a typical month of essential spending when [fixedMonthlyExpenses] is not set. */
+    categories: List<Category> = emptyList(),
 ): FinancialHealthState {
     val ratesFromBase = rates
         .filter { it.baseCode.equals(baseCurrency, ignoreCase = true) }
@@ -1516,41 +1528,57 @@ internal fun computeFinancialHealth(
         .filter { it.account.type in LIQUID_ACCOUNT_TYPES }
         .sumOf { it.balanceInBase ?: 0.0 }
 
+    // The fixed-expenses setting has no screen, so by default the runway rests on what the ledger
+    // shows you spend on needs in a typical month.
+    val runwayExpenses = fixedMonthlyExpenses.takeIf { it > 0.0 }
+        ?: com.xemmy.mmbank.domain.advice.MoneyBaselines
+            .compute(transactions, categories, ::inBase, today, zone)
+            .medianNeed
     val metrics = FinancialHealthEngine.calculate(
         FinancialHealthEngine.HealthInputs(
             periodIncome = income,
             periodExpenses = expenses,
             liquidBalance = liquidBalance,
-            averageMonthlyFixedExpenses = fixedMonthlyExpenses,
+            averageMonthlyFixedExpenses = runwayExpenses,
         )
     )
 
     val pattern = CashFlowForecaster.detectIncomePattern(transactions, baseCurrency)
     val nextPayday = CashFlowForecaster.projectNextPayday(pattern, manualPaydayOfMonth, today, zone)
     val cashFlow = nextPayday?.let { payday ->
-        fun isDueBeforePayday(dueDateMillis: Long): Boolean {
-            val dueDate = Instant.ofEpochMilli(dueDateMillis).atZone(zone).toLocalDate()
-            return !dueDate.isBefore(today) && !dueDate.isAfter(payday)
-        }
-
-        val subscriptionsDue = subscriptions
-            .filter { !it.dismissed }
-            .filter { isDueBeforePayday(it.nextDueDateMillis) }
-            .sumOf { sub ->
-                CurrencyMath.toBase(
-                    com.xemmy.mmbank.domain.intelligence.SubscriptionTotals.perCharge(sub).toDouble(),
-                    sub.currencyCode, baseCurrency, ratesFromBase,
-                ) ?: 0.0
+        // Everything that falls due on or before payday, overdue included: bills, subscriptions, card
+        // statements, Pay Later instalments and loan instalments (one list, shared with the Money coach).
+        val cards = accounts
+            .filter { it.account.type == AccountType.CREDIT_CARD }
+            .map { row ->
+                com.xemmy.mmbank.domain.account.CardPaymentReminders.CardReminder(
+                    accountId = row.account.id,
+                    accountName = row.account.name,
+                    currencyCode = row.account.currencyCode,
+                    status = com.xemmy.mmbank.domain.account.CreditCardStatusCalculator.status(
+                        account = row.account,
+                        balance = java.math.BigDecimal.valueOf(row.balance).setScale(2, java.math.RoundingMode.HALF_UP),
+                        transactions = transactions,
+                        today = today,
+                        zone = zone,
+                    ),
+                )
             }
-        val billsDueManual = bills
-            .filter { isDueBeforePayday(it.nextDueDateMillis) }
-            .sumOf { bill ->
-                CurrencyMath.toBase(bill.amount.toDouble(), bill.currencyCode, baseCurrency, ratesFromBase) ?: 0.0
-            }
-        val billsDue = subscriptionsDue + billsDueManual
+        val items = com.xemmy.mmbank.domain.intelligence.UpcomingPayments.build(
+            bills = bills,
+            subscriptions = subscriptions,
+            cards = cards,
+            today = today,
+            zone = zone,
+            payLater = payLater,
+            loans = com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts.map { it.account }, transactions, today, zone),
+        )
+        val due = com.xemmy.mmbank.domain.advice.CommittedOutflows.dueWithin(
+            items, ChronoUnit.DAYS.between(today, payday),
+        ) { amount, currency -> CurrencyMath.toBase(amount.toDouble(), currency, baseCurrency, ratesFromBase) }
         CashFlowForecaster.computeSafeToSpend(
             currentLiquidBalance = java.math.BigDecimal.valueOf(liquidBalance),
-            mandatoryBillsDueBeforePayday = java.math.BigDecimal.valueOf(billsDue),
+            mandatoryBillsDueBeforePayday = java.math.BigDecimal.valueOf(due.amount),
             nextPayday = payday,
             today = today,
             zone = zone,

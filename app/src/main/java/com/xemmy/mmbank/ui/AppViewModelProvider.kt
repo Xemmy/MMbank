@@ -9,6 +9,8 @@ import com.xemmy.mmbank.MMBankApp
 import com.xemmy.mmbank.ui.screens.accounts.AccountHistoryViewModel
 import com.xemmy.mmbank.ui.screens.accounts.AccountsViewModel
 import com.xemmy.mmbank.ui.screens.accounts.WealthViewModel
+import com.xemmy.mmbank.ui.screens.advice.AdviceViewModel
+import com.xemmy.mmbank.ui.screens.settings.MoneyProfileViewModel
 import com.xemmy.mmbank.ui.screens.accounts.DebtPlannerViewModel
 import com.xemmy.mmbank.ui.screens.analytics.AnalyticsViewModel
 import com.xemmy.mmbank.ui.screens.bills.BillsViewModel
@@ -45,6 +47,8 @@ object AppViewModelProvider {
 
     val Factory = viewModelFactory {
         initializer { DashboardViewModel(mmBankApp().container) }
+        initializer { AdviceViewModel(mmBankApp().container) }
+        initializer { MoneyProfileViewModel(mmBankApp().container) }
         initializer { PeriodDetailViewModel(mmBankApp().container) }
         initializer { TransactionsViewModel(mmBankApp().container) }
         initializer { AccountsViewModel(mmBankApp().container) }

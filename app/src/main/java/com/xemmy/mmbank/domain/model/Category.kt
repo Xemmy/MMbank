@@ -28,6 +28,11 @@ data class Category(
     val sortOrder: Int = 0,
     /** Whether this category is for money going out or coming in. Only sorts and groups; never hides one. */
     val flow: CategoryFlow = CategoryFlow.EXPENSE,
+    /**
+     * Whether spending here is a need or a want, as the user set it; null = not set, so the advice
+     * engine falls back to a default from the name (see [com.xemmy.mmbank.domain.advice.SpendKindResolver]).
+     */
+    val spendKind: com.xemmy.mmbank.domain.advice.SpendKind? = null,
 )
 
 /** Which side of the ledger a [Category] mostly belongs to. */
