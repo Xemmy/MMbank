@@ -86,6 +86,12 @@ class AdviceWording(private val money: (Double) -> String) {
                 actionLabel = label,
                 how = "10% of a typical month's income, rounded up to the next 50. Your typical month is the median of your last complete months.",
             )
+            is AdviceFacts.SinkingFund -> RenderedAdvice(
+                title = "${f.name}: about ${money(f.amount)} due ${if (f.daysUntil <= 0L) "now" else "in ${f.daysUntil} days"}",
+                why = "It comes round regularly. Setting aside ${money(f.perMonth)} a month gets you there without a squeeze.",
+                actionLabel = label,
+                how = "Your own past ${f.name} payments: charges within 10 days count as one, and the next date is the last one plus your usual gap. Shown when it is due within 5 months and your cash does not already cover it plus 3 months of needs.",
+            )
             is AdviceFacts.SpendingCreep -> RenderedAdvice(
                 title = "${f.categoryName} is up ${money(f.recent - f.prior)} a month",
                 why = "It is costing ${money(f.yearlyCost)} a year more than before. A monthly cap of ${money(f.prior)} brings it back.",

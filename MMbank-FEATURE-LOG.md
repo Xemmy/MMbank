@@ -5198,3 +5198,14 @@ Tests: `AdviceEngineTest` (+7: trap, never clears, quick or cheap debt, utilisat
 
 Not covered by CI: how the new cards read on real accounts; the thresholds (24 months, 50%, 3 plans / 10%) are rules of thumb, not tuned; a bank's minimum usually shrinks with the balance, so the real time can be longer than the simulation; early-settlement terms differ by bank and loan type.
 
+
+## Money coach: set money aside for big regular bills (0.151.0)
+First part of Slice 3 (plan ahead) in `MMbank-ADVICE-PLAN.md`: lumpy costs such as school terms, yearly insurance, car registration and rent paid in cheques.
+
+**What changed**
+- `LumpyCosts` reads your own history per category: charges within 10 days count as one payment, payments of AED 1,500 or more are kept, and when at least two come round every 2 to 13 months with gaps within 30% of each other, the next date is the last one plus your usual gap.
+- New Money coach card "School fees: about AED 6,000 due in 38 days": set aside the amount over the months left (rounded up to AED 50) so it never squeezes a month. Shown when the bill is due within 5 months and cash does not already cover it plus 3 months of needs. Opens Goals.
+
+Tests: `LumpyCostsTest` (termly forecast, cheque runs merged, monthly / irregular / small / uncategorised ignored, card shown and hidden), `AdviceWordingTest` (+1).
+
+Not covered by CI: how the card reads on real data. It needs two earlier payments of the same bill in one category; a bill seen only once is not forecast. Still to do in Slice 3: "Can I afford X?", the month-end projection band, income by source.

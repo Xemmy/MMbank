@@ -34,12 +34,15 @@ object AdviceRules {
     const val EARLY_SETTLEMENT_FEE_CAP = 10_000.0
     private const val MAX_IDLE_CARDS = 3
 
+    /** A sinking-fund card is skipped when cash already covers the bill plus this many months of needs. */
+    const val SINKING_FUND_SPARE_MONTHS = 3.0
+
     fun all(s: AdviceSnapshot): List<Advice> =
         listOfNotNull(fixData(s)) + cardDue(s) +
             listOfNotNull(
                 cashShortfall(s), emergencyFund(s), highInterestDebt(s),
                 minimumTrap(s), debtBurden(s), cardUtilisation(s), payLaterStacking(s), earlySettlement(s),
-                savingsRate(s), spendingCreep(s),
+                sinkingFund(s), savingsRate(s), spendingCreep(s),
             )
 
     fun fixData(s: AdviceSnapshot): Advice? {
@@ -223,6 +226,24 @@ object AdviceRules {
             ),
         )
     }
+
+    /** The soonest big regular bill that cash on hand does not comfortably cover: set money aside each month. */
+    fun sinkingFund(s: AdviceSnapshot): Advice? {
+        val need = s.baselines.medianNeed
+        val bill = s.lumpyCosts.firstOrNull { it.liquidShort(s.liquidBalance, need) } ?: return null
+        val months = Math.max(1L, Math.ceil(bill.daysUntil / 30.0).toLong())
+        val perMonth = ceilTo50(bill.amount / months)
+        return Advice(
+            key = AdviceDismissals.cleanKey("sinking:${bill.categoryName}"),
+            tier = 3,
+            impact = bill.amount,
+            action = AdviceAction.GOALS,
+            facts = AdviceFacts.SinkingFund(bill.categoryName, bill.amount, bill.daysUntil, perMonth),
+        )
+    }
+
+    private fun LumpyCost.liquidShort(liquid: Double, need: Double): Boolean =
+        liquid < amount + SINKING_FUND_SPARE_MONTHS * need
 
     fun savingsRate(s: AdviceSnapshot): Advice? {
         val b = s.baselines

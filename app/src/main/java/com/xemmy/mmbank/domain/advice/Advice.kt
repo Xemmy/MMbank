@@ -73,6 +73,14 @@ sealed interface AdviceFacts {
         val interestSaved: Double,
     ) : AdviceFacts
 
+    /** A big regular bill coming up: [perMonth] set aside from now reaches [amount] by [daysUntil] days. */
+    data class SinkingFund(
+        val name: String,
+        val amount: Double,
+        val daysUntil: Long,
+        val perMonth: Double,
+    ) : AdviceFacts
+
     data class SpendingCreep(
         val categoryName: String,
         val recent: Double,
@@ -134,4 +142,6 @@ data class AdviceSnapshot(
     val payLaterPlans: Int = 0,
     val payLaterDue30: Double = 0.0,
     val loans: List<LoanInfo> = emptyList(),
+    /** Big bills that come round every few months, soonest first. */
+    val lumpyCosts: List<LumpyCost> = emptyList(),
 )

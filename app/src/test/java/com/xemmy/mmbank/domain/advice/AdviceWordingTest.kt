@@ -104,6 +104,13 @@ class AdviceWordingTest {
     }
 
     @Test
+    fun `sinking fund card names the bill, date and monthly amount`() {
+        val r = wording.render(advice(AdviceFacts.SinkingFund("School fees", 6_000.0, 38, 3_000.0)))
+        assertEquals("School fees: about AED 6,000 due in 38 days", r.title)
+        assertTrue(r.why.contains("AED 3,000 a month"))
+    }
+
+    @Test
     fun `savings and creep cards`() {
         val save = wording.render(advice(AdviceFacts.SavingsRate(5.0, 1_000.0)))
         assertEquals("Pay yourself first on payday", save.title)

@@ -196,6 +196,7 @@ object AdviceAssembler {
             payLaterPlans = payLaterPlans,
             payLaterDue30 = payLater30,
             loans = loanInfos,
+            lumpyCosts = LumpyCosts.detect(i.transactions, byId, toBaseTx, i.today, i.zone),
         )
     }
 
