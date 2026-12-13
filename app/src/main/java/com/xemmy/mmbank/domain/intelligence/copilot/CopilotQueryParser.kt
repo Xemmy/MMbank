@@ -413,7 +413,7 @@ object CopilotQueryParser {
         for ((i, w) in words.withIndex()) {
             val month = MONTH_WORDS[w] ?: continue
             val year = words.getOrNull(i + 1)?.takeIf { it.length == 4 && it.all(Char::isDigit) }?.toInt()
-            if (w == "may" && year == null && words.getOrNull(i - 1) !in setOf("in", "for", "during", "of", "since", "from")) continue
+            if (w == "may" && year == null && words.getOrNull(i - 1) !in setOf("in", "for", "during", "of", "since", "from", "to", "until", "till", "through")) continue
             if (year != null) return YearMonth.of(year, month) to i
             val thisYear = YearMonth.of(today.year, month)
             return (if (thisYear.isAfter(YearMonth.from(today))) thisYear.minusYears(1) else thisYear) to i
@@ -426,7 +426,7 @@ object CopilotQueryParser {
         val words = rest.split(" ").filter { it.isNotEmpty() }
         val at = words.indexOfFirst { it in setOf("to", "until", "till", "through") }
         if (at < 0) return null
-        return monthMention(words.drop(at + 1).joinToString(" "), today)
+        return monthMention(words.drop(at).joinToString(" "), today)
     }
 
     private fun monthLabel(month: YearMonth, today: LocalDate): String {
