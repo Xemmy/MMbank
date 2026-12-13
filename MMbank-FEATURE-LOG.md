@@ -5275,6 +5275,8 @@ First of three fix releases from the 0.155.0 repo check (tracker Part I).
 - Paste import finds an SMS already captured even when line breaks or spacing differ.
 - A custom rule's account and kind survive when the other copy of the message arrives first; the row being inserted can itself be a transfer leg; a shop's credit on a credit card is matched as a refund of the purchase on that card; an AI category guess never replaces an existing merchant rule.
 
+CI green: run 49101943937 (commit b50d53b; unit tests re-run after a KSP plugin download failure).
+
 Tests: added to `ParserReviewFindingsTest`, `CardEndingRoutingTest`, `SignatureRoutingTest`, `TransactionParserTest`, `AiPayloadRedactorTest`, `IngestCapturedMessageUseCaseTest`, `CaptureDedupPolicyTest`, `ImportPastedMessagesUseCaseTest`, `TransactionKindDetectorTest`, `TransferMatcherTest`, `RefundMatcherTest`; new `LearnAiCategoryUseCaseTest`.
 
 Not covered by CI: real bank SMS on a device (the Arabic "على حسابك رقم" wording is assumed and needs one real debit SMS to confirm), the WorkManager hand-off and a live AI request. Rows already saved wrongly are not repaired.

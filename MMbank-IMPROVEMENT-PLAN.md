@@ -887,7 +887,7 @@ A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the med
 
 | # | Fix | Release | Status |
 |---|---|---|---|
-| I1 | Read the moved amount, not the balance printed after the verb | 0.155.1 | ✅ 0.155.1 |
+| I1 | Read the moved amount, not the balance printed after the verb | 0.155.1 | ✅ 0.155.1 (CI run 49101943937 green) |
 | I2 | No card-ending or built-in signature spend from OTP, declined or statement messages | 0.155.1 | ✅ 0.155.1 |
 | I3 | Arabic debits worded "على حسابك رقم" are money out (to confirm with a real SMS) | 0.155.1 | ✅ 0.155.1 |
 | I4 | Recognise Arabic declined purchases | 0.155.1 | ✅ 0.155.1 |
