@@ -5317,6 +5317,8 @@ Not covered by CI: fixes 28, 30, 31 and 32 need a device check — the lock wind
 ## Repo check, release 4: the leftover items (0.155.4)
 The 12 low/medium items the repo-check plan left for the tracker (Part I: I13, I15, I18, I19, I24, I27, I34, I38–I42).
 
+CI green: run 49115669076 (commit 9bbb092, attempt 2 after a KSP plugin-download failure). Two fixes forward on the way: the Pay Later category query's parameters were renamed off the Java keyword `new`, and Copilot now reads "May" after "to/until" as the end month.
+
 **What changed**
 - Backups carry a payment's loan link (`loanAccountId`, backup format 26), so a restore no longer makes a paid loan instalment due again. Older backups restore unlinked, as before.
 - A history prune that runs while Demo mode is on converts real foreign-currency rows with every real account's currency (`LedgerFx.of`, the same builder as the balance flow), so those accounts' balances no longer shift.

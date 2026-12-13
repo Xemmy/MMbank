@@ -917,7 +917,7 @@ A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the med
 | I30 | Daily budget widget honours Hide balances and the app lock | 0.155.3 | ✅ 0.155.3 |
 | I31 | Widgets hide, lock and reload while a Glance session runs | 0.155.3 | ✅ 0.155.3 |
 | I32 | Widgets lock when the app-lock grace window runs out in the background | 0.155.3 | ✅ 0.155.3 |
-| I13 | Split group balances and settle-up per currency | 0.155.4 | ✅ 0.155.4 |
+| I13 | Split group balances and settle-up per currency | 0.155.4 | ✅ 0.155.4 (CI run 49115669076 green) |
 | I15 | Backups keep a payment's loan link (format 26) | 0.155.4 | ✅ 0.155.4 |
 | I18 | Demo-mode prune converts with every real account's currency | 0.155.4 | ✅ 0.155.4 |
 | I19 | Deleting or merging a category repoints Pay Later plans | 0.155.4 | ✅ 0.155.4 |
