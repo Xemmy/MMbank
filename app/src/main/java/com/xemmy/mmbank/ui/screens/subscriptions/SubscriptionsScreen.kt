@@ -125,7 +125,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     /** Loads the radar's verdict on every merchant with repeat charges: detected, possible, or why not. */
     fun openExplain() {
         viewModelScope.launch {
-            runCatching { _verdicts.value = SubscriptionRadarEngine.explain(container.transactionRepository.getAllReal(), never = container.preferences.neverSubscriptionKeys) }
+            runCatching { _verdicts.value = SubscriptionRadarEngine.explain(container.transactionRepository.getAllReal(), never = container.preferences.neverSubscriptionKeys, nowMillis = System.currentTimeMillis()) }
                 .onFailure { container.recordError("SubscriptionsViewModel.openExplain", it) }
         }
     }
@@ -759,6 +759,7 @@ internal fun verdictLabel(outcome: SubscriptionRadarEngine.Outcome): String = wh
         SubscriptionRadarEngine.Reason.TOO_FEW -> "Too few charges: ${outcome.detail}"
         SubscriptionRadarEngine.Reason.IRREGULAR_GAPS -> "Not on a regular rhythm: ${outcome.detail}"
         SubscriptionRadarEngine.Reason.NOT_A_SUBSCRIPTION -> outcome.detail
+        SubscriptionRadarEngine.Reason.STOPPED -> "Looks cancelled: ${outcome.detail}"
         SubscriptionRadarEngine.Reason.PRICE_VARIES -> "The price varies: ${outcome.detail}"
         SubscriptionRadarEngine.Reason.MIXED_WITH_OTHER_PURCHASES -> "Mixed with other purchases: ${outcome.detail}"
     }

@@ -552,4 +552,39 @@ class SubscriptionRadarTest {
         val rejected = verdicts.single().outcome as SubscriptionRadarEngine.Outcome.Rejected
         assertEquals(SubscriptionRadarEngine.Reason.PRICE_VARIES, rejected.reason)
     }
+
+    @Test
+    fun `several price changes are one subscription when each price held`() {
+        val transactions = monthly("Netflix", "39.99", 150, count = 3) +
+            monthly("Netflix", "45.00", 90, count = 2) +
+            monthly("Netflix", "56.00", 0, count = 3)
+        val subscription = SubscriptionRadarEngine.detect(transactions).single()
+        assertEquals(0, subscription.averageAmount.compareTo(BigDecimal("56.00")))
+        assertEquals(0, subscription.previousAmount!!.compareTo(BigDecimal("45.00")))
+        assertEquals(8, subscription.occurrenceCount)
+    }
+
+    @Test
+    fun `an old price charged only once among several is still erratic spending`() {
+        val transactions = listOf(
+            tx("Random Store", "40.00", daysAgo = 120),
+            tx("Random Store", "40.00", daysAgo = 90),
+            tx("Random Store", "60.00", daysAgo = 60),
+            tx("Random Store", "50.00", daysAgo = 30),
+            tx("Random Store", "50.00", daysAgo = 0),
+        )
+        assertTrue(SubscriptionRadarEngine.detect(transactions).isEmpty())
+    }
+
+    @Test
+    fun `explain reports a series that stopped`() {
+        val ledger = monthly("Netflix", "39.99", 0)
+        val stopped = SubscriptionRadarEngine.explain(ledger, utc, nowMillis = baseTime + 90 * dayMillis).single()
+        val rejected = stopped.outcome as SubscriptionRadarEngine.Outcome.Rejected
+        assertEquals(SubscriptionRadarEngine.Reason.STOPPED, rejected.reason)
+        assertEquals("no charge for 90 days", rejected.detail)
+
+        val late = SubscriptionRadarEngine.explain(ledger, utc, nowMillis = baseTime + 40 * dayMillis).single()
+        assertEquals(SubscriptionRadarEngine.Outcome.Detected, late.outcome)
+    }
 }

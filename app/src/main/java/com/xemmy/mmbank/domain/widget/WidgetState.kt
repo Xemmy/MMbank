@@ -25,6 +25,13 @@ object WidgetGate {
         data == null || isEmpty(data) -> WidgetState.Empty
         else -> WidgetState.Normal(data)
     }
+
+    /** What to draw from a state [loaded] earlier: figures read before a lock or a hide never outlive it. */
+    fun <T> show(locked: Boolean, hideBalances: Boolean, loaded: WidgetState<T>): WidgetState<T> = when {
+        locked -> WidgetState.Locked
+        hideBalances -> WidgetState.Hidden
+        else -> loaded
+    }
 }
 
 data class BalanceWidgetData(val netWorth: Double, val change30d: Double?, val currency: String)

@@ -36,16 +36,32 @@ class AppLockController(
     private val _locked = MutableStateFlow(isEnabled() && graceExpired())
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
+    // True until the app is first opened: a capture can start the process with no screen at all.
+    @Volatile private var backgrounded = true
+
+    /**
+     * Whether opening the app right now would ask for auth. [locked] itself only
+     * turns true once the app is opened, so anything shown outside the app (the
+     * home-screen widgets) must ask this instead.
+     */
+    fun isEffectivelyLocked(): Boolean =
+        _locked.value || (isEnabled() && backgrounded && graceExpired())
+
+    /** Grace left for an app that has just been left; null when the lock is off or already engaged. */
+    fun millisUntilLock(): Long? = if (isEnabled() && !_locked.value) graceRemainingMillis() else null
+
     /**
      * True when more than the timeout has elapsed since the app was last
      * active. A never-recorded (first launch) or backwards-moving clock is
      * treated as expired so the lock fails safe to engaged.
      */
-    private fun graceExpired(): Boolean {
+    private fun graceExpired(): Boolean = graceRemainingMillis() <= 0L
+
+    private fun graceRemainingMillis(): Long {
         val last = lastActive.value
-        if (last <= 0L) return true
+        if (last <= 0L) return 0L
         val elapsed = now() - last
-        return elapsed < 0L || elapsed >= timeoutMillis()
+        return if (elapsed < 0L) 0L else (timeoutMillis() - elapsed).coerceAtLeast(0L)
     }
 
     /**
@@ -53,6 +69,7 @@ class AppLockController(
      * simply resumes its idle timer; past it, auth is required.
      */
     fun onAppForegrounded() {
+        backgrounded = false
         if (!isEnabled() || _locked.value) return
         if (graceExpired()) {
             sessionMonitor.stopMonitoring()
@@ -70,10 +87,12 @@ class AppLockController(
     fun onAppBackgrounded() {
         sessionMonitor.stopMonitoring()
         if (isEnabled() && !_locked.value) lastActive.value = now()
+        backgrounded = true   // after the stamp, so a widget never pairs it with an old one
     }
 
     /** A biometric/device-credential prompt succeeded. */
     fun onUnlocked() {
+        backgrounded = false
         _locked.value = false
         lastActive.value = now()
         armTimer()

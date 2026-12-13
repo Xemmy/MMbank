@@ -286,4 +286,44 @@ class CopilotAnswerEngineTest {
         val a = ask(CopilotIntent.SPEND, window = october, label = "in October")
         assertTrue(a.text, a.text.startsWith("You spent AED 1,000.00 in October"))
     }
+
+    @Test
+    fun `this week compares with last week even on a Monday or the 1st`() {
+        val monday = CopilotAnswerEngine.previousWindow(DateWindow(nov(2), nov(2)), nov(2), "this week")
+        assertEquals(DateWindow(oct(26), oct(26)), monday.first)
+        assertEquals("in the same days of the week before", monday.second)
+
+        // 1 June 2026 is a Monday: still a week, not June so far.
+        val june = LocalDate.of(2026, 6, 1)
+        val firstOfMonth = CopilotAnswerEngine.previousWindow(DateWindow(june, june.plusDays(2)), june.plusDays(2), "this week")
+        assertEquals(DateWindow(LocalDate.of(2026, 5, 25), LocalDate.of(2026, 5, 27)), firstOfMonth.first)
+    }
+
+    @Test
+    fun `a two-letter merchant does not count names that merely contain it`() {
+        val rows = listOf(
+            tx("300", nov(2), merchant = "du"),
+            tx("100", nov(3), merchant = "DU DUBAI"),
+            tx("50", nov(3), merchant = "Dubai Mall"),
+            tx("70", nov(4), merchant = "Dubai Duty Free"),
+        )
+        val a = ask(CopilotIntent.SPEND, CopilotSubject.MerchantSubject("du", "du", "du"), rows = rows)
+        assertEquals("You spent AED 400.00 at du this month (2 purchases).", a.text)
+        assertEquals(null, a.drillDown)
+    }
+
+    @Test
+    fun `an unknown name gets no total`() {
+        val a = CopilotAnswerEngine.answer(
+            query = CopilotQuery(CopilotIntent.SPEND, thisMonth, "this month", unknownName = "ikea"),
+            transactions = ledger,
+            categories = categories,
+            toBase = toBase,
+            currencyCode = "AED",
+            today = today,
+            zone = zone,
+        )
+        assertEquals("I found no category or merchant called \"ikea\" in your transactions, so there is nothing to add up.", a.text)
+        assertEquals(null, a.drillDown)
+    }
 }

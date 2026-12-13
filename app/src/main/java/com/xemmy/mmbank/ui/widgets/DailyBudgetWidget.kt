@@ -11,7 +11,6 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.action.actionStartActivity
-import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
@@ -20,10 +19,10 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.xemmy.mmbank.domain.ledger.LedgerMath
-import com.xemmy.mmbank.MMBankApp
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
-import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.widget.WidgetGate
+import com.xemmy.mmbank.domain.widget.WidgetState
 import com.xemmy.mmbank.ui.MainActivity
 import com.xemmy.mmbank.ui.util.asMoney
 import java.math.BigDecimal
@@ -34,7 +33,6 @@ import kotlinx.coroutines.flow.first
 
 /** Today's safe-to-spend figure, computed standalone for the widget's own refresh cycle. */
 private data class WidgetPacing(
-    val hasBudget: Boolean,
     val currencyCode: String,
     val allowance: Double = 0.0,
     val spentToday: Double = 0.0,
@@ -47,10 +45,14 @@ private data class WidgetPacing(
  * notification) rather than a widget-specific approximation. Only
  * same-currency debits count, mirroring [com.xemmy.mmbank.di.AppContainer.checkDailyBudgetPacing].
  */
-private suspend fun loadWidgetPacing(container: AppContainer): WidgetPacing {
+private suspend fun loadWidgetPacing(container: AppContainer): WidgetState<WidgetPacing> {
+    val locked = isLocked(container)
+    val hidden = container.hideBalances.value
+    // Never read the ledger for a widget that will not show it.
+    if (locked || hidden) return WidgetGate.decide<WidgetPacing>(locked, hidden, null)
     val base = container.preferences.defaultCurrency
     val monthlyBudget = container.preferences.monthlySpendBudget
-    if (monthlyBudget <= 0.0) return WidgetPacing(hasBudget = false, currencyCode = base)
+    if (monthlyBudget <= 0.0) return WidgetGate.decide<WidgetPacing>(false, false, null)
 
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -72,7 +74,7 @@ private suspend fun loadWidgetPacing(container: AppContainer): WidgetPacing {
         remainingDaysInMonth = DailyBudgetPacing.remainingDaysInMonth(today),
     ).toDouble()
 
-    return WidgetPacing(hasBudget = true, currencyCode = base, allowance = allowance, spentToday = spentToday)
+    return WidgetGate.decide(false, false, WidgetPacing(currencyCode = base, allowance = allowance, spentToday = spentToday))
 }
 
 /**
@@ -84,11 +86,7 @@ private suspend fun loadWidgetPacing(container: AppContainer): WidgetPacing {
  */
 class DailyBudgetWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val container = (context.applicationContext as MMBankApp).container
-        val pacing = loadWidgetPacing(container)
-        provideContent {
-            DailyBudgetWidgetContent(pacing)
-        }
+        provideGated(context, ::loadWidgetPacing) { state -> DailyBudgetWidgetContent(state) }
     }
 }
 
@@ -97,7 +95,7 @@ class DailyBudgetWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun DailyBudgetWidgetContent(pacing: WidgetPacing) {
+private fun DailyBudgetWidgetContent(state: WidgetState<WidgetPacing>) {
     val context = LocalContext.current
     // Colours come from the user's colour theme, day and night, like the other widgets.
     val colors = widgetColors(context)
@@ -114,12 +112,7 @@ private fun DailyBudgetWidgetContent(pacing: WidgetPacing) {
             .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
     ) {
         Text("Daily budget", style = TextStyle(color = WIDGET_TEXT, fontWeight = FontWeight.Medium))
-        if (!pacing.hasBudget) {
-            Text(
-                "Set a monthly budget in Settings to see today's allowance.",
-                style = TextStyle(color = WIDGET_TEXT_MUTED),
-            )
-        } else {
+        StateBody(state, "Set a monthly budget in Settings to see today's allowance.") { pacing ->
             Text(
                 pacing.remaining.asMoney(pacing.currencyCode) + " left today",
                 style = TextStyle(color = WIDGET_TEXT, fontWeight = FontWeight.Bold),

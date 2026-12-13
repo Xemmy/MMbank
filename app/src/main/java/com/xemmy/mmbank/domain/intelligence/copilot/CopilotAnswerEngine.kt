@@ -40,6 +40,9 @@ object CopilotAnswerEngine {
         zone: ZoneId = ZoneId.systemDefault(),
         formatMoney: (Double) -> String = { defaultMoney(currencyCode, it) },
     ): CopilotAnswer {
+        query.unknownName?.let {
+            return CopilotAnswer("I found no category or merchant called \"$it\" in your transactions, so there is nothing to add up.")
+        }
         val ctx = Ctx(query, transactions, categories, toBase, today, zone, formatMoney)
         val answer = when (query.intent) {
             CopilotIntent.SPEND -> ctx.spend()
@@ -53,7 +56,10 @@ object CopilotAnswerEngine {
             CopilotIntent.AVERAGE_PER_DAY -> ctx.averagePerDay()
         }
         val note = ctx.unconvertedNote()
-        return if (note == null) answer else answer.copy(text = answer.text + " " + note)
+        val text = if (note == null) answer.text else answer.text + " " + note
+        // Activity searches plain text: "du" would list every "Dubai" row, not the ones counted here.
+        val wholeWord = (query.subject as? CopilotSubject.MerchantSubject)?.wholeWordOnly == true
+        return CopilotAnswer(text, if (wholeWord) null else answer.drillDown)
     }
 
     /**
@@ -72,16 +78,17 @@ object CopilotAnswerEngine {
         val sameMonth = start.year == end.year && start.month == end.month
         // A one-day window ("today" on the 1st or on a Monday) is a day, not a
         // month or week to date -- unless the question said "this month/year".
-        val asDay = start == end && rangeLabel != "this month" && rangeLabel != "this year"
+        val weekToDate = rangeLabel == "this week"
+        val asDay = start == end && !weekToDate && rangeLabel != "this month" && rangeLabel != "this year"
         val yearToDate = rangeLabel == "this year"
-        if (!asDay && !yearToDate && start.dayOfMonth == 1 && sameMonth) {
+        if (!asDay && !yearToDate && !weekToDate && start.dayOfMonth == 1 && sameMonth) {
             val prevStart = start.minusMonths(1)
             val full = end == end.withDayOfMonth(end.lengthOfMonth())
             val prevEnd = if (full) prevStart.withDayOfMonth(prevStart.lengthOfMonth()) else end.minusMonths(1)
             val name = monthName(prevStart, today)
             return DateWindow(prevStart, prevEnd) to if (full) "in $name" else "in the same days of $name"
         }
-        if (!asDay && start.dayOfYear == 1 && start.year == end.year) {
+        if (!asDay && !weekToDate && start.dayOfYear == 1 && start.year == end.year) {
             val prevStart = start.minusYears(1)
             val full = end.dayOfYear == end.lengthOfYear()
             val prevEnd = if (full) LocalDate.of(prevStart.year, 12, 31) else end.minusYears(1)
@@ -131,7 +138,11 @@ object CopilotAnswerEngine {
                     (tx.categoryId == null && s.label.equals(UNCATEGORIZED, ignoreCase = true))
             is CopilotSubject.MerchantSubject -> {
                 val m = tx.merchant?.trim().orEmpty()
-                m.isNotEmpty() && (m.lowercase().contains(s.phrase) || MerchantNormalizer.key(m) == s.key)
+                if (s.wholeWordOnly) {
+                    s.phrase in CopilotQueryParser.normalize(m).split(" ")
+                } else {
+                    m.isNotEmpty() && (m.lowercase().contains(s.phrase) || MerchantNormalizer.key(m) == s.key)
+                }
             }
         }
 

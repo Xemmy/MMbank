@@ -1,7 +1,9 @@
 package com.xemmy.mmbank.ui.auth
 
+import android.view.ViewGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,12 +28,56 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.xemmy.mmbank.domain.auth.AppPinGate
 import com.xemmy.mmbank.domain.auth.PinCheck
 import com.xemmy.mmbank.ui.theme.MMTheme
 import kotlinx.coroutines.launch
+
+/**
+ * Hosts the lock in a window of its own. Dialogs and bottom sheets live in
+ * windows above the activity's, so a gate drawn inside the activity never
+ * covers one left open; this window is added when the lock engages, after (and
+ * so above) all of them. The box underneath covers the app until it is shown.
+ */
+@Composable
+fun LockWindow(
+    darkTheme: Boolean,
+    /** Back while locked: leave the app, never the lock. */
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(MMTheme.colors.canvas).pointerInput(Unit) {})
+    Dialog(
+        // Only Back gets here; nothing closes this window but unlocking.
+        onDismissRequest = onBack,
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        val view = LocalView.current
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            // Full height too, whatever this Android version measures the content to.
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // No fade-in: it would show the dialog underneath for a moment.
+            window.setWindowAnimations(0)
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+        content()
+    }
+}
 
 /**
  * Full-screen opaque gate drawn OVER the app content while the app lock is

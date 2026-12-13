@@ -40,7 +40,8 @@ object CopilotQueryParser {
         if (text.isBlank()) return null
         val subject = findSubject(text, categories, merchants)
         val intent = detectIntent(text) ?: if (subject != null) CopilotIntent.SPEND else return null
-        val range = parseRange(question, today) ?: defaultRange(today)
+        val range = (if (intent == CopilotIntent.COMPARE) rangeAgainstPrevious(text, today) else null)
+            ?: parseRange(question, today) ?: defaultRange(today)
         // A ranking question names a dimension, not a subject: "top merchants
         // in Dining" keeps Dining; "top categories" never narrows to one.
         val effectiveSubject = when (intent) {
@@ -51,7 +52,21 @@ object CopilotQueryParser {
             CopilotIntent.SAVINGS_RATE -> null
             else -> subject
         }
-        return CopilotQuery(intent, range.window, range.label, effectiveSubject)
+        val unknown = if (subject == null && intent in TOTAL_INTENTS) unmatchedName(text) else null
+        return CopilotQuery(intent, range.window, range.label, effectiveSubject, unknown)
+    }
+
+    private val COMPARE_TARGET =
+        Regex("""\b(?:than|with|to|vs|versus|against)\s+(?:the\s+|my\s+)?(?:last|previous)\s+(week|month|year)\b""")
+
+    /**
+     * "More than last month": last month is what to compare *with*, so the question is about this
+     * month so far. Null when another range is named too ("last month vs the previous month").
+     */
+    private fun rangeAgainstPrevious(text: String, today: LocalDate): CopilotRange? {
+        val target = COMPARE_TARGET.find(text) ?: return null
+        if (parseRange(text.removeRange(target.range), today) != null) return null
+        return parseRange("this " + target.groupValues[1], today)
     }
 
     /** "This month so far" -- what an unqualified question is about. */
@@ -207,9 +222,41 @@ object CopilotQueryParser {
             "categories merchant merchants store stores shop shops place places all time ever overall number " +
             "count please show tell give list breakdown more less up down change changed go goes went " +
             "single expensive thing item kept keep make made get got buy bought by can could would should " +
-            "you your it its there any some just only about around ytd mtd"
+            "you your it its there any some just only about around ytd mtd " +
+            "we us our he she they if as no am"
         ).split(" ").filter { it.isNotBlank() }.toSet() +
         Month.entries.flatMap { listOf(it.name.lowercase(), it.name.lowercase().take(3)) } + "sept"
+
+    /** Words that can follow "on", "at" or "from" without naming a shop or category. */
+    private val NOT_A_NAME: Set<String> = (
+        "date now then once least back off already recently lately monthly weekly yearly annually start beginning far online " +
+            "each every everything anything something nothing stuff things other others else myself yourself home work " +
+            "card cards credit debit account accounts bank cash night morning weekday weekdays weekend weekends " +
+            "monday tuesday wednesday thursday friday saturday sunday " +
+            "him her them someone people everyone before after since until till between during via through using again also too"
+        ).split(" ").toSet()
+
+    /** Questions whose answer is a total, wrong for a name that matched nothing. */
+    private val TOTAL_INTENTS = setOf(
+        CopilotIntent.SPEND, CopilotIntent.TRANSACTION_COUNT, CopilotIntent.AVERAGE_PER_DAY, CopilotIntent.COMPARE,
+    )
+
+    /** "5", "5th": a day, not a name. */
+    private val DAY_NUMBER = Regex("""\d+(?:st|nd|rd|th)?""")
+
+    private val NAME_CUE = Regex(
+        """\b(?:at|on|from|(?:pay|paid|go|went|been) to|(?:pay|paid)(?: for)?)\s+(?:(?:a|an|the|my|our)\s+)*""",
+    )
+
+    /** The name after "at", "on", "from", "paid (to)" or "went to" ("al maya" in "spent at al maya last week"), or null. */
+    private fun unmatchedName(text: String): String? =
+        NAME_CUE.findAll(text).map { cue ->
+            text.substring(cue.range.last + 1).split(" ")
+                .takeWhile { w ->
+                    w.isNotEmpty() && w !in GRAMMAR_WORDS && w !in NOT_A_NAME && w !in CURRENCY_WORDS && !DAY_NUMBER.matches(w)
+                }
+                .joinToString(" ")
+        }.firstOrNull { it.isNotEmpty() }
 
     /**
      * Everyday words for the seeded category names. Used only when a category
@@ -293,11 +340,12 @@ object CopilotQueryParser {
         var best: Match? = null
         for (raw in merchants.asSequence().map { it.trim() }.filter { it.isNotEmpty() }.distinct()) {
             val key = MerchantNormalizer.key(raw)
-            val phrases = listOf(normalize(raw), key)
-                .map { p -> p.split(" ").filter { it.isNotEmpty() } }
-                .filter { ws -> ws.joinToString(" ").length >= 3 && ws.any { it !in GRAMMAR_WORDS } }
-                .distinct()
             val label = MerchantNormalizer.displayName(raw)?.takeIf { it.isNotBlank() } ?: raw
+            // A two-letter name ("DU DUBAI") has no key; its cleaned name stands in.
+            val phrases = listOf(normalize(raw), key.ifEmpty { normalize(label) })
+                .map { p -> p.split(" ").filter { it.isNotEmpty() } }
+                .filter { ws -> isNameLength(ws.joinToString(" ")) && ws.any { it !in GRAMMAR_WORDS } }
+                .distinct()
 
             val exact = phrases.filter { ws -> containsSequence(stems, ws.map(::stem)) }
                 .maxByOrNull { it.joinToString(" ").length }
@@ -318,6 +366,10 @@ object CopilotQueryParser {
         }
         return best
     }
+
+    /** Three characters, or a two-letter name ("du"); two digits would match "the last 12 months". */
+    private fun isNameLength(phrase: String): Boolean =
+        phrase.length >= 3 || (phrase.length == 2 && phrase.all(Char::isLetter))
 
     // ----------------------------------------------------------------- dates
 

@@ -21,9 +21,13 @@ import com.xemmy.mmbank.ui.screens.dashboard.fiatNetWorthAt
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 
-private fun isLocked(container: AppContainer) = container.appLock.locked.value
+internal fun isLocked(container: AppContainer) = container.appLock.isEffectivelyLocked()
 
 /** Net worth now and 30 days ago, fiat only, by the same rules as Home. */
 internal suspend fun loadBalanceWidget(container: AppContainer): WidgetState<BalanceWidgetData> {
@@ -88,7 +92,13 @@ internal suspend fun loadBudgetsWidget(container: AppContainer): WidgetState<Bud
 
 /** Redraws every MMbank widget; called when the ledger or a display setting changes. */
 object WidgetRefresher {
+    private val _refreshes = MutableStateFlow(0)
+
+    /** Counts refreshes, so a widget whose Glance session is still alive reloads too (see [provideGated]). */
+    internal val refreshes: StateFlow<Int> = _refreshes.asStateFlow()
+
     suspend fun refreshAll(context: Context) {
+        _refreshes.update { it + 1 }
         runCatching { DailyBudgetWidget().updateAll(context) }
         runCatching { BalanceWidget().updateAll(context) }
         runCatching { SpendingWidget().updateAll(context) }

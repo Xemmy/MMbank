@@ -65,4 +65,35 @@ class AffordCheckTest {
         assertTrue(ok.startsWith("Yes, AED 5,000 fits."))
         assertTrue(ok.contains("3.8 months of essentials"))
     }
+
+    @Test
+    fun `the price wins over other numbers in the question`() {
+        assertEquals(AffordCheck.Ask(5_000.0, null), AffordCheck.parse("Can I afford an iPhone 16 for 5000?"))
+        assertEquals(AffordCheck.Ask(5_000.0, null), AffordCheck.parse("can I afford 5000 for 2 weeks"))
+        // Next to a currency beats larger.
+        assertEquals(AffordCheck.Ask(900.0, "AED"), AffordCheck.parse("can I afford a 2024 console at 900 AED"))
+        assertEquals(AffordCheck.Ask(4_500.0, "AED"), AffordCheck.parse("can I afford an iPhone 16 AED 4,500"))
+        // Digits inside a product name are not a price, and "try" is a verb here, not the lira.
+        assertEquals(AffordCheck.Ask(2_000.0, null), AffordCheck.parse("can I afford a 256gb phone for 2000"))
+        assertEquals(AffordCheck.Ask(300.0, null), AffordCheck.parse("can I afford to try 2 classes for 300"))
+        assertNull(AffordCheck.parse("can I afford a PS5"))
+    }
+
+    @Test
+    fun `the currency is read with the amount`() {
+        assertEquals(AffordCheck.Ask(1_000.0, "USD"), AffordCheck.parse("Can I afford 1000 USD?"))
+        assertEquals(AffordCheck.Ask(250.0, "USD"), AffordCheck.parse("can I afford \$250 shoes"))
+        assertEquals(AffordCheck.Ask(800.0, "EUR"), AffordCheck.parse("can I afford 800 euros"))
+        assertEquals(AffordCheck.Ask(5_000.0, "AED"), AffordCheck.parse("can I afford 5000dhs"))
+        assertEquals(AffordCheck.Ask(2_500.0, "AED"), AffordCheck.parse("can I afford 2.5k dirhams"))
+        assertEquals(AffordCheck.Ask(5_000.0, null), AffordCheck.parse("can I afford 5000"))
+    }
+
+    @Test
+    fun `no exchange rate is said, not guessed`() {
+        assertEquals(
+            "I have no exchange rate for USD yet, so I can't compare that with your money. Ask again with the price in AED.",
+            AffordCheck.noRateWording("USD", "AED"),
+        )
+    }
 }

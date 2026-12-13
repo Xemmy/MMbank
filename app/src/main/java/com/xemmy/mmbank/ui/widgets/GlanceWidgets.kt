@@ -3,6 +3,12 @@ package com.xemmy.mmbank.ui.widgets
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -27,15 +33,19 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.xemmy.mmbank.MMBankApp
+import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.widget.BalanceWidgetData
 import com.xemmy.mmbank.domain.widget.BudgetsWidgetData
 import com.xemmy.mmbank.domain.widget.SpendingWidgetData
 import com.xemmy.mmbank.domain.widget.WidgetData
+import com.xemmy.mmbank.domain.widget.WidgetGate
 import com.xemmy.mmbank.domain.widget.WidgetState
 import com.xemmy.mmbank.ui.MainActivity
 import com.xemmy.mmbank.ui.theme.mmColors
 import com.xemmy.mmbank.ui.util.asMoney
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Token colours for a widget, day and night, from the user's chosen colour theme (never raw hex). */
 internal class WidgetColors(
@@ -66,27 +76,53 @@ internal fun widgetColors(context: Context): WidgetColors {
 
 private fun container(context: Context) = (context.applicationContext as MMBankApp).container
 
+/** Everything a loaded widget state depends on; any change means loading again. */
+private data class WidgetTrigger(val locked: Boolean, val hidden: Boolean, val refresh: Int)
+
+private class WidgetLoad<T>(val trigger: WidgetTrigger, val state: WidgetState<T>)
+
+/**
+ * Shows what [load] returns, kept current. While a Glance session is alive (about 45 s after an
+ * update) `updateAll` only recomposes and never runs `provideGlance` again, so the lock, "hide
+ * balances" and refreshes are observed inside the content: hiding applies at once, figures reload.
+ */
+internal suspend fun <T> GlanceAppWidget.provideGated(
+    context: Context,
+    load: suspend (AppContainer) -> WidgetState<T>,
+    content: @Composable (WidgetState<T>) -> Unit,
+) {
+    val app = container(context)
+    suspend fun loadFor(trigger: WidgetTrigger) = WidgetLoad(trigger, withContext(Dispatchers.Default) { load(app) })
+    val first = loadFor(WidgetTrigger(app.appLock.locked.value, app.hideBalances.value, WidgetRefresher.refreshes.value))
+    provideContent {
+        val locked by app.appLock.locked.collectAsState()
+        val hidden by app.hideBalances.collectAsState()
+        val refresh by WidgetRefresher.refreshes.collectAsState()
+        val trigger = WidgetTrigger(locked, hidden, refresh)
+        var loaded by remember { mutableStateOf(first) }
+        LaunchedEffect(trigger) { if (loaded.trigger != trigger) loaded = loadFor(trigger) }
+        content(WidgetGate.show(locked, hidden, loaded.state))
+    }
+}
+
 /** Net worth and its 30-day change. */
 class BalanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = loadBalanceWidget(container(context))
-        provideContent { WidgetFrame(title = "Net worth") { BalanceBody(state) } }
+        provideGated(context, ::loadBalanceWidget) { state -> WidgetFrame(title = "Net worth") { BalanceBody(state) } }
     }
 }
 
 /** This month's spending and its biggest categories. */
 class SpendingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = loadSpendingWidget(container(context))
-        provideContent { WidgetFrame(title = "Spent this month") { SpendingBody(state) } }
+        provideGated(context, ::loadSpendingWidget) { state -> WidgetFrame(title = "Spent this month") { SpendingBody(state) } }
     }
 }
 
 /** Up to four capped categories with bars. */
 class BudgetsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = loadBudgetsWidget(container(context))
-        provideContent { WidgetFrame(title = "Budgets") { BudgetsBody(state) } }
+        provideGated(context, ::loadBudgetsWidget) { state -> WidgetFrame(title = "Budgets") { BudgetsBody(state) } }
     }
 }
 
@@ -126,7 +162,7 @@ private fun Message(text: String) {
 }
 
 @Composable
-private fun <T> StateBody(state: WidgetState<T>, empty: String, normal: @Composable (T) -> Unit) {
+internal fun <T> StateBody(state: WidgetState<T>, empty: String, normal: @Composable (T) -> Unit) {
     when (state) {
         WidgetState.Locked -> Message("Locked. Open MMbank to unlock.")
         WidgetState.Hidden -> Message("Balances are hidden.")

@@ -42,7 +42,10 @@ class MMBankApp : Application() {
                 container.refreshLockAvailability()
                 container.appLock.onAppForegrounded()
             }
-            override fun onStop(owner: LifecycleOwner) = container.appLock.onAppBackgrounded()
+            override fun onStop(owner: LifecycleOwner) {
+                container.appLock.onAppBackgrounded()
+                container.scheduleWidgetLock()
+            }
         })
     }
 

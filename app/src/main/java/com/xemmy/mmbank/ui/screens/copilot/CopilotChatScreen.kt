@@ -185,11 +185,23 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                 )
             }
             is CopilotDecision.CanAfford -> {
-                val snapshot = container.buildAdviceSnapshot(container.adviceProfile.value)
-                val verdict = AffordCheck.evaluate(decision.amount, snapshot)
+                val code = decision.currencyCode ?: base
+                val inBase = CurrencyMath.toBase(decision.amount, code, base, ratesFromBase)
+                val text = if (inBase == null) {
+                    AffordCheck.noRateWording(code, base)
+                } else {
+                    val snapshot = container.buildAdviceSnapshot(container.adviceProfile.value)
+                    val verdict = AffordCheck.evaluate(inBase, snapshot)
+                    val converted = if (code.equals(base, ignoreCase = true)) {
+                        ""
+                    } else {
+                        "${moneyLabel(decision.amount, code)} is about ${moneyLabel(inBase, base)}. "
+                    }
+                    converted + AffordCheck.wording(verdict) { moneyLabel(it, base) }
+                }
                 ChatMessage(
                     fromUser = false,
-                    text = AffordCheck.wording(verdict) { moneyLabel(it, base) },
+                    text = text,
                     onDevice = true,
                 )
             }

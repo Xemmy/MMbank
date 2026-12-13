@@ -63,4 +63,18 @@ class WidgetStateTest {
         assertEquals(-1, WidgetData.changeSign(-0.5))
         assertEquals(0, WidgetData.changeSign(0.001))
     }
+
+    @Test
+    fun `figures loaded earlier are replaced as soon as the app locks or hides`() {
+        val loaded: WidgetState<SpendingWidgetData> = WidgetState.Normal(data)
+        assertEquals(WidgetState.Locked, WidgetGate.show(locked = true, hideBalances = true, loaded = loaded))
+        assertEquals(WidgetState.Hidden, WidgetGate.show(locked = false, hideBalances = true, loaded = loaded))
+        assertEquals(loaded, WidgetGate.show(locked = false, hideBalances = false, loaded = loaded))
+    }
+
+    @Test
+    fun `unhiding keeps showing the hidden state until the figures are loaded again`() {
+        val loaded: WidgetState<SpendingWidgetData> = WidgetState.Hidden
+        assertEquals(WidgetState.Hidden, WidgetGate.show(locked = false, hideBalances = false, loaded = loaded))
+    }
 }

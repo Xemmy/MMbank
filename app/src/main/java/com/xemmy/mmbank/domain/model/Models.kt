@@ -684,7 +684,8 @@ data class Subscription(
     /**
      * Added by hand rather than detected. A rescan keeps the typed amount and
      * cadence of such a row and never removes it, even with too few charges for
-     * the radar to see a pattern.
+     * the radar to see a pattern. Only a price change in the bank's own charges
+     * moves the amount; the old one goes to [previousAmount].
      */
     val isManual: Boolean = false,
     /** Brand key of [merchant] (see SubscriptionRescan.keyOf); lets a renamed SMS still match its row. */

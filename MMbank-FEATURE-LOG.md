@@ -5298,3 +5298,16 @@ CI green: run 49104955164 (commit f9cf2d0).
 Tests: added to `CreditCardStatusCalculatorTest`, `CardPaymentRemindersTest`, `BalanceNeutralFilingTest`, `AccountRepositoryImplDeleteTest`, `MigrationSqlTest`, `PayLaterSplitTest`, `CategoryBudgetCalculatorTest`, `CategoryHierarchyTest`, `CashFlowForecasterTest`, `ComputeFinancialHealthTest`, `TransferLegsTest`, `TransactionEditorFormTest`.
 
 Not covered by CI: fixes 35, 36 and 37 (the editor forms: first-frame currency, waiting for the write before closing, the transfer note) and the live Demo-mode switching of Pay Later screens need a device check; the Room paths of split-review filing and account delete, and the AppContainer wiring of budget alerts, are covered only through their pure rules. Pay Later plans Demo mode already wrote as real are not cleaned up. Foreign card charges still use today's rate, not the bank's posted rate.
+
+## Repo check, release 3: subscriptions, Copilot, app lock and widgets (0.155.3)
+Last of three fix releases from the 0.155.0 repo check (tracker Part I).
+
+**What changed**
+- Subscriptions: a rescan drops a detected series that has stopped (its next due date plus one more cycle has passed), and one series with several price changes stays one row. A new price on a user-owned subscription updates that row (with a "was X" line) instead of adding a second row at the new price.
+- Copilot: "did I spend more than last month" compares this month so far with the same days of last month (likewise week and year). "How much at Ikea" says no merchant or category by that name is known instead of answering with total spending, and two-letter merchants like du are recognised. "Can I afford an iPhone 16 for 5000" reads the price (numbers next to a currency win, numbers glued to letters are skipped) and converts a named currency ("1000 USD").
+- App lock: the lock screen sits in its own window above any dialog or sheet that was open; after a restart while locked the app content is composed only after the first unlock.
+- Widgets: the Daily budget widget honours Hide balances and the app lock like the others; all widgets hide, lock and reload while their Glance session is still running; widgets lock once the app-lock grace window runs out while the app is in the background (`AppLockController.isEffectivelyLocked`, re-checked by `WidgetLockWorker`).
+
+Tests: added to `AffordCheckTest`, `AppLockControllerTest`, `SubscriptionRadarTest`, `SubscriptionRescanTest`, `CopilotAnswerEngineTest`, `CopilotQueryParserTest`, `CopilotResponderTest`, `WidgetStateTest`.
+
+Not covered by CI: fixes 28, 30, 31 and 32 need a device check — the lock window over open dialogs and sheets (and after rotation while locked), the Glance widget drawing, live hide/lock while a widget session runs, and widget locking after the grace timeout in the background. Copilot wording and subscription rows on real data.

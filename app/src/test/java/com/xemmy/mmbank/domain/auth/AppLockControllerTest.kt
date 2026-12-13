@@ -173,4 +173,67 @@ class AppLockControllerTest {
         c.onSettingsChanged()
         assertEquals(120_000L, monitor.lastTimeoutMs)
     }
+
+    @Test
+    fun `a backgrounded app is effectively locked once the grace window ends`() {
+        val clock = FakeClock()
+        val c = controller(timeoutMs = 300_000L, clock = clock)
+        c.onUnlocked()
+        c.onAppBackgrounded()
+        assertFalse(c.isEffectivelyLocked())
+        clock.nowMs += 299_999L
+        assertFalse(c.isEffectivelyLocked())
+        clock.nowMs += 1L                 // exactly 5 min away
+        assertTrue(c.isEffectivelyLocked())
+        assertFalse(c.locked.value)       // the gate itself still engages on the next open
+        c.onAppForegrounded()
+        assertTrue(c.locked.value)
+    }
+
+    @Test
+    fun `an app in use is not effectively locked however long ago it was unlocked`() {
+        val clock = FakeClock()
+        val c = controller(timeoutMs = 300_000L, clock = clock)
+        c.onAppForegrounded()
+        assertTrue(c.isEffectivelyLocked())   // the gate is up
+        c.onUnlocked()
+        clock.nowMs += 600_000L
+        assertFalse(c.isEffectivelyLocked())
+    }
+
+    @Test
+    fun `a process started in the background locks when the saved grace window ends`() {
+        val clock = FakeClock(nowMs = 1_060_000L)
+        val lastActive = FakeLastActive(value = 1_000_000L) // 60s earlier
+        val c = controller(timeoutMs = 300_000L, clock = clock, lastActive = lastActive)
+        assertFalse(c.isEffectivelyLocked())
+        clock.nowMs = 1_400_000L          // 400s > 300s, the app never opened
+        assertTrue(c.isEffectivelyLocked())
+        assertFalse(c.locked.value)
+    }
+
+    @Test
+    fun `a disabled lock is never effectively locked and has nothing to schedule`() {
+        val clock = FakeClock()
+        val c = controller(enabled = false, clock = clock)
+        c.onAppBackgrounded()
+        clock.nowMs += 600_000L
+        assertFalse(c.isEffectivelyLocked())
+        assertEquals(null, c.millisUntilLock())
+    }
+
+    @Test
+    fun `time until lock counts down from leaving the app and stops at zero`() {
+        val clock = FakeClock()
+        val c = controller(timeoutMs = 300_000L, clock = clock)
+        assertEquals(null, c.millisUntilLock())       // starts locked
+        c.onUnlocked()
+        clock.nowMs += 100_000L
+        c.onAppBackgrounded()                         // re-stamps last-active
+        assertEquals(300_000L, c.millisUntilLock())
+        clock.nowMs += 60_000L
+        assertEquals(240_000L, c.millisUntilLock())
+        clock.nowMs += 600_000L
+        assertEquals(0L, c.millisUntilLock())
+    }
 }

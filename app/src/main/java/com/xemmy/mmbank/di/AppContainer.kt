@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
@@ -368,6 +369,23 @@ class AppContainer(context: Context) {
                 .debounce(3_000)
                 .collect { com.xemmy.mmbank.ui.widgets.WidgetRefresher.refreshAll(appContext) }
         }
+    }
+
+    /**
+     * One widget redraw for when the app lock's grace window ends; called as the app goes to the
+     * background. WorkManager rather than a Handler, which would not fire while the phone sleeps.
+     */
+    fun scheduleWidgetLock() {
+        val delayMillis = appLock.millisUntilLock() ?: return
+        runCatching {
+            WorkManager.getInstance(appContext).enqueueUniqueWork(
+                com.xemmy.mmbank.ui.widgets.WidgetLockWorker.WORK_NAME,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<com.xemmy.mmbank.ui.widgets.WidgetLockWorker>()
+                    .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+                    .build(),
+            )
+        }.onFailure { recordError("AppContainer.scheduleWidgetLock", it) }
     }
 
     fun setAppLockEnabled(enabled: Boolean) {

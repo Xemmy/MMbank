@@ -908,15 +908,15 @@ A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the med
 | I8 | Card statement, amount due and cycle spend in the card's currency | 0.155.2 | ✅ 0.155.2 |
 | I11 | Budget cap alerts include sub-category spending and check capped parents | 0.155.2 | ✅ 0.155.2 |
 | I26 | A manual payday rolls to next month once its salary has arrived | 0.155.2 | ✅ 0.155.2 |
-| I20 | Rescan drops stopped series and recognises several price changes | 0.155.3 | ⬜ |
-| I21 | A new price on a user-owned subscription updates that row | 0.155.3 | ⬜ |
-| I22 | Copilot "more than last month" compares like periods | 0.155.3 | ⬜ |
-| I23 | Copilot says when a named merchant is unknown; two-letter merchants like du | 0.155.3 | ⬜ |
-| I25 | "Can I afford" picks the price and converts its currency | 0.155.3 | ⬜ |
-| I28 | App lock in its own window, above dialogs and sheets | 0.155.3 | ⬜ |
-| I30 | Daily budget widget honours Hide balances and the app lock | 0.155.3 | ⬜ |
-| I31 | Widgets hide, lock and reload while a Glance session runs | 0.155.3 | ⬜ |
-| I32 | Widgets lock when the app-lock grace window runs out in the background | 0.155.3 | ⬜ |
+| I20 | Rescan drops stopped series and recognises several price changes | 0.155.3 | ✅ 0.155.3 |
+| I21 | A new price on a user-owned subscription updates that row | 0.155.3 | ✅ 0.155.3 |
+| I22 | Copilot "more than last month" compares like periods | 0.155.3 | ✅ 0.155.3 |
+| I23 | Copilot says when a named merchant is unknown; two-letter merchants like du | 0.155.3 | ✅ 0.155.3 |
+| I25 | "Can I afford" picks the price and converts its currency | 0.155.3 | ✅ 0.155.3 |
+| I28 | App lock in its own window, above dialogs and sheets | 0.155.3 | ✅ 0.155.3 |
+| I30 | Daily budget widget honours Hide balances and the app lock | 0.155.3 | ✅ 0.155.3 |
+| I31 | Widgets hide, lock and reload while a Glance session runs | 0.155.3 | ✅ 0.155.3 |
+| I32 | Widgets lock when the app-lock grace window runs out in the background | 0.155.3 | ✅ 0.155.3 |
 
 **Open, not scheduled:**
 

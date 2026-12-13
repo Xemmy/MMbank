@@ -52,7 +52,7 @@ object SubscriptionRadarEngine {
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
     /** How far a gap may sit from a cadence's nominal length, in days. */
-    private fun toleranceDays(cadence: SubscriptionCadence): Long = when (cadence) {
+    internal fun toleranceDays(cadence: SubscriptionCadence): Long = when (cadence) {
         SubscriptionCadence.WEEKLY -> 2L
         SubscriptionCadence.BIWEEKLY -> 3L
         SubscriptionCadence.MONTHLY -> 5L
@@ -237,7 +237,7 @@ object SubscriptionRadarEngine {
 
     // ---- "Why isn't X detected?" -------------------------------------------------
 
-    enum class Reason { TOO_FEW, IRREGULAR_GAPS, PRICE_VARIES, MIXED_WITH_OTHER_PURCHASES, NOT_A_SUBSCRIPTION }
+    enum class Reason { TOO_FEW, IRREGULAR_GAPS, PRICE_VARIES, MIXED_WITH_OTHER_PURCHASES, NOT_A_SUBSCRIPTION, STOPPED }
 
     sealed interface Outcome {
         data object Detected : Outcome
@@ -257,9 +257,15 @@ object SubscriptionRadarEngine {
     /**
      * Per merchant brand + amount cluster (2+ charges), says whether the radar
      * detected it, would show it as possible, or why it did not -- the user-facing
-     * answer to "it picked up only one".
+     * answer to "it picked up only one". With [nowMillis], a series that ended
+     * long ago is reported as stopped, as the rescan treats it.
      */
-    fun explain(transactions: List<Transaction>, zone: ZoneId = ZoneId.systemDefault(), never: Set<String> = emptySet()): List<Verdict> {
+    fun explain(
+        transactions: List<Transaction>,
+        zone: ZoneId = ZoneId.systemDefault(),
+        never: Set<String> = emptySet(),
+        nowMillis: Long? = null,
+    ): List<Verdict> {
         val verdicts = mutableListOf<Verdict>()
         for ((key, group) in groups(transactions)) {
             val sorted = group.sortedBy { it.timestampMillis }
@@ -296,7 +302,13 @@ object SubscriptionRadarEngine {
             for (cluster in clusters) {
                 if (cluster.size < 2) continue
                 val avg = averageOf(cluster) ?: continue
+                val series = (active + possible).filter { f -> cluster.any { tx -> f.charges.any { it === tx } } }
                 val outcome = when {
+                    nowMillis != null && series.isNotEmpty() && series.all { hasStopped(it.subscription, nowMillis, zone) } ->
+                        Outcome.Rejected(
+                            Reason.STOPPED,
+                            "no charge for ${(nowMillis - series.maxOf { it.subscription.lastSeenMillis }) / DAY_MILLIS} days",
+                        )
                     active.any { f -> cluster.any { tx -> f.charges.any { it === tx } } } -> Outcome.Detected
                     possible.firstOrNull { f -> cluster.any { tx -> f.charges.any { it === tx } } } != null ->
                         Outcome.Possible(possible.first { f -> cluster.any { tx -> f.charges.any { it === tx } } }.subscription.confidence)
@@ -446,7 +458,8 @@ object SubscriptionRadarEngine {
      * radar entirely -- exactly when the user most wants to be told.
      *
      * Splits at the last amount change: charges matching the newest amount are
-     * the current price, everything before it must be internally consistent to
+     * the current price, everything before it must be one steady price, or
+     * several (39.99, then 45, then 56) of at least two charges each, to
      * qualify. One charge at the new price is enough, since a rise is usually
      * noticed at the first renewal that carries it.
      */
@@ -463,10 +476,15 @@ object SubscriptionRadarEngine {
         val recent = sorted.subList(splitIndex, sorted.size)
         if (older.isEmpty() || recent.isEmpty()) return null
 
-        // The older run has to be a steady price too. Three different amounts
-        // in a row is erratic spending at one merchant, not a price rise.
-        val previousPrice = averageOf(older) ?: return null
-        if (older.any { !withinVariance(it.amount, previousPrice, threshold) }) return null
+        // The older charges have to be steady too: one price, or several held for
+        // at least two charges each. Three different amounts in a row is erratic
+        // spending at one merchant, not a price rise.
+        var previousPrice = averageOf(older) ?: return null
+        if (older.any { !withinVariance(it.amount, previousPrice, threshold) }) {
+            val runs = steadyRuns(older, threshold)
+            if (runs.any { it.size < 2 }) return null
+            previousPrice = averageOf(runs.last()) ?: return null
+        }
 
         val currentPrice = averageOf(recent) ?: return null
         // Guard the boundary: if the two runs are within variance of each other
@@ -474,6 +492,28 @@ object SubscriptionRadarEngine {
         if (withinVariance(currentPrice, previousPrice, threshold)) return null
 
         return build(sorted, cadence, price = currentPrice, previousPrice = previousPrice, zone = zone)
+    }
+
+    /** Charges in date order, split wherever the amount leaves [threshold] of the run's first amount. */
+    private fun steadyRuns(charges: List<Transaction>, threshold: Double): List<List<Transaction>> {
+        val runs = mutableListOf<MutableList<Transaction>>()
+        for (tx in charges) {
+            val current = runs.lastOrNull()
+            if (current != null && withinVariance(tx.amount, current.first().amount, threshold)) {
+                current += tx
+            } else {
+                runs += mutableListOf(tx)
+            }
+        }
+        return runs
+    }
+
+    /** True when the next charge is over one whole extra cycle late: cancelled, not merely late or one cycle missed. */
+    internal fun hasStopped(subscription: Subscription, nowMillis: Long, zone: ZoneId): Boolean {
+        val due = Instant.ofEpochMilli(subscription.nextDueDateMillis).atZone(zone)
+        val oneMore = subscription.cadence.months?.let { due.plusMonths(it.toLong()) }
+            ?: due.plusDays(subscription.cadence.nominalDays)
+        return oneMore.toInstant().toEpochMilli() < nowMillis
     }
 
     private fun build(

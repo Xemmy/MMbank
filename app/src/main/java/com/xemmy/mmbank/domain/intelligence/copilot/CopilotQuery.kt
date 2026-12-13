@@ -57,7 +57,10 @@ sealed interface CopilotSubject {
         override val label: String,
         val phrase: String,
         val key: String,
-    ) : CopilotSubject
+    ) : CopilotSubject {
+        /** "du" must match a whole word: as plain text it is also in "Dubai". */
+        val wholeWordOnly: Boolean get() = phrase.length < 3
+    }
 }
 
 /** A parsed question: what, over which days, about what. */
@@ -67,6 +70,8 @@ data class CopilotQuery(
     /** Human label for [window], e.g. "this month", "October 2026", "the last 7 days". */
     val rangeLabel: String,
     val subject: CopilotSubject? = null,
+    /** A name in the question ("ikea") that is no category or merchant of the user's: there is nothing to total. */
+    val unknownName: String? = null,
 )
 
 /** A time range found in a question. */

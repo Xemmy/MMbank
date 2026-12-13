@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -98,6 +99,7 @@ import com.xemmy.mmbank.diagnostics.Diagnostics
 import com.xemmy.mmbank.domain.model.BackgroundStyle
 import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
 import com.xemmy.mmbank.ui.auth.LockScreen
+import com.xemmy.mmbank.ui.auth.LockWindow
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.navigation.TabRouting
@@ -205,17 +207,24 @@ class MainActivity : FragmentActivity() {
                 val locked by container.appLock.locked.collectAsStateWithLifecycle()
                 val backgroundStyle by container.backgroundPreset.collectAsStateWithLifecycle()
                 val celebration = remember { CelebrationState() }
+                // Opened (or recreated) while locked: the app waits for the first unlock,
+                // because a dialog it restores would open above the lock window.
+                val appShown = remember { mutableStateOf(!locked) }
+                if (!locked) appShown.value = true
                 CompositionLocalProvider(LocalCelebration provides celebration) {
                 Box {
                     // While locked, hide the ledger from TalkBack as well as from touch.
                     Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
-                    MMbankApp(openUncategorizedQueue = openUncategorizedQueue, backgroundStyle = backgroundStyle)
+                    if (appShown.value) {
+                        MMbankApp(openUncategorizedQueue = openUncategorizedQueue, backgroundStyle = backgroundStyle)
+                    }
                     }
                     // Milestone confetti above every screen, below the lock gate; takes no touches.
                     ConfettiOverlay(celebration)
                     // Opaque gate over (not instead of) the app so navigation
                     // and screen state survive a lock/unlock round-trip.
                     if (locked) {
+                        LockWindow(darkTheme = darkTheme, onBack = { moveTaskToBack(true) }) {
                         LockScreen(
                             authenticate = {
                                 biometricAuth.promptAuth(
@@ -228,6 +237,7 @@ class MainActivity : FragmentActivity() {
                             pinAvailable = container.hasAppPin,
                             checkPin = { pin -> container.checkAppPin(pin) },
                         )
+                        }
                     }
                 }
                 }

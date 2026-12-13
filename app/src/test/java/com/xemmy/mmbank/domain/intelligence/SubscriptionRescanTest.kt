@@ -203,4 +203,138 @@ class SubscriptionRescanTest {
         // Without an anchor the old behaviour (drift) is unchanged.
         assertEquals(millis(LocalDate.of(2026, 3, 28)), roll(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 1), 0))
     }
+
+    @Test fun `a cancelled series still in the ledger is removed, a dismissed one is kept`() {
+        // Last charge 1 Oct 2025: due 1 Nov, one more cycle 1 Dec, long past on 15 Apr 2026.
+        val ledger = listOf(
+            tx(1, "Spotify", LocalDate.of(2025, 8, 1), amount = "19.99"),
+            tx(2, "Spotify", LocalDate.of(2025, 9, 1), amount = "19.99"),
+            tx(3, "Spotify", LocalDate.of(2025, 10, 1), amount = "19.99"),
+        )
+        val stored = row(5, "Spotify", amount = "19.99", manual = false)
+        val result = plan(listOf(stored), emptyList(), ledger)
+        assertEquals(listOf(5L), result.deleteIds)
+        assertTrue(result.upserts.isEmpty())
+        assertEquals(0, result.created)
+
+        val dismissed = plan(listOf(stored.copy(dismissed = true)), emptyList(), ledger)
+        assertTrue(dismissed.deleteIds.isEmpty())
+        assertTrue(dismissed.upserts.isEmpty())
+    }
+
+    @Test fun `a series that missed one recent cycle survives`() {
+        // Due 20 Mar, not charged; one more cycle is 20 Apr, still ahead of 15 Apr.
+        val ledger = listOf(
+            tx(1, "Spotify", LocalDate.of(2025, 12, 20), amount = "19.99"),
+            tx(2, "Spotify", LocalDate.of(2026, 1, 20), amount = "19.99"),
+            tx(3, "Spotify", LocalDate.of(2026, 2, 20), amount = "19.99"),
+        )
+        val result = plan(listOf(row(5, "Spotify", amount = "19.99", manual = false)), emptyList(), ledger)
+        assertTrue(result.deleteIds.isEmpty())
+        val kept = result.upserts.single()
+        assertEquals(5L, kept.id)
+        assertEquals(millis(LocalDate.of(2026, 3, 20)), kept.nextDueDateMillis)
+    }
+
+    @Test fun `two price changes leave one row at today's price`() {
+        // 1 Apr 2025 .. 1 Apr 2026: 5 x 39.99, 5 x 45.00, 3 x 56.00.
+        val amounts = List(5) { "39.99" } + List(5) { "45.00" } + List(3) { "56.00" }
+        val ledger = amounts.mapIndexed { i, amount ->
+            tx(i + 1L, "Netflix", LocalDate.of(2025, 4, 1).plusMonths(i.toLong()), amount)
+        }
+        val made = plan(emptyList(), emptyList(), ledger).upserts.single()
+        assertEquals(BigDecimal("56.00"), made.averageAmount)
+        assertEquals(BigDecimal("45.00"), made.previousAmount)
+        assertEquals(13, made.occurrenceCount)
+    }
+
+    private val risenNetflix = listOf(
+        tx(1, "Netflix", LocalDate.of(2025, 12, 1), amount = "39.99"),
+        tx(2, "Netflix", LocalDate.of(2026, 1, 1), amount = "39.99"),
+        tx(3, "Netflix", LocalDate.of(2026, 2, 1), amount = "45.99"),
+        tx(4, "Netflix", LocalDate.of(2026, 3, 1), amount = "45.99"),
+        tx(5, "Netflix", LocalDate.of(2026, 4, 1), amount = "45.99"),
+    )
+
+    @Test fun `a price rise on an owned row updates it and clears the duplicate`() {
+        val owned = row(1, "Netflix", amount = "39.99")
+        val duplicate = row(9, "Netflix", amount = "45.99", manual = false)
+        val links = listOf(SubscriptionLink(1, 1), SubscriptionLink(2, 1))
+
+        val result = plan(listOf(owned, duplicate), links, risenNetflix)
+
+        assertEquals(listOf(3L, 4L, 5L).map { SubscriptionLink(it, 1) }, result.newLinks)
+        assertEquals(0, result.created)
+        assertEquals(listOf(9L), result.deleteIds)
+        val next = result.upserts.single()
+        assertEquals(1L, next.id)
+        assertEquals(BigDecimal("45.99"), next.averageAmount)
+        assertEquals(BigDecimal("39.99"), next.previousAmount)
+        assertEquals(5, next.occurrenceCount)
+        assertEquals(millis(LocalDate.of(2026, 5, 1)), next.nextDueDateMillis)
+
+        // The next rescan has nothing left to change.
+        val again = plan(listOf(next), links + result.newLinks, risenNetflix)
+        assertTrue(again.upserts.isEmpty())
+        assertTrue(again.newLinks.isEmpty())
+    }
+
+    @Test fun `an edited row with no links follows the first charge at a new price`() {
+        val ledger = listOf(
+            tx(1, "Netflix", LocalDate.of(2026, 1, 1), amount = "39.99"),
+            tx(2, "Netflix", LocalDate.of(2026, 2, 1), amount = "39.99"),
+            tx(3, "Netflix", LocalDate.of(2026, 3, 1), amount = "39.99"),
+            tx(4, "Netflix", LocalDate.of(2026, 4, 1), amount = "45.99"),
+        )
+        val owned = row(1, "Netflix", amount = "39.99", lastSeen = millis(LocalDate.of(2026, 3, 1)))
+        val result = plan(listOf(owned), emptyList(), ledger)
+        assertEquals(0, result.created)
+        // Only the newer charge joins: an older one may have been detached by hand.
+        assertEquals(listOf(SubscriptionLink(4, 1)), result.newLinks)
+        val next = result.upserts.single()
+        assertEquals(BigDecimal("45.99"), next.averageAmount)
+        assertEquals(BigDecimal("39.99"), next.previousAmount)
+        assertEquals(millis(LocalDate.of(2026, 5, 1)), next.nextDueDateMillis)
+
+        // The unlinked charges at the old price do not come back as a second row.
+        val again = plan(listOf(next), result.newLinks, ledger)
+        assertEquals(0, again.created)
+        assertTrue(again.upserts.isEmpty())
+        assertTrue(again.newLinks.isEmpty())
+    }
+
+    @Test fun `a second plan running in parallel still gets its own row`() {
+        val mine = (1..4).map { tx(it.toLong(), "Netflix", LocalDate.of(2026, it, 1), amount = "39.99") }
+        val other = (1..3).map { tx(10L + it, "Netflix", LocalDate.of(2026, it, 15), amount = "45.99") }
+        val result = plan(listOf(row(1, "Netflix", amount = "39.99")), mine.map { SubscriptionLink(it.id, 1) }, mine + other)
+        assertEquals(1, result.created)
+        assertTrue(result.newLinks.isEmpty())
+        assertEquals(BigDecimal("39.99"), result.upserts.single { it.id == 1L }.averageAmount)
+    }
+
+    @Test fun `a new price is not guessed onto twins`() {
+        val ledger = listOf(
+            tx(1, "Gym", LocalDate.of(2026, 1, 1)),
+            tx(2, "Gym", LocalDate.of(2026, 1, 2)),
+            tx(3, "Gym", LocalDate.of(2026, 2, 1), amount = "60.00"),
+            tx(4, "Gym", LocalDate.of(2026, 3, 1), amount = "60.00"),
+            tx(5, "Gym", LocalDate.of(2026, 4, 1), amount = "60.00"),
+        )
+        val result = plan(
+            listOf(row(1, "Gym"), row(2, "Gym")),
+            listOf(SubscriptionLink(1, 1), SubscriptionLink(2, 2)),
+            ledger,
+        )
+        assertTrue(result.newLinks.isEmpty())
+        assertEquals(1, result.created)
+    }
+
+    @Test fun `a typed amount that is not the bank's price is never overwritten`() {
+        // The user tracks their half (20.00) of a 39.99 plan.
+        val links = listOf(SubscriptionLink(1, 1), SubscriptionLink(2, 1))
+        val result = plan(listOf(row(1, "Netflix", amount = "20.00")), links, risenNetflix)
+        assertTrue(result.newLinks.isEmpty())
+        assertEquals(BigDecimal("20.00"), result.upserts.single { it.id == 1L }.averageAmount)
+        assertEquals(1, result.created)
+    }
 }

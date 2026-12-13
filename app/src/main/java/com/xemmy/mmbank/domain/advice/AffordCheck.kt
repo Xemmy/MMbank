@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.advice
 
 import com.xemmy.mmbank.domain.parser.AmountPatterns
+import com.xemmy.mmbank.domain.parser.CurrencyNormalizer
 import com.xemmy.mmbank.util.Digits
 
 /**
@@ -38,19 +39,57 @@ object AffordCheck {
     )
 
     private val ASK = Regex("""\bafford\b""")
-    private val AMOUNT = Regex("(" + AmountPatterns.INTEGER + """)(\.\d{1,2})?\s*(k\b)?""")
+    private val AMOUNT = Regex("(" + AmountPatterns.INTEGER + """)(\.\d{1,2})?(?:\s*(k)\b)?""")
 
-    /** The amount in a "can I afford ..." question, or null when it is not that question or names none. */
-    fun parseAmount(question: String): Double? {
+    private const val MONEY_WORDS = "aed|dhs?|dirhams?|usd|dollars?|bucks|eur|euros?|gbp|pounds?|sar|riyals?|" +
+        "qar|kwd|bhd|omr|egp|inr|rupees?|pkr|jpy|cny|chf|cad|aud"
+    private const val MONEY_TOKEN = "(?:(?<!\\p{L})(?:$MONEY_WORDS)(?!\\p{L})|[€£₹₺¥\$])"
+    private val CURRENCY_BEFORE = Regex("($MONEY_TOKEN)\\.?\\s*\$")
+    private val CURRENCY_AFTER = Regex("^\\s*($MONEY_TOKEN)")
+
+    /** What a "can I afford ..." question asks about; [currencyCode] is null when it names no currency. */
+    data class Ask(val amount: Double, val currencyCode: String?)
+
+    /**
+     * The price in a "can I afford ..." question, or null when it is not that question or names none.
+     * With several numbers ("an iPhone 16 for 5000") the ones next to a currency win, then the largest.
+     */
+    fun parse(question: String): Ask? {
         val text = Digits.fold(question).lowercase()
-        if (!ASK.containsMatchIn(text)) return null
-        val after = text.substring(ASK.find(text)!!.range.last + 1)
-        val m = AMOUNT.find(after) ?: return null
-        val whole = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return null
-        val fraction = m.groupValues[2].takeIf { it.isNotEmpty() }?.toDoubleOrNull() ?: 0.0
-        val value = (whole + fraction) * if (m.groupValues[3].isNotEmpty()) 1_000.0 else 1.0
-        return value.takeIf { it > 0.0 }
+        val ask = ASK.find(text) ?: return null
+        val after = text.substring(ask.range.last + 1)
+        val asks = AMOUNT.findAll(after).mapNotNull { m ->
+            val before = after.substring(0, m.range.first)
+            val rest = after.substring(m.range.last + 1)
+            val currency = (CURRENCY_BEFORE.find(before) ?: CURRENCY_AFTER.find(rest))?.groupValues?.get(1)
+            // "ps5", "256gb": part of a product name, not a price.
+            val glued = before.lastOrNull()?.isLetter() == true || rest.firstOrNull()?.isLetter() == true
+            if (currency == null && glued) return@mapNotNull null
+            val whole = m.groupValues[1].replace(",", "").toDoubleOrNull() ?: return@mapNotNull null
+            val fraction = m.groupValues[2].takeIf { it.isNotEmpty() }?.toDoubleOrNull() ?: 0.0
+            val value = (whole + fraction) * if (m.groupValues[3].isNotEmpty()) 1_000.0 else 1.0
+            Ask(value, currency?.let(::currencyOf)).takeIf { value > 0.0 }
+        }.toList()
+        return asks.filter { it.currencyCode != null }.ifEmpty { asks }.maxByOrNull { it.amount }
     }
+
+    /** Just the amount of [parse]. */
+    fun parseAmount(question: String): Double? = parse(question)?.amount
+
+    private fun currencyOf(token: String): String? = when {
+        token.startsWith("dirham") -> "AED"
+        token.startsWith("dollar") || token == "bucks" -> "USD"
+        token.startsWith("euro") -> "EUR"
+        token.startsWith("pound") -> "GBP"
+        token.startsWith("riyal") -> "SAR"
+        token.startsWith("rupee") -> "INR"
+        else -> CurrencyNormalizer.normalize(token)
+    }
+
+    /** Reply when the price is in a currency with no exchange rate: never judged at face value. */
+    fun noRateWording(currencyCode: String, baseCurrency: String): String =
+        "I have no exchange rate for $currencyCode yet, so I can't compare that with your money. " +
+            "Ask again with the price in ${baseCurrency.uppercase()}."
 
     fun evaluate(amount: Double, s: AdviceSnapshot): Verdict {
         val committed = s.dueBeforePayday ?: 0.0

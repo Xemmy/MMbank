@@ -10,7 +10,11 @@ sealed interface CopilotDecision {
     data class Local(val query: CopilotQuery) : CopilotDecision
 
     /** "Can I afford X?": judged from cash, what is due before payday and a month of needs. */
-    data class CanAfford(val amount: Double) : CopilotDecision
+    data class CanAfford(
+        val amount: Double,
+        /** Currency named with the amount; null means the app's base currency. */
+        val currencyCode: String? = null,
+    ) : CopilotDecision
 
     /** Not understood, but an AI provider is set up: ask it, with numbers for [range]. */
     data class AskAi(val range: CopilotRange) : CopilotDecision
@@ -34,7 +38,7 @@ object CopilotResponder {
         today: LocalDate,
         aiConfigured: Boolean,
     ): CopilotDecision {
-        AffordCheck.parseAmount(question)?.let { return CopilotDecision.CanAfford(it) }
+        AffordCheck.parse(question)?.let { return CopilotDecision.CanAfford(it.amount, it.currencyCode) }
         CopilotQueryParser.parse(question, categories, merchants, today)?.let { return CopilotDecision.Local(it) }
         if (!aiConfigured) return CopilotDecision.Help
         return CopilotDecision.AskAi(

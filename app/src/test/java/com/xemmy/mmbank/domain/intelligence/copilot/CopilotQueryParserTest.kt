@@ -286,4 +286,67 @@ class CopilotQueryParserTest {
         assertFalse(CopilotQueryParser.withinOneEdit("amazon", "amzn"))
         assertFalse(CopilotQueryParser.withinOneEdit("dining", "diners"))
     }
+
+    @Test
+    fun `a previous period named as the comparison target asks about the current one`() {
+        val month = parse("did I spend more than last month")!!
+        assertEquals(window(LocalDate.of(2026, 11, 1), today), month.window)
+        assertEquals("this month", month.rangeLabel)
+        assertEquals(month.window, parse("compare with last month")!!.window)
+
+        val week = parse("did I spend more than last week")!!
+        assertEquals(window(LocalDate.of(2026, 11, 2), today), week.window)
+        assertEquals("this week", week.rangeLabel)
+
+        val year = parse("did I spend less than last year?")!!
+        assertEquals(window(LocalDate.of(2026, 1, 1), today), year.window)
+        assertEquals("this year", year.rangeLabel)
+    }
+
+    @Test
+    fun `a previous period that is itself the subject stays the window`() {
+        val october = window(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))
+        assertEquals(october, parse("compare last month")!!.window)
+        assertEquals(october, parse("compare last month to the previous month")!!.window)
+        assertEquals(window(LocalDate.of(2026, 11, 1), today), parse("Compare this month with last month")!!.window)
+    }
+
+    @Test
+    fun `a name that matches nothing is reported, not dropped`() {
+        val q = parse("How much did I spend at Ikea this month?")!!
+        assertNull(q.subject)
+        assertEquals("ikea", q.unknownName)
+        assertEquals("al maya", parse("how much at Al Maya last week")!!.unknownName)
+        assertEquals("ikea", parse("how many times did I go to ikea this week")!!.unknownName)
+        assertEquals("ikea", parse("how much have I paid to ikea since June")!!.unknownName)
+    }
+
+    @Test
+    fun `questions that name nothing have no unknown name`() {
+        listOf(
+            "How much did I spend?",
+            "how much did I spend to date",
+            "how much did I spend on average this month",
+            "how much did I pay this month",
+            "how much did I spend on my card in October",
+            "how much did I spend on weekends",
+            "how much did I spend on the 5th of November",
+            "compare this month to last month",
+        ).forEach { assertNull(it, parse(it)!!.unknownName) }
+        // A name that resolves is the subject instead.
+        assertNull(parse("how much on dining")!!.unknownName)
+    }
+
+    @Test
+    fun `a two-letter merchant matches as a whole word`() {
+        val ms = listOf("DU DUBAI", "Dubai Mall")
+        val du = parse("How much did I pay du this month?", ms = ms)!!.subject as CopilotSubject.MerchantSubject
+        assertEquals("du", du.phrase)
+        assertEquals("DU", du.label)
+        val mall = parse("how much at dubai mall", ms = ms)!!.subject as CopilotSubject.MerchantSubject
+        assertEquals("dubai mall", mall.phrase)
+        // A merchant called "WE" does not hijack the pronoun, nor "12" the number of months.
+        assertNull(parse("how much did we spend", ms = listOf("WE"))!!.subject)
+        assertNull(parse("how much did I spend on weekends in the last 12 months", ms = listOf("12"))!!.subject)
+    }
 }
