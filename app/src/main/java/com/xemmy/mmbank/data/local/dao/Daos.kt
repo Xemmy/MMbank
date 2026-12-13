@@ -1253,6 +1253,10 @@ interface PayLaterDao {
     )
     suspend fun clearAccount(accountId: Long): Int
 
+    /** Moves plans off a category being deleted or merged ([new] null = uncategorised); no foreign key. */
+    @Query("UPDATE pay_later_plans SET categoryId = :new WHERE categoryId = :old")
+    suspend fun repointCategory(old: Long, new: Long?): Int
+
     /** Inserts the plan and its installments (given with a placeholder planId) atomically. */
     @androidx.room.Transaction
     suspend fun insertPlanWithInstallments(

@@ -35,4 +35,21 @@ object GroupBalances {
         }
         return balances
     }
+
+    /**
+     * [compute] for each currency separately (codes uppercased), so an old expense in another
+     * currency is never added to, or relabelled as, the default currency. [defaultCurrency]
+     * comes first; the others follow by code.
+     */
+    fun byCurrency(
+        expenses: List<GroupExpense>,
+        splitsByExpenseId: Map<Long, List<ExpenseSplit>>,
+        defaultCurrency: String,
+    ): Map<String, Map<Long?, BigDecimal>> {
+        val base = defaultCurrency.uppercase()
+        return expenses
+            .groupBy { it.currencyCode.uppercase() }
+            .toSortedMap(compareBy<String>({ it != base }, { it }))
+            .mapValues { (_, inCurrency) -> compute(inCurrency, splitsByExpenseId) }
+    }
 }

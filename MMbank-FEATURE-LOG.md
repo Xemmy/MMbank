@@ -5313,3 +5313,22 @@ CI green: run 49105568792 (commit daf8535).
 Tests: added to `AffordCheckTest`, `AppLockControllerTest`, `SubscriptionRadarTest`, `SubscriptionRescanTest`, `CopilotAnswerEngineTest`, `CopilotQueryParserTest`, `CopilotResponderTest`, `WidgetStateTest`.
 
 Not covered by CI: fixes 28, 30, 31 and 32 need a device check — the lock window over open dialogs and sheets (and after rotation while locked), the Glance widget drawing, live hide/lock while a widget session runs, and widget locking after the grace timeout in the background. Copilot wording and subscription rows on real data.
+
+## Repo check, release 4: the leftover items (0.155.4)
+The 12 low/medium items the repo-check plan left for the tracker (Part I: I13, I15, I18, I19, I24, I27, I34, I38–I42).
+
+**What changed**
+- Backups carry a payment's loan link (`loanAccountId`, backup format 26), so a restore no longer makes a paid loan instalment due again. Older backups restore unlinked, as before.
+- A history prune that runs while Demo mode is on converts real foreign-currency rows with every real account's currency (`LedgerFx.of`, the same builder as the balance flow), so those accounts' balances no longer shift.
+- Deleting or merging a category moves Pay Later plans to the reassign target (or none), so later payments are never filed under a deleted category.
+- Copilot: "since June" and an open "from March" run from that month up to today, "from March to May" covers both months, and spelled-out counts ("last three months", "past two weeks") read like digits.
+- Loans: a late payment of last month's instalment no longer hides this month's; the lookback starts at the midpoint between the two due dates.
+- App lock: if the lock is turned off while engaged (e.g. the phone's screen lock was removed), the next foreground unlocks instead of leaving the user stuck.
+- Categories: the parent picker offers only top-level categories, and none for a category that has children (`CategoryHierarchy.validParents`), so there's no third level or loop. The inline "New category" in the picker uses the same rule.
+- Split groups: balances and settle-up suggestions are kept per currency, and each expense shows its own currency. Record ignores a double tap. Editing an expense keeps its date and currency. Per-person amounts accept commas ("12,50"), and Save stays off while a filled-in field doesn't parse.
+- Activity: coming back to the screen (from the editor or a merchant page) no longer re-applies a drill-down or "Unassigned" filter the user had cleared.
+
+Tests: new `GroupExpenseFormTest`; added to `BackupMappersTest`, `LedgerFxTest`, `CopilotQueryParserTest`, `LoanScheduleTest`, `AppLockControllerTest`, `CategoryHierarchyTest`, `ActivityDrillDownTest`.
+
+Not covered by CI: I39–I42 and the I38 picker need a device check: the split group Record button, editing an expense, comma amounts, the Activity filter after going back, and the category parent picker. Also on a device: restoring a backup with a paid loan instalment, and the Room paths of the category-delete repoint and the Demo-mode prune. Rows a third-level parent already hid stay hidden until the user re-parents them; the picker now stops new ones.
+

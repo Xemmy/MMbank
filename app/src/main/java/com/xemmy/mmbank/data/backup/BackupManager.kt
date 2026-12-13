@@ -158,6 +158,11 @@ data class BackupTransaction(
     val note: String? = null,
     /** Format 24: bill line from a provider SMS. Absent on older backups. */
     val billRef: String? = null,
+    /**
+     * Format 26: the LOAN account this payment belongs to. Absent on older backups; without it a
+     * restore made an already-paid loan instalment count as due again.
+     */
+    val loanAccountId: Long? = null,
 )
 
 @Serializable
@@ -494,7 +499,7 @@ class BackupManager(
         val transactionRows = database.transactionDao().getAll()
         val transactionIds = transactionRows.mapTo(HashSet()) { it.id }
         val payload = BackupPayload(
-            formatVersion = 25,
+            formatVersion = 26,
             exportedAtMillis = System.currentTimeMillis(),
             defaultCurrency = preferences.defaultCurrency,
             cashbackSpendRaw = preferences.cashbackSpendRaw,
@@ -843,6 +848,7 @@ internal fun TransactionEntity.toBackup() = BackupTransaction(
     historyOnly = historyOnly,
     note = note,
     billRef = billRef,
+    loanAccountId = loanAccountId,
 )
 
 /**
@@ -905,6 +911,7 @@ internal fun BackupTransaction.toEntity(onCreditCard: Boolean = false): Transact
         historyOnly = historyOnly && accountId == null,
         note = note,
         billRef = billRef,
+        loanAccountId = loanAccountId,
     )
 }
 

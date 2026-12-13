@@ -2,7 +2,9 @@ package com.xemmy.mmbank.domain.filter
 
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ActivityDrillDownTest {
@@ -59,5 +61,16 @@ class ActivityDrillDownTest {
     fun categoryDrillWithWindowRoundTrips() {
         val drill = ActivityDrillDown(setOf(2L, 1L), java.time.LocalDate.of(2026, 3, 1), java.time.LocalDate.of(2026, 3, 31))
         assertEquals(drill, ActivityDrillDown.parse(drill.encode()))
+    }
+
+    @Test
+    fun `a route argument is applied once per screen visit, not again on coming back`() {
+        // First arrival: nothing applied yet.
+        assertTrue(ActivityDrillDown.shouldApply("unassigned", lastApplied = null))
+        // Back from the editor with the same argument: the user may have cleared it since.
+        assertFalse(ActivityDrillDown.shouldApply("unassigned", lastApplied = "unassigned"))
+        // A different argument, and no argument at all.
+        assertTrue(ActivityDrillDown.shouldApply("c=5", lastApplied = "c=4"))
+        assertFalse(ActivityDrillDown.shouldApply("", lastApplied = null))
     }
 }

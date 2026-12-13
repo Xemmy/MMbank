@@ -220,4 +220,31 @@ class CategoryHierarchyTest {
         val categories = listOf(category(1, "A", parentCategoryId = 2), category(2, "B", parentCategoryId = 1))
         assertEquals(listOf(1L, 2L), CategoryHierarchy.selfAndAncestorIds(categories, 1).toList())
     }
+
+    @Test
+    fun `valid parents are top-level categories other than the edited one`() {
+        val food = category(1, "Food")
+        val groceries = category(2, "Groceries", parentCategoryId = 1)
+        val travel = category(3, "Travel")
+        val all = listOf(food, groceries, travel)
+        // A child can't be a parent: that would be a third level.
+        assertEquals(listOf(1L, 3L), CategoryHierarchy.validParents(all, editedId = null).map { it.id })
+        assertEquals(listOf(1L), CategoryHierarchy.validParents(all, editedId = 3).map { it.id })
+        assertEquals(listOf(1L, 3L), CategoryHierarchy.validParents(all, editedId = 2).map { it.id })
+    }
+
+    @Test
+    fun `a category with children gets no parent, so no third level and no loop`() {
+        val food = category(1, "Food")
+        val groceries = category(2, "Groceries", parentCategoryId = 1)
+        val travel = category(3, "Travel")
+        assertTrue(CategoryHierarchy.validParents(listOf(food, groceries, travel), editedId = 1).isEmpty())
+    }
+
+    @Test
+    fun `a parent whose own parent is gone counts as top-level, a self-parented row does not`() {
+        val orphan = category(4, "Orphan", parentCategoryId = 99)
+        val selfParented = category(5, "Loop", parentCategoryId = 5)
+        assertEquals(listOf(4L), CategoryHierarchy.validParents(listOf(orphan, selfParented), editedId = null).map { it.id })
+    }
 }

@@ -54,6 +54,7 @@ import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.model.SplitType
 import com.xemmy.mmbank.domain.split.DebtSimplifier
 import com.xemmy.mmbank.domain.split.GroupBalances
+import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.domain.model.TransactionKind
@@ -73,10 +74,14 @@ data class GroupDetailUiState(
     val expenses: List<GroupExpense> = emptyList(),
     /** An expense's current splits, for pre-filling the edit dialog. */
     val splitsByExpenseId: Map<Long, List<ExpenseSplit>> = emptyMap(),
-    /** Net balance per participant within this group only (null = "me"). */
-    val balances: Map<Long?, BigDecimal> = emptyMap(),
+    /**
+     * Net balance per participant within this group only (null = "me"), per currency: an old
+     * expense in another currency is never added to the default currency's figures.
+     */
+    val balancesByCurrency: Map<String, Map<Long?, BigDecimal>> = emptyMap(),
+    /** The default currency, for new expenses and the empty balances card. */
     val currency: String = "USD",
-    val settlements: List<DebtSimplifier.Settlement<Long?>> = emptyList(),
+    val settlements: List<GroupExpenseForm.CurrencySettlement> = emptyList(),
 )
 
 class GroupDetailViewModel(
@@ -96,15 +101,16 @@ class GroupDetailViewModel(
         val memberFriends = friends.filter { it.id in group?.memberFriendIds.orEmpty() }
         val expenses = allExpenses.filter { it.groupId == groupId }.sortedByDescending { it.createdAt }
         val splitsByExpenseId = allSplits.groupBy { it.expenseId }
-        val balances = GroupBalances.compute(expenses, splitsByExpenseId)
+        val currency = container.preferences.defaultCurrency
+        val balancesByCurrency = GroupBalances.byCurrency(expenses, splitsByExpenseId, currency)
         GroupDetailUiState(
             group = group,
             memberFriends = memberFriends,
             expenses = expenses,
             splitsByExpenseId = splitsByExpenseId,
-            balances = balances,
-            currency = container.preferences.defaultCurrency,
-            settlements = DebtSimplifier.simplify(balances),
+            balancesByCurrency = balancesByCurrency,
+            currency = currency,
+            settlements = GroupExpenseForm.settlements(balancesByCurrency),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupDetailUiState())
 
@@ -119,17 +125,20 @@ class GroupDetailViewModel(
     ) {
         val clean = description.trim()
         if (clean.isEmpty() || amount.signum() <= 0 || splits.isEmpty()) return
+        // An edit keeps the stored expense's date and currency.
+        val stored = if (expenseId == 0L) null else uiState.value.expenses.find { it.id == expenseId }
         viewModelScope.launch {
             runCatching {
-                val expense = GroupExpense(
-                    id = expenseId,
+                val expense = GroupExpenseForm.expenseToSave(
+                    stored = stored,
                     groupId = groupId,
                     description = clean,
                     amount = amount,
-                    currencyCode = container.preferences.defaultCurrency,
                     paidByFriendId = paidByFriendId,
                     splitType = splitType,
-                )
+                    defaultCurrency = container.preferences.defaultCurrency,
+                    now = System.currentTimeMillis(),
+                ).copy(id = expenseId)
                 val splitRows = splits.map { (id, owed) -> ExpenseSplit(expenseId = expenseId, friendId = id, owedAmount = owed) }
                 container.splitGroupRepository.saveExpense(expense, splitRows)
             }.onFailure { container.recordError("GroupDetailViewModel.saveExpense", it) }
@@ -143,21 +152,32 @@ class GroupDetailViewModel(
         }
     }
 
-    /** Records one of [GroupDetailUiState.settlements] as an actual paid-and-recorded expense. */
-    fun recordSettlement(settlement: DebtSimplifier.Settlement<Long?>) {
+    private val recordOnce = com.xemmy.mmbank.util.WriteOnce<GroupExpenseForm.RecordKey>()
+
+    /**
+     * Records one of [GroupDetailUiState.settlements] as an actual paid-and-recorded expense, in
+     * its own currency. A double tap is ignored ([recordOnce]): recording it twice reversed the debt.
+     */
+    fun recordSettlement(item: GroupExpenseForm.CurrencySettlement) {
+        val key = GroupExpenseForm.RecordKey(item, uiState.value.expenses.size)
+        if (!recordOnce.claim(key)) return
+        val settlement = item.settlement
         viewModelScope.launch {
             runCatching {
                 val expense = GroupExpense(
                     groupId = groupId,
                     description = "Settlement",
                     amount = settlement.amount,
-                    currencyCode = container.preferences.defaultCurrency,
+                    currencyCode = item.currency,
                     paidByFriendId = settlement.from,
                     splitType = SplitType.SETTLEMENT,
                 )
                 val split = ExpenseSplit(expenseId = 0, friendId = settlement.to, owedAmount = settlement.amount)
                 container.splitGroupRepository.saveExpense(expense, listOf(split))
-            }.onFailure { container.recordError("GroupDetailViewModel.recordSettlement", it) }
+            }.onFailure {
+                recordOnce.release(key)
+                container.recordError("GroupDetailViewModel.recordSettlement", it)
+            }
         }
     }
 }
@@ -187,19 +207,29 @@ fun GroupDetailScreen(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(key = "balances") {
-                BalancesCard(state.balances, state.memberFriends, state.currency)
+            if (state.balancesByCurrency.isEmpty()) {
+                item(key = "balances") {
+                    BalancesCard(emptyMap(), state.memberFriends, state.currency, showCurrency = false)
+                }
+            }
+            state.balancesByCurrency.forEach { (code, balances) ->
+                item(key = "balances_$code") {
+                    BalancesCard(
+                        balances, state.memberFriends, code,
+                        showCurrency = state.balancesByCurrency.size > 1,
+                    )
+                }
             }
             if (state.settlements.isNotEmpty()) {
                 item(key = "settle_up_header") {
                     Text("Settle up", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
-                items(state.settlements, key = { "settle_${it.from}_${it.to}" }) { settlement ->
+                items(state.settlements, key = { "settle_${it.currency}_${it.settlement.from}_${it.settlement.to}" }) { item ->
                     SettlementRow(
-                        settlement = settlement,
+                        settlement = item.settlement,
                         friends = state.memberFriends,
-                        currency = state.currency,
-                        onRecord = { viewModel.recordSettlement(settlement) },
+                        currency = item.currency,
+                        onRecord = { viewModel.recordSettlement(item) },
                     )
                 }
             }
@@ -219,7 +249,7 @@ fun GroupDetailScreen(
                 ExpenseRow(
                     expense = expense,
                     friends = state.memberFriends,
-                    currency = state.currency,
+                    currency = expense.currencyCode,
                     onEdit = { editingExpense = expense },
                     onDelete = { viewModel.deleteExpense(expense.id) },
                 )
@@ -244,7 +274,7 @@ fun GroupDetailScreen(
     editingExpense?.let { expense ->
         ExpenseDialog(
             memberFriends = state.memberFriends,
-            currency = state.currency,
+            currency = expense.currencyCode,
             existing = expense,
             existingSplits = state.splitsByExpenseId[expense.id].orEmpty(),
             onDismiss = { editingExpense = null },
@@ -260,10 +290,15 @@ private fun friendName(id: Long?, friends: List<Friend>): String =
     if (id == null) "Me" else friends.find { it.id == id }?.name ?: "Unknown"
 
 @Composable
-private fun BalancesCard(balances: Map<Long?, BigDecimal>, friends: List<Friend>, currency: String) {
+private fun BalancesCard(
+    balances: Map<Long?, BigDecimal>,
+    friends: List<Friend>,
+    currency: String,
+    showCurrency: Boolean,
+) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Balances", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(if (showCurrency) "Balances ($currency)" else "Balances", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val participants = (listOf<Long?>(null) + friends.map { it.id }).distinct()
             participants.forEach { id ->
                 val balance = balances[id] ?: BigDecimal.ZERO
@@ -435,23 +470,19 @@ private fun ExpenseDialog(
                 val chosen = participants.filter { it in includedInEqual }
                 if (chosen.isEmpty()) null else SplitAllocator.splitEqually(total, chosen)
             }
-            SplitType.EXACT -> {
-                val amounts = fieldValues.mapNotNull { (id, text) ->
-                    text.toBigDecimalOrNull()?.takeIf { it.signum() > 0 }?.let { id to it }
-                }.toMap()
-                SplitAllocator.splitByExactAmounts(total, amounts)
+            // Read like every other amount field ("12,50"); a filled-in field that doesn't parse
+            // leaves splits null, so Save stays off instead of saving an equal split.
+            SplitType.EXACT -> GroupExpenseForm.parseFields(fieldValues)?.let { parsed ->
+                SplitAllocator.splitByExactAmounts(total, parsed.filterValues { it.signum() > 0 })
             }
-            SplitType.PERCENTAGE -> {
-                val percentages = fieldValues.mapNotNull { (id, text) ->
-                    text.toDoubleOrNull()?.takeIf { it > 0.0 }?.let { id to it }
-                }.toMap()
-                SplitAllocator.splitByPercentages(total, percentages)
+            SplitType.PERCENTAGE -> GroupExpenseForm.parseFields(fieldValues)?.let { parsed ->
+                SplitAllocator.splitByPercentages(
+                    total,
+                    parsed.filterValues { it.signum() > 0 }.mapValues { it.value.toDouble() },
+                )
             }
-            SplitType.ADJUSTMENT -> {
-                val adjustments = fieldValues.mapNotNull { (id, text) ->
-                    text.toBigDecimalOrNull()?.let { id to it }
-                }.toMap()
-                SplitAllocator.splitByAdjustments(total, participants, adjustments)
+            SplitType.ADJUSTMENT -> GroupExpenseForm.parseFields(fieldValues)?.let { parsed ->
+                SplitAllocator.splitByAdjustments(total, participants, parsed)
             }
             SplitType.SETTLEMENT -> null // never offered here -- settlements are recorded from the Settle up section
         }

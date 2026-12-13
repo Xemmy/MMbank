@@ -40,6 +40,14 @@ data class ActivityDrillDown(
 
     companion object {
         /** Parses [encoded]; unknown keys and malformed values are skipped. Null when nothing usable remains. */
+        /**
+         * Whether the screen should apply route argument [arg] now. [lastApplied] is the argument
+         * it last applied, kept in saveable state: coming back to the same screen (from the editor,
+         * a merchant page) must not re-apply a filter the user has since cleared. A fresh
+         * navigation is a new back-stack entry with no saved value, so it always applies.
+         */
+        fun shouldApply(arg: String, lastApplied: String?): Boolean = arg.isNotEmpty() && arg != lastApplied
+
         fun parse(encoded: String?): ActivityDrillDown? {
             if (encoded.isNullOrBlank()) return null
             var categories = emptySet<Long>()

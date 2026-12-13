@@ -349,4 +349,41 @@ class CopilotQueryParserTest {
         assertNull(parse("how much did we spend", ms = listOf("WE"))!!.subject)
         assertNull(parse("how much did I spend on weekends in the last 12 months", ms = listOf("12"))!!.subject)
     }
+
+    @Test
+    fun `since a month runs from that month up to today`() {
+        val r = CopilotQueryParser.parseRange("how much have I spent since June", today)!!
+        assertEquals(window(LocalDate.of(2026, 6, 1), today), r.window)
+        assertEquals("since June", r.label)
+        // A month later in the year than today is last year's.
+        val dec = CopilotQueryParser.parseRange("spending since december", today)!!
+        assertEquals(window(LocalDate.of(2025, 12, 1), today), dec.window)
+        assertEquals("since December 2025", dec.label)
+        // Since the current month is simply this month.
+        assertEquals("this month", CopilotQueryParser.parseRange("since november", today)!!.label)
+    }
+
+    @Test
+    fun `from a month with no end runs to today, with an end covers both months`() {
+        assertEquals(
+            window(LocalDate.of(2026, 3, 1), today),
+            CopilotQueryParser.parseRange("groceries from March", today)!!.window,
+        )
+        val r = CopilotQueryParser.parseRange("dining from March to May", today)!!
+        assertEquals(window(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 5, 31)), r.window)
+        assertEquals("from March to May", r.label)
+        // A plain month is still just that month.
+        assertEquals(
+            window(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31)),
+            CopilotQueryParser.parseRange("dining in March", today)!!.window,
+        )
+    }
+
+    @Test
+    fun `a spelled-out count of months reads like the digits`() {
+        val words = CopilotQueryParser.parseRange("spend in the last three months", today)!!
+        assertEquals(CopilotQueryParser.parseRange("previous 3 months", today)!!.window, words.window)
+        assertEquals("in the last 3 months", words.label)
+        assertEquals(window(today.minusDays(13), today), CopilotQueryParser.parseRange("past two weeks", today)!!.window)
+    }
 }

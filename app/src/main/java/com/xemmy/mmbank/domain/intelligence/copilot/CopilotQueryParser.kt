@@ -80,8 +80,9 @@ object CopilotQueryParser {
     fun parseRange(question: String, today: LocalDate): CopilotRange? {
         val text = normalize(question)
 
-        Regex("""\b(?:last|past|previous)\s+(\d{1,4})\s+(days?|weeks?|months?)\b""").find(text)?.let { m ->
-            val n = m.groupValues[1].toInt().coerceIn(1, 3650)
+        Regex("""\b(?:last|past|previous)\s+(\d{1,4}|$NUMBER_WORD_ALTERNATION)\s+(days?|weeks?|months?)\b""").find(text)?.let { m ->
+            val raw = m.groupValues[1]
+            val n = (NUMBER_WORDS[raw] ?: raw.toInt()).coerceIn(1, 3650)
             val unit = m.groupValues[2]
             return when {
                 unit.startsWith("day") -> CopilotRange(
@@ -137,7 +138,18 @@ object CopilotQueryParser {
             return CopilotRange(DateWindow(LocalDate.of(y, 1, 1), LocalDate.of(y, 12, 31)), "in $y")
         }
 
-        monthMention(text, today)?.let { return monthRange(it, today) }
+        monthMentionAt(text, today)?.let { (month, index) ->
+            val words = text.split(" ").filter { it.isNotEmpty() }
+            val before = words.getOrNull(index - 1)
+            // "since March" / "from March" (with no end month) run from that month up to today;
+            // "from March to May" covers both months. Only a bare month is that one month.
+            if (before == "since" || before == "from") {
+                val rest = words.drop(index + 1).joinToString(" ")
+                val end = if (before == "from") endMonthAfter(rest, today) else null
+                return if (end != null) fromToRange(month, end, today) else sinceRange(month, today)
+            }
+            return monthRange(month, today)
+        }
 
         Regex("""\b(?:in|for|during)\s+(\d{4})\b""").find(text)?.let { m ->
             val y = m.groupValues[1].toInt()
@@ -156,6 +168,12 @@ object CopilotQueryParser {
     }
 
     // ---------------------------------------------------------------- intent
+
+    private val NUMBER_WORDS = mapOf(
+        "one" to 1, "two" to 2, "three" to 3, "four" to 4, "five" to 5, "six" to 6,
+        "seven" to 7, "eight" to 8, "nine" to 9, "ten" to 10, "eleven" to 11, "twelve" to 12,
+    )
+    private val NUMBER_WORD_ALTERNATION = NUMBER_WORDS.keys.joinToString("|")
 
     private val CURRENCY_WORDS = arrayOf(
         "dirham", "dirhams", "aed", "dollar", "dollars", "usd", "euro", "euros", "eur",
@@ -387,17 +405,49 @@ object CopilotQueryParser {
      * not a month. Without a year, the most recent such month that isn't in
      * the future.
      */
-    private fun monthMention(text: String, today: LocalDate): YearMonth? {
+    private fun monthMention(text: String, today: LocalDate): YearMonth? = monthMentionAt(text, today)?.first
+
+    /** The first month the text names, and the index of its word. */
+    private fun monthMentionAt(text: String, today: LocalDate): Pair<YearMonth, Int>? {
         val words = text.split(" ").filter { it.isNotEmpty() }
         for ((i, w) in words.withIndex()) {
             val month = MONTH_WORDS[w] ?: continue
             val year = words.getOrNull(i + 1)?.takeIf { it.length == 4 && it.all(Char::isDigit) }?.toInt()
             if (w == "may" && year == null && words.getOrNull(i - 1) !in setOf("in", "for", "during", "of", "since", "from")) continue
-            if (year != null) return YearMonth.of(year, month)
+            if (year != null) return YearMonth.of(year, month) to i
             val thisYear = YearMonth.of(today.year, month)
-            return if (thisYear.isAfter(YearMonth.from(today))) thisYear.minusYears(1) else thisYear
+            return (if (thisYear.isAfter(YearMonth.from(today))) thisYear.minusYears(1) else thisYear) to i
         }
         return null
+    }
+
+    /** The month after "to/until/till" in [rest] (the words after a "from <month>"), if any. */
+    private fun endMonthAfter(rest: String, today: LocalDate): YearMonth? {
+        val words = rest.split(" ").filter { it.isNotEmpty() }
+        val at = words.indexOfFirst { it in setOf("to", "until", "till", "through") }
+        if (at < 0) return null
+        return monthMention(words.drop(at + 1).joinToString(" "), today)
+    }
+
+    private fun monthLabel(month: YearMonth, today: LocalDate): String {
+        val name = month.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        return if (month.year == today.year) name else "$name ${month.year}"
+    }
+
+    private fun sinceRange(month: YearMonth, today: LocalDate): CopilotRange =
+        if (month == YearMonth.from(today)) defaultRange(today)
+        else CopilotRange(DateWindow(month.atDay(1), today), "since ${monthLabel(month, today)}")
+
+    private fun fromToRange(start: YearMonth, endMonth: YearMonth, today: LocalDate): CopilotRange {
+        // "from November to February" said in December: the end is after the start, so roll it on a year.
+        var end = endMonth
+        while (end.isBefore(start)) end = end.plusYears(1)
+        val endDate = minOf(end.atEndOfMonth(), today)
+        if (start == end) return monthRange(start, today)
+        return CopilotRange(
+            DateWindow(start.atDay(1), endDate),
+            "from ${monthLabel(start, today)} to ${monthLabel(end, today)}",
+        )
     }
 
     private fun monthRange(month: YearMonth, today: LocalDate): CopilotRange {

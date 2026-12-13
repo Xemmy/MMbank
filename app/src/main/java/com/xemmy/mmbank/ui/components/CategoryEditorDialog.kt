@@ -37,9 +37,9 @@ fun CategoryEditorDialog(
         spendKind: com.xemmy.mmbank.domain.advice.SpendKind?,
     ) -> Unit,
 ) {
-    // Excludes itself and any category that has it as a parent -- self-reparenting would create a cycle.
+    // Two levels only: no third level and no loop (see CategoryHierarchy.validParents).
     val candidateParents = remember(allCategories, initial) {
-        if (initial == null) allCategories else allCategories.filter { it.id != initial.id && it.parentCategoryId != initial.id }
+        com.xemmy.mmbank.domain.budget.CategoryHierarchy.validParents(allCategories, initial?.id)
     }
 
     var state by remember(initial) {

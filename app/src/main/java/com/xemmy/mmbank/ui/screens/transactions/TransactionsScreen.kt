@@ -235,15 +235,21 @@ fun TransactionsScreen(
     onSplitWithPayLater: (Long) -> Unit = {},
     viewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    // Keyed on the arg so re-navigating with it re-applies the filter, while a
-    // recomposition (or the user clearing the filter) does not fight the user.
+    // Each route argument is applied once per back-stack entry: the last applied one is saved, so
+    // coming back to this screen (editor, merchant page) doesn't re-apply a filter the user cleared.
+    var appliedAccountArg by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var appliedDrillArg by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(initialAccountFilter) {
-        if (initialAccountFilter == "unassigned") {
-            viewModel.setAccountFilter(AccountFilter.Unassigned)
+        if (ActivityDrillDown.shouldApply(initialAccountFilter, appliedAccountArg)) {
+            appliedAccountArg = initialAccountFilter
+            if (initialAccountFilter == "unassigned") viewModel.setAccountFilter(AccountFilter.Unassigned)
         }
     }
     LaunchedEffect(initialDrill) {
-        ActivityDrillDown.parse(initialDrill)?.let(viewModel::applyDrillDown)
+        if (ActivityDrillDown.shouldApply(initialDrill, appliedDrillArg)) {
+            appliedDrillArg = initialDrill
+            ActivityDrillDown.parse(initialDrill)?.let(viewModel::applyDrillDown)
+        }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val labels by viewModel.labels.collectAsStateWithLifecycle()

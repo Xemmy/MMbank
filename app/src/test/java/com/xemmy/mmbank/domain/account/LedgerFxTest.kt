@@ -71,4 +71,20 @@ class LedgerFxTest {
         val balance = AccountBalanceCalculator.balanceFor(account, converted)
         assertEquals(0, BigDecimal("632.758").compareTo(balance.setScale(3, java.math.RoundingMode.HALF_UP)))
     }
+
+    @Test fun ofKeepsOnlyRatesQuotedFromTheBase() {
+        val stored = listOf(
+            com.xemmy.mmbank.domain.model.ExchangeRate("aed", "usd", BigDecimal("0.2723"), 0L),
+            // A rate from another base must be ignored, or it would be read as AED -> EUR.
+            com.xemmy.mmbank.domain.model.ExchangeRate("USD", "EUR", BigDecimal("0.9"), 0L),
+        )
+        val built = LedgerFx.of("AED", stored, mapOf(1L to "AED"))
+        val usd = built.apply(listOf(e(1, "100", "USD"))).single()
+        assertEquals("AED", usd.currencyCode)
+        assertEquals(0, BigDecimal("367.242").compareTo(usd.amount.setScale(3, java.math.RoundingMode.HALF_UP)))
+        // No AED -> EUR rate: face value, flagged.
+        val eur = built.apply(listOf(e(1, "10", "EUR"))).single()
+        assertEquals("EUR", eur.currencyCode)
+        assertTrue(eur.approximate)
+    }
 }

@@ -61,4 +61,23 @@ class LedgerFx(
         val entry = apply(listOf(BalanceHistory.toLedgerEntry(tx))).single()
         return tx.copy(amount = entry.amount, currencyCode = entry.currencyCode)
     }
+
+    companion object {
+        /**
+         * The converter for [accountCurrencies] (account id -> currency) at the stored [rates],
+         * keeping only rates quoted from [baseCurrency]. The one way to build it, so the balance
+         * flow and the history prune can't disagree.
+         */
+        fun of(
+            baseCurrency: String,
+            rates: List<com.xemmy.mmbank.domain.model.ExchangeRate>,
+            accountCurrencies: Map<Long, String>,
+        ): LedgerFx = LedgerFx(
+            baseCurrency = baseCurrency,
+            ratesFromBase = rates
+                .filter { it.baseCode.equals(baseCurrency, ignoreCase = true) }
+                .associate { it.quoteCode.uppercase() to it.rate },
+            accountCurrencies = accountCurrencies,
+        )
+    }
 }

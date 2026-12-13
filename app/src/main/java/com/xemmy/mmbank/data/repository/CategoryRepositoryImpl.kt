@@ -47,6 +47,8 @@ class CategoryRepositoryImpl(
         }
 
     override suspend fun delete(id: Long) {
+        // Later payments of a plan take its category: never leave one pointing at a deleted category.
+        database.payLaterDao().repointCategory(id, null)
         categoryDao.clearParent(id)
         categoryDao.deleteById(id)
     }
@@ -67,6 +69,7 @@ class CategoryRepositoryImpl(
             database.transactionDao().reassignCategory(fromId, intoId, false)
             database.transactionDao().reassignCategory(fromId, intoId, true)
             repointMappings(fromId, intoId)
+            database.payLaterDao().repointCategory(fromId, intoId)
             categoryDao.reparentChildren(fromId, intoId)
             val into = categoryDao.getById(intoId) ?: return@withTransaction
             categoryDao.update(into.copy(parentCategoryId = plan.newParentOfInto, monthlyCap = plan.newCap))
@@ -81,6 +84,7 @@ class CategoryRepositoryImpl(
             database.transactionDao().reassignCategory(id, reassignTo, false)
             database.transactionDao().reassignCategory(id, reassignTo, true)
             repointMappings(id, reassignTo)
+            database.payLaterDao().repointCategory(id, reassignTo)
             delete(id)
         }
     }

@@ -86,4 +86,14 @@ class LoanScheduleTest {
         val ids = due(LocalDate.of(2026, 12, 3), listOf(later, sooner)).map { it.dueDate.dayOfMonth }
         assertEquals(listOf(6, 20), ids)
     }
+
+    @Test
+    fun `a late payment of last month's instalment does not cover this month's`() {
+        // November's instalment (due Nov 5) was paid late on Nov 10: December's is still due.
+        val late = listOf(payment(7, 2026, 11, 10))
+        assertEquals(LocalDate.of(2026, 12, 5), due(LocalDate.of(2026, 12, 3), listOf(loan()), late).single().dueDate)
+        // A payment after the midpoint (Nov 20) is December's paid early.
+        val early = listOf(payment(7, 2026, 11, 28))
+        assertEquals(LocalDate.of(2027, 1, 5), due(LocalDate.of(2026, 12, 3), listOf(loan()), early).single().dueDate)
+    }
 }

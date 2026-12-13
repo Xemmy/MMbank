@@ -70,7 +70,14 @@ class AppLockController(
      */
     fun onAppForegrounded() {
         backgrounded = false
-        if (!isEnabled() || _locked.value) return
+        if (!isEnabled()) {
+            // The lock was turned off while engaged (e.g. the phone's screen lock was removed,
+            // which also disables ours): release it, or the user is stuck behind a prompt that can't succeed.
+            sessionMonitor.stopMonitoring()
+            _locked.value = false
+            return
+        }
+        if (_locked.value) return
         if (graceExpired()) {
             sessionMonitor.stopMonitoring()
             _locked.value = true

@@ -71,6 +71,7 @@ class BackupMappersTest {
         categorySource = com.xemmy.mmbank.domain.model.AssignmentSource.LEARNED,
         personSource = com.xemmy.mmbank.domain.model.AssignmentSource.USER,
         refundOfId = 77,
+        loanAccountId = 8,
     )
 
     private val fullAccount = AccountEntity(
@@ -118,6 +119,14 @@ class BackupMappersTest {
         // ledger that was backed up. This is the regression that motivated v3.
         assertTrue(fullTransaction.toBackup().excludeFromStats)
         assertTrue(fullTransaction.toBackup().toEntity().excludeFromStats)
+    }
+
+    @Test
+    fun `a loan payment link survives, so a restore does not make a paid instalment due again`() {
+        assertEquals(8L, fullTransaction.toBackup().loanAccountId)
+        assertEquals(8L, fullTransaction.toBackup().toEntity().loanAccountId)
+        // A backup from before format 26 has no link: the row restores unlinked.
+        assertEquals(null, fullTransaction.toBackup().copy(loanAccountId = null).toEntity().loanAccountId)
     }
 
     @Test

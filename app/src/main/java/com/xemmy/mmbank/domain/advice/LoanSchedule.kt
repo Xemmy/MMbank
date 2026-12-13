@@ -16,7 +16,8 @@ import java.time.ZoneId
  * - the due date is this month's due day;
  * - once it is more than [OVERDUE_GRACE_DAYS] days past it counts as paid (captured or not) and the
  *   next one is next month's;
- * - a payment linked to the loan in the [PAID_LOOKBACK_DAYS] days before the due date also moves it on.
+ * - a payment linked to the loan in the [PAID_LOOKBACK_DAYS] days before the due date also moves it on,
+ *   but never one from before the midpoint since the previous due date (a late previous instalment).
  *
  * Pure and JVM-testable.
  */
@@ -40,7 +41,12 @@ object LoanSchedule {
 
             fun dayOf(month: YearMonth) = CreditCardStatusCalculator.clampedDay(month, day)
             fun paidSince(date: LocalDate): Boolean {
-                val from = date.minusDays(PAID_LOOKBACK_DAYS).atStartOfDay(zone).toInstant().toEpochMilli()
+                // A late payment of the previous instalment must not count for this one: the lookback
+                // never reaches back past the midpoint between the previous due date and this one.
+                val prevDue = dayOf(YearMonth.from(date).minusMonths(1))
+                val midpoint = prevDue.plusDays(java.time.temporal.ChronoUnit.DAYS.between(prevDue, date) / 2)
+                val start = maxOf(date.minusDays(PAID_LOOKBACK_DAYS), midpoint)
+                val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
                 return payments.any { it.timestampMillis >= from }
             }
 

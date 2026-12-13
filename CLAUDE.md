@@ -124,3 +124,9 @@ Tracker Part I in `MMbank-IMPROVEMENT-PLAN.md`; per-release entries at the end o
 - Subscriptions: `SubscriptionRescan.plan` drops found series that `SubscriptionRadarEngine.hasStopped`; a found series at a new price re-prices the single matching user-owned row (`repricedRows`) instead of adding a twin. `scan()`/`detect()` stay purely historical.
 - The app lock lives in its own window (`LockWindow` in `LockScreen.kt`, a full-screen Dialog added when `locked` turns true) so it covers open dialogs and sheets; when composition starts locked, `MMbankApp` is composed only after the first unlock. Don't move the lock back into the activity's composable tree.
 - Widgets: every widget goes through `provideGated` + `WidgetGate` (locked, then hidden, over what's loaded) and reads `isLocked()` = `AppLockController.isEffectivelyLocked` (grace window expiry while backgrounded). A new widget must use the same path and never draw figures before the gate.
+- Split groups keep money per currency: `GroupBalances.byCurrency` and `GroupExpenseForm.settlements` (never one pooled balance); an edit keeps the stored expense's date and currency (`GroupExpenseForm.expenseToSave`), and amounts go through `AmountInput.parse` (`GroupExpenseForm.parseFields`).
+- Build the currency converter only with `LedgerFx.of(base, rates, accountCurrencies)`; the history pruner uses every real (non-Demo) account, whatever the Demo switch says.
+- Category parents: two levels only, offered by `CategoryHierarchy.validParents` (editor and picker). Deleting or merging a category also repoints `pay_later_plans.categoryId`.
+- Activity route arguments are applied once per back-stack entry (`ActivityDrillDown.shouldApply` + `rememberSaveable`), so a cleared filter stays cleared when the user comes back.
+- Backup format 26 carries `loanAccountId`; a new transaction link column must go into `BackupTransaction` and both mappers.
+

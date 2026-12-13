@@ -66,7 +66,7 @@ fun CategoryPickerBottomSheet(
                     state = newCategory,
                     onStateChange = { newCategory = it },
                     currency = currency,
-                    candidateParents = categories,
+                    candidateParents = com.xemmy.mmbank.domain.budget.CategoryHierarchy.validParents(categories, null),
                 )
             } else {
                 Column(

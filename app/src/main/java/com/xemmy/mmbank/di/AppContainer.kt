@@ -529,12 +529,9 @@ class AppContainer(context: Context) {
             accountRepository.observeArchived(),
             ratesRepository.observeRates(),
         ) { active, archived, rates ->
-            val base = preferences.defaultCurrency
-            com.xemmy.mmbank.domain.account.LedgerFx(
-                baseCurrency = base,
-                ratesFromBase = rates
-                    .filter { it.baseCode.equals(base, ignoreCase = true) }
-                    .associate { it.quoteCode.uppercase() to it.rate },
+            com.xemmy.mmbank.domain.account.LedgerFx.of(
+                baseCurrency = preferences.defaultCurrency,
+                rates = rates,
                 accountCurrencies = (active + archived).associate { it.id to it.currencyCode },
             )
         }
@@ -683,7 +680,17 @@ class AppContainer(context: Context) {
      * not a ledger query.
      */
     val retentionPruner: RetentionPruner by lazy {
-        RetentionPruner(database, fxProvider = { ledgerFxFlow.first() })
+        RetentionPruner(database, fxProvider = {
+            // Every real account, whatever Demo mode shows: a prune that runs while Demo is on must
+            // still convert real foreign-currency rows, or their accounts' balances shift for good.
+            com.xemmy.mmbank.domain.account.LedgerFx.of(
+                baseCurrency = preferences.defaultCurrency,
+                rates = ratesRepository.observeRates().first(),
+                accountCurrencies = database.accountDao().getAll()
+                    .filter { !it.isDemo }
+                    .associate { it.id to it.currencyCode },
+            )
+        })
     }
 
     private val compiledRuleCache by lazy {

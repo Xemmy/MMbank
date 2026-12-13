@@ -236,4 +236,19 @@ class AppLockControllerTest {
         clock.nowMs += 600_000L
         assertEquals(0L, c.millisUntilLock())
     }
+
+    @Test
+    fun `a lock turned off while engaged releases on the next foreground`() {
+        // The phone's screen lock was removed while MMbank sat locked: our lock is now disabled,
+        // and a prompt that can't succeed must not keep the user out.
+        val monitor = FakeSessionMonitor()
+        var enabled = true
+        val c = AppLockController(monitor, { enabled }, { 300_000L }, FakeClock()::now, FakeLastActive())
+        assertTrue(c.locked.value)
+        enabled = false
+        c.onAppForegrounded()
+        assertFalse(c.locked.value)
+        assertTrue(monitor.stopped > 0)
+        assertFalse(c.isEffectivelyLocked())
+    }
 }

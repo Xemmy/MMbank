@@ -99,4 +99,20 @@ object CategoryHierarchy {
         val excluded = descendantIds(categories, rootId) + rootId
         return categories.filter { it.id !in excluded }
     }
+
+    /**
+     * Categories [editedId] may be filed under. The app shows two levels only, so a parent must
+     * itself be top-level (as [buildTree] sees it), and a category that already has children
+     * can't get a parent at all: either would make a third level, or a loop, and those rows
+     * vanish from the Categories screen. Null [editedId] = a new category.
+     */
+    fun validParents(categories: List<Category>, editedId: Long?): List<Category> {
+        if (editedId != null && categories.any { it.id != editedId && it.parentCategoryId == editedId }) {
+            return emptyList()
+        }
+        val idSet = categories.mapTo(mutableSetOf()) { it.id }
+        return categories.filter { c ->
+            c.id != editedId && (c.parentCategoryId == null || c.parentCategoryId !in idSet)
+        }
+    }
 }

@@ -883,7 +883,7 @@ Full design and research in **MMbank-ADVICE-PLAN.md**.
 
 ## Part I — Repo check fixes (Dec 2026)
 
-A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the medium ones that give wrong money figures, lose data or leak private text are fixed in 0.155.1–0.155.3. The rest are listed below as open.
+A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the medium ones that give wrong money figures, lose data or leak private text are fixed in 0.155.1–0.155.3; the remaining low ones in 0.155.4.
 
 | # | Fix | Release | Status |
 |---|---|---|---|
@@ -917,23 +917,20 @@ A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the med
 | I30 | Daily budget widget honours Hide balances and the app lock | 0.155.3 | ✅ 0.155.3 |
 | I31 | Widgets hide, lock and reload while a Glance session runs | 0.155.3 | ✅ 0.155.3 |
 | I32 | Widgets lock when the app-lock grace window runs out in the background | 0.155.3 | ✅ 0.155.3 |
+| I13 | Split group balances and settle-up per currency | 0.155.4 | ✅ 0.155.4 |
+| I15 | Backups keep a payment's loan link (format 26) | 0.155.4 | ✅ 0.155.4 |
+| I18 | Demo-mode prune converts with every real account's currency | 0.155.4 | ✅ 0.155.4 |
+| I19 | Deleting or merging a category repoints Pay Later plans | 0.155.4 | ✅ 0.155.4 |
+| I24 | Copilot reads "since <month>", "from <month> (to <month>)" and spelled-out counts | 0.155.4 | ✅ 0.155.4 |
+| I27 | A late loan payment no longer hides the next instalment | 0.155.4 | ✅ 0.155.4 |
+| I34 | App lock releases when it is no longer enabled | 0.155.4 | ✅ 0.155.4 |
+| I38 | Category parent picker offers top-level categories only | 0.155.4 | ✅ 0.155.4 |
+| I39 | Split group Record ignores a double tap | 0.155.4 | ✅ 0.155.4 |
+| I40 | Editing a group expense keeps its date and currency | 0.155.4 | ✅ 0.155.4 |
+| I41 | Group amounts accept commas; Save off while a field doesn't parse | 0.155.4 | ✅ 0.155.4 |
+| I42 | Activity doesn't re-apply a cleared drill-down filter | 0.155.4 | ✅ 0.155.4 |
 
-**Open, not scheduled:**
-
-| # | Level | Bug | Where | Fix in short |
-|---|---|---|---|---|
-| I13 | low | Split groups relabel and add old expenses in a new currency after the default currency changes | `ui/screens/splits/GroupDetailScreen.kt` | Group expenses by currencyCode before GroupBalances.compute and DebtSimplifier.simplify. |
-| I15 | low | Loan payment links are not backed up, so a restore makes a paid instalment due again | `data/backup/BackupManager.kt` | Add `loanAccountId` to BackupTransaction and its mappers, formatVersion 25 → 26, round-trip test. |
-| I18 | low | A history prune while Demo mode is on shifts balances of accounts with foreign-currency rows | `di/AppContainer.kt` | Give RetentionPruner a LedgerFx built from all real accounts plus the rates. |
-| I19 | low | Deleting a category leaves it on Pay Later plans | `data/repository/CategoryRepositoryImpl.kt` | PayLaterDao.repointCategory(old, new). |
-| I24 | low | Copilot narrows "since <month>" and "last three months" to the wrong period | `domain/intelligence/copilot/CopilotQueryParser.kt` | Check "since"/"from" before the month mention in parseRange. |
-| I27 | low | A loan instalment paid a few days late hides next month's instalment | `domain/advice/LoanSchedule.kt` | Start the paidSince lookback at the midpoint between the previous due day and the date. |
-| I34 | low | App lock can stick if the phone's screen lock is removed while MMbank is locked | `domain/auth/AppLockController.kt` | In onAppForegrounded, unlock and stop when lock is no longer enabled. |
-| I38 | medium | Parent picker allows three levels or a loop; those categories vanish | `ui/components/CategoryEditorDialog.kt` | Pure `CategoryHierarchy.validParents(categories, editedId)`. |
-| I39 | low | Double tap on a settlement's Record records it twice | `ui/screens/splits/GroupDetailScreen.kt` | util.WriteOnce in GroupDetailViewModel. |
-| I40 | low | Editing a group expense resets its date and currency | `ui/screens/splits/GroupDetailScreen.kt` | Keep the stored expense's date and currency in saveExpense. |
-| I41 | low | Group expense adjustments with a comma are ignored | `ui/screens/splits/GroupDetailScreen.kt` | Parse with AmountInput.parse; disable Save on an unparsable field. |
-| I42 | low | Returning to Activity re-applies a cleared drill-down filter | `ui/screens/transactions/TransactionsScreen.kt` | Remember the last applied argument with rememberSaveable. |
+**Open, not scheduled:** none. Every item from the repo check is delivered.
 
 ## Where things stand after 0.99.0
 
