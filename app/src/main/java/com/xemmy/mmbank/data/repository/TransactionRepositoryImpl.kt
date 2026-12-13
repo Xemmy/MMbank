@@ -30,6 +30,7 @@ import com.xemmy.mmbank.domain.model.ParsedTransaction
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.AiConfidenceScorer
 import com.xemmy.mmbank.domain.parser.CaptureAccountResolver
 import com.xemmy.mmbank.domain.parser.CaptureCategoryResolver
@@ -167,6 +168,13 @@ class TransactionRepositoryImpl(
             message.source, message.body, parsed.accountNumberSuffix, parsed.merchant, sender = message.sender,
             reportedBalance = parsed.reportedBalance, reportedBalanceKind = parsed.reportedBalanceKind,
         )
+        // A pasted message that was already captured, whenever that was: the paste importer has
+        // collapsed its line breaks, so the exact-text lookup can miss it. The row is left as it is.
+        if (message.source == TransactionSource.PASTED) {
+            dao.findCapturedByAmount(parsed.amount, parsed.currencyCode, parsed.direction)
+                .firstOrNull { CaptureDedupPolicy.holdsText(it.toDedupSide(), message.body) }
+                ?.let { return@withTransaction IngestResult.Duplicate(it.id) }
+        }
         val existing = if (dedupWindow) {
             dao.findDuplicateCandidatesInWindow(
                 amount = parsed.amount,
@@ -188,11 +196,28 @@ class TransactionRepositoryImpl(
                 dao.setBillRef(existing.id, incomingBillRef)
                 onRefLearned(existing.copy(billRef = incomingBillRef).toDomain())
             }
-            // The kept row came without a card (a Tabby receipt that beat the bank's SMS):
-            // take the card the bank's copy names, so that account's balance moves.
-            val incomingSuffix = parsed.accountNumberSuffix?.takeIf { it.isNotBlank() }
-            if (existing.accountId == null && incomingSuffix != null) {
-                dao.adoptAccount(existing.id, detectAccountByNumber(incomingSuffix, parsed.currencyCode), incomingSuffix)
+            // The kept row came without an account (a Tabby receipt that beat the bank's SMS, or a
+            // notification that beat the SMS a custom rule pins to an account): take the one this
+            // copy knows, so that account's balance moves.
+            if (existing.accountId == null) {
+                val incomingSuffix = parsed.accountNumberSuffix?.takeIf { it.isNotBlank() }
+                // A row set aside as history only is in no account on purpose.
+                val incomingAccountId = if (existing.historyOnly) null else CaptureAccountResolver.resolve(
+                    rulePinnedAccountId = parsed.assignAccountId,
+                    detectedAccountId = incomingSuffix?.let { detectAccountByNumber(it, parsed.currencyCode) },
+                    learnedAccountId = null,
+                )
+                if (incomingAccountId != null || incomingSuffix != null) {
+                    dao.adoptAccount(existing.id, incomingAccountId, incomingSuffix)
+                }
+            }
+            // Likewise the kind this copy's rule pins.
+            TransactionKindDetector.mergedKind(parsed.kindOverride, existing.toDomain())?.let { pinned ->
+                // Re-read: the row may have just taken an account or a bill line above.
+                dao.getById(existing.id)?.copy(kind = pinned)?.let { row ->
+                    dao.update(row)
+                    if (pinned.isInternalMove) tryLinkTransfer(row)
+                }
             }
             // Remember which channel and text this copy came from, so the row never takes a second,
             // different message from that channel (a second payment) -- see CaptureCopies.
@@ -248,18 +273,19 @@ class TransactionRepositoryImpl(
             // credit card is a payment or a refund, never income.
             val accountType = detectedAccountId?.let { database.accountDao().getById(it)?.type }
             val learnedKind = parsed.merchant?.let { findKindForMerchant(it) }
-            val detectedKind = TransactionKindDetector.detect(
-                TransactionKindDetector.Input(
-                    direction = parsed.direction,
-                    matchedRuleName = parsed.matchedRuleName,
-                    rawMessage = message.body,
-                    merchant = parsed.merchant,
-                    accountType = accountType,
-                    category = parsed.category,
-                    ruleKind = parsed.kindOverride,
-                    learnedKind = learnedKind,
-                ),
+            val kindInput = TransactionKindDetector.Input(
+                direction = parsed.direction,
+                matchedRuleName = parsed.matchedRuleName,
+                rawMessage = message.body,
+                merchant = parsed.merchant,
+                accountType = accountType,
+                category = parsed.category,
+                ruleKind = parsed.kindOverride,
+                learnedKind = learnedKind,
             )
+            val detectedKind = TransactionKindDetector.detect(kindInput)
+            // A shop's refund to a credit card, when the wording never says so, looks like a payment.
+            val bareCardCredit = TransactionKindDetector.isBareCardCredit(kindInput)
             // A credit the bank didn't label as a refund can still be one: same
             // merchant, earlier purchase, no larger. Never second-guesses a kind
             // a rule or the user's own teaching already decided.
@@ -267,7 +293,7 @@ class TransactionRepositoryImpl(
             // which purchase it gave money back for, so the link can be shown and broken.
             var refundOfId: Long? = null
             val canBeRefund = !parsed.merchant.isNullOrBlank() && parsed.direction == TransactionDirection.CREDIT &&
-                (detectedKind == TransactionKind.REFUND ||
+                (detectedKind == TransactionKind.REFUND || bareCardCredit ||
                     (detectedKind == TransactionKind.INCOME && parsed.kindOverride == null && learnedKind == null))
             val kind = if (canBeRefund) {
                 val credit = Transaction(
@@ -278,9 +304,14 @@ class TransactionRepositoryImpl(
                     source = message.source,
                     timestampMillis = message.timestampMillis,
                 )
-                val original = RefundMatcher.findOriginal(credit, spendHistoryForMerchant(parsed.merchant!!))
+                val original = RefundMatcher.findOriginal(
+                    credit,
+                    spendHistoryForMerchant(parsed.merchant!!),
+                    // On a card, only a purchase made on that card: anything else is the card being paid.
+                    onAccountId = detectedAccountId.takeIf { bareCardCredit },
+                )
                 refundOfId = original?.id
-                if (detectedKind == TransactionKind.INCOME && original != null) TransactionKind.REFUND else detectedKind
+                if (original != null) TransactionKind.REFUND else detectedKind
             } else {
                 detectedKind
             }

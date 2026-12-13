@@ -240,4 +240,14 @@ class ImportPastedMessagesUseCaseTest {
         assertEquals(0, summary.total)
         assertTrue(repository.recorded.isEmpty())
     }
+
+    @Test
+    fun `a message repeated in one paste with other spacing is imported once`() = runBlocking {
+        val text = purchase("25.00")
+        // A non-breaking space, which the splitter leaves in place on the JVM.
+        val blob = "$text\n\n${text.replace("AED ", "AED\u00A0")}"
+        val summary = importer().invoke(blob, now)
+        assertEquals(1, summary.imported)
+        assertEquals(1, summary.skippedDuplicates)
+    }
 }

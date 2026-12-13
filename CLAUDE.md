@@ -110,3 +110,9 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - Needs / wants: `categories.spendKind` (user's choice) wins, else `SpendKindResolver` by name. New advice cards need a stable key (`AdviceDismissals.cleanKey`), a tier, an `AdviceFacts` type with wording, an `AdviceAction` mapped in `AdviceRoutes`, and a test.
 - The money profile and payday are container flows (`adviceProfile`, `paydayOfMonth`); a restore calls `reloadAdviceSettings()`. Dismissals are not in backups.
 
+
+## Working notes: Repo check fixes (0.155.1 →, Dec 2026)
+Tracker Part I in `MMbank-IMPROVEMENT-PLAN.md`; per-release entries at the end of `MMbank-FEATURE-LOG.md`.
+- Parser: a built-in match with balance/limit words between its direction word (`kw` group) and the amount is deferred (`ParseGuards.introducesBalance`), like the card-product deferral, so the amount-first rules read the moved amount. Alphabetic currency codes need a non-letter before them. Arabic amount-first rules accept only a completed "تم خصم…" (never "سيتم", never a discount).
+- One-time codes, declined and statement text never reach card-ending or built-in signature routing (`isNonTransaction`, `isStatementNotice`), and OTPs are redacted before the AI provider and its log. Keep both together: a parse miss goes to the AI.
+- An AI category guess never overwrites an existing merchant rule.

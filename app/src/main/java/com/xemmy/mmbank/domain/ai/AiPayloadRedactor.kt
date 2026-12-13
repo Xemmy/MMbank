@@ -16,8 +16,9 @@ import com.xemmy.mmbank.util.LogRedactor
  * them would turn into silent mis-parses. Idempotent, and a message with
  * nothing sensitive in it comes back unchanged.
  *
- * Applies only to online providers; the on-device engine's text never leaves
- * the phone (see [com.xemmy.mmbank.data.ai.OpenAiCompatibleEngine]).
+ * Applies to online providers (the on-device engine's text never leaves the
+ * phone, see [com.xemmy.mmbank.data.ai.OpenAiCompatibleEngine]) and to the
+ * on-device AI call log.
  */
 object AiPayloadRedactor {
 
@@ -36,9 +37,12 @@ object AiPayloadRedactor {
         RegexOption.IGNORE_CASE,
     )
 
-    /** "OTP for transaction of AED 250 at NOON is 123456" -- the code is whatever follows the first "is". */
+    /**
+     * "OTP for transaction of AED 250.00 at NOON.COM is 123456" -- the code is whatever follows the
+     * first "is". A dot inside a number or name is crossed, the end of the sentence is not.
+     */
     private val codeAfterIs = Regex(
-        """(\b(?:$CODE_WORDS)\b[^.\n]{0,60}?\bis\s+)\d{4,8}\b""",
+        """(\b(?:$CODE_WORDS)\b(?:[^.\n]|\.(?=\w)){0,80}?\bis\s+)\d{4,8}\b(?![.,]\d)""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -47,6 +51,18 @@ object AiPayloadRedactor {
         """\b\d{4,8}\b(?=\s+(?:is|as)\s+(?:your|the)\s+(?:otp|one[- ]?time|verification|security|login|passcode))""",
         RegexOption.IGNORE_CASE,
     )
+
+    private const val ARABIC_CODE_WORDS =
+        """رمز\s+(?:التحقق|الأمان|التأكيد|الدخول)|الرمز\s+السري|كلمة\s+(?:المرور|السر)"""
+
+    /** "رمز التحقق: 482913", "رمز التحقق لعملية بقيمة 250 درهم هو 482913" -- never a number with a currency. */
+    private val arabicCodeAfter = Regex(
+        """((?:$ARABIC_CODE_WORDS)(?:(?:\s+(?:الخاصة?\s+بك|لمرة\s+واحدة))*[ :\-]*|(?:[^.\n]|\.(?=\w)){0,80}?(?:هو|هي|:)\s*))""" +
+            """\d{4,8}(?!\d|[.,]\d|\s?(?:AED|SAR|USD|EGP|درهم|ريال|جنيه|د\.إ))""",
+    )
+
+    /** "482913 هو رمز التحقق" */
+    private val arabicCodeBefore = Regex("""(?<![\d.,])\d{4,8}(?=\s+(?:هو|هي)\s+(?:$ARABIC_CODE_WORDS))""")
 
     private val email = Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)+""")
 
@@ -61,6 +77,8 @@ object AiPayloadRedactor {
         out = codeAfterKeyword.replace(out) { it.groupValues[1] + CODE_MASK }
         out = codeAfterIs.replace(out) { it.groupValues[1] + CODE_MASK }
         out = codeBeforeKeyword.replace(out, CODE_MASK)
+        out = arabicCodeAfter.replace(out) { it.groupValues[1] + CODE_MASK }
+        out = arabicCodeBefore.replace(out, CODE_MASK)
         out = email.replace(out, "[email]")
         out = phone.replace(out, "[phone]")
         out = localPhone.replace(out, "[phone]")

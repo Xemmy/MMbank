@@ -881,6 +881,60 @@ Full design and research in **MMbank-ADVICE-PLAN.md**.
 | H4 | Data you can trust: Data-health page, monthly close, learning accuracy | 0.155.0 | 🟡 learning accuracy ✅ 0.155.0; Data-health page and monthly close to do |
 | H5 | Nudges: digest carries top advice, overspend alert, payday reminder, weekday patterns | 0.153.0 | ⬜ |
 
+## Part I — Repo check fixes (Dec 2026)
+
+A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the medium ones that give wrong money figures, lose data or leak private text are fixed in 0.155.1–0.155.3. The rest are listed below as open.
+
+| # | Fix | Release | Status |
+|---|---|---|---|
+| I1 | Read the moved amount, not the balance printed after the verb | 0.155.1 | ✅ 0.155.1 |
+| I2 | No card-ending or built-in signature spend from OTP, declined or statement messages | 0.155.1 | ✅ 0.155.1 |
+| I3 | Arabic debits worded "على حسابك رقم" are money out (to confirm with a real SMS) | 0.155.1 | ✅ 0.155.1 |
+| I4 | Recognise Arabic declined purchases | 0.155.1 | ✅ 0.155.1 |
+| I5 | "Payment is due" reminders are not payments | 0.155.1 | ✅ 0.155.1 |
+| I29 | Keep one-time codes away from the AI provider and its log | 0.155.1 | ✅ 0.155.1 |
+| I33 | No message text in WorkManager while AI parsing is off | 0.155.1 | ✅ 0.155.1 |
+| I6 | Paste import recognises an already captured SMS whatever its line breaks or spacing | 0.155.1 | ✅ 0.155.1 |
+| I7 | A custom rule's account and kind survive when the other copy arrives first | 0.155.1 | ✅ 0.155.1 |
+| I9 | The row being inserted can itself be a transfer leg | 0.155.1 | ✅ 0.155.1 |
+| I12 | A shop's credit on a credit card is recognised as a refund of the purchase on that card | 0.155.1 | ✅ 0.155.1 |
+| I16 | An AI category guess never replaces an existing merchant rule | 0.155.1 | ✅ 0.155.1 |
+| I10 | Split review files old payments without moving a corrected balance | 0.155.2 | ⬜ |
+| I14 | Deleting an account clears it from Pay Later plans and loan links | 0.155.2 | ⬜ |
+| I17 | Pay Later follows the Demo partition | 0.155.2 | ⬜ |
+| I35 | New transaction form uses the user's currency from the first frame | 0.155.2 | ⬜ |
+| I36 | Pay Later save and transaction delete wait for the write before closing | 0.155.2 | ⬜ |
+| I37 | A note typed on a new transfer is saved | 0.155.2 | ⬜ |
+| I8 | Card statement, amount due and cycle spend in the card's currency | 0.155.2 | ⬜ |
+| I11 | Budget cap alerts include sub-category spending and check capped parents | 0.155.2 | ⬜ |
+| I26 | A manual payday rolls to next month once its salary has arrived | 0.155.2 | ⬜ |
+| I20 | Rescan drops stopped series and recognises several price changes | 0.155.3 | ⬜ |
+| I21 | A new price on a user-owned subscription updates that row | 0.155.3 | ⬜ |
+| I22 | Copilot "more than last month" compares like periods | 0.155.3 | ⬜ |
+| I23 | Copilot says when a named merchant is unknown; two-letter merchants like du | 0.155.3 | ⬜ |
+| I25 | "Can I afford" picks the price and converts its currency | 0.155.3 | ⬜ |
+| I28 | App lock in its own window, above dialogs and sheets | 0.155.3 | ⬜ |
+| I30 | Daily budget widget honours Hide balances and the app lock | 0.155.3 | ⬜ |
+| I31 | Widgets hide, lock and reload while a Glance session runs | 0.155.3 | ⬜ |
+| I32 | Widgets lock when the app-lock grace window runs out in the background | 0.155.3 | ⬜ |
+
+**Open, not scheduled:**
+
+| # | Level | Bug | Where | Fix in short |
+|---|---|---|---|---|
+| I13 | low | Split groups relabel and add old expenses in a new currency after the default currency changes | `ui/screens/splits/GroupDetailScreen.kt` | Group expenses by currencyCode before GroupBalances.compute and DebtSimplifier.simplify. |
+| I15 | low | Loan payment links are not backed up, so a restore makes a paid instalment due again | `data/backup/BackupManager.kt` | Add `loanAccountId` to BackupTransaction and its mappers, formatVersion 25 → 26, round-trip test. |
+| I18 | low | A history prune while Demo mode is on shifts balances of accounts with foreign-currency rows | `di/AppContainer.kt` | Give RetentionPruner a LedgerFx built from all real accounts plus the rates. |
+| I19 | low | Deleting a category leaves it on Pay Later plans | `data/repository/CategoryRepositoryImpl.kt` | PayLaterDao.repointCategory(old, new). |
+| I24 | low | Copilot narrows "since <month>" and "last three months" to the wrong period | `domain/intelligence/copilot/CopilotQueryParser.kt` | Check "since"/"from" before the month mention in parseRange. |
+| I27 | low | A loan instalment paid a few days late hides next month's instalment | `domain/advice/LoanSchedule.kt` | Start the paidSince lookback at the midpoint between the previous due day and the date. |
+| I34 | low | App lock can stick if the phone's screen lock is removed while MMbank is locked | `domain/auth/AppLockController.kt` | In onAppForegrounded, unlock and stop when lock is no longer enabled. |
+| I38 | medium | Parent picker allows three levels or a loop; those categories vanish | `ui/components/CategoryEditorDialog.kt` | Pure `CategoryHierarchy.validParents(categories, editedId)`. |
+| I39 | low | Double tap on a settlement's Record records it twice | `ui/screens/splits/GroupDetailScreen.kt` | util.WriteOnce in GroupDetailViewModel. |
+| I40 | low | Editing a group expense resets its date and currency | `ui/screens/splits/GroupDetailScreen.kt` | Keep the stored expense's date and currency in saveExpense. |
+| I41 | low | Group expense adjustments with a comma are ignored | `ui/screens/splits/GroupDetailScreen.kt` | Parse with AmountInput.parse; disable Save on an unparsable field. |
+| I42 | low | Returning to Activity re-applies a cleared drill-down filter | `ui/screens/transactions/TransactionsScreen.kt` | Remember the last applied argument with rememberSaveable. |
+
 ## Where things stand after 0.99.0
 
 Every batch above is verified by a green CI run (unit tests, the design-lint ratchet, and a built APK). The latest feature run is 43335508720 for 0.99.0. CI proves logic and that the APK builds; it does **not** prove how anything looks or feels on a device.

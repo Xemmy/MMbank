@@ -5264,3 +5264,18 @@ CI green: run 48092432056 (commit cf35e57).
 Tests: `LearningAccuracyTest` (counts by decider, old rows and too few rows, empty).
 
 Not covered by CI: the card on a device. It cannot tell a user fix of an app guess from a first choice, so it says "you chose", not "you changed". Still to do in Slice 4: a Data-health page and a monthly close.
+
+## Repo check, release 1: reading bank messages correctly (0.155.1)
+First of three fix releases from the 0.155.0 repo check (tracker Part I).
+
+**What changed**
+- "AED 50.00 debited from A/C 1234. Bal AED 900.00" is a 50 payment: a built-in match with balance or limit words between the verb and the amount is deferred so the amount-first rules read the real amount. Currency codes need a non-letter before them ("PASTRY 101" is not TRY 101). Four Arabic amount-first rules accept only a completed "تم خصم/دفع/سحب/إيداع…".
+- One-time codes, declined purchases and statement notices are no longer booked as spending through the card-ending or built-in signature routes, and one-time codes are redacted before anything reaches the AI provider or its log. Message text is not put into WorkManager while AI parsing is off.
+- Arabic debits worded "على حسابك رقم" are money out; Arabic declined purchases are recognised; "payment is due" / "will be debited" reminders are not payments (the later real debit is recorded).
+- Paste import finds an SMS already captured even when line breaks or spacing differ.
+- A custom rule's account and kind survive when the other copy of the message arrives first; the row being inserted can itself be a transfer leg; a shop's credit on a credit card is matched as a refund of the purchase on that card; an AI category guess never replaces an existing merchant rule.
+
+Tests: added to `ParserReviewFindingsTest`, `CardEndingRoutingTest`, `SignatureRoutingTest`, `TransactionParserTest`, `AiPayloadRedactorTest`, `IngestCapturedMessageUseCaseTest`, `CaptureDedupPolicyTest`, `ImportPastedMessagesUseCaseTest`, `TransactionKindDetectorTest`, `TransferMatcherTest`, `RefundMatcherTest`; new `LearnAiCategoryUseCaseTest`.
+
+Not covered by CI: real bank SMS on a device (the Arabic "على حسابك رقم" wording is assumed and needs one real debit SMS to confirm), the WorkManager hand-off and a live AI request. Rows already saved wrongly are not repaired.
+

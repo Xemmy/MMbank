@@ -239,4 +239,47 @@ class TransactionKindDetectorTest {
             detect(Input(CREDIT, rawMessage = "AED 900 transferred from your savings account")),
         )
     }
+
+    @Test
+    fun `a merged copy's rule kind replaces a kind the app only detected`() {
+        assertEquals(
+            TransactionKind.TRANSFER,
+            TransactionKindDetector.mergedKind(TransactionKind.TRANSFER, row(DEBIT, "AED 20 at Tabby")),
+        )
+    }
+
+    @Test
+    fun `a merged copy never changes a user-set or linked row, or a kind that is already right`() {
+        assertEquals(null, TransactionKindDetector.mergedKind(null, row(DEBIT, "x")))
+        assertEquals(null, TransactionKindDetector.mergedKind(TransactionKind.TRANSFER, row(DEBIT, "x", kindUserSet = true)))
+        assertEquals(null, TransactionKindDetector.mergedKind(TransactionKind.TRANSFER, row(DEBIT, "x", linkedTransactionId = 9)))
+        assertEquals(null, TransactionKindDetector.mergedKind(TransactionKind.SPEND, row(DEBIT, "x")))
+        // A refund can't be a debit: the pin falls back to SPEND, which the row already is.
+        assertEquals(null, TransactionKindDetector.mergedKind(TransactionKind.REFUND, row(DEBIT, "x")))
+    }
+
+    @Test
+    fun `a shop's credit on a credit card is a payment only by default`() {
+        val input = Input(
+            CREDIT, rawMessage = "Credit of AED 120.00 at NOON, card *876", merchant = "NOON",
+            accountType = AccountType.CREDIT_CARD,
+        )
+        assertEquals(TransactionKind.CARD_PAYMENT, detect(input))
+        assertTrue(TransactionKindDetector.isBareCardCredit(input))
+        assertFalse(TransactionKindDetector.isBareCardCredit(input.copy(accountType = AccountType.CHECKING)))
+    }
+
+    @Test
+    fun `a card credit that something says is a payment or refund is not a bare one`() {
+        val card = Input(CREDIT, rawMessage = "AED 500 credited", accountType = AccountType.CREDIT_CARD)
+        // Wording, with and without the word "card".
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Payment received AED 500")))
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Thank you for your payment of AED 500 to card *876")))
+        // The built-in card-payment rule, a rule the user wrote, a kind the user taught.
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(matchedRuleName = "builtin.en.transfer.card-payment-credit")))
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(ruleKind = TransactionKind.CARD_PAYMENT)))
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(learnedKind = TransactionKind.CARD_PAYMENT)))
+        // Already a refund by its wording.
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Refund AED 50 IKEA")))
+    }
 }

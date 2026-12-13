@@ -95,4 +95,25 @@ class RefundMatcherTest {
         assertEquals(TransactionKind.CASHBACK, RefundMatcher.refine(TransactionKind.CASHBACK, credit("120"), spends))
         assertEquals(TransactionKind.INCOME, RefundMatcher.refine(TransactionKind.INCOME, credit("120"), spends, overridable = false))
     }
+
+    @Test fun `a credit on a card only refunds a purchase made on that card`() {
+        val onCard = tx(1, "120", at = now - 5 * day).copy(accountId = 7)
+        val fromBank = tx(2, "120", at = now - day).copy(accountId = 1)
+        val cardCredit = credit("120").copy(accountId = 7)
+        assertEquals(onCard, RefundMatcher.findOriginal(cardCredit, listOf(onCard, fromBank), onAccountId = 7))
+        assertNull(RefundMatcher.findOriginal(cardCredit, listOf(fromBank), onAccountId = 7))
+        // With no account asked for, the latest exact match wins as before.
+        assertEquals(fromBank, RefundMatcher.findOriginal(cardCredit, listOf(onCard, fromBank)))
+    }
+
+    @Test fun `refine turns a default card payment into a refund only with a purchase on that card`() {
+        val cardCredit = credit("120").copy(accountId = 7)
+        val onCard = listOf(tx(1, "120", at = now - day).copy(accountId = 7))
+        val fromBank = listOf(tx(2, "120", at = now - day).copy(accountId = 1))
+        assertEquals(TransactionKind.REFUND, RefundMatcher.refine(TransactionKind.CARD_PAYMENT, cardCredit, onCard))
+        assertEquals(TransactionKind.CARD_PAYMENT, RefundMatcher.refine(TransactionKind.CARD_PAYMENT, cardCredit, fromBank))
+        assertEquals(TransactionKind.CARD_PAYMENT, RefundMatcher.refine(TransactionKind.CARD_PAYMENT, cardCredit, onCard, overridable = false))
+        // A card payment in no account has no card to look on.
+        assertEquals(TransactionKind.CARD_PAYMENT, RefundMatcher.refine(TransactionKind.CARD_PAYMENT, credit("120"), onCard))
+    }
 }

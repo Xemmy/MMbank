@@ -1,7 +1,7 @@
 package com.xemmy.mmbank.data.ai
 
 import android.content.Context
-import com.xemmy.mmbank.util.LogRedactor
+import com.xemmy.mmbank.domain.ai.AiPayloadRedactor
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -32,9 +32,9 @@ object AiCallLogStore {
                 onFailure = { "Error: ${it.message}" },
             )
             // Bank-message prompts and AI responses can both embed raw card /
-            // account digits, so both are masked before ever touching a
-            // world-readable-in-Settings file.
-            val entry = LogRedactor.redactSensitiveData(
+            // account digits or a live one-time code, so both are masked before
+            // ever touching a world-readable-in-Settings file.
+            val entry = AiPayloadRedactor.redact(
                 "[$stamp] #${bumpCallCount(context)}\nPrompt:\n$prompt\n$outcome\n\n"
             )
             val file = logFile(context)

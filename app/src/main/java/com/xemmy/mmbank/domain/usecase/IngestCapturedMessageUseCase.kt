@@ -8,7 +8,9 @@ import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.BuiltInRules
 import com.xemmy.mmbank.domain.parser.CompiledRuleCache
 import com.xemmy.mmbank.domain.parser.IgnoredMessageCache
+import com.xemmy.mmbank.domain.parser.ParseGuards
 import com.xemmy.mmbank.domain.parser.SocialApps
+import com.xemmy.mmbank.domain.parser.TextNormalizer
 import com.xemmy.mmbank.domain.parser.TransactionParser
 import com.xemmy.mmbank.domain.repository.TransactionRepository
 
@@ -96,7 +98,12 @@ class IngestCapturedMessageUseCase(
 
         val parser = TransactionParser(rules, fallbackCurrencyProvider(), trustedEndingsProvider())
         val parsed = parser.parse(message) ?: run {
-            if (forwardOnMiss && AiForwardGate.isPlausibleTransaction(message.title, message.body)) {
+            // A one-time code or a declined attempt is never a transaction, so it is not worth an
+            // AI request, and a live code must not leave the phone.
+            val text = TextNormalizer.normalize(listOfNotNull(message.title, message.body).joinToString(" "))
+            if (forwardOnMiss && !ParseGuards.isNonTransaction(text) &&
+                AiForwardGate.isPlausibleTransaction(message.title, message.body)
+            ) {
                 onGate1Miss(message)
             }
             return IngestResult.NoMatch

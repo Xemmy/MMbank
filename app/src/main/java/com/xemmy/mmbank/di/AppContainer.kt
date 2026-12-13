@@ -98,6 +98,7 @@ import com.xemmy.mmbank.domain.parser.IgnoredMessageCache
 import com.xemmy.mmbank.domain.usecase.BulkUpdateTransactionsUseCase
 import com.xemmy.mmbank.domain.usecase.ImportPastedMessagesUseCase
 import com.xemmy.mmbank.domain.usecase.IngestCapturedMessageUseCase
+import com.xemmy.mmbank.domain.usecase.LearnAiCategoryUseCase
 import com.xemmy.mmbank.util.BudgetNotificationHelper
 import com.xemmy.mmbank.util.CategoryBudgetNotificationHelper
 import com.xemmy.mmbank.util.UnusualChargeNotificationHelper
@@ -746,15 +747,18 @@ class AppContainer(context: Context) {
      * unless today's automatic-parsing budget ([AppPreferences.aiDailyRequestLimit],
      * see [AiDailyBudget]) is already used up -- the message simply stays
      * unparsed, same as any other Gate-2 skip. Never awaited, never allowed to
-     * affect the ingest pipeline's own result. The budget is only consulted
-     * while AI parsing is enabled, so it can't pre-exhaust itself while the
-     * feature is off.
+     * affect the ingest pipeline's own result. Nothing is enqueued (and no
+     * budget used) unless AI parsing is on and set up: WorkManager keeps the
+     * message text in its own unencrypted database.
      */
     private fun enqueueAiParsingWorker(message: CapturedMessage) {
-        if (preferences.aiParsingEnabled && !consumeAiBudget()) return
-        val input = Data.Builder()
-            .putString(AiParsingWorker.KEY_RAW_MESSAGE, message.body)
-            .build()
+        // The plain flag first: isConfigured() also reads the encrypted credential store.
+        if (!preferences.aiParsingEnabled || !localAiManager.isConfigured()) return
+        // build() throws when the text is over WorkManager's 10 KB limit; that message just stays unparsed.
+        val input = runCatching {
+            Data.Builder().putString(AiParsingWorker.KEY_RAW_MESSAGE, message.body).build()
+        }.getOrNull() ?: return
+        if (!consumeAiBudget()) return
         val request = OneTimeWorkRequestBuilder<AiParsingWorker>()
             .setInputData(input)
             // Local mode talks to a loopback server that's reachable with or
@@ -825,16 +829,7 @@ class AppContainer(context: Context) {
         if (com.xemmy.mmbank.domain.paylater.PayLaterProviders.providerOf(merchant, null, null) != null) return
         applicationScope.launch {
             runCatching {
-                when {
-                    result.categoryName != null -> {
-                        val category = categoryRepository.observeAll().first()
-                            .firstOrNull { it.name.equals(result.categoryName, ignoreCase = true) }
-                        if (category != null) categoryRepository.learnMapping(merchant, category.id)
-                    }
-                    result.suggestedCategoryName != null -> categoryRepository.suggestPending(
-                        merchant, result.suggestedCategoryName, result.suggestedCategoryIcon, result.suggestedCategoryColorHex,
-                    )
-                }
+                LearnAiCategoryUseCase(categoryRepository)(merchant, result)
             }.onFailure { recordError("AppContainer.onAiCategorySuggested", it) }
         }
     }

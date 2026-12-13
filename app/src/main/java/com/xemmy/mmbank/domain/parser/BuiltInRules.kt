@@ -22,8 +22,8 @@ object BuiltInRules {
     // named group so a pattern can also match a *second* currency token
     // (e.g. a trailing cashback figure) without a duplicate group name.
     private const val CUR_BODY =
-        "USD|USDT|EUR|GBP|SAR|AED|EGP|KWD|QAR|OMR|BHD|JOD|LBP|IQD|TRY|INR|PKR|JPY|CNY|CHF|CAD|AUD" +
-            "|THB|MYR|SGD|HKD|NZD|SEK|NOK|DKK|ZAR|RUB|KRW|IDR|VND|BDT|LKR|NPR|PLN|CZK|BRL|MXN|DHS" +
+        "(?<![A-Za-z])(?:USD|USDT|EUR|GBP|SAR|AED|EGP|KWD|QAR|OMR|BHD|JOD|LBP|IQD|TRY|INR|PKR|JPY|CNY|CHF|CAD|AUD" +
+            "|THB|MYR|SGD|HKD|NZD|SEK|NOK|DKK|ZAR|RUB|KRW|IDR|VND|BDT|LKR|NPR|PLN|CZK|BRL|MXN|DHS)" +
             "|[$€£₹₺¥]|ر\\.\\s?س|د\\.\\s?إ|ج\\.\\s?م|د\\.\\s?ك|ر\\.\\s?ق|ر\\.\\s?ع|د\\.\\s?ب|د\\.\\s?ا|ل\\.\\s?ل|ريال|درهم|جنيه"
     // Trailing guard so "USD" can never be mistaken for a truncated prefix of
     // "USDT" (or any other longer token) — without it, alternation matches
@@ -92,13 +92,18 @@ object BuiltInRules {
         "(?<kw>\\b(?:received|credited|credit|deposit(?:ed)?(?:\\s+of)?|refund(?:ed)?|salary|transfer\\s+(?:in|received)|incoming\\s+transfer|cr)\\b)"
 
     private const val KW_DEBIT_AR =
-        "(?:تم\\s+)?(?:خصم|دفع|سحب|شراء)|عملية\\s+شراء|مدين"
+        "(?<kw>(?:تم\\s+)?(?:خصم|دفع|سحب|شراء)|عملية\\s+شراء|مدين)"
     private const val KW_CREDIT_AR =
-        "(?:تم\\s+)?(?:إيداع|استلام|إضافة)|تحويل\\s+وارد|حوالة\\s+واردة|دائن|راتب"
+        "(?<kw>(?:تم\\s+)?(?:إيداع|استلام|إضافة)|تحويل\\s+وارد|حوالة\\s+واردة|دائن|راتب)"
+
+    // For the Arabic amount-first rules: only a completed "تم خصم…", so neither "سيتم خصم"
+    // (will be deducted) nor "100 درهم خصم" (a discount) is read as a payment.
+    private const val KW_DEBIT_AR_DONE = "(?<![\\u0621-\\u064A])(?<kw>تمت?\\s+(?:خصم|دفع|سحب))"
+    private const val KW_CREDIT_AR_DONE = "(?<![\\u0621-\\u064A])(?<kw>تمت?\\s+(?:إيداع|استلام|إضاف))"
 
     // Arabic account markers for the transfer rules below. Deliberately NOT
     // given ACCTAIL's "[.:]?" punctuation tolerance: transfer.in/out infer
-    // CREDIT/DEBIT purely from إلى/على vs. من with no Dr./Cr. cross-check, so
+    // CREDIT/DEBIT from إلى/على vs. من with (for على) only a debit-word check, so
     // loosening this would let them hijack a Dr.-tagged debit message whose
     // "على حسابك رقم." happens to use على for an unrelated reason, stealing
     // the match from the keyword rules below (which read Dr./Cr. correctly)
@@ -345,8 +350,17 @@ object BuiltInRules {
         // extracted instead of being swallowed by the Arabic merchant group.
         // Outgoing transfer / deduction: "… AED45000.00 من حسابك رقم XXX810001"
         rule("builtin.ar.transfer.out", "$CUR\\s?$AMT.{0,40}?من\\s+$ACC_AR", TransactionDirection.DEBIT, 12),
-        // Incoming transfer / salary / credit: "… AED62350.00 إلى/على حسابك رقم XXX810001"
-        rule("builtin.ar.transfer.in", "$CUR\\s?$AMT.{0,40}?(?:إلى|على)\\s+$ACC_AR", TransactionDirection.CREDIT, 12),
+        // Incoming transfer / salary / credit: "… AED62350.00 إلى حسابك رقم XXX810001"
+        rule("builtin.ar.transfer.in", "$CUR\\s?$AMT.{0,40}?إلى\\s+$ACC_AR", TransactionDirection.CREDIT, 12),
+        // "… على حسابك رقم XXX810001" is printed for debits too ("تم خصم …", "عملية Dr …"), so it
+        // counts as money in only when the text has no debit word, or refunds one ("استرداد عملية
+        // شراء"); the keyword rules read the rest.
+        rule(
+            "builtin.ar.transfer.in",
+            "(?s)^(?:(?=.*(?:استرداد|استرجاع))|(?!.*(?:\\bDr\\b|خصم|سحب|مدين|شراء))).*?$CUR\\s?$AMT.{0,40}?على\\s+$ACC_AR",
+            TransactionDirection.CREDIT,
+            12,
+        ),
 
         // --- English, amount before keyword, explicit currency (priority 8) ---
         // "AED 1895.00 was debited from your account *617"
@@ -355,6 +369,13 @@ object BuiltInRules {
         // "AED 1.00 was credited to your account *963" / "Your AED X purchase … " handled above
         rule("builtin.en.credit.af.cur-amt", "$CUR\\s?$AMT\\b.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
         rule("builtin.en.credit.af.amt-cur", "$AMT\\s?$CUR\\b.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
+
+        // --- Arabic, amount before keyword, explicit currency (priority 8) ---
+        // "مبلغ 100.00 درهم تم خصمه من حسابك. الرصيد 500.00 درهم"
+        rule("builtin.ar.debit.af.cur-amt", "$CUR\\s?$AMT[^.]{0,25}?$KW_DEBIT_AR_DONE$ACCTAIL", TransactionDirection.DEBIT, 8),
+        rule("builtin.ar.debit.af.amt-cur", "$AMT\\s?$CUR[^.]{0,25}?$KW_DEBIT_AR_DONE$ACCTAIL", TransactionDirection.DEBIT, 8),
+        rule("builtin.ar.credit.af.cur-amt", "$CUR\\s?$AMT[^.]{0,25}?$KW_CREDIT_AR_DONE$ACCTAIL", TransactionDirection.CREDIT, 8),
+        rule("builtin.ar.credit.af.amt-cur", "$AMT\\s?$CUR[^.]{0,25}?$KW_CREDIT_AR_DONE$ACCTAIL", TransactionDirection.CREDIT, 8),
 
         // --- Signature-routed rules (no regex; see TransactionParser phase 1) ---
         // Binance Mastercard spend notifications vary their wording too much

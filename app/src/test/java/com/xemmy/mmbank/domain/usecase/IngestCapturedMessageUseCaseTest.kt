@@ -445,4 +445,25 @@ class IngestCapturedMessageUseCaseTest {
                 ruleKind = parsed.kindOverride,
             ),
         )
+
+    @Test
+    fun `one-time codes and declined payments never reach gate 2`() = runBlocking {
+        var fired = false
+        val uc = useCase(onGate1Miss = { fired = true })
+        listOf(
+            "Your OTP for purchase of AED 250.00 at NOON.COM is 482913. Do not share.",
+            "رمز التحقق لعملية شراء بقيمة 250 درهم هو 482913",
+            "Your purchase of AED 50.00 at SHOP was declined",
+        ).forEach { assertEquals(it, IngestResult.NoMatch, uc.invoke(push("com.adcb.bank", it))) }
+        assertNull(recorder.lastParsed)
+        assertFalse(fired)
+    }
+
+    @Test
+    fun `a one-time code named only in the title is not handed to gate 2`() = runBlocking {
+        var fired = false
+        val uc = useCase(onGate1Miss = { fired = true })
+        uc.invoke(push("com.adcb.bank", "482913 for AED 250.00 at NOON", title = "Your OTP"))
+        assertFalse(fired)
+    }
 }

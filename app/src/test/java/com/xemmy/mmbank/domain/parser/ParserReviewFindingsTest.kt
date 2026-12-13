@@ -156,4 +156,117 @@ class ParserReviewFindingsTest {
         assertTrue(ParseGuards.isNonTransaction("Purchase DECLINED"))
         assertFalse(ParseGuards.isNonTransaction("You spent AED 5 at shop"))
     }
+
+    // --- The balance after the verb is not the amount ---
+
+    @Test fun `the amount before the verb wins over a short balance after it`() {
+        listOf(
+            Triple("AED 50.00 debited from A/C 1234. Bal AED 900.00", "50.00", TransactionDirection.DEBIT),
+            Triple("AED 50.00 was debited from your account. Avl Bal AED 5,000.00", "50.00", TransactionDirection.DEBIT),
+            Triple("AED 500.00 withdrawn. Available balance AED 2,000.00", "500.00", TransactionDirection.DEBIT),
+            Triple("AED 45.00 spent at CARREFOUR. Bal AED 900.00", "45.00", TransactionDirection.DEBIT),
+            Triple("AED 50.00 was credited to your account. Avl Bal AED 5,000.00", "50.00", TransactionDirection.CREDIT),
+        ).forEach { (body, amount, direction) ->
+            val r = parse(body)
+            assertNotNull(body, r)
+            assertEquals(body, BigDecimal(amount), r!!.amount)
+            assertEquals(body, direction, r.direction)
+            assertEquals(body, "AED", r.currencyCode)
+        }
+    }
+
+    @Test fun `arabic balance after the verb is not the amount`() {
+        listOf(
+            Triple("تم خصم AED 100.00 من حسابك. الرصيد 500.00 درهم", "100.00", TransactionDirection.DEBIT),
+            Triple("مبلغ 100.00 درهم تم خصمه من حسابك. الرصيد 500.00 درهم", "100.00", TransactionDirection.DEBIT),
+            Triple("AED 100.00 تم إيداعه في حسابك. الرصيد AED 500.00", "100.00", TransactionDirection.CREDIT),
+        ).forEach { (body, amount, direction) ->
+            val r = parse(body)
+            assertNotNull(body, r)
+            assertEquals(body, BigDecimal(amount), r!!.amount)
+            assertEquals(body, direction, r.direction)
+            assertEquals(body, "AED", r.currencyCode)
+        }
+    }
+
+    @Test fun `arabic discounts and future deductions are not payments`() {
+        assertNull(parse("احصل على 100 درهم خصم عند شراء أي منتج"))
+        assertNull(parse("قسط بقيمة AED 500 سيتم خصمه غدا"))
+    }
+
+    @Test fun `an amount introduced by the balance it came from still parses`() {
+        val r = parse("You were debited from your available balance AED 50.00")
+        assertNotNull(r)
+        assertEquals(BigDecimal("50.00"), r!!.amount)
+        assertEquals(TransactionDirection.DEBIT, r.direction)
+    }
+
+    @Test fun `a currency code inside a shop name is not a currency`() {
+        val r = parse("AED 45.00 spent at THE PASTRY 101")
+        assertNotNull(r)
+        assertEquals(BigDecimal("45.00"), r!!.amount)
+        assertEquals("AED", r.currencyCode)
+        // A symbol may still follow letters.
+        assertEquals("USD", parse("US$50 spent at SHOP")?.currencyCode)
+    }
+
+    // --- Arabic declined purchases ---
+
+    @Test fun `arabic declined purchases are not transactions`() {
+        listOf(
+            "تم رفض عملية الشراء بمبلغ 50.00 درهم لعدم كفاية الرصيد",
+            "فشلت عملية شراء بمبلغ 50.00 درهم",
+            "لم تتم عملية الشراء بمبلغ 50.00 درهم",
+            "رصيدك غير كاف لإتمام عملية شراء بمبلغ 50.00 درهم",
+        ).forEach { assertNull(it, parse(it)) }
+    }
+
+    @Test fun `an arabic purchase with a fraud or fee footer still parses`() {
+        listOf(
+            "تم شراء بمبلغ 50.00 درهم في كارفور. إذا لم تتم العملية من قبلك اتصل بنا",
+            "تم شراء بمبلغ 50.00 درهم في كارفور. إذا كانت العملية لم تتم من قبلك اتصل بنا",
+            "تم شراء بمبلغ 50.00 درهم في كارفور. لم يتم خصم أي رسوم إضافية",
+        ).forEach {
+            val r = parse(it)
+            assertNotNull(it, r)
+            assertEquals(it, BigDecimal("50.00"), r!!.amount)
+            assertEquals(it, TransactionDirection.DEBIT, r.direction)
+        }
+    }
+
+    // --- "Payment is due" reminders ---
+
+    @Test fun `a payment still due is not a payment made`() {
+        val own = TransactionParser(BuiltInRules.all, fallbackCurrency = "AED", trustedCardEndings = setOf("4543"))
+        listOf(
+            "Your credit card payment of AED 500.00 is due on 10-DEC-2026",
+            "Your EMI payment of AED 900.00 is due on 10-DEC-2026",
+            "Payment of 500.00 AED is due on 10 Dec",
+            "Payment of AED 500.00 for your card ending 4543 is due on 10-DEC-2026",
+            "AED 500.00 will be debited on 10 Dec from your account",
+            "دفعة بقيمة 500 درهم مستحقة بتاريخ 10/12",
+        ).forEach {
+            assertNull(it, parse(it))
+            assertNull(it, own.parse(CapturedMessage(TransactionSource.SMS, "BANK", null, it, 1_700_000_000_000)))
+        }
+    }
+
+    @Test fun `a real payment with due or charge wording still parses`() {
+        listOf(
+            "You paid AED 500.00 at SHOP. Your next payment is due on 10 Dec" to "500.00",
+            "You paid AED 500.00 for your card and the next payment is due on 10 Dec" to "500.00",
+            "You paid AED 500.00 due on 10 Dec" to "500.00",
+            "You spent AED 45.00 at SHOP. Interest will be charged on overdue amounts" to "45.00",
+            "AED 100.00 debited from your savings account. Upcoming: payment of AED 500.00 is due on 10 Dec" to "100.00",
+            "AED 100.00 debited. Next payment of AED 500.00 is due on 10 Dec" to "100.00",
+            "تم دفع المبلغ المستحق 500.00 درهم بنجاح" to "500.00",
+            "تم دفع قسط بقيمة 500 درهم مستحق بتاريخ 10/12" to "500",
+            "تم دفع 500 درهم مستحقات الكهرباء" to "500",
+        ).forEach { (body, amount) ->
+            val r = parse(body)
+            assertNotNull(body, r)
+            assertEquals(body, BigDecimal(amount), r!!.amount)
+            assertEquals(body, TransactionDirection.DEBIT, r.direction)
+        }
+    }
 }

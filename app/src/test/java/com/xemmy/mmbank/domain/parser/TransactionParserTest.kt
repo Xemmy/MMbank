@@ -699,4 +699,34 @@ class TransactionParserTest {
         assertNotNull(RuleCompiler.validate("no amount group"))
         assertNull(RuleCompiler.validate("paid (?<amount>\\d+)"))
     }
+
+    @Test
+    fun `arabic debits worded on your account are money out`() {
+        listOf(
+            "تم خصم مبلغ AED100.00 على حسابك رقم XXX810001" to "100.00",
+            "تمت عملية Dr بمبلغ AED1880.39 على حسابك رقم XXX810001 بنجاح" to "1880.39",
+        ).forEach { (body, amount) ->
+            val r = parser.parse(sms(body))
+            assertNotNull(body, r)
+            assertEquals(body, BigDecimal(amount), r!!.amount)
+            assertEquals(body, TransactionDirection.DEBIT, r.direction)
+            assertEquals(body, "XXX810001", r.accountNumberSuffix)
+        }
+    }
+
+    @Test
+    fun `arabic credits on and to your account stay money in`() {
+        listOf(
+            "تم إيداع مبلغ AED100.00 على حسابك رقم XXX810001" to "100.00",
+            "تم استرداد عملية شراء بمبلغ AED100.00 على حسابك رقم XXX810001" to "100.00",
+            "تم دفع راتبك AED62350.00 إلى حسابك رقم XXX810001" to "62350.00",
+        ).forEach { (body, amount) ->
+            val r = parser.parse(sms(body))
+            assertNotNull(body, r)
+            assertEquals(body, BigDecimal(amount), r!!.amount)
+            assertEquals(body, TransactionDirection.CREDIT, r.direction)
+            assertEquals(body, "XXX810001", r.accountNumberSuffix)
+            assertEquals(body, "builtin.ar.transfer.in", r.matchedRuleName)
+        }
+    }
 }

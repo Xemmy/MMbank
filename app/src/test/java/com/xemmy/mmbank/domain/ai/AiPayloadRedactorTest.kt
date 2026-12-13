@@ -100,4 +100,37 @@ class AiPayloadRedactorTest {
             assertTrue(out, out.startsWith("call ") && out.endsWith(" now"))
         }
     }
+
+    @Test
+    fun `a code after a decimal amount and a dotted shop name is masked`() {
+        assertEquals(
+            "Your OTP for purchase of AED 250.00 at NOON.COM is ${AiPayloadRedactor.CODE_MASK}. Do not share.",
+            AiPayloadRedactor.redact("Your OTP for purchase of AED 250.00 at NOON.COM is 482913. Do not share."),
+        )
+    }
+
+    @Test
+    fun `arabic one-time codes are masked and the amount kept`() {
+        val mask = AiPayloadRedactor.CODE_MASK
+        mapOf(
+            "رمز التحقق لعملية شراء بقيمة 250 درهم هو 482913" to "رمز التحقق لعملية شراء بقيمة 250 درهم هو $mask",
+            "رمز التحقق: 482913 لعملية بقيمة 250.00 درهم" to "رمز التحقق: $mask لعملية بقيمة 250.00 درهم",
+            "رمز التحقق الخاص بك 482913" to "رمز التحقق الخاص بك $mask",
+            "كلمة المرور لمرة واحدة هي 482913" to "كلمة المرور لمرة واحدة هي $mask",
+            "كلمة المرور لمرة واحدة 482913" to "كلمة المرور لمرة واحدة $mask",
+            "482913 هو رمز التحقق لعملية بقيمة 250 درهم" to "$mask هو رمز التحقق لعملية بقيمة 250 درهم",
+        ).forEach { (message, expected) ->
+            val once = AiPayloadRedactor.redact(message)
+            assertEquals(expected, once)
+            assertEquals(expected, AiPayloadRedactor.redact(once))
+        }
+    }
+
+    @Test
+    fun `an arabic amount after a code word is not mistaken for the code`() {
+        assertEquals(
+            "رمز التحقق لعملية المبلغ: 1500 درهم هو ${AiPayloadRedactor.CODE_MASK}",
+            AiPayloadRedactor.redact("رمز التحقق لعملية المبلغ: 1500 درهم هو 482913"),
+        )
+    }
 }

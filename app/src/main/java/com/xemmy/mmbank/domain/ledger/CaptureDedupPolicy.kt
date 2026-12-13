@@ -129,6 +129,17 @@ object CaptureDedupPolicy {
         return gap <= MIRROR_WINDOW_MILLIS && isLateCopyOfSameText(existing, existingAt, incoming, incomingAt)
     }
 
+    /**
+     * Whether [existing] already holds [text], as its own message or as a copy merged into it,
+     * layout aside ([CaptureText]). For the paste importer, which knows no arrival time.
+     */
+    fun holdsText(existing: Side, text: String?): Boolean {
+        if (CaptureText.same(existing.rawMessage, text)) return true
+        if (existing.copies.isEmpty()) return false
+        val hash = CaptureText.hash(text)
+        return hash.isNotEmpty() && existing.copies.any { it.textHash == hash }
+    }
+
     /** [isDuplicate] for two captures at the same moment. */
     fun isSameTransaction(existing: Side, incoming: Side): Boolean = isDuplicate(existing, 0L, incoming, 0L)
 

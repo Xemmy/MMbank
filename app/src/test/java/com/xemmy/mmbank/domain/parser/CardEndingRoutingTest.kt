@@ -89,4 +89,48 @@ class CardEndingRoutingTest {
         assertEquals(0, BigDecimal("27.60").compareTo(extracted!!.amount))
         assertEquals("AED", extracted.currencyCode)
     }
+
+    /** 5. Messages that name the user's own card but moved no money are never routed by its ending. */
+    @Test
+    fun ownCardEnding_ignoresOtpDeclinedAndStatement() {
+        val own = TransactionParser(BuiltInRules.all, trustedCardEndings = setOf("4543"))
+        listOf(
+            "123456 is your OTP for AED 350.00 at NOON on card ending 4543. Do not share it.",
+            "Your purchase of AED 350.00 at NOON using card ending 4543 was declined",
+            "Your Credit Card ending 4543 statement: total due AED 3,600.00",
+            "AED 3,600.00 is due on 10 Dec for card ending 4543",
+        ).forEach { assertNull(it, own.parse(msg(it))) }
+    }
+
+    /** 5b. The genuine keyword-less spend on that card still parses, even with a next-due footer. */
+    @Test
+    fun ownCardEnding_realSpendStillRoutes() {
+        val own = TransactionParser(BuiltInRules.all, trustedCardEndings = setOf("4543"))
+        listOf(
+            "AED 27.60 with Card ••4543",
+            "AED 27.60 with Card ••4543. Your next payment is due on 10 Dec",
+        ).forEach {
+            val parsed = own.parse(msg(it))
+            assertNotNull(it, parsed)
+            assertEquals(0, BigDecimal("27.60").compareTo(parsed!!.amount))
+            assertEquals("cardending.account", parsed.matchedRuleName)
+        }
+    }
+
+    /** 5c. A statement on an unnumbered credit card is not income. */
+    @Test
+    fun creditCardStatement_isNotACredit() {
+        assertNull(parser.parse(msg("Your Credit Card statement: total due AED 3,600.00")))
+    }
+
+    /** 5d. A debit-card spend that only mentions the statement is still a spend. */
+    @Test
+    fun debitCardSpend_withStatementFooterStillParses() {
+        val parsed = parser.parse(
+            msg("Debit Card ending 1234 used for AED 50.00 at SHOP. It will show in your statement"),
+        )
+        assertNotNull(parsed)
+        assertEquals(0, BigDecimal("50.00").compareTo(parsed!!.amount))
+        assertEquals(TransactionDirection.DEBIT, parsed.direction)
+    }
 }

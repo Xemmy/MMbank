@@ -70,8 +70,12 @@ class TransactionParser(
         // ("Credit Card", "Cr Limit", "Debit Card") is kept aside: the real
         // verb is usually read by a lower rule ("AED 75.00 spent on your
         // Credit Card. Avl Cr Limit: AED 9,925.00" must be a 75 debit, not a
-        // 9,925 credit). It is used only when nothing else matches.
+        // 9,925 credit). The same goes for a match that skipped ahead to the
+        // balance ("AED 50.00 debited from A/C 1234. Bal AED 900.00" is 50).
+        // It is used only when nothing else matches.
         var deferred: ParsedTransaction? = null
+        // Set once a built-in match turned out to be an amount still to be paid.
+        var dueReminder = false
 
         for (rule in orderedRules) {
             val pattern = rule.pattern ?: continue // signature-only rule
@@ -90,6 +94,16 @@ class TransactionParser(
 
             val matchedCurrency = match.groupOrNull(RuleCompiler.CURRENCY_GROUP)
                 ?.let(CurrencyNormalizer::normalize)
+            val amountRange = match.rangeOrNull(RuleCompiler.AMOUNT_GROUP)
+            if (builtIn && amountRange != null) {
+                val amountEnd = maxOf(amountRange.last, match.rangeOrNull(RuleCompiler.CURRENCY_GROUP)?.last ?: -1)
+                if (ParseGuards.isDueReminder(text, amountRange.first, amountEnd)) {
+                    dueReminder = true
+                    continue
+                }
+                // The no-currency fallback would read the reminder's due date as the amount.
+                if (dueReminder && matchedCurrency == null) continue
+            }
             // A built-in rule that found no currency must not guess one when the
             // "amount" is really a card ending, or the real currency is a code
             // the rules don't know ("THB 1,500.00" would otherwise save as the
@@ -149,24 +163,38 @@ class TransactionParser(
                 assignAccountId = rule.assignAccountId,
                 kindOverride = rule.assignKind,
             )
-            if (builtIn && keywordNamesCardProduct(match, text)) {
-                if (deferred == null) deferred = result
+            if (builtIn && (keywordNamesCardProduct(match, text) || amountIsBalance(match, text))) {
+                // "Your Credit Card statement: total due AED 3,600.00" is not money in.
+                val statement = direction == TransactionDirection.CREDIT &&
+                    keywordNamesCardProduct(match, text) && ParseGuards.isStatementNotice(text)
+                if (deferred == null && !statement) deferred = result
                 continue
             }
             return result
         }
 
-        return deferred ?: routeByCardEnding(text)
+        return deferred ?: if (dueReminder) null else routeByCardEnding(text)
     }
 
     /** True when the match's direction word ([KEYWORD_GROUP]) is followed by "card", "limit" or "lmt". */
     private fun keywordNamesCardProduct(match: MatchResult, text: String): Boolean {
-        val range = try {
-            (match.groups as? MatchNamedGroupCollection)?.get(KEYWORD_GROUP)?.range
-        } catch (_: IllegalArgumentException) {
-            null
-        } ?: return false
+        val range = match.rangeOrNull(KEYWORD_GROUP) ?: return false
         return CARD_PRODUCT_AFTER.containsMatchIn(text.substring(range.last + 1))
+    }
+
+    /** True when balance or limit wording sits between the direction word and the amount after it. */
+    private fun amountIsBalance(match: MatchResult, text: String): Boolean {
+        val keyword = match.rangeOrNull(KEYWORD_GROUP) ?: return false
+        val amount = match.rangeOrNull(RuleCompiler.AMOUNT_GROUP) ?: return false
+        return amount.first > keyword.last &&
+            ParseGuards.introducesBalance(text.substring(keyword.last + 1, amount.first))
+    }
+
+    /** Range of a named group, or null when the pattern has no such group or it didn't take part. */
+    private fun MatchResult.rangeOrNull(name: String): IntRange? = try {
+        (groups as? MatchNamedGroupCollection)?.get(name)?.range
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     /**
@@ -176,6 +204,8 @@ class TransactionParser(
      * than guessing.
      */
     private fun routeByCardEnding(text: String): ParsedTransaction? {
+        // An OTP, a declined purchase or a statement names the card too, but no money moved.
+        if (ParseGuards.isNonTransaction(text) || ParseGuards.isStatementNotice(text)) return null
         val ending = CardEndingExtractor.extract(text) ?: return null
         val route = CardEndingRegistry.lookup(ending, text, trustedCardEndings) ?: return null
 
@@ -234,6 +264,9 @@ class TransactionParser(
             )
         }
 
+        // Same guard as the built-in regex rules; a user's own signature rule keeps full control.
+        if (winner.rule.name.startsWith("builtin.") && ParseGuards.isNonTransaction(text)) return null
+
         // Every signature rule shares the same generic extractor, so if the
         // winner cannot recover an amount neither can the rest: bail once.
         val extracted = GenericExtractors.extractAmount(text) ?: return null
@@ -262,7 +295,7 @@ class TransactionParser(
     companion object {
         const val DEFAULT_CURRENCY = "USD"
 
-        /** Named group the English built-in rules put their direction word in. */
+        /** Named group the built-in keyword rules put their direction word in. */
         const val KEYWORD_GROUP = "kw"
 
         /** "Credit Card", "Cr. Limit", "credit lmt", "Debit Card": the word names a product, not a direction. */

@@ -291,7 +291,8 @@ interface CategoryRepository {
     /**
      * Stages an unconfirmed AI category guess for [merchant] and flags every
      * still-uncategorized real transaction from that merchant for review.
-     * Returns rows flagged.
+     * Returns rows flagged; does nothing when a confirmed rule already answers
+     * for [merchant].
      */
     suspend fun suggestPending(merchant: String, name: String, icon: String?, colorHex: String?): Int
 }

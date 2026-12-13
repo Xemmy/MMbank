@@ -58,16 +58,12 @@ object TransferMatcher {
         candidates: List<Transaction>,
         accountTypes: Map<Long, AccountType> = emptyMap(),
     ): Transaction? {
-        if (blocked(inserted)) return null
+        if (!canBeLeg(inserted, accountTypes)) return null
         return candidates
             .asSequence()
             .filter { it.id != inserted.id }
             .filter { it.direction != inserted.direction }
-            .filterNot(::blocked)
-            // A one-sided kind (ATM, refund, cashback) or a purchase made ON a
-            // credit card can never be the other leg of a transfer.
-            .filter { it.kind.isInternalMove || it.kind == TransactionKind.defaultFor(it.direction) }
-            .filterNot { it.direction == TransactionDirection.DEBIT && it.accountId?.let { id -> accountTypes[id] } == AccountType.CREDIT_CARD }
+            .filter { canBeLeg(it, accountTypes) }
             .filter { it.accountId == null || inserted.accountId == null || it.accountId != inserted.accountId }
             .filter { inserted.kind.isInternalMove || it.kind.isInternalMove }
             .filter { abs(it.timestampMillis - inserted.timestampMillis) <= windowFor(inserted, it, accountTypes) }
@@ -78,7 +74,15 @@ object TransferMatcher {
     fun pairKind(a: Transaction, b: Transaction, accountTypes: Map<Long, AccountType> = emptyMap()): TransactionKind =
         if (isCardPayment(a, b, accountTypes)) TransactionKind.CARD_PAYMENT else TransactionKind.TRANSFER
 
-    private fun blocked(t: Transaction) = t.kindUserSet && !t.kind.isInternalMove
+    /**
+     * Whether [t] can be either leg of a pair, whichever leg arrived last. A one-sided kind (ATM,
+     * refund, cashback) or a purchase made ON a credit card never is; a kind the user chose is final.
+     */
+    private fun canBeLeg(t: Transaction, accountTypes: Map<Long, AccountType>): Boolean {
+        if (t.kindUserSet) return t.kind.isInternalMove
+        if (!t.kind.isInternalMove && t.kind != TransactionKind.defaultFor(t.direction)) return false
+        return !(t.direction == TransactionDirection.DEBIT && t.accountId?.let { accountTypes[it] } == AccountType.CREDIT_CARD)
+    }
 
     private fun windowFor(a: Transaction, b: Transaction, accountTypes: Map<Long, AccountType>): Long =
         if (isCardPayment(a, b, accountTypes)) CARD_PAYMENT_WINDOW_MILLIS else MATCH_WINDOW_MILLIS

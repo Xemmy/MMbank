@@ -114,6 +114,18 @@ object TransactionKindDetector {
     }
 
     /**
+     * True when [input] is a card payment only because a credit landed on a credit card: no rule,
+     * learned kind or payment wording says so. Such a credit may still be a shop's refund (see
+     * [RefundMatcher]).
+     */
+    fun isBareCardCredit(input: Input): Boolean {
+        if (input.accountType != AccountType.CREDIT_CARD || detect(input) != TransactionKind.CARD_PAYMENT) return false
+        val text = listOfNotNull(input.rawMessage, input.merchant).joinToString(" ")
+        return !CARD_PAYMENT_CREDIT.containsMatchIn(text) &&
+            detect(input.copy(accountType = null)) == TransactionKind.INCOME
+    }
+
+    /**
      * Makes [kind] agree with [direction]. Transfers, card payments and
      * adjustments are legitimately either sign; the rest are one-sided, and a
      * mismatch falls back to the plain kind for the direction.
@@ -126,6 +138,19 @@ object TransactionKindDetector {
                 if (credit) kind else TransactionKind.defaultFor(direction)
             TransactionKind.TRANSFER, TransactionKind.CARD_PAYMENT, TransactionKind.ADJUSTMENT -> kind
         }
+    }
+
+    /**
+     * The kind [kept] takes when a later copy of the same payment is merged into it and the rule
+     * that copy matched pins [ruleKind], or null to leave it alone: no pin, a kind the user set,
+     * a linked transfer leg, or nothing to change.
+     */
+    fun mergedKind(
+        ruleKind: TransactionKind?,
+        kept: com.xemmy.mmbank.domain.model.Transaction,
+    ): TransactionKind? {
+        if (ruleKind == null || kept.kindUserSet || kept.linkedTransactionId != null) return null
+        return coerce(ruleKind, kept.direction).takeIf { it != kept.kind }
     }
 
     /**

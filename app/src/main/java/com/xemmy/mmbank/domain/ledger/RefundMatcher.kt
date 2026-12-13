@@ -19,6 +19,8 @@ import java.math.BigDecimal
  *    no more than [windowDays] earlier;
  *  - the credit is no larger than the purchase (a partial refund is fine;
  *    getting back more than was paid is not a refund).
+ *  - for a credit on a credit card, the purchase was made on that same card
+ *    (`onAccountId`): otherwise it is more likely the card being paid.
  * Among several candidates an exact-amount match wins, then the most recent.
  */
 object RefundMatcher {
@@ -36,6 +38,7 @@ object RefundMatcher {
         credit: Transaction,
         spends: List<Transaction>,
         windowDays: Int = DEFAULT_WINDOW_DAYS,
+        onAccountId: Long? = null,
     ): Transaction? {
         if (credit.direction != TransactionDirection.CREDIT || credit.amount.signum() <= 0) return null
         val creditKey = key(credit.merchant)
@@ -45,6 +48,7 @@ object RefundMatcher {
             s.direction == TransactionDirection.DEBIT &&
                 s.kind == TransactionKind.SPEND &&
                 s.currencyCode == credit.currencyCode &&
+                (onAccountId == null || s.accountId == onAccountId) &&
                 key(s.merchant) == creditKey &&
                 s.timestampMillis <= credit.timestampMillis &&
                 credit.timestampMillis - s.timestampMillis <= windowMillis &&
@@ -60,7 +64,8 @@ object RefundMatcher {
     /**
      * The kind for a freshly captured credit: [TransactionKind.REFUND] when it
      * matches an earlier purchase and was classified only by default (plain
-     * INCOME), otherwise [detected] unchanged. A kind from a rule, a learned
+     * INCOME, or CARD_PAYMENT for a bare credit on a credit card, see
+     * [TransactionKindDetector.isBareCardCredit]), otherwise [detected] unchanged. A kind from a rule, a learned
      * merchant mapping or the message wording is never second-guessed --
      * callers pass [overridable] = false for those.
      */
@@ -70,10 +75,10 @@ object RefundMatcher {
         spends: List<Transaction>,
         overridable: Boolean = true,
         windowDays: Int = DEFAULT_WINDOW_DAYS,
-    ): TransactionKind =
-        if (overridable && detected == TransactionKind.INCOME && findOriginal(credit, spends, windowDays) != null) {
-            TransactionKind.REFUND
-        } else {
-            detected
-        }
+    ): TransactionKind {
+        val onCard = detected == TransactionKind.CARD_PAYMENT && credit.accountId != null
+        if (!overridable || (detected != TransactionKind.INCOME && !onCard)) return detected
+        val original = findOriginal(credit, spends, windowDays, onAccountId = if (onCard) credit.accountId else null)
+        return if (original != null) TransactionKind.REFUND else detected
+    }
 }

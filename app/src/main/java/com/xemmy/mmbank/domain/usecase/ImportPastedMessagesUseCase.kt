@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.usecase
 
+import com.xemmy.mmbank.domain.ledger.CaptureText
 import com.xemmy.mmbank.domain.model.CapturedMessage
 import com.xemmy.mmbank.domain.model.IngestResult
 import com.xemmy.mmbank.domain.model.TransactionSource
@@ -27,8 +28,9 @@ import java.time.ZoneId
  *    read; a paste is a deliberate batch that could be hundreds at once, and
  *    draining the day's budget on it is not what pressing "Import" asks for.
  *    Unreadable messages land in [Summary.unparsed] instead.
- *  - **Duplicate detection** leans on the exact message text
- *    ([TransactionRepository.findIdByRawMessage]), which is what makes
+ *  - **Duplicate detection** leans on the message text, first verbatim
+ *    ([TransactionRepository.findIdByRawMessage]), then with its layout ignored
+ *    (in [TransactionRepository.recordParsed]), which is what makes
  *    re-pasting the same backlog a no-op. The ±2-minute sliding window only
  *    runs for messages that state a real clock time; for a date-only or
  *    undated message it would compare fabricated timestamps and could discard
@@ -62,7 +64,7 @@ class ImportPastedMessagesUseCase(
         val seen = mutableSetOf<String>()
 
         for (text in PastedMessageSplitter.split(blob)) {
-            summary = if (!seen.add(text) || transactionRepository.findIdByRawMessage(text) != null) {
+            summary = if (!seen.add(CaptureText.key(text)) || transactionRepository.findIdByRawMessage(text) != null) {
                 summary.copy(skippedDuplicates = summary.skippedDuplicates + 1)
             } else {
                 summary.fold(record(text, now))

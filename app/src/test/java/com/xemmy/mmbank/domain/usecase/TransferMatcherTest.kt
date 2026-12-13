@@ -150,4 +150,45 @@ class TransferMatcherTest {
         val types = mapOf(7L to AccountType.CREDIT_CARD, 9L to AccountType.CREDIT_CARD)
         assertNull(TransferMatcher.bestMatch(payment, listOf(purchaseOnCard), types))
     }
+
+    @Test
+    fun `a new ATM withdrawal never pairs with a waiting card payment credit`() {
+        val payment = tx(id = 1, direction = TransactionDirection.CREDIT, timestampMillis = 0, kind = TransactionKind.CARD_PAYMENT, accountId = 9)
+        val atm = tx(id = 2, direction = TransactionDirection.DEBIT, timestampMillis = 24 * hour, kind = TransactionKind.ATM, accountId = 10)
+        assertNull(TransferMatcher.bestMatch(atm, listOf(payment)))
+    }
+
+    @Test
+    fun `a new refund never pairs with a waiting transfer debit`() {
+        val transfer = tx(id = 1, direction = TransactionDirection.DEBIT, timestampMillis = 1_000, kind = TransactionKind.TRANSFER)
+        val refund = tx(id = 2, direction = TransactionDirection.CREDIT, timestampMillis = 1_005, kind = TransactionKind.REFUND)
+        assertNull(TransferMatcher.bestMatch(refund, listOf(transfer)))
+    }
+
+    @Test
+    fun `a new purchase on a credit card never pairs with a waiting card payment credit`() {
+        val payment = tx(id = 1, direction = TransactionDirection.CREDIT, timestampMillis = 0, kind = TransactionKind.CARD_PAYMENT, accountId = 9)
+        val purchaseOnCard = tx(id = 2, direction = TransactionDirection.DEBIT, timestampMillis = 24 * hour, accountId = 7)
+        val types = mapOf(7L to AccountType.CREDIT_CARD, 9L to AccountType.CREDIT_CARD)
+        assertNull(TransferMatcher.bestMatch(purchaseOnCard, listOf(payment), types))
+    }
+
+    @Test
+    fun `a late bank debit still pairs with a waiting card payment credit`() {
+        val payment = tx(id = 1, direction = TransactionDirection.CREDIT, timestampMillis = 0, kind = TransactionKind.CARD_PAYMENT, accountId = 9)
+        val bankDebit = tx(id = 2, direction = TransactionDirection.DEBIT, timestampMillis = 24 * hour, accountId = 10)
+        val types = mapOf(9L to AccountType.CREDIT_CARD, 10L to AccountType.CHECKING)
+        assertEquals(payment, TransferMatcher.bestMatch(bankDebit, listOf(payment), types))
+    }
+
+    @Test
+    fun `a cash advance the user marked as a transfer still pairs`() {
+        val credit = tx(id = 1, direction = TransactionDirection.CREDIT, timestampMillis = 0, accountId = 10)
+        val advance = tx(
+            id = 2, direction = TransactionDirection.DEBIT, timestampMillis = 1_000,
+            kind = TransactionKind.TRANSFER, accountId = 7, kindUserSet = true,
+        )
+        val types = mapOf(7L to AccountType.CREDIT_CARD, 10L to AccountType.CHECKING)
+        assertEquals(credit, TransferMatcher.bestMatch(advance, listOf(credit), types))
+    }
 }

@@ -186,4 +186,34 @@ class CaptureDedupPolicyTest {
     @Test fun aTabbyReceiptHalfADayAwayIsAnotherPayment() {
         assertFalse(CaptureDedupPolicy.isDuplicate(cardCharge, 0L, tabbyReceipt, 13 * hour))
     }
+
+    // --- paste import: the text of a message already in the ledger ---
+
+    private val liveSms = "Dear Customer,\nAED 1895.00 was debited from your account *617.  " +
+        "Your available account balance is AED 46120.85"
+
+    /** What the paste importer makes of [liveSms]: one line, single spaces. */
+    private val pastedSms = com.xemmy.mmbank.domain.parser.PastedMessageSplitter
+        .split("$liveSms\n\nAnother message").first()
+
+    @Test fun aPastedSmsIsFoundWhateverTheLineBreaksOfTheLiveOne() {
+        assertFalse(liveSms == pastedSms)
+        assertTrue(CaptureDedupPolicy.holdsText(Side(SMS, liveSms, "617", sender = "ADCB"), pastedSms))
+    }
+
+    @Test fun aPastedSmsIsFoundAmongTheCopiesMergedIntoARow() {
+        val row = Side(
+            PUSH_NOTIFICATION, "You paid 1,895", null, sender = "com.adcb.nextgen",
+            copies = listOf(CaptureCopies.Copy("sms", CaptureText.hash(liveSms))),
+        )
+        assertTrue(CaptureDedupPolicy.holdsText(row, pastedSms))
+        assertFalse(CaptureDedupPolicy.holdsText(row.copy(copies = emptyList()), pastedSms))
+    }
+
+    @Test fun anotherMessageOrNoTextIsNotHeld() {
+        val row = Side(SMS, liveSms, "617", sender = "ADCB")
+        assertFalse(CaptureDedupPolicy.holdsText(row, pastedSms.replace("46120.85", "44225.85")))
+        assertFalse(CaptureDedupPolicy.holdsText(row, " "))
+        assertFalse(CaptureDedupPolicy.holdsText(Side(SMS, null, null), null))
+    }
 }

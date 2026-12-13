@@ -171,7 +171,7 @@ interface TransactionDao {
         WHERE id = :id
         """
     )
-    suspend fun adoptAccount(id: Long, accountId: Long?, suffix: String)
+    suspend fun adoptAccount(id: Long, accountId: Long?, suffix: String?)
 
     /** Names a row that has none ("Tabby" on a bank charge matched to a Pay Later plan). */
     @Query("UPDATE transactions SET merchant = :merchant WHERE id = :id AND (merchant IS NULL OR TRIM(merchant) = '')")
@@ -186,6 +186,17 @@ interface TransactionDao {
      */
     @Query("SELECT * FROM transactions WHERE rawMessage = :rawMessage AND isDemo = 0 LIMIT 1")
     suspend fun findByRawMessage(rawMessage: String): TransactionEntity?
+
+    /** Every real captured row of this amount, currency and direction, at any date (see CaptureDedupPolicy.holdsText). */
+    @Query(
+        "SELECT * FROM transactions WHERE amount = :amount AND currencyCode = :currencyCode " +
+            "AND direction = :direction AND rawMessage IS NOT NULL AND isDemo = 0"
+    )
+    suspend fun findCapturedByAmount(
+        amount: BigDecimal,
+        currencyCode: String,
+        direction: TransactionDirection,
+    ): List<TransactionEntity>
 
     /** [demo] selects the active partition: real rows (false) or demo rows (true). */
     @Query("SELECT * FROM transactions WHERE isDemo = :demo ORDER BY timestamp DESC")

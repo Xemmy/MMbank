@@ -119,6 +119,8 @@ class CategoryRepositoryImpl(
     }
 
     override suspend fun suggestPending(merchant: String, name: String, icon: String?, colorHex: String?): Int {
+        // The upsert replaces the merchant's row: a guess must never cost it a confirmed rule.
+        if (findCategoryForMerchant(merchant) != null) return 0
         mappingDao.upsert(
             MerchantCategoryMappingEntity(
                 merchantPattern = merchant,
