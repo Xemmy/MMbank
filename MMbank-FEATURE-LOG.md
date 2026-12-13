@@ -5308,6 +5308,8 @@ Last of three fix releases from the 0.155.0 repo check (tracker Part I).
 - App lock: the lock screen sits in its own window above any dialog or sheet that was open; after a restart while locked the app content is composed only after the first unlock.
 - Widgets: the Daily budget widget honours Hide balances and the app lock like the others; all widgets hide, lock and reload while their Glance session is still running; widgets lock once the app-lock grace window runs out while the app is in the background (`AppLockController.isEffectivelyLocked`, re-checked by `WidgetLockWorker`).
 
+CI green: run 49105568792 (commit daf8535).
+
 Tests: added to `AffordCheckTest`, `AppLockControllerTest`, `SubscriptionRadarTest`, `SubscriptionRescanTest`, `CopilotAnswerEngineTest`, `CopilotQueryParserTest`, `CopilotResponderTest`, `WidgetStateTest`.
 
 Not covered by CI: fixes 28, 30, 31 and 32 need a device check — the lock window over open dialogs and sheets (and after rotation while locked), the Glance widget drawing, live hide/lock while a widget session runs, and widget locking after the grace timeout in the background. Copilot wording and subscription rows on real data.
