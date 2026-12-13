@@ -520,8 +520,8 @@ class BackupManager(
                 .map { BackupTransactionLabel(it.transactionId, it.labelId) },
             extras = BackupExtras(
                 bills = database.billDao().getAll().map { it.toBackup() },
-                payLaterPlans = database.payLaterDao().getAllPlans().map { it.toBackup() },
-                payLaterInstallments = database.payLaterDao().getAllInstallments().map { it.toBackup() },
+                payLaterPlans = database.payLaterDao().getRealPlans().map { it.toBackup() },
+                payLaterInstallments = database.payLaterDao().getRealInstallments().map { it.toBackup() },
                 manualSubscriptions = database.subscriptionDao().getManual().map { it.toBackup() },
                 subscriptionLinks = BackupScope.referencingExported(database.subscriptionDao().getAllLinks(), transactionIds) { it.transactionId }
                     .map { BackupSubscriptionLink(it.transactionId, subscriptionId = it.subscriptionId) },

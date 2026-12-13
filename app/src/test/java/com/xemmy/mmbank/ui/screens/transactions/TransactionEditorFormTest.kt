@@ -156,4 +156,14 @@ class TransactionEditorFormTest {
         amount = BigDecimal("10"), currencyCode = "AED", direction = direction, source = TransactionSource.MANUAL,
         timestampMillis = timestamp, kind = kind, merchant = merchant, categoryId = categoryId, person = person,
     )
+
+    @Test
+    fun `a transfer draft carries both the description and the note`() {
+        val draft = blank().copy(
+            amount = "100", kind = TransactionKind.TRANSFER, fromAccountId = 1, toAccountId = 3,
+            merchant = "Rent", note = "rent deposit, refundable",
+        ).transferDraft(accounts, isEdit = false, zone = zone)!!
+        assertEquals("Rent", draft.note)
+        assertEquals("rent deposit, refundable", draft.memo)
+    }
 }

@@ -61,6 +61,7 @@ object PayLaterSplit {
             sourceTransactionId = charge.id,
             categoryId = charge.categoryId,
             createdAt = nowMillis,
+            isDemo = charge.isDemo,
             sourceIsInstallment = chargeIsInstallment,
         )
         return Split(plan, installments)

@@ -47,6 +47,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -77,9 +78,12 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
 
     val defaultCurrency: String get() = container.preferences.defaultCurrency
 
-    private fun run(tag: String, block: suspend () -> Unit) {
+    /** A plan added in Demo mode is a demo plan: it goes away with the rest of the demo data. */
+    val demoMode: Boolean get() = container.demoModeEnabled.value
+
+    /** Callers that close their screen next must join the returned job first: closing it cancels this scope. */
+    private fun run(tag: String, block: suspend () -> Unit): Job =
         viewModelScope.launch { runCatching { block() }.onFailure { container.recordError(tag, it) } }
-    }
 
     fun pay(installmentId: Long, fromAccountId: Long, paidAtMillis: Long) =
         run("PayLaterViewModel.pay") { repo.pay(installmentId, fromAccountId, paidAtMillis) }

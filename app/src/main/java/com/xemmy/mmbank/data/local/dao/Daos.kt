@@ -154,6 +154,10 @@ interface TransactionDao {
     @Query("UPDATE transactions SET loanAccountId = :loanAccountId WHERE id = :id")
     suspend fun setLoanAccount(id: Long, loanAccountId: Long?)
 
+    /** Unlinks every loan payment from a LOAN account about to be deleted (the link has no foreign key). */
+    @Query("UPDATE transactions SET loanAccountId = NULL WHERE loanAccountId = :accountId")
+    suspend fun clearLoanAccount(accountId: Long): Int
+
     /** Keeps the bill line a merged provider SMS named (never overwrites one already stored). */
     @Query("UPDATE transactions SET billRef = :ref WHERE id = :id AND billRef IS NULL")
     suspend fun setBillRef(id: Long, ref: String)
@@ -1199,11 +1203,16 @@ interface LabelDao {
 @Dao
 interface PayLaterDao {
 
-    @Query("SELECT * FROM pay_later_plans ORDER BY createdAt DESC, id DESC")
-    fun observePlans(): Flow<List<PayLaterPlanEntity>>
+    /** [demo] selects the active partition: real plans (false) or demo plans (true). */
+    @Query("SELECT * FROM pay_later_plans WHERE isDemo = :demo ORDER BY createdAt DESC, id DESC")
+    fun observePlans(demo: Boolean): Flow<List<PayLaterPlanEntity>>
 
-    @Query("SELECT * FROM pay_later_installments ORDER BY dueDateMillis ASC, number ASC")
-    fun observeInstallments(): Flow<List<PayLaterInstallmentEntity>>
+    /** The installments of the [demo] partition's plans. */
+    @Query(
+        "SELECT * FROM pay_later_installments WHERE planId IN (SELECT id FROM pay_later_plans WHERE isDemo = :demo) " +
+            "ORDER BY dueDateMillis ASC, number ASC"
+    )
+    fun observeInstallments(demo: Boolean): Flow<List<PayLaterInstallmentEntity>>
 
     @Query("SELECT * FROM pay_later_plans WHERE id = :id")
     suspend fun getPlan(id: Long): PayLaterPlanEntity?
@@ -1229,8 +1238,20 @@ interface PayLaterDao {
     @Query("DELETE FROM pay_later_installments WHERE planId = :planId")
     suspend fun deleteInstallments(planId: Long)
 
+    /** Removes every demo plan; its installments go with it (cascade). */
+    @Query("DELETE FROM pay_later_plans WHERE isDemo = 1")
+    suspend fun deleteDemo(): Int
+
     @Query("DELETE FROM pay_later_plans WHERE id = :id")
     suspend fun deletePlan(id: Long)
+
+    /** Detaches every plan from an account about to be deleted (the pointers have no foreign key). */
+    @Query(
+        "UPDATE pay_later_plans SET payFromAccountId = NULLIF(payFromAccountId, :accountId), " +
+            "payToAccountId = NULLIF(payToAccountId, :accountId) " +
+            "WHERE payFromAccountId = :accountId OR payToAccountId = :accountId"
+    )
+    suspend fun clearAccount(accountId: Long): Int
 
     /** Inserts the plan and its installments (given with a placeholder planId) atomically. */
     @androidx.room.Transaction
@@ -1245,6 +1266,14 @@ interface PayLaterDao {
 
     // --- Backup support ---
 
+    /** Real plans only: demo rows are never written to a backup. */
+    @Query("SELECT * FROM pay_later_plans WHERE isDemo = 0")
+    suspend fun getRealPlans(): List<PayLaterPlanEntity>
+
+    @Query("SELECT * FROM pay_later_installments WHERE planId IN (SELECT id FROM pay_later_plans WHERE isDemo = 0)")
+    suspend fun getRealInstallments(): List<PayLaterInstallmentEntity>
+
+    /** Every plan, demo ones included: an edited row must find its split in either partition. */
     @Query("SELECT * FROM pay_later_plans")
     suspend fun getAllPlans(): List<PayLaterPlanEntity>
 

@@ -122,4 +122,17 @@ class TransferLegsTest {
         assertEquals(TransactionKind.TRANSFER, out!!.kind)
         assertEquals(TransactionKind.TRANSFER, inn!!.kind)
     }
+
+    @Test
+    fun `the free-text note is kept on both legs beside the description`() {
+        val d = draft(current, savings).copy(note = "Rent", memo = "  deposit, refundable ")
+        val (out, inn) = TransferLegs.build(d, label = "x")
+        assertEquals("Rent", out!!.merchant)
+        assertEquals("deposit, refundable", out.note)
+        assertEquals("deposit, refundable", inn!!.note)
+
+        val blank = TransferLegs.build(draft(current, savings).copy(memo = "  "), label = "x").first!!
+        assertNull(blank.note)
+        assertEquals("Transfer to Savings", blank.merchant)
+    }
 }

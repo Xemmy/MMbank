@@ -86,4 +86,10 @@ class PayLaterSplitTest {
         assertNull(PayLaterSplit.lastPayFrom("Postpay", earlier))
         assertEquals(13L, PayLaterSplit.lastPayFrom("Tamara", earlier))
     }
+
+    @Test fun `a split of a demo charge is a demo plan`() {
+        fun planFor(tx: Transaction) = PayLaterSplit.fromCharge(tx, 4, true, PayLaterCadence.MONTHLY, utc, nowMillis = 1).plan
+        assertTrue(planFor(charge.copy(isDemo = true)).isDemo)
+        assertFalse(planFor(charge).isDemo)
+    }
 }

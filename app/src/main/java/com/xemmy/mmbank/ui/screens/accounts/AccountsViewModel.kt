@@ -155,13 +155,14 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
     val uiState: StateFlow<AccountsUiState> = combine(
         container.accountRepository.observeActive(),
         container.accountRepository.observeArchived(),
-        container.transactionRepository.observeLedgerEntries(),
+        // Paired to stay within combine's five-flow overload.
+        combine(container.transactionRepository.observeLedgerEntries(), container.ledgerFxFlow) { entries, fx -> entries to fx },
         container.transactionRepository.observeTransactions(),
         container.integrityMuted,
-    ) { accounts, archived, entries, transactions, muted ->
+    ) { accounts, archived, (entries, fx), transactions, muted ->
         val net = AccountBalanceCalculator.netByAccount(entries)
         val approximate = AccountBalanceCalculator.approximateAccounts(entries)
-        val cards = CardPaymentReminders.build(accounts, transactions, entries, LocalDate.now())
+        val cards = CardPaymentReminders.build(accounts, transactions, entries, LocalDate.now(), fx)
             .associate { it.accountId to it.status }
         val now = System.currentTimeMillis()
         val retentionMonths = container.preferences.transactionRetentionMonths

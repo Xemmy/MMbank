@@ -91,4 +91,27 @@ class AccountRepositoryImplDeleteTest {
         assertEquals(2L, ruleDao.getById(11)?.assignAccountId)
         assertNull(accountDao.getById(1))
     }
+
+    /** A DAO that only records its calls as "name(firstArgument)". */
+    private inline fun <reified T : Any> recording(calls: MutableList<String>): T =
+        java.lang.reflect.Proxy.newProxyInstance(T::class.java.classLoader, arrayOf<Class<*>>(T::class.java)) { _, method, args ->
+            calls += "${method.name}(${args?.firstOrNull()})"
+            1
+        } as T
+
+    @Test
+    fun `delete also detaches pay later plans and loan payments from the account`() = runBlocking {
+        val accountDao = FakeAccountDao(mutableListOf(account(1), account(2)))
+        val calls = mutableListOf<String>()
+        val repo = AccountRepositoryImpl(
+            accountDao, FakeParsingRuleDao(mutableListOf()), MutableStateFlow(false),
+            payLaterDao = recording<com.xemmy.mmbank.data.local.dao.PayLaterDao>(calls),
+            transactionDao = recording<com.xemmy.mmbank.data.local.dao.TransactionDao>(calls),
+        )
+
+        repo.delete(accountDao.getById(1)!!.toDomain())
+
+        assertEquals(listOf("clearAccount(1)", "clearLoanAccount(1)"), calls)
+        assertNull(accountDao.getById(1))
+    }
 }

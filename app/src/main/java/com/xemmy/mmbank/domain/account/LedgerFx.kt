@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.account
 
+import com.xemmy.mmbank.domain.model.Transaction
 import java.math.BigDecimal
 import java.math.MathContext
 import java.math.RoundingMode
@@ -54,4 +55,10 @@ class LedgerFx(
                 approximate = true,
             )
         }
+
+    /** [tx] restated in its account's currency by the same rules as [apply], so sums over rows agree with the balance. */
+    fun toAccountCurrency(tx: Transaction): Transaction {
+        val entry = apply(listOf(BalanceHistory.toLedgerEntry(tx))).single()
+        return tx.copy(amount = entry.amount, currencyCode = entry.currencyCode)
+    }
 }

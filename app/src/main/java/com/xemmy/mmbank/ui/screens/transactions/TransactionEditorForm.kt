@@ -68,6 +68,7 @@ data class TransactionEditorForm(
             toAmount = if (crossCurrency(accounts, isEdit)) toAmountValue else null,
             timestampMillis = timestamp(zone),
             note = merchant,
+            memo = note,
             person = person,
             outside = outside,
         )

@@ -161,4 +161,74 @@ class CashFlowForecasterTest {
         assertEquals(1, result.daysUntilPayday)
         assertTrue(result.dailyAllowance.compareTo(BigDecimal.ZERO) > 0)
     }
+
+    // -- manual payday whose salary has already arrived ------------------------
+
+    private fun manualPayday(day: Int, lastPaid: LocalDate, today: LocalDate): LocalDate? {
+        val pattern = CashFlowForecaster.IncomePattern(
+            averageAmount = BigDecimal("20000.00"),
+            currencyCode = "AED",
+            averageIntervalDays = 30,
+            lastOccurrenceMillis = lastPaid.atTime(9, 0).atZone(zone).toInstant().toEpochMilli(),
+            occurrenceCount = 3,
+        )
+        return CashFlowForecaster.projectNextPayday(pattern, manualPaydayOfMonth = day, today, zone)
+    }
+
+    @Test
+    fun `on payday, the next payday is today until the salary arrives`() {
+        val payday = LocalDate.of(2026, 12, 25)
+        assertEquals(payday, manualPayday(25, lastPaid = LocalDate.of(2026, 11, 25), today = payday))
+        assertEquals(LocalDate.of(2027, 1, 25), manualPayday(25, lastPaid = payday, today = payday))
+    }
+
+    @Test
+    fun `a salary up to three days early already counts as this payday's`() {
+        val early = LocalDate.of(2026, 12, 23)
+        assertEquals(LocalDate.of(2027, 1, 25), manualPayday(25, lastPaid = early, today = early))
+        assertEquals(LocalDate.of(2027, 1, 25), manualPayday(25, lastPaid = early, today = LocalDate.of(2026, 12, 24)))
+        // Four days early is some other money: the 25th is still to come.
+        assertEquals(
+            LocalDate.of(2026, 12, 25),
+            manualPayday(25, lastPaid = LocalDate.of(2026, 12, 21), today = LocalDate.of(2026, 12, 22)),
+        )
+    }
+
+    @Test
+    fun `an early salary across a month end rolls past the coming payday`() {
+        val early = LocalDate.of(2026, 12, 30)
+        assertEquals(LocalDate.of(2027, 2, 1), manualPayday(1, lastPaid = early, today = early))
+    }
+
+    @Test
+    fun `a payday on the 31st clamps in a short month and after rolling`() {
+        val feb28 = LocalDate.of(2026, 2, 28)
+        assertEquals(feb28, manualPayday(31, lastPaid = LocalDate.of(2026, 1, 31), today = feb28))
+        assertEquals(LocalDate.of(2026, 3, 31), manualPayday(31, lastPaid = LocalDate.of(2026, 2, 27), today = feb28))
+    }
+
+    @Test
+    fun `a salary dated in the future has not arrived yet`() {
+        assertEquals(
+            LocalDate.of(2026, 12, 25),
+            manualPayday(25, lastPaid = LocalDate.of(2026, 12, 25), today = LocalDate.of(2026, 12, 10)),
+        )
+    }
+
+    @Test
+    fun `a small credit near payday is not the salary, and one after it does not hide it`() {
+        val today = LocalDate.of(2023, 11, 14) // baseTime's date
+        // Salaries 61 and 31 days ago, then 600 today: average 13,533, so 600 is no salary.
+        val waiting = CashFlowForecaster.detectIncomePattern(
+            listOf(tx("20000.00", daysAgo = 61), tx("20000.00", daysAgo = 31), tx("600.00", daysAgo = 0)), "AED",
+        )
+        assertEquals(today, CashFlowForecaster.projectNextPayday(waiting, manualPaydayOfMonth = 14, today, zone))
+        // The salary came yesterday and the 600 today.
+        val paid = CashFlowForecaster.detectIncomePattern(
+            listOf(tx("20000.00", daysAgo = 31), tx("20000.00", daysAgo = 1), tx("600.00", daysAgo = 0)), "AED",
+        )!!
+        assertEquals(baseTime, paid.lastOccurrenceMillis)
+        assertEquals(baseTime - dayMillis, paid.lastFullPayMillis)
+        assertEquals(LocalDate.of(2023, 12, 14), CashFlowForecaster.projectNextPayday(paid, manualPaydayOfMonth = 14, today, zone))
+    }
 }

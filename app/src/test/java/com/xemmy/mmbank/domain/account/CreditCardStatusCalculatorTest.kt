@@ -166,4 +166,53 @@ class CreditCardStatusCalculatorTest {
             CreditCardStatusCalculator.mostRecentDay(10, LocalDate.of(2026, 3, 10)),
         )
     }
+
+    // -- foreign-currency rows: the balance is converted, so the rows must be too --
+
+    /** 1 AED = 0.25 USD, so 1 USD = 4 AED; nothing is known about JPY. */
+    private val fx = LedgerFx("AED", mapOf("USD" to BigDecimal("0.25")), mapOf(3L to "AED"))
+
+    private fun fxStatus(balance: String, txs: List<Transaction>) =
+        CreditCardStatusCalculator.status(card, BigDecimal(balance), txs, today, zone, fx)
+
+    @Test
+    fun `a foreign purchase this cycle adds nothing to the last statement`() {
+        // USD 100 = AED 400, the whole balance: the statement asked for nothing.
+        val usd = tx(LocalDate.of(2026, 10, 12), "100", TransactionDirection.DEBIT).copy(currencyCode = "USD")
+        val s = fxStatus("-400", listOf(usd))
+        assertEquals(0, BigDecimal.ZERO.compareTo(s.statementBalance))
+        assertEquals(0, BigDecimal.ZERO.compareTo(s.amountDue))
+        assertEquals(0, BigDecimal("400").compareTo(s.spentThisCycle))
+        assertEquals(Status.PAID, s.status)
+    }
+
+    @Test
+    fun `a foreign refund this cycle leaves the last statement as it was`() {
+        // Statement 500, then USD 25 = AED 100 back: 400 owed now.
+        val usd = tx(LocalDate.of(2026, 10, 12), "25", TransactionDirection.CREDIT, TransactionKind.REFUND).copy(currencyCode = "USD")
+        val s = fxStatus("-400", listOf(usd))
+        assertEquals(0, BigDecimal("500").compareTo(s.statementBalance))
+        assertEquals(0, BigDecimal.ZERO.compareTo(s.paidSinceStatement))
+        assertEquals(0, BigDecimal("400").compareTo(s.amountDue))
+        assertEquals(0, BigDecimal("-100").compareTo(s.spentThisCycle))
+    }
+
+    @Test
+    fun `a foreign card payment counts at its converted value`() {
+        // Statement 1,000, USD 100 = AED 400 paid: 600 left.
+        val usd = tx(LocalDate.of(2026, 10, 12), "100", TransactionDirection.CREDIT, TransactionKind.CARD_PAYMENT).copy(currencyCode = "USD")
+        val s = fxStatus("-600", listOf(usd))
+        assertEquals(0, BigDecimal("1000").compareTo(s.statementBalance))
+        assertEquals(0, BigDecimal("400").compareTo(s.paidSinceStatement))
+        assertEquals(0, BigDecimal("600").compareTo(s.amountDue))
+    }
+
+    @Test
+    fun `a foreign charge with no rate stays at face value on both sides`() {
+        // The balance took JPY 100 at face value, so the cycle has to undo exactly that.
+        val jpy = tx(LocalDate.of(2026, 10, 12), "100", TransactionDirection.DEBIT).copy(currencyCode = "JPY")
+        val s = fxStatus("-100", listOf(jpy))
+        assertEquals(0, BigDecimal.ZERO.compareTo(s.statementBalance))
+        assertEquals(0, BigDecimal.ZERO.compareTo(s.amountDue))
+    }
 }

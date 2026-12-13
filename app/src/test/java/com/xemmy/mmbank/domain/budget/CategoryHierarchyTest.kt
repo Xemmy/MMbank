@@ -202,4 +202,22 @@ class CategoryHierarchyTest {
         )
         assertEquals(setOf(3L), CategoryHierarchy.reassignTargets(categories, 1).map { it.id }.toSet())
     }
+
+    @Test
+    fun `selfAndAncestorIds walks up from the category to the top`() {
+        val categories = listOf(
+            category(1, "Food"),
+            category(2, "Dining", parentCategoryId = 1),
+            category(3, "Cafes", parentCategoryId = 2),
+            category(4, "Travel"),
+        )
+        assertEquals(listOf(3L, 2L, 1L), CategoryHierarchy.selfAndAncestorIds(categories, 3).toList())
+        assertEquals(listOf(4L), CategoryHierarchy.selfAndAncestorIds(categories, 4).toList())
+    }
+
+    @Test
+    fun `selfAndAncestorIds stops at a parent cycle`() {
+        val categories = listOf(category(1, "A", parentCategoryId = 2), category(2, "B", parentCategoryId = 1))
+        assertEquals(listOf(1L, 2L), CategoryHierarchy.selfAndAncestorIds(categories, 1).toList())
+    }
 }

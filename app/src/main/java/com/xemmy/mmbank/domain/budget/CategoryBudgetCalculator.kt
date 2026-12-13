@@ -234,4 +234,22 @@ object CategoryBudgetCalculator {
         val key = alertKey(status.category.id, monthKey, status.state)
         return if (key in alreadyAlerted) null else key
     }
+
+    /**
+     * Every alert one new row sets off, as key -> status: [pendingAlert] for each
+     * of [categoryIds] (the row's category and its ancestors, see
+     * [CategoryHierarchy.selfAndAncestorIds]) that has a status, in that order.
+     */
+    fun pendingAlerts(
+        statuses: List<CategoryBudgetStatus>,
+        categoryIds: Collection<Long>,
+        monthKey: String,
+        alreadyAlerted: Set<String>,
+    ): Map<String, CategoryBudgetStatus> {
+        val byId = statuses.associateBy { it.category.id }
+        return categoryIds
+            .mapNotNull { byId[it] }
+            .mapNotNull { status -> pendingAlert(status, monthKey, alreadyAlerted)?.let { key -> key to status } }
+            .toMap()
+    }
 }

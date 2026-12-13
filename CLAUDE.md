@@ -116,3 +116,8 @@ Tracker Part I in `MMbank-IMPROVEMENT-PLAN.md`; per-release entries at the end o
 - Parser: a built-in match with balance/limit words between its direction word (`kw` group) and the amount is deferred (`ParseGuards.introducesBalance`), like the card-product deferral, so the amount-first rules read the moved amount. Alphabetic currency codes need a non-letter before them. Arabic amount-first rules accept only a completed "تم خصم…" (never "سيتم", never a discount).
 - One-time codes, declined and statement text never reach card-ending or built-in signature routing (`isNonTransaction`, `isStatementNotice`), and OTPs are redacted before the AI provider and its log. Keep both together: a parse miss goes to the AI.
 - An AI category guess never overwrites an existing merchant rule.
+- Pay Later follows the Demo partition (`isDemo`): screens observe plans/installments by `demoMode`; capture matching, retention, the advice and backups use the `...Real` flows only.
+- Card statement maths (`CreditCardStatusCalculator`) converts the card's rows with `LedgerFx.toAccountCurrency` exactly like the balance side; never mix raw `tx.amount` with converted balances.
+- Pay Later filing of in-no-account rows goes through `PayLaterRepositoryImpl.fileOnAccount` (balance-neutral, logged), never a raw `assignAccountIfNull`. Account delete clears plan and loan links in the same transaction.
+- Budget alerts read the Budgets screen's statuses (rolled-up spend) via `CategoryHierarchy.selfAndAncestorIds` + `CategoryBudgetCalculator.pendingAlerts`.
+- Editor screens close only after the write's Job completes (join, then navigate); never close straight after launching a write.

@@ -899,15 +899,15 @@ A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the med
 | I9 | The row being inserted can itself be a transfer leg | 0.155.1 | ✅ 0.155.1 |
 | I12 | A shop's credit on a credit card is recognised as a refund of the purchase on that card | 0.155.1 | ✅ 0.155.1 |
 | I16 | An AI category guess never replaces an existing merchant rule | 0.155.1 | ✅ 0.155.1 |
-| I10 | Split review files old payments without moving a corrected balance | 0.155.2 | ⬜ |
-| I14 | Deleting an account clears it from Pay Later plans and loan links | 0.155.2 | ⬜ |
-| I17 | Pay Later follows the Demo partition | 0.155.2 | ⬜ |
-| I35 | New transaction form uses the user's currency from the first frame | 0.155.2 | ⬜ |
-| I36 | Pay Later save and transaction delete wait for the write before closing | 0.155.2 | ⬜ |
-| I37 | A note typed on a new transfer is saved | 0.155.2 | ⬜ |
-| I8 | Card statement, amount due and cycle spend in the card's currency | 0.155.2 | ⬜ |
-| I11 | Budget cap alerts include sub-category spending and check capped parents | 0.155.2 | ⬜ |
-| I26 | A manual payday rolls to next month once its salary has arrived | 0.155.2 | ⬜ |
+| I10 | Split review files old payments without moving a corrected balance | 0.155.2 | ✅ 0.155.2 |
+| I14 | Deleting an account clears it from Pay Later plans and loan links | 0.155.2 | ✅ 0.155.2 |
+| I17 | Pay Later follows the Demo partition | 0.155.2 | ✅ 0.155.2 |
+| I35 | New transaction form uses the user's currency from the first frame | 0.155.2 | ✅ 0.155.2 |
+| I36 | Pay Later save and transaction delete wait for the write before closing | 0.155.2 | ✅ 0.155.2 |
+| I37 | A note typed on a new transfer is saved | 0.155.2 | ✅ 0.155.2 |
+| I8 | Card statement, amount due and cycle spend in the card's currency | 0.155.2 | ✅ 0.155.2 |
+| I11 | Budget cap alerts include sub-category spending and check capped parents | 0.155.2 | ✅ 0.155.2 |
+| I26 | A manual payday rolls to next month once its salary has arrived | 0.155.2 | ✅ 0.155.2 |
 | I20 | Rescan drops stopped series and recognises several price changes | 0.155.3 | ⬜ |
 | I21 | A new price on a user-owned subscription updates that row | 0.155.3 | ⬜ |
 | I22 | Copilot "more than last month" compares like periods | 0.155.3 | ⬜ |

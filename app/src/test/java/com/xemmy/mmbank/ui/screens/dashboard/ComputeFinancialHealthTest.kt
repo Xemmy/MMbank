@@ -112,4 +112,33 @@ class ComputeFinancialHealthTest {
         // A figure the user typed in still wins.
         assertEquals(5.0, health(transactions = needs, categories = listOf(cat(1, "Groceries")), fixed = 2_000.0).metrics!!.cashRunwayMonths!!, 0.001)
     }
+
+    @Test
+    fun `a foreign card charge after the statement is not held back as a statement due`() {
+        // 1 AED = 0.3 USD: the USD 100 charge of 3 Dec is the card's whole 333.333333 balance.
+        val visa = AccountRow(card.account.copy(statementCycleDay = 1), -333.333333, -333.333333)
+        val charge = debit("100", 2026, 12, currency = "USD", accountId = 2)
+            .copy(timestampMillis = millis(LocalDate.of(2026, 12, 3)))
+        val cf = computeFinancialHealth(
+            accounts = listOf(checking, visa), transactions = listOf(charge), subscriptions = emptyList(), bills = emptyList(),
+            rates = listOf(com.xemmy.mmbank.domain.model.ExchangeRate("AED", "USD", BigDecimal("0.3"), 0)),
+            baseCurrency = "AED", fixedMonthlyExpenses = 0.0, manualPaydayOfMonth = 28, zone = utc, today = today,
+        ).cashFlow!!
+        assertEquals(10_000.0, cf.safeToSpend.toDouble(), 0.0001)
+    }
+
+    @Test
+    fun `on payday, once the salary is in, the coming month's bills are held back`() {
+        fun salary(month: Int) = com.xemmy.mmbank.domain.advice.credit("5000", 2026, month)
+            .copy(timestampMillis = millis(LocalDate.of(2026, month, 8)))
+        val rent = listOf(bill("Rent", 2))
+        // Payday is the 8th, today. Paid: the money has to last until 8 January, 31 days.
+        val paid = health(payday = 8, bills = rent, transactions = listOf(salary(11), salary(12))).cashFlow!!
+        assertEquals(31, paid.daysUntilPayday)
+        assertEquals(9_700.0, paid.safeToSpend.toDouble(), 0.001)
+        // Not paid yet: payday is still today.
+        val waiting = health(payday = 8, bills = rent, transactions = listOf(salary(10), salary(11))).cashFlow!!
+        assertEquals(1, waiting.daysUntilPayday)
+        assertEquals(10_000.0, waiting.safeToSpend.toDouble(), 0.001)
+    }
 }

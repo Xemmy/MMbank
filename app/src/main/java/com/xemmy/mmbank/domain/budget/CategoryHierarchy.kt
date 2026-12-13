@@ -47,6 +47,18 @@ object CategoryHierarchy {
         compareBy<Category>({ it.sortOrder }, { it.isCustom }, { it.name.lowercase() })
 
     /**
+     * [id] followed by its parent, that parent's parent, and so on: every category
+     * whose budget a row filed under [id] counts toward. Stops at a parent cycle.
+     */
+    fun selfAndAncestorIds(categories: List<Category>, id: Long): Set<Long> {
+        val parentOf = categories.associate { it.id to it.parentCategoryId }
+        val path = linkedSetOf<Long>()
+        var next: Long? = id
+        while (next != null && path.add(next)) next = parentOf[next]
+        return path
+    }
+
+    /**
      * Every category beneath [rootId], at any depth, excluding [rootId] itself.
      * Empty for a leaf or an id that isn't in [categories].
      *

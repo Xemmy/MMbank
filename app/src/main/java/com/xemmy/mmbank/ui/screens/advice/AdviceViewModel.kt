@@ -49,7 +49,7 @@ class AdviceViewModel(private val container: AppContainer) : ViewModel() {
     private val dueSources = combine(
         container.billRepository.observeAll(),
         container.subscriptionRepository.observeActive(),
-        container.payLaterRepository.observeInstallments(),
+        container.payLaterRepository.observeInstallmentsReal(),
     ) { bills, subscriptions, installments -> bills.size + subscriptions.size + installments.size }
 
     private val settings = combine(container.adviceProfile, container.adviceDismissals) { profile, dismissals ->

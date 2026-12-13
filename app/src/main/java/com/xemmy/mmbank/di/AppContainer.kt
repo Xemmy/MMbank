@@ -47,8 +47,9 @@ import com.xemmy.mmbank.data.local.entity.toDomain
 import com.xemmy.mmbank.data.retention.RetentionPruner
 import com.xemmy.mmbank.data.retention.TransactionRetentionWorker
 import com.xemmy.mmbank.data.subscription.SubscriptionReminderWorker
-import com.xemmy.mmbank.domain.budget.BudgetRollover
+import com.xemmy.mmbank.domain.budget.BudgetStatusBuilder
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
+import com.xemmy.mmbank.domain.budget.CategoryHierarchy
 import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
 import com.xemmy.mmbank.data.digest.WeeklyDigestWorker
 import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
@@ -260,6 +261,7 @@ class AppContainer(context: Context) {
     suspend fun enableDemoMode() {
         database.withTransaction {
             // Fresh batch each time: clear any leftover demo rows first.
+            database.payLaterDao().deleteDemo()
             database.transactionDao().deleteDemo()
             database.accountChangeDao().deleteDemo()
             database.accountDao().deleteDemo()
@@ -298,6 +300,7 @@ class AppContainer(context: Context) {
         preferences.personsRaw = preferences.demoPersonsBackup
         preferences.demoPersonsBackup = ""
         database.withTransaction {
+            database.payLaterDao().deleteDemo()
             database.transactionDao().deleteDemo()
             database.accountChangeDao().deleteDemo()
             database.accountDao().deleteDemo()
@@ -559,6 +562,8 @@ class AppContainer(context: Context) {
             parsingRuleDao = database.parsingRuleDao(),
             demoMode = demoModeEnabled,
             changes = database.accountChangeDao(),
+            payLaterDao = database.payLaterDao(),
+            transactionDao = database.transactionDao(),
             database = database,
         )
     }
@@ -614,9 +619,11 @@ class AppContainer(context: Context) {
         com.xemmy.mmbank.data.repository.PayLaterRepositoryImpl(
             database = database,
             dao = database.payLaterDao(),
+            demoMode = demoModeEnabled,
             transactionDao = database.transactionDao(),
             accountDao = database.accountDao(),
             transactions = transactionRepository,
+            onBalanceKept = { ledgerNotices.tryEmit(it) },
             defaultPersonProvider = { preferences.defaultPerson },
         )
     }
@@ -882,10 +889,11 @@ class AppContainer(context: Context) {
 
     /**
      * Per-category cap check (see [CategoryBudgetCalculator]): after a real,
-     * categorized debit is recorded, compares that category's month-to-date
-     * spend against its [com.xemmy.mmbank.domain.model.Category.monthlyCap] and
-     * notifies the first time it reaches 80% and again the first time it passes
-     * 100%. A no-op for uncategorized rows or categories with no cap.
+     * categorized debit is recorded, compares the month-to-date spend of that
+     * category and of each parent above it (sub-categories included) against its
+     * [com.xemmy.mmbank.domain.model.Category.monthlyCap] and notifies the first
+     * time it reaches 80% and again the first time it passes 100%. A no-op for
+     * uncategorized rows or when neither the category nor a parent has a cap.
      *
      * Independent of [checkDailyBudgetPacing]: that one paces total
      * discretionary spend per day, this one guards one category's monthly
@@ -904,51 +912,35 @@ class AppContainer(context: Context) {
 
         applicationScope.launch {
             runCatching {
-                val category = categoryRepository.getById(categoryId) ?: return@runCatching
-                if (category.monthlyCap == null) return@runCatching
+                val categories = categoryRepository.observeAll().first()
+                // A parent's cap covers its sub-categories, so this row counts toward each of them.
+                val affected = CategoryHierarchy.selfAndAncestorIds(categories, categoryId)
+                if (categories.none { it.id in affected && it.monthlyCap != null }) return@runCatching
 
                 val zone = ZoneId.systemDefault()
                 val day = Instant.ofEpochMilli(transaction.timestampMillis).atZone(zone).toLocalDate()
-                val monthStart = day.withDayOfMonth(1)
-                val startMillis = monthStart.atStartOfDay(zone).toInstant().toEpochMilli()
-                val endMillis = monthStart.plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
-
-                // The cap is in the base currency, so this month's spend in every
-                // currency is converted into it (as the Budgets screen does);
-                // spend with no rate is left out rather than added at face value.
                 val base = preferences.defaultCurrency
-                val allReal = transactionRepository.getAllReal()
-                val convert = CategoryBudgetCalculator.converter(base, ratesFromBaseExact(base))
-                val spent = CategoryBudgetCalculator.monthSpend(
-                    transactions = allReal.filter { it.categoryId == categoryId },
+                // The same statuses the Budgets screen shows, for the month the row falls in.
+                val statuses = BudgetStatusBuilder.build(
+                    categories = categories,
+                    transactions = transactionRepository.getAllReal(),
                     baseCurrency = base,
-                    startMillis = startMillis,
-                    endMillisExclusive = endMillis,
-                    convert = convert,
-                ).byCategory[categoryId] ?: java.math.BigDecimal.ZERO
-                // Envelope budgets: what earlier months left unspent raises this month's cap.
-                val carry: java.math.BigDecimal = (
-                    if (preferences.budgetRollover) {
-                        BudgetRollover.carryByCategory(
-                            categoryRepository.observeAll().first(), allReal, base, convert,
-                            java.time.YearMonth.from(monthStart), zone,
-                        )[categoryId]
-                    } else {
-                        null
-                    }
-                    ) ?: java.math.BigDecimal.ZERO
-
-                val status = CategoryBudgetCalculator.statusFor(category, spent, carry) ?: return@runCatching
+                    convert = CategoryBudgetCalculator.converter(base, ratesFromBaseExact(base)),
+                    today = day,
+                    zone = zone,
+                    rollover = preferences.budgetRollover,
+                ).statuses
                 // Locale.US explicitly: the default locale would render these
                 // digits Arabic-Indic on an Arabic device, so the same month
                 // would key differently depending on system language.
-                val monthKey = String.format(Locale.US, "%04d-%02d", monthStart.year, monthStart.monthValue)
+                val monthKey = String.format(Locale.US, "%04d-%02d", day.year, day.monthValue)
                 val alerted = preferences.categoryBudgetAlerts
-                val key = CategoryBudgetCalculator.pendingAlert(status, monthKey, alerted) ?: return@runCatching
+                val pending = CategoryBudgetCalculator.pendingAlerts(statuses, affected, monthKey, alerted)
+                if (pending.isEmpty()) return@runCatching
 
                 // Keep only this month's keys, so the set can't grow without bound.
-                preferences.categoryBudgetAlerts = alerted.filterTo(mutableSetOf()) { it.contains(":$monthKey:") } + key
-                CategoryBudgetNotificationHelper.postCapAlert(appContext, status, base)
+                preferences.categoryBudgetAlerts = alerted.filterTo(mutableSetOf()) { it.contains(":$monthKey:") } + pending.keys
+                pending.values.forEach { CategoryBudgetNotificationHelper.postCapAlert(appContext, it, base) }
             }.onFailure { recordError("AppContainer.checkCategoryBudget", it) }
         }
     }
@@ -986,8 +978,8 @@ class AppContainer(context: Context) {
         if (transaction.kind != TransactionKind.SPEND || transaction.excludeFromStats) return
         applicationScope.launch {
             runCatching {
-                val plans = payLaterRepository.observePlans().first()
-                val installments = payLaterRepository.observeInstallments().first()
+                val plans = payLaterRepository.observePlansReal().first()
+                val installments = payLaterRepository.observeInstallmentsReal().first()
                 com.xemmy.mmbank.domain.paylater.PayLaterAutoMatch.match(plans, installments, transaction)?.let {
                     payLaterRepository.matchInstallment(it.installment.id, transaction.id, transaction.timestampMillis)
                 }
@@ -1067,8 +1059,8 @@ class AppContainer(context: Context) {
 
     /** Rows the opt-in history prune keeps whatever their age (see [TransactionRetentionPlanner.protectedIds]). */
     suspend fun retentionProtectedIds(): Set<Long> {
-        val installments = payLaterRepository.observeInstallments().first()
-        val plans = payLaterRepository.observePlans().first()
+        val installments = payLaterRepository.observeInstallmentsReal().first()
+        val plans = payLaterRepository.observePlansReal().first()
         return com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner.protectedIds(
             subscriptionCharges = subscriptionRepository.links().map { it.transactionId },
             payLaterRows = installments.mapNotNull { it.paymentTransactionId } + plans.mapNotNull { it.sourceTransactionId },
@@ -1270,17 +1262,20 @@ class AppContainer(context: Context) {
      */
     suspend fun cardStatuses(): List<com.xemmy.mmbank.domain.account.CardPaymentReminders.CardReminder> {
         val transactions = transactionRepository.getAllReal()
+        val fx = ledgerFxFlow.first()
         return com.xemmy.mmbank.domain.account.CardPaymentReminders.build(
             accounts = accountRepository.observeActiveReal().first(),
             transactions = transactions,
-            entries = fxLedgerEntries(transactions),
+            entries = fxLedgerEntries(transactions, fx),
             today = java.time.LocalDate.now(),
+            fx = fx,
         )
     }
 
     /** The ledger rows every balance is built from, with foreign-currency rows converted (see [ledgerFxFlow]). */
-    private suspend fun fxLedgerEntries(
+    private fun fxLedgerEntries(
         transactions: List<Transaction>,
+        fx: com.xemmy.mmbank.domain.account.LedgerFx,
     ): List<com.xemmy.mmbank.domain.account.AccountBalanceCalculator.LedgerEntry> {
         val entries = transactions.map {
             com.xemmy.mmbank.domain.account.AccountBalanceCalculator.LedgerEntry(
@@ -1291,7 +1286,7 @@ class AppContainer(context: Context) {
                 historyOnly = it.historyOnly,
             )
         }
-        return ledgerFxFlow.first().apply(entries)
+        return fx.apply(entries)
     }
 
     private fun captureHealthNow(transactions: List<Transaction>, now: Long): CaptureHealthEvaluator.Health =
@@ -1324,7 +1319,8 @@ class AppContainer(context: Context) {
         val base = preferences.defaultCurrency
         val transactions = transactionRepository.getAllReal()
         val accounts = accountRepository.observeActiveReal().first()
-        val entries = fxLedgerEntries(transactions)
+        val fx = ledgerFxFlow.first()
+        val entries = fxLedgerEntries(transactions, fx)
         val net = com.xemmy.mmbank.domain.account.AccountBalanceCalculator.netByAccount(entries)
         val ratesFromBase = ratesRepository.observeRates().first()
             .filter { it.baseCode.equals(base, ignoreCase = true) }
@@ -1340,12 +1336,12 @@ class AppContainer(context: Context) {
                         com.xemmy.mmbank.domain.account.AccountBalanceCalculator.balanceOf(it, net),
                     )
                 },
-                cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today),
+                cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today, fx),
                 bills = billRepository.observeAll().first(),
                 subscriptions = subscriptionRepository.observeActive().first(),
                 payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
-                    payLaterRepository.observePlans().first(),
-                    payLaterRepository.observeInstallments().first(),
+                    payLaterRepository.observePlansReal().first(),
+                    payLaterRepository.observeInstallmentsReal().first(),
                     today,
                     zone,
                 ),

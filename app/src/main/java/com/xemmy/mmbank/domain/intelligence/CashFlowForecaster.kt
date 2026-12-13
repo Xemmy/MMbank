@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -7,6 +8,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
@@ -27,6 +29,9 @@ object CashFlowForecaster {
 
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
+    /** How early a salary can land (before a weekend or holiday) and still be that payday's. */
+    private const val EARLY_PAY_DAYS = 3L
+
     /** A detected recurring-income rhythm — see [detectIncomePattern]. */
     data class IncomePattern(
         val averageAmount: BigDecimal,
@@ -34,6 +39,8 @@ object CashFlowForecaster {
         val averageIntervalDays: Long,
         val lastOccurrenceMillis: Long,
         val occurrenceCount: Int,
+        /** The latest credit of at least half the average: salary-sized, not a small extra that came in after it. */
+        val lastFullPayMillis: Long = lastOccurrenceMillis,
     )
 
     /** Result of [computeSafeToSpend]. */
@@ -76,6 +83,8 @@ object CashFlowForecaster {
             averageIntervalDays = averageIntervalDays,
             lastOccurrenceMillis = credits.last().timestampMillis,
             occurrenceCount = credits.size,
+            // Always found: the largest credit is never below the average.
+            lastFullPayMillis = credits.last { it.amount + it.amount >= average }.timestampMillis,
         )
     }
 
@@ -83,7 +92,9 @@ object CashFlowForecaster {
      * Next expected payday. [manualPaydayOfMonth] (1-31, the Settings
      * override -- see [com.xemmy.mmbank.domain.model.PaycheckSchedule]) wins
      * over [pattern] when set: the next occurrence of that day of the month
-     * on or after [today]. Otherwise projects forward from [pattern]'s last
+     * on or after [today], or the one after it when that payday's salary is
+     * already in (on the day, or up to [EARLY_PAY_DAYS] early) and so has to
+     * last until then. Otherwise projects forward from [pattern]'s last
      * occurrence by its average interval. Null when neither is available.
      */
     fun projectNextPayday(
@@ -93,12 +104,13 @@ object CashFlowForecaster {
         zone: ZoneId = ZoneId.systemDefault(),
     ): LocalDate? {
         if (manualPaydayOfMonth != null && manualPaydayOfMonth in 1..31) {
-            val thisMonthDay = today.withDayOfMonth(minOf(manualPaydayOfMonth, today.lengthOfMonth()))
-            return if (!thisMonthDay.isBefore(today)) {
-                thisMonthDay
+            val next = CreditCardStatusCalculator.firstOnOrAfter(manualPaydayOfMonth, today)
+            val paidOn = pattern?.let { Instant.ofEpochMilli(it.lastFullPayMillis).atZone(zone).toLocalDate() }
+            val alreadyPaid = paidOn != null && !paidOn.isAfter(today) && !paidOn.isBefore(next.minusDays(EARLY_PAY_DAYS))
+            return if (alreadyPaid) {
+                CreditCardStatusCalculator.clampedDay(YearMonth.from(next).plusMonths(1), manualPaydayOfMonth)
             } else {
-                val nextMonth = today.plusMonths(1)
-                nextMonth.withDayOfMonth(minOf(manualPaydayOfMonth, nextMonth.lengthOfMonth()))
+                next
             }
         }
         if (pattern == null) return null

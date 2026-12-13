@@ -5281,3 +5281,18 @@ Tests: added to `ParserReviewFindingsTest`, `CardEndingRoutingTest`, `SignatureR
 
 Not covered by CI: real bank SMS on a device (the Arabic "على حسابك رقم" wording is assumed and needs one real debit SMS to confirm), the WorkManager hand-off and a live AI request. Rows already saved wrongly are not repaired.
 
+
+## Repo check, release 2: balances, Pay Later and forms (0.155.2)
+Second of three fix releases from the 0.155.0 repo check (tracker Part I).
+
+**What changed**
+- Card statement, amount due and cycle spend use amounts converted to the card's currency (`LedgerFx.toAccountCurrency`), so a USD charge on an AED card no longer leaves a false statement debt in Accounts, Cards due, reminders, Upcoming, safe-to-spend or the advice.
+- Filing old Pay Later payments from the split review or an installment match goes through the balance-neutral filing and the account history (`fileOnAccount`), so a balance the user corrected does not move. Deleting an account clears it from Pay Later plans ("Pay from"/"Pay to") and loan links, so the next match no longer fails.
+- Pay Later follows Demo mode: screens show demo plans in Demo mode and real plans otherwise; capture matching, retention, the advice and backups use real plans only.
+- Budget cap alerts count sub-category spending and also check capped parents, from the same statuses as the Budgets screen.
+- With a manual payday, once the salary has arrived (up to 3 days early) the next payday is next month's, so safe-to-spend keeps reserving for the coming month.
+- Forms: a new transaction uses the user's currency from the first frame (no "USD" placeholder); Pay Later Save and the transaction editor's delete / "Not a refund" wait for the write before closing, and Save can't create a plan twice; a note typed on a new transfer is saved on both legs (the first field is now "Description").
+
+Tests: added to `CreditCardStatusCalculatorTest`, `CardPaymentRemindersTest`, `BalanceNeutralFilingTest`, `AccountRepositoryImplDeleteTest`, `MigrationSqlTest`, `PayLaterSplitTest`, `CategoryBudgetCalculatorTest`, `CategoryHierarchyTest`, `CashFlowForecasterTest`, `ComputeFinancialHealthTest`, `TransferLegsTest`, `TransactionEditorFormTest`.
+
+Not covered by CI: fixes 35, 36 and 37 (the editor forms: first-frame currency, waiting for the write before closing, the transfer note) and the live Demo-mode switching of Pay Later screens need a device check; the Room paths of split-review filing and account delete, and the AppContainer wiring of budget alerts, are covered only through their pure rules. Pay Later plans Demo mode already wrote as real are not cleaned up. Foreign card charges still use today's rate, not the bank's posted rate.

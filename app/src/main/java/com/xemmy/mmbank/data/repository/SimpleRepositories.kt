@@ -10,10 +10,12 @@ import com.xemmy.mmbank.data.local.dao.GroupExpenseDao
 import com.xemmy.mmbank.data.local.dao.IgnoredKeywordDao
 import com.xemmy.mmbank.data.local.dao.IgnoredMessagePatternDao
 import com.xemmy.mmbank.data.local.dao.ParsingRuleDao
+import com.xemmy.mmbank.data.local.dao.PayLaterDao
 import com.xemmy.mmbank.data.local.dao.SavingsGoalDao
 import com.xemmy.mmbank.data.local.dao.SenderLabelDao
 import com.xemmy.mmbank.data.local.dao.SplitGroupDao
 import com.xemmy.mmbank.data.local.dao.SubscriptionDao
+import com.xemmy.mmbank.data.local.dao.TransactionDao
 import androidx.room.withTransaction
 import com.xemmy.mmbank.domain.repository.PayLaterRepository.PayResult
 import com.xemmy.mmbank.data.local.AppDatabase
@@ -80,6 +82,9 @@ class AccountRepositoryImpl(
     private val changes: AccountChangeDao? = null,
     /** When given, each change and its log entry commit in one Room transaction. */
     private val database: AppDatabase? = null,
+    /** Tables that point at an account without a foreign key; cleared when it is deleted. */
+    private val payLaterDao: PayLaterDao? = null,
+    private val transactionDao: TransactionDao? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) : AccountRepository {
 
@@ -136,6 +141,9 @@ class AccountRepositoryImpl(
         // Logged first, as a snapshot: the account row (and the link on its transactions) is about to go.
         log(AccountChangeDiff.deleted(account, clock()))
         parsingRuleDao.clearAssignAccountId(account.id)
+        // A plan still naming the deleted card made every later installment match fail on the foreign key.
+        payLaterDao?.clearAccount(account.id)
+        transactionDao?.clearLoanAccount(account.id)
         dao.delete(account.toEntity())
     }
 
@@ -508,15 +516,27 @@ class PayLaterRepositoryImpl(
     private val transactionDao: com.xemmy.mmbank.data.local.dao.TransactionDao,
     private val accountDao: com.xemmy.mmbank.data.local.dao.AccountDao,
     private val transactions: com.xemmy.mmbank.domain.repository.TransactionRepository,
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
     /** Person a recorded payment takes when its split has none to follow (Settings > Default person). */
     private val defaultPersonProvider: () -> String? = { null },
+    /** Told when filing an old payment left a corrected balance where it was; see [AccountChangeRecorder]. */
+    onBalanceKept: (String) -> Unit = {},
 ) : com.xemmy.mmbank.domain.repository.PayLaterRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observePlans(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterPlan>> =
-        dao.observePlans().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { demo -> dao.observePlans(demo) }.map { list -> list.map { it.toDomain() } }
 
+    override fun observePlansReal(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterPlan>> =
+        dao.observePlans(false).map { list -> list.map { it.toDomain() } }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeInstallments(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterInstallment>> =
-        dao.observeInstallments().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { demo -> dao.observeInstallments(demo) }.map { list -> list.map { it.toDomain() } }
+
+    override fun observeInstallmentsReal(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterInstallment>> =
+        dao.observeInstallments(false).map { list -> list.map { it.toDomain() } }
 
     override suspend fun getPlan(planId: Long) = dao.getPlan(planId)?.toDomain()
 
@@ -548,7 +568,8 @@ class PayLaterRepositoryImpl(
         val installment = dao.getInstallment(installmentId)?.toDomain() ?: return PayResult.NOT_FOUND
         if (installment.isPaid) return PayResult.ALREADY_PAID
         val plan = dao.getPlan(installment.planId)?.toDomain() ?: return PayResult.NOT_FOUND
-        suspend fun endpoint(id: Long?) = id?.let { accountDao.getById(it) }?.let {
+        // A real plan is never paid from a demo account, nor a demo plan from a real one.
+        suspend fun endpoint(id: Long?) = id?.let { accountDao.getById(it) }?.takeIf { it.isDemo == plan.isDemo }?.let {
             com.xemmy.mmbank.domain.ledger.TransferLegs.Endpoint(it.id, it.name, it.type, it.currencyCode)
         }
         val from = endpoint(fromAccountId) ?: return PayResult.NO_ACCOUNT
@@ -573,6 +594,25 @@ class PayLaterRepositoryImpl(
             )
         }
         return PayResult.PAID
+    }
+
+    private val changeLog = AccountChangeRecorder(database, onBalanceKept = onBalanceKept)
+
+    /**
+     * Files the rows in [ids] that are in no account on [accountId], logged like any other move: a row
+     * older than the account's last balance update leaves its balance alone. Does nothing when the
+     * account is gone (a plan can outlive its card). Run inside the caller's transaction.
+     */
+    private suspend fun fileOnAccount(
+        ids: List<Long>,
+        accountId: Long,
+        source: com.xemmy.mmbank.domain.model.AccountChangeSource = com.xemmy.mmbank.domain.model.AccountChangeSource.USER,
+    ) {
+        if (accountDao.getById(accountId) == null) return
+        val moving = transactionDao.getByIds(ids).map { it.toDomain() }.filter { it.accountId == null }
+        if (moving.isEmpty()) return
+        transactionDao.assignAccountIfNull(moving.map { it.id }, accountId)
+        changeLog.recordEdits(moving.map { it to it.copy(accountId = accountId, historyOnly = false) }, source)
     }
 
     private suspend fun endpointOf(accountId: Long?): com.xemmy.mmbank.domain.ledger.TransferLegs.Endpoint? =
@@ -626,7 +666,7 @@ class PayLaterRepositoryImpl(
             // Tabby's receipt names no card: a payment with none takes the card the plan is paid from.
             val payFrom = plan?.payFromAccountId
             if (payFrom != null && matched != null && matched.accountId == null) {
-                transactionDao.assignAccountIfNull(listOf(transactionId), payFrom)
+                fileOnAccount(listOf(transactionId), payFrom, com.xemmy.mmbank.domain.model.AccountChangeSource.CAPTURE_SUGGESTION)
             }
             dao.updateInstallment(
                 com.xemmy.mmbank.domain.paylater.PayLaterPayment.markPaid(installment, transactionId, paidAtMillis).toEntity(),
@@ -687,7 +727,7 @@ class PayLaterRepositoryImpl(
             // off every card) is set aside on purpose.
             result.assignAccountIds.entries
                 .groupBy({ it.value }, { it.key })
-                .forEach { (accountId, ids) -> transactionDao.assignAccountIfNull(ids, accountId) }
+                .forEach { (accountId, ids) -> fileOnAccount(ids, accountId) }
             if (result.historyOnlyIds.isNotEmpty()) transactionDao.setHistoryOnly(result.historyOnlyIds, true)
             if (result.deleteIds.isNotEmpty()) transactions.deleteMany(result.deleteIds)
             // Every payment found for the split is filed like the purchase, not like "Tabby".

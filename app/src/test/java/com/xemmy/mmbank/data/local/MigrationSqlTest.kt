@@ -636,4 +636,54 @@ class MigrationSqlTest {
 
     private fun Connection.count(table: String): Int =
         createStatement().use { st -> st.executeQuery("SELECT COUNT(*) FROM `$table`").use { rs -> rs.next(); rs.getInt(1) } }
+
+    /** The SQL of PayLaterDao.clearAccount, on the real schema. */
+    @Test
+    fun `clearing a deleted account from pay later plans leaves other accounts alone`() {
+        migrate()
+        migrated.exec(
+            "INSERT INTO pay_later_plans (id, merchant, provider, totalAmount, currencyCode, installmentCount, cadence, createdAt, isDemo, payFromAccountId, payToAccountId) " +
+                "VALUES (1, 'A', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 0, 5, 6), " +
+                "(2, 'B', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 0, 6, 5), " +
+                "(3, 'C', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 0, 6, NULL)",
+        )
+        migrated.exec(
+            "UPDATE pay_later_plans SET payFromAccountId = NULLIF(payFromAccountId, 5), " +
+                "payToAccountId = NULLIF(payToAccountId, 5) WHERE payFromAccountId = 5 OR payToAccountId = 5",
+        )
+        val accounts = migrated.createStatement().use { st ->
+            st.executeQuery("SELECT payFromAccountId, payToAccountId FROM pay_later_plans ORDER BY id").use { rs ->
+                buildList<Pair<String?, String?>> { while (rs.next()) add(rs.getString(1) to rs.getString(2)) }
+            }
+        }
+        assertEquals(listOf<Pair<String?, String?>>(null to "6", "6" to null, "6" to null), accounts)
+    }
+
+    /** The SQL of PayLaterDao.observeInstallments and deleteDemo, on the real schema. */
+    @Test
+    fun `demo pay later plans are read apart from real ones and removed with their installments`() {
+        migrate()
+        migrated.exec("PRAGMA foreign_keys = ON")
+        migrated.exec(
+            "INSERT INTO pay_later_plans (id, merchant, provider, totalAmount, currencyCode, installmentCount, cadence, createdAt, isDemo) " +
+                "VALUES (1, 'Real', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 0), (2, 'Demo', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 1)",
+        )
+        migrated.exec(
+            "INSERT INTO pay_later_installments (id, planId, number, amount, dueDateMillis) " +
+                "VALUES (10, 1, 1, '100', 0), (20, 2, 1, '100', 0)",
+        )
+        fun installmentsOf(demo: Int): List<Long> = migrated.createStatement().use { st ->
+            st.executeQuery(
+                "SELECT * FROM pay_later_installments WHERE planId IN (SELECT id FROM pay_later_plans WHERE isDemo = $demo) " +
+                    "ORDER BY dueDateMillis ASC, number ASC",
+            ).use { rs -> buildList { while (rs.next()) add(rs.getLong("id")) } }
+        }
+        assertEquals(listOf(10L), installmentsOf(0))
+        assertEquals(listOf(20L), installmentsOf(1))
+
+        migrated.exec("DELETE FROM pay_later_plans WHERE isDemo = 1")
+        assertEquals(1, migrated.count("pay_later_plans"))
+        assertEquals(listOf(10L), installmentsOf(0))
+        assertEquals(1, migrated.count("pay_later_installments"))
+    }
 }

@@ -131,7 +131,7 @@ private fun EditorBody(
     val allLabels by viewModel.labels.collectAsStateWithLifecycle()
     val initial = remember(existing) {
         TransactionEditorForm.initial(
-            existing, state.defaultCurrency, zone, LocalDateTime.now(), existingLabelIds,
+            existing, viewModel.defaultCurrency, zone, LocalDateTime.now(), existingLabelIds,
             prefill = bill?.let(com.xemmy.mmbank.domain.bills.RepeatPlanner::prefillFor),
         )
     }
@@ -169,6 +169,16 @@ private fun EditorBody(
         if (dirty && !saving) discardOpen = true else onClose()
     }
     BackHandler(enabled = true) { close() }
+
+    /** Runs [write] and leaves once it is done: closing first would end the ViewModel and could cancel it. */
+    fun leaveAfter(write: () -> kotlinx.coroutines.Job) {
+        if (saving) return
+        saving = true
+        scope.launch {
+            write().join()
+            onClose()
+        }
+    }
 
     fun save() {
         if (!valid || saving) return
@@ -269,7 +279,7 @@ private fun EditorBody(
             OutlinedTextField(
                 value = form.merchant,
                 onValueChange = { form = form.copy(merchant = it) },
-                label = { Text(if (transferMode) "Note (optional)" else "Merchant / description (optional)") },
+                label = { Text(if (transferMode) "Description (optional)" else "Merchant / description (optional)") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -347,7 +357,7 @@ private fun EditorBody(
                         color = MMTheme.colors.textSecondary,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = { viewModel.unlinkRefund(existing); onClose() }) { Text("Not a refund") }
+                    TextButton(onClick = { leaveAfter { viewModel.unlinkRefund(existing) } }) { Text("Not a refund") }
                 }
             }
 
@@ -436,9 +446,9 @@ private fun EditorBody(
             title = "Delete this transaction?",
             rawMessage = existing.rawMessage,
             merchant = existing.merchant,
-            onDelete = { deleteOpen = false; viewModel.delete(existing.id); onClose() },
-            onDeleteIgnoreSimilar = { deleteOpen = false; viewModel.deleteAndIgnoreSimilar(existing); onClose() },
-            onDeleteIgnoreKeyword = { kw -> deleteOpen = false; viewModel.deleteAndIgnoreKeyword(existing, kw); onClose() },
+            onDelete = { deleteOpen = false; leaveAfter { viewModel.delete(existing.id) } },
+            onDeleteIgnoreSimilar = { deleteOpen = false; leaveAfter { viewModel.deleteAndIgnoreSimilar(existing) } },
+            onDeleteIgnoreKeyword = { kw -> deleteOpen = false; leaveAfter { viewModel.deleteAndIgnoreKeyword(existing, kw) } },
             onDismiss = { deleteOpen = false },
         )
     }

@@ -329,4 +329,41 @@ class CategoryBudgetCalculatorTest {
         val result = spend(tx("30.00"), tx("999.00", currencyCode = "USD"))
         assertEquals(0, result.getValue(1L).compareTo(BigDecimal("30.00")))
     }
+
+    // -- pendingAlerts -----------------------------------------------------------
+
+    private fun alertsFor(categories: List<Category>, direct: Map<Long, BigDecimal>, rowCategoryId: Long, alerted: Set<String> = emptySet()) =
+        CategoryBudgetCalculator.pendingAlerts(
+            CategoryBudgetCalculator.statuses(categories, CategoryBudgetCalculator.rollUpSpend(categories, direct)),
+            CategoryHierarchy.selfAndAncestorIds(categories, rowCategoryId),
+            "2026-07",
+            alerted,
+        )
+
+    @Test
+    fun `spending in an uncapped sub-category alerts on its parent's cap`() {
+        val categories = listOf(
+            category(1L, parentCategoryId = null, cap = "1000.00"),
+            category(2L, parentCategoryId = 1L, cap = null),
+        )
+        val alerts = alertsFor(categories, mapOf(2L to BigDecimal("1200.00")), rowCategoryId = 2L)
+        assertEquals(listOf(CategoryBudgetCalculator.alertKey(1L, "2026-07", BudgetState.OVER)), alerts.keys.toList())
+        assertEquals(0, alerts.values.single().spent.compareTo(BigDecimal("1200.00")))
+    }
+
+    @Test
+    fun `one purchase can alert on the sub-category and its parent, each once, and never on a sibling`() {
+        val categories = listOf(
+            category(1L, parentCategoryId = null, cap = "1000.00"),
+            category(2L, parentCategoryId = 1L, cap = "500.00"),
+            category(3L, parentCategoryId = 1L, cap = "100.00"),
+        )
+        // Dining 450 of 500 (90%), the sibling 150 of 100 (over), the parent 250 + 450 + 150 = 850 of 1,000 (85%).
+        val direct = mapOf(1L to BigDecimal("250.00"), 2L to BigDecimal("450.00"), 3L to BigDecimal("150.00"))
+        val childKey = CategoryBudgetCalculator.alertKey(2L, "2026-07", BudgetState.NEAR)
+        val parentKey = CategoryBudgetCalculator.alertKey(1L, "2026-07", BudgetState.NEAR)
+        assertEquals(listOf(childKey, parentKey), alertsFor(categories, direct, rowCategoryId = 2L).keys.toList())
+        assertEquals(listOf(childKey), alertsFor(categories, direct, rowCategoryId = 2L, alerted = setOf(parentKey)).keys.toList())
+        assertTrue(alertsFor(categories, direct, rowCategoryId = 2L, alerted = setOf(childKey, parentKey)).isEmpty())
+    }
 }

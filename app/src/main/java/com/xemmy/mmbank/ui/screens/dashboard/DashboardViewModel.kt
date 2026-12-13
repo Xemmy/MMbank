@@ -472,6 +472,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         val bills: List<com.xemmy.mmbank.domain.model.Bill>,
         val accounts: List<Account>,
         val entries: List<AccountBalanceCalculator.LedgerEntry>,
+        val fx: com.xemmy.mmbank.domain.account.LedgerFx,
     )
 
     private val digestSources = combine(
@@ -479,7 +480,8 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         container.billRepository.observeAll(),
         container.accountRepository.observeActive(),
         container.transactionRepository.observeLedgerEntries(),
-    ) { subscriptions, bills, accounts, entries -> DigestSources(subscriptions, bills, accounts, entries) }
+        container.ledgerFxFlow,
+    ) { subscriptions, bills, accounts, entries, fx -> DigestSources(subscriptions, bills, accounts, entries, fx) }
 
     /**
      * Home's "This week" card: spend against last week, plus what changed --
@@ -505,7 +507,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             categories = categories,
             subscriptions = sources.subscriptions,
             bills = sources.bills,
-            cards = CardPaymentReminders.build(sources.accounts, transactions, sources.entries, today),
+            cards = CardPaymentReminders.build(sources.accounts, transactions, sources.entries, today, sources.fx),
             toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
             baseCurrency = base,
             today = today,
@@ -531,9 +533,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         container.accountRepository.observeActive(),
         container.transactionRepository.observeTransactions(),
         container.transactionRepository.observeLedgerEntries(),
-    ) { accounts, transactions, entries ->
+        container.ledgerFxFlow,
+    ) { accounts, transactions, entries, fx ->
         CardPaymentReminders.dueSoon(
-            CardPaymentReminders.build(accounts, transactions, entries, java.time.LocalDate.now()),
+            CardPaymentReminders.build(accounts, transactions, entries, java.time.LocalDate.now(), fx),
         )
     }.recoverAndRetry("DashboardViewModel.cardsDue", container) { emptyList() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -1548,6 +1551,11 @@ internal fun computeFinancialHealth(
     val cashFlow = nextPayday?.let { payday ->
         // Everything that falls due on or before payday, overdue included: bills, subscriptions, card
         // statements, Pay Later instalments and loan instalments (one list, shared with the Money coach).
+        val fx = com.xemmy.mmbank.domain.account.LedgerFx(
+            baseCurrency,
+            rates.filter { it.baseCode.equals(baseCurrency, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate },
+            accounts.associate { it.account.id to it.account.currencyCode },
+        )
         val cards = accounts
             .filter { it.account.type == AccountType.CREDIT_CARD }
             .map { row ->
@@ -1557,10 +1565,11 @@ internal fun computeFinancialHealth(
                     currencyCode = row.account.currencyCode,
                     status = com.xemmy.mmbank.domain.account.CreditCardStatusCalculator.status(
                         account = row.account,
-                        balance = java.math.BigDecimal.valueOf(row.balance).setScale(2, java.math.RoundingMode.HALF_UP),
+                        balance = java.math.BigDecimal.valueOf(row.balance).setScale(6, java.math.RoundingMode.HALF_UP), // LedgerFx's scale
                         transactions = transactions,
                         today = today,
                         zone = zone,
+                        fx = fx,
                     ),
                 )
             }

@@ -17,8 +17,9 @@ import java.time.temporal.ChronoUnit
  * Where a credit card stands: how much is owed, how much credit is left, what
  * the last statement asked for, how much of that has been paid, and when it's
  * due. Pure -- the caller supplies the card's computed balance (from
- * [AccountBalanceCalculator], the single source of truth) and its own
- * transactions.
+ * [AccountBalanceCalculator], the single source of truth), its own
+ * transactions, and the [LedgerFx] that balance was converted with, so a
+ * foreign-currency charge weighs the same on both sides.
  *
  * Statement cycle: [Account.statementCycleDay] is the day a cycle *starts*
  * (10 = "10th of last month -> 9th of this month"). The current cycle is the
@@ -68,8 +69,10 @@ object CreditCardStatusCalculator {
         transactions: List<Transaction>,
         today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
+        /** The converter behind [balance]; null takes every row at face value. */
+        fx: LedgerFx? = null,
     ): CardStatus {
-        val own = transactions.filter { it.accountId == account.id }
+        val own = transactions.filter { it.accountId == account.id }.map { fx?.toAccountCurrency(it) ?: it }
         val outstanding = balance.negate().max(BigDecimal.ZERO)
         val limit = account.creditLimit?.takeIf { it.signum() > 0 }
         val available = limit?.subtract(outstanding)

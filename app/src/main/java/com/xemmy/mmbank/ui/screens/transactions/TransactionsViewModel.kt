@@ -197,8 +197,8 @@ data class TransactionsUiState(
     val assignablePersons: List<String> = emptyList(),
     /** True when the filter (not an empty ledger) hid everything. */
     val hasAnyTransactions: Boolean = false,
-    /** Currency a new manual entry defaults to. */
-    val defaultCurrency: String = "USD",
+    /** The user's default currency; no default value, so a placeholder state can't pass off a wrong one. */
+    val defaultCurrency: String,
     /** True once a long-press has entered multi-select bulk-edit mode. */
     val isInBulkMode: Boolean = false,
     /** Ids currently checked while in bulk mode. */
@@ -349,8 +349,12 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     }.combine(bulkMode) { base, bulk ->
         base.copy(isInBulkMode = bulk.isInBulkMode, selectedTransactionIds = bulk.selectedIds)
     }.recoverAndRetry("TransactionsViewModel", container) {
-        TransactionsUiState()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState())
+        TransactionsUiState(defaultCurrency = container.preferences.defaultCurrency)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        TransactionsUiState(defaultCurrency = container.preferences.defaultCurrency),
+    )
 
     /**
      * Premium hero card's total spend + budget consumption for the currently
@@ -397,6 +401,9 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpendSummaryState())
 
     val hideBalances: StateFlow<Boolean> = container.hideBalances
+
+    /** Currency a new manual entry starts with; read directly, as the form opens before [uiState] has loaded. */
+    val defaultCurrency: String get() = container.preferences.defaultCurrency
 
     /** Per-day totals of exactly the rows the filtered feed shows, in the base currency (Activity's day headers). */
     val dayTotals: StateFlow<Map<java.time.LocalDate, com.xemmy.mmbank.domain.report.DayTotal>> = combine(

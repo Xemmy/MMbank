@@ -49,13 +49,15 @@ class UpcomingPaymentsViewModel(container: AppContainer) : ViewModel() {
         val accounts: List<com.xemmy.mmbank.domain.model.Account>,
         val transactions: List<com.xemmy.mmbank.domain.model.Transaction>,
         val entries: List<com.xemmy.mmbank.domain.account.AccountBalanceCalculator.LedgerEntry>,
+        val fx: com.xemmy.mmbank.domain.account.LedgerFx,
     )
 
     private val cards = combine(
         container.accountRepository.observeActive(),
         container.transactionRepository.observeTransactions(),
         container.transactionRepository.observeLedgerEntries(),
-    ) { accounts, transactions, entries -> Cards(accounts, transactions, entries) }
+        container.ledgerFxFlow,
+    ) { accounts, transactions, entries, fx -> Cards(accounts, transactions, entries, fx) }
 
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
@@ -73,7 +75,7 @@ class UpcomingPaymentsViewModel(container: AppContainer) : ViewModel() {
             items = UpcomingPayments.build(
                 bills = bills,
                 subscriptions = subscriptions,
-                cards = CardPaymentReminders.build(c.accounts, c.transactions, c.entries, today),
+                cards = CardPaymentReminders.build(c.accounts, c.transactions, c.entries, today, c.fx),
                 today = today,
                 payLater = PayLaterSummary.unpaid(payLater.first, payLater.second, today, java.time.ZoneId.systemDefault()),
                 loans = LoanSchedule.due(c.accounts, c.transactions, today),

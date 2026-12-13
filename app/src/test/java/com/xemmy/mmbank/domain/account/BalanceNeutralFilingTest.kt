@@ -292,4 +292,22 @@ class BalanceNeutralFilingTest {
         ).copy(source = AccountChangeSource.USER)
         assertEquals("Opening balance changed", AccountChangeWording.line(change).headline)
     }
+
+    @Test
+    fun `a split's old receipt filed on its card keeps the corrected balance, a later one moves it`() {
+        // Balance corrected to 1000 at t=500. The receipts were in no account, set aside, already converted to debits.
+        val card = account(createdAt = 100)
+        val correction = tx(1, "1000", credit, at = 500, accountId = 1)
+        val old = tx(2, "231", debit, at = 200).copy(historyOnly = true)
+        val recent = tx(3, "231", debit, at = 600)
+        val edits = listOf(old, recent).map { it to it.copy(accountId = 1L, historyOnly = false) }
+
+        val kept = BalanceNeutralFiling.offsets(edits, mapOf(1L to card), mapOf(1L to 500L))
+
+        assertEquals(1, kept.single().rowCount)
+        assertMoney("231", kept.single().newOpeningBalance)
+        val after = applied(listOf(card), kept).getValue(1L)
+        // Only the payment made after the correction comes off the balance.
+        assertMoney("769", balance(after, listOf(correction) + edits.map { it.second }))
+    }
 }

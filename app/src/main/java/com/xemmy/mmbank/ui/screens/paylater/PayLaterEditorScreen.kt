@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +42,7 @@ import com.xemmy.mmbank.util.AmountInput
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 /**
  * Add or edit a Pay Later plan. Editing changes the plan's details only (merchant, provider,
@@ -74,6 +76,8 @@ fun PayLaterEditorScreen(
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
     var prefilled by rememberSaveable { mutableStateOf(false) }
     var cadenceOpen by remember { mutableStateOf(false) }
+    var saving by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(planId, transactionId) {
         // The loaded plan is not saved across rotation, so it is always re-read; the fields are filled once.
@@ -118,20 +122,18 @@ fun PayLaterEditorScreen(
         )
 
     fun save() {
-        if (!valid) return
-        val current = existing
-        if (isEdit) {
-            if (current != null) {
-                viewModel.updatePlan(
-                    current.copy(
-                        merchant = merchant.trim(),
-                        provider = provider.trim().ifEmpty { "Tabby" },
-                        payFromAccountId = payFromId,
-                        payToAccountId = payToId,
-                        note = note.trim().takeIf { it.isNotEmpty() },
-                    ),
-                )
-            }
+        if (!valid || saving) return
+        val job = if (isEdit) {
+            val current = existing ?: return
+            viewModel.updatePlan(
+                current.copy(
+                    merchant = merchant.trim(),
+                    provider = provider.trim().ifEmpty { "Tabby" },
+                    payFromAccountId = payFromId,
+                    payToAccountId = payToId,
+                    note = note.trim().takeIf { it.isNotEmpty() },
+                ),
+            )
         } else {
             val amount = totalValue ?: return
             val n = countValue ?: return
@@ -148,19 +150,25 @@ fun PayLaterEditorScreen(
                 categoryId = categoryId,
                 note = note.trim().takeIf { it.isNotEmpty() },
                 createdAt = System.currentTimeMillis(),
+                isDemo = viewModel.demoMode,
             )
             viewModel.createPlan(
                 plan,
                 PayLaterSchedule.generate(amount, n, LocalDate.ofEpochDay(firstDueDay), cadenceValue, zone, firstPaid),
             )
         }
-        onClose()
+        saving = true
+        scope.launch {
+            // Closing first would end the ViewModel and could cancel the write.
+            job.join()
+            onClose()
+        }
     }
 
     MMScaffold(
         title = if (isEdit) "Edit plan" else "New Pay Later plan",
         onBack = onClose,
-        actions = { TextButton(enabled = valid, onClick = ::save) { Text("Save") } },
+        actions = { TextButton(enabled = valid && !saving, onClick = ::save) { Text("Save") } },
     ) { padding ->
         Column(
             Modifier

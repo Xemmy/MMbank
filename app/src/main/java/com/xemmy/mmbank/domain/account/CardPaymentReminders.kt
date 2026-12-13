@@ -34,6 +34,8 @@ object CardPaymentReminders {
         transactions: List<Transaction>,
         entries: List<AccountBalanceCalculator.LedgerEntry>,
         today: LocalDate,
+        /** The converter [entries] went through; required so no caller can forget foreign-currency rows. */
+        fx: LedgerFx?,
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<CardReminder> {
         val cards = accounts.filter { it.type == AccountType.CREDIT_CARD }
@@ -50,6 +52,7 @@ object CardPaymentReminders {
                     transactions = transactions,
                     today = today,
                     zone = zone,
+                    fx = fx,
                 ),
             )
         }

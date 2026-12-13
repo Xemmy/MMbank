@@ -517,8 +517,13 @@ interface PayLaterRepository {
 
     enum class PayResult { PAID, ALREADY_PAID, NOT_FOUND, NO_ACCOUNT }
 
+    /** The plans on screen: demo ones while Demo mode is on, like the ledger and the accounts. */
     fun observePlans(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterPlan>>
     fun observeInstallments(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterInstallment>>
+
+    /** Real plans whatever the mode, for capture and everything else that works on the real ledger. */
+    fun observePlansReal(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterPlan>>
+    fun observeInstallmentsReal(): Flow<List<com.xemmy.mmbank.domain.model.PayLaterInstallment>>
 
     suspend fun getPlan(planId: Long): com.xemmy.mmbank.domain.model.PayLaterPlan?
     suspend fun getInstallments(planId: Long): List<com.xemmy.mmbank.domain.model.PayLaterInstallment>

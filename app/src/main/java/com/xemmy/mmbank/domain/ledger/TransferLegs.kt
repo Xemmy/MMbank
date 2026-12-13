@@ -29,7 +29,10 @@ object TransferLegs {
         /** Amount that landed on [to]; null = same as [amount] (same currency). */
         val toAmount: BigDecimal? = null,
         val timestampMillis: Long,
+        /** Short description shown as each leg's title; blank = a generated "Transfer to ...". */
         val note: String? = null,
+        /** The user's free-text note, kept on both legs ([Transaction.note]). */
+        val memo: String? = null,
         val person: String? = null,
         /** Who the missing side is; only meaningful when [from] or [to] is null. */
         val outside: OutsideParty = OutsideParty.MY_OTHER_ACCOUNT,
@@ -76,6 +79,7 @@ object TransferLegs {
         require(validate(draft) == null) { validate(draft)!! }
         val toPerson = isPaymentToPerson(draft)
         val note = draft.note?.trim()?.takeIf { it.isNotEmpty() }
+        val memo = draft.memo?.trim()?.takeIf { it.isNotEmpty() }
         fun leg(end: Endpoint, direction: TransactionDirection, amount: BigDecimal, other: Endpoint?): Transaction {
             val kind = legKind(draft, direction)
             val who = other?.name ?: if (toPerson) draft.person?.takeIf { it.isNotBlank() } ?: "someone else" else "outside"
@@ -95,6 +99,7 @@ object TransferLegs {
             spendingCategory = SpendingCategory.TRANSFERS,
             kind = kind,
             kindUserSet = true,
+            note = memo,
             )
         }
         val out = draft.from?.let { leg(it, TransactionDirection.DEBIT, draft.amount, draft.to) }
