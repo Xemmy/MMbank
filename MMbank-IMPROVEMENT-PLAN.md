@@ -899,7 +899,7 @@ A review of 0.155.0 found 42 issues (40 confirmed). The serious ones and the med
 | I9 | The row being inserted can itself be a transfer leg | 0.155.1 | ✅ 0.155.1 |
 | I12 | A shop's credit on a credit card is recognised as a refund of the purchase on that card | 0.155.1 | ✅ 0.155.1 |
 | I16 | An AI category guess never replaces an existing merchant rule | 0.155.1 | ✅ 0.155.1 |
-| I10 | Split review files old payments without moving a corrected balance | 0.155.2 | ✅ 0.155.2 |
+| I10 | Split review files old payments without moving a corrected balance | 0.155.2 | ✅ 0.155.2 (CI run 49104955164 green) |
 | I14 | Deleting an account clears it from Pay Later plans and loan links | 0.155.2 | ✅ 0.155.2 |
 | I17 | Pay Later follows the Demo partition | 0.155.2 | ✅ 0.155.2 |
 | I35 | New transaction form uses the user's currency from the first frame | 0.155.2 | ✅ 0.155.2 |

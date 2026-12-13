@@ -5293,6 +5293,8 @@ Second of three fix releases from the 0.155.0 repo check (tracker Part I).
 - With a manual payday, once the salary has arrived (up to 3 days early) the next payday is next month's, so safe-to-spend keeps reserving for the coming month.
 - Forms: a new transaction uses the user's currency from the first frame (no "USD" placeholder); Pay Later Save and the transaction editor's delete / "Not a refund" wait for the write before closing, and Save can't create a plan twice; a note typed on a new transfer is saved on both legs (the first field is now "Description").
 
+CI green: run 49104955164 (commit f9cf2d0).
+
 Tests: added to `CreditCardStatusCalculatorTest`, `CardPaymentRemindersTest`, `BalanceNeutralFilingTest`, `AccountRepositoryImplDeleteTest`, `MigrationSqlTest`, `PayLaterSplitTest`, `CategoryBudgetCalculatorTest`, `CategoryHierarchyTest`, `CashFlowForecasterTest`, `ComputeFinancialHealthTest`, `TransferLegsTest`, `TransactionEditorFormTest`.
 
 Not covered by CI: fixes 35, 36 and 37 (the editor forms: first-frame currency, waiting for the write before closing, the transfer note) and the live Demo-mode switching of Pay Later screens need a device check; the Room paths of split-review filing and account delete, and the AppContainer wiring of budget alerts, are covered only through their pure rules. Pay Later plans Demo mode already wrote as real are not cleaned up. Foreign card charges still use today's rate, not the bank's posted rate.
