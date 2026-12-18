@@ -16,6 +16,7 @@ enum class SettingsEntry(val route: String) {
     SECURITY("settings_security"),
     BACKUP("settings_backup"),
     INTEGRITY("integrity_check"),
+    DATA_HEALTH("data_health"),
     BINANCE("settings_binance"),
     DIAGNOSTICS("settings_diagnostics"),
     DEMO("settings_demo"),
@@ -31,7 +32,7 @@ enum class SettingsGroup(val title: String, val entries: List<SettingsEntry>) {
     NOTIFICATIONS("Notifications", listOf(SettingsEntry.NOTIFICATIONS)),
     APPEARANCE("Appearance", listOf(SettingsEntry.APPEARANCE)),
     SECURITY("Security & privacy", listOf(SettingsEntry.SECURITY)),
-    DATA("Data", listOf(SettingsEntry.BACKUP, SettingsEntry.INTEGRITY)),
+    DATA("Data", listOf(SettingsEntry.BACKUP, SettingsEntry.INTEGRITY, SettingsEntry.DATA_HEALTH)),
     CONNECTIONS("Connections", listOf(SettingsEntry.BINANCE)),
     ABOUT("About", listOf(SettingsEntry.DIAGNOSTICS, SettingsEntry.DEMO)),
 }

@@ -1379,8 +1379,73 @@ class AppContainer(context: Context) {
                 daysSinceBackup = if (lastBackup > 0L) (now - lastBackup) / (24L * 60 * 60 * 1000) else null,
                 today = today,
                 zone = zone,
+                closedMonths = preferences.closedMonths,
             ),
         )
+    }
+
+    /**
+     * Everything the Data-health page shows (Money coach H4), real rows only: the advice's own
+     * confidence and learning plus the checks that live on other screens. One source, so the page,
+     * the counts on Activity, Bills and the Integrity check never disagree on what is counted.
+     */
+    suspend fun buildDataHealth(): com.xemmy.mmbank.domain.advice.DataHealth.Report {
+        val snapshot = buildAdviceSnapshot(adviceProfile.value)
+        val transactions = transactionRepository.getAllReal()
+        val fixes = snapshot.confidence.fixes
+        val lastBackup = preferences.lastBackupAt
+        val now = System.currentTimeMillis()
+        val inputs = com.xemmy.mmbank.domain.advice.DataHealth.Inputs(
+            captureHealthy = fixes.none { it.kind == com.xemmy.mmbank.domain.advice.FixKind.CAPTURE },
+            rowsNeedingAccount = transactions.count { it.needsAccount },
+            toReview = com.xemmy.mmbank.domain.advice.DataHealth.toReviewCount(transactions),
+            captureDuplicates = com.xemmy.mmbank.domain.ledger.CaptureDuplicateFinder
+                .find(transactions, preferences.dismissedCaptureDuplicateKeys).size,
+            billDuplicates = com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.pairs(transactions).size,
+            integrityIssues = integrityReportReal(transactions, now).actionableCount,
+            unconvertedRows = fixes.firstOrNull { it.kind == com.xemmy.mmbank.domain.advice.FixKind.UNCONVERTED }?.count ?: 0,
+            daysSinceBackup = if (lastBackup > 0L) (now - lastBackup) / (24L * 60 * 60 * 1000) else null,
+        )
+        return com.xemmy.mmbank.domain.advice.DataHealth.build(inputs, snapshot.confidence.level, snapshot.learning)
+    }
+
+    /** The Integrity check's report over real accounts and rows, with the user's mutes and retention cutoff. */
+    private suspend fun integrityReportReal(
+        transactions: List<com.xemmy.mmbank.domain.model.Transaction>,
+        now: Long,
+    ): com.xemmy.mmbank.domain.ledger.IntegrityChecker.Report {
+        val months = preferences.transactionRetentionMonths
+        val cutoff = if (months > 0) com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner.cutoffMillis(now, months) else null
+        return com.xemmy.mmbank.domain.ledger.IntegrityChecker.check(
+            accountRepository.observeActiveReal().first(), transactions, now, cutoff, integrityMuted.value,
+        )
+    }
+
+    /** What is left to do before [month] can be closed ([com.xemmy.mmbank.domain.advice.MonthlyClose]). */
+    suspend fun buildMonthlyCloseInputs(month: java.time.YearMonth, reportSeen: Boolean): com.xemmy.mmbank.domain.advice.MonthlyClose.Inputs {
+        val zone = ZoneId.systemDefault()
+        val transactions = transactionRepository.getAllReal()
+        val report = integrityReportReal(transactions, System.currentTimeMillis())
+        val close = com.xemmy.mmbank.domain.advice.MonthlyClose
+        return close.Inputs(
+            toReview = close.toReview(transactions, month, zone),
+            accountsToCheck = report.issues
+                .filter { it.severity != com.xemmy.mmbank.domain.ledger.IntegrityChecker.Severity.INFO }
+                .mapNotNull { it.accountId }
+                .distinct().size,
+            billsOpen = close.billsOpen(billRepository.observeAll().first(), month, zone),
+            subscriptionsOpen = close.subscriptionsOpen(subscriptionRepository.observeActive().first(), month, zone),
+            reportSeen = reportSeen,
+        )
+    }
+
+    private val _closedMonths by lazy { MutableStateFlow(preferences.closedMonths) }
+    val closedMonths: StateFlow<Set<String>> by lazy { _closedMonths.asStateFlow() }
+
+    fun closeMonth(month: java.time.YearMonth) {
+        val keys = preferences.closedMonths + com.xemmy.mmbank.domain.advice.MonthlyClose.key(month)
+        preferences.closedMonths = keys
+        _closedMonths.value = keys
     }
 
     /**

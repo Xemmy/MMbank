@@ -22,6 +22,13 @@ object AdviceRoutes {
         AdviceAction.BUDGETS -> Routes.BUDGETS
         AdviceAction.PAY_LATER -> Routes.PAY_LATER
         AdviceAction.MONEY_PROFILE -> SettingsEntry.MONEY_PROFILE.route
+        AdviceAction.DUPLICATES -> Routes.ACTIVITY
+        AdviceAction.BILLS -> Routes.BILLS
+        AdviceAction.SUBSCRIPTIONS -> Routes.SUBSCRIPTIONS
+        AdviceAction.INTEGRITY -> Routes.INTEGRITY_CHECK
+        AdviceAction.MONTHLY_REPORT -> Routes.MONTHLY_REPORT
+        AdviceAction.MONTHLY_CLOSE -> Routes.MONTHLY_CLOSE
+        AdviceAction.DATA_HEALTH -> Routes.DATA_HEALTH
         AdviceAction.NONE -> null
     }
 }

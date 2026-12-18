@@ -48,6 +48,8 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer { DashboardViewModel(mmBankApp().container) }
         initializer { AdviceViewModel(mmBankApp().container) }
+        initializer { com.xemmy.mmbank.ui.screens.advice.DataHealthViewModel(mmBankApp().container) }
+        initializer { com.xemmy.mmbank.ui.screens.advice.MonthlyCloseViewModel(mmBankApp().container) }
         initializer { MoneyProfileViewModel(mmBankApp().container) }
         initializer { PeriodDetailViewModel(mmBankApp().container) }
         initializer { TransactionsViewModel(mmBankApp().container) }

@@ -91,7 +91,7 @@ class AppNavigationTest {
 
     @Test fun insightsAccountsAndHomeChildren() {
         listOf(
-            Routes.ANALYTICS, Routes.MONTHLY_REPORT,
+            Routes.ANALYTICS, Routes.MONTHLY_REPORT, Routes.DATA_HEALTH, Routes.MONTHLY_CLOSE,
         ).forEach { assertEquals(it, AppTab.INSIGHTS, TabRouting.tabFor(it)) }
         assertEquals(AppTab.ACCOUNTS, TabRouting.tabFor(Routes.INTEGRITY_CHECK))
         assertEquals(AppTab.HOME, TabRouting.tabFor(Routes.REVIEW_TRANSACTIONS))

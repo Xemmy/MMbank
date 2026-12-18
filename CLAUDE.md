@@ -109,6 +109,7 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - One definition of every number: typical months are `MoneyBaselines` (median of complete months, via `LedgerMath`), "due before payday" is `CommittedOutflows.dueWithin` over `UpcomingPayments` (bills, subscriptions, card dues, Pay Later, loan instalments via `LoanSchedule`). Home's safe-to-spend and the advice read the same functions; don't reintroduce a second reserve calculation.
 - Needs / wants: `categories.spendKind` (user's choice) wins, else `SpendKindResolver` by name. New advice cards need a stable key (`AdviceDismissals.cleanKey`), a tier, an `AdviceFacts` type with wording, an `AdviceAction` mapped in `AdviceRoutes`, and a test.
 - The money profile and payday are container flows (`adviceProfile`, `paydayOfMonth`); a restore calls `reloadAdviceSettings()`. Dismissals are not in backups.
+- Data health (0.156.0): one source, `AppContainer.buildDataHealth()` over pure `DataHealth` (real rows only; "to review" = `DataHealth.needsReview`, the Review screen's query). Monthly close: pure `MonthlyClose`; closed months are `AppPreferences.closedMonths` / `container.closedMonths` ("2026-11"), not in backups. Every new `AdviceAction` needs a label in `AdviceWording.actionLabel` and a route in `AdviceRoutes` (both tested).
 
 
 ## Working notes: Repo check fixes (0.155.1 →, Dec 2026)

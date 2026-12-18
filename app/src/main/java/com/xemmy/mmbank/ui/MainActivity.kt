@@ -769,6 +769,18 @@ private fun AppNavHost(
         composable(Routes.ADVICE) {
             AdviceScreen(onBack = { navController.goBack() }, onOpen = { route -> navController.navigate(route) })
         }
+        composable(Routes.DATA_HEALTH) {
+            com.xemmy.mmbank.ui.screens.advice.DataHealthScreen(
+                onBack = { navController.goBack() },
+                onOpen = { route -> navController.navigate(route) },
+            )
+        }
+        composable(Routes.MONTHLY_CLOSE) {
+            com.xemmy.mmbank.ui.screens.advice.MonthlyCloseScreen(
+                onBack = { navController.goBack() },
+                onOpen = { route -> navController.navigate(route) },
+            )
+        }
         composable("settings_money_profile") {
             MoneyProfileSettingsScreen(
                 onBack = { navController.goBack() },

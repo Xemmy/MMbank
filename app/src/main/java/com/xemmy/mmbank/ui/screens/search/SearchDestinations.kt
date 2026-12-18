@@ -27,6 +27,7 @@ object SearchDestinations {
         SettingsEntry.SECURITY to ("App lock & PIN" to "pin biometric fingerprint password lock security screenshot"),
         SettingsEntry.BACKUP to ("Backup & restore" to "export import encrypted file mmb"),
         SettingsEntry.INTEGRITY to ("Integrity check" to "reconcile bank balance compare books"),
+        SettingsEntry.DATA_HEALTH to ("Data health" to "data quality trust duplicates review backup capture no account exchange rate"),
         SettingsEntry.BINANCE to ("Binance" to "crypto exchange api keys"),
         SettingsEntry.DIAGNOSTICS to ("Diagnostics" to "crash log errors capture log"),
         SettingsEntry.DEMO to ("Demo mode" to "sample data"),
@@ -42,6 +43,7 @@ object SearchDestinations {
 
     private val tools = listOf(
         SearchDestination("Monthly report", "statement month export", Routes.MONTHLY_REPORT),
+        SearchDestination("Close the month", "monthly close checklist review reconcile bills subscriptions report", Routes.MONTHLY_CLOSE),
         SearchDestination("Year in review", "annual yearly summary totals wrapped", Routes.YEAR_IN_REVIEW),
         SearchDestination("Money coach", "advice tips next step health check emergency fund debt savings", Routes.ADVICE),
         SearchDestination("Copilot", "ask question chat assistant", Routes.COPILOT),

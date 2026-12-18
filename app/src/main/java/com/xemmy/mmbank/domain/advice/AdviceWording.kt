@@ -105,6 +105,12 @@ class AdviceWording(private val money: (Double) -> String) {
                 actionLabel = label,
                 how = "Credits over the last ${f.months} months with income, grouped by who paid. Shown when one payer is 85% or more of the total.",
             )
+            is AdviceFacts.MonthToClose -> RenderedAdvice(
+                title = "Close ${monthName(f.month)}",
+                why = "Four quick steps: review its transactions, check your balances, confirm its bills and subscriptions, then read the report. A closed month is one you can trust.",
+                actionLabel = label,
+                how = "Suggested from the 1st to the ${MonthlyClose.REMIND_UNTIL_DAY}th of the month while last month is still open and had transactions.",
+            )
             is AdviceFacts.SpendingCreep -> RenderedAdvice(
                 title = "${f.categoryName} is up ${money(f.recent - f.prior)} a month",
                 why = "It is costing ${money(f.yearlyCost)} a year more than before. A monthly cap of ${money(f.prior)} brings it back.",
@@ -196,6 +202,13 @@ class AdviceWording(private val money: (Double) -> String) {
         AdviceAction.BUDGETS -> "Open budgets"
         AdviceAction.PAY_LATER -> "Open Pay Later"
         AdviceAction.MONEY_PROFILE -> "Tell us about you"
+        AdviceAction.DUPLICATES -> "Review duplicates"
+        AdviceAction.BILLS -> "Open bills"
+        AdviceAction.SUBSCRIPTIONS -> "Open subscriptions"
+        AdviceAction.INTEGRITY -> "Check balances"
+        AdviceAction.MONTHLY_REPORT -> "Open the report"
+        AdviceAction.MONTHLY_CLOSE -> "Close the month"
+        AdviceAction.DATA_HEALTH -> "Open data health"
         AdviceAction.NONE -> ""
     }
 
@@ -216,6 +229,9 @@ class AdviceWording(private val money: (Double) -> String) {
             else -> "${if (y == 1) "1 year" else "$y years"} $m months"
         }
     }
+
+    private fun monthName(month: java.time.YearMonth): String =
+        month.month.getDisplayName(java.time.format.TextStyle.FULL, Locale.US)
 
     private fun pct(share: Double): String = "${Math.round(share * 100.0)}%"
 }

@@ -167,6 +167,10 @@ fun SettingsScreen(
                                 Icons.Filled.VerifiedUser, "Integrity check",
                                 "Compare your books with your bank's balances",
                             )
+                            SettingsEntry.DATA_HEALTH -> MenuRowSpec(
+                                Icons.Filled.VerifiedUser, "Data health",
+                                "Everything that makes your numbers trustworthy, in one place",
+                            )
                             SettingsEntry.DIAGNOSTICS -> MenuRowSpec(
                                 Icons.Filled.BugReport, "Diagnostics",
                                 if (crashRecorded) "Crash log recorded — tap to view" else "No problems recorded",

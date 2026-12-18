@@ -5334,3 +5334,19 @@ Tests: new `GroupExpenseFormTest`; added to `BackupMappersTest`, `LedgerFxTest`,
 
 Not covered by CI: I39–I42 and the I38 picker need a device check: the split group Record button, editing an expense, comma amounts, the Activity filter after going back, and the category parent picker. Also on a device: restoring a backup with a paid loan instalment, and the Room paths of the category-delete repoint and the Demo-mode prune. Rows a third-level parent already hid stay hidden until the user re-parents them; the picker now stops new ones.
 
+## Money coach: data health and the monthly close (0.156.0)
+Tracker H4 (Part H), advice plan slice 4. Learning accuracy shipped in 0.155.0; this adds the rest.
+
+**What changed**
+- Data health page (Money coach → "Check your data health", "See all data checks" under data confidence, Settings → Data → Data health, search). One list, in order: bank messages arriving, rows in no account, rows to review, payments recorded twice (SMS + notification), doubled bill payments, balance issues (Integrity check), amounts with no exchange rate, backup age. Each failing row has a button to the screen that fixes it. A summary says how solid the data is (a failing check other than the backup lowers "solid" to "mostly reliable"). The learning-accuracy card moved here from the Money coach.
+- Monthly close: a checklist for last month — review its rows, check balances (accounts with an open integrity issue), confirm bills and subscriptions (bills due by month end and not paid in the month; subscriptions due but last seen before the month), read the monthly report. "Close the month" unlocks when all four are done and celebrates once. Reached from the Data-health page, search, and a "Close November" coach card shown from the 1st to the 10th while last month is open and had transactions (lowest tier; hidden while data confidence is low; dismissable like any card).
+- Closed months are kept on the phone (preferences), not in backups.
+
+**Design notes**
+- "Check your balances" routes to the Integrity check rather than the bank-statement compare, because integrity issues are what decide whether the step is done.
+- The report step counts as done once it is opened from the checklist during that visit; it is not remembered.
+- "To review" counts the same rows as the To-review screen (no category, or a suggestion waiting for approval; never transfers, card payments or adjustments).
+
+Tests: new `DataHealthTest`, `MonthlyCloseTest`; added to `AdviceEngineTest`, `AdviceWordingTest`, `AppNavigationTest` (and the existing label/route/settings/search coverage tests take the new actions and entry automatically).
+
+Not covered by CI: the Data-health and Monthly-close screens (Compose), their navigation, the celebration, the Settings row, and the container wiring (`buildDataHealth`, `buildMonthlyCloseInputs`) need a device check: compare the page's counts with Activity, To review, Bills and the Integrity check.

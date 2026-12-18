@@ -349,4 +349,19 @@ class AdviceEngineTest {
         assertEquals(0, a.tier)
         assertEquals(AdviceAction.REVIEW_TRANSACTIONS, a.action)
     }
+
+    @Test
+    fun `last month still open suggests closing it, low in the list and dismissable`() {
+        val nov = java.time.YearMonth.of(2026, 11)
+        val a = AdviceRules.monthlyClose(snapshot().copy(monthToClose = nov))!!
+        assertEquals("close:2026-11", a.key)
+        assertEquals(5, a.tier)
+        assertEquals(AdviceAction.MONTHLY_CLOSE, a.action)
+        assertEquals(AdviceFacts.MonthToClose(nov), a.facts)
+        assertNull(AdviceRules.monthlyClose(snapshot()))
+        assertEquals(listOf("close:2026-11"), keys(snapshot().copy(monthToClose = nov)))
+        assertTrue(keys(snapshot().copy(monthToClose = nov), dismissals = AdviceDismissals.dismiss(emptyMap(), "close:2026-11")).isEmpty())
+        val low = DataConfidence.Result(Confidence.LOW, listOf(DataFix(FixKind.HISTORY, AdviceAction.NONE, 1)))
+        assertEquals(listOf("fix_data:history"), keys(snapshot(confidence = low).copy(monthToClose = nov)))
+    }
 }

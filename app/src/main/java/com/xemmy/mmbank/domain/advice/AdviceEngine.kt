@@ -52,6 +52,7 @@ object AdviceRules {
                 cashShortfall(s), emergencyFund(s), highInterestDebt(s),
                 minimumTrap(s), debtBurden(s), cardUtilisation(s), payLaterStacking(s), earlySettlement(s),
                 sinkingFund(s), monthPace(s), incomeConcentration(s), savingsRate(s), spendingCreep(s),
+                monthlyClose(s),
             )
 
     fun fixData(s: AdviceSnapshot): Advice? {
@@ -310,6 +311,17 @@ object AdviceRules {
             impact = yearly,
             action = AdviceAction.BUDGETS,
             facts = AdviceFacts.SpendingCreep(worst.categoryName, worst.recentMedian, worst.priorMedian, yearly),
+        )
+    }
+
+    fun monthlyClose(s: AdviceSnapshot): Advice? {
+        val month = s.monthToClose ?: return null
+        return Advice(
+            key = AdviceDismissals.cleanKey("close:${MonthlyClose.key(month)}"),
+            tier = 5,
+            impact = null,
+            action = AdviceAction.MONTHLY_CLOSE,
+            facts = AdviceFacts.MonthToClose(month),
         )
     }
 

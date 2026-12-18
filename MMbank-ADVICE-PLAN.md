@@ -105,7 +105,8 @@ median needs when the fixed-expenses setting is empty.
 - **Slice 3, plan ahead:** sinking funds for rent cheques, school terms, insurance and car registration; a Copilot "Can I
   afford X?"; month-end balance projection with a band (backlog #42); income by source (#40).
 - **Slice 4, data you can trust:** one Data-health page; a monthly close (review → reconcile → confirm recurring →
-  report); learning accuracy ("auto-filed 90 · you changed 6").
+  report); learning accuracy ("auto-filed 90 · you changed 6"). ✅ Learning accuracy 0.155.0; Data-health page and
+  monthly close 0.156.0 (`DataHealth`, `MonthlyClose`).
 - **Slice 5, nudges:** the weekly digest carries the top advice; an opt-in alert when a day's spending passes twice your
   own average; a payday "pay yourself first" reminder; subscription load, fees paid, weekday patterns (#41).
 - **Later:** gratuity estimator (basic salary + start date), FX-fee analysis, cashback from real spend

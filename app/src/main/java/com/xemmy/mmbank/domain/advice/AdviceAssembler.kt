@@ -56,6 +56,8 @@ object AdviceAssembler {
         val daysSinceBackup: Long?,
         val today: LocalDate,
         val zone: ZoneId,
+        /** Months the user closed ("2026-11", see [MonthlyClose]). */
+        val closedMonths: Set<String> = emptySet(),
     )
 
     /** Used for a card carrying a balance past its due date whose own rate is not set. */
@@ -200,6 +202,9 @@ object AdviceAssembler {
             pace = MonthPace.compute(i.transactions, toBaseTx, i.today, i.zone),
             incomeSources = IncomeSources.compute(i.transactions, toBaseTx, i.today, i.zone),
             learning = LearningAccuracy.compute(i.transactions, byId, i.today, i.zone),
+            monthToClose = MonthlyClose.reminderMonth(i.today, i.closedMonths) { month ->
+                i.transactions.any { !it.isDemo && MonthlyClose.inMonth(it.timestampMillis, month, i.zone) }
+            },
         )
     }
 

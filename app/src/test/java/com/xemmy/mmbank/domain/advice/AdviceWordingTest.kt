@@ -142,4 +142,13 @@ class AdviceWordingTest {
             assertEquals(action.name, action == AdviceAction.NONE, wording.actionLabel(action).isEmpty())
         }
     }
+
+    @Test
+    fun `the close card names the month and its four steps`() {
+        val r = wording.render(advice(AdviceFacts.MonthToClose(java.time.YearMonth.of(2026, 11)), AdviceAction.MONTHLY_CLOSE))
+        assertEquals("Close November", r.title)
+        assertTrue(r.why.contains("Four quick steps"))
+        assertTrue(r.how.contains("10th"))
+        assertEquals("Close the month", r.actionLabel)
+    }
 }

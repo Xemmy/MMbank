@@ -18,6 +18,14 @@ enum class AdviceAction {
     BUDGETS,
     PAY_LATER,
     MONEY_PROFILE,
+    /** Activity's "payments recorded twice" cards. */
+    DUPLICATES,
+    BILLS,
+    SUBSCRIPTIONS,
+    INTEGRITY,
+    MONTHLY_REPORT,
+    MONTHLY_CLOSE,
+    DATA_HEALTH,
     NONE,
 }
 

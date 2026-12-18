@@ -93,6 +93,9 @@ sealed interface AdviceFacts {
     /** One payer is [share] (0..1) of income over [months] complete months. */
     data class IncomeConcentration(val source: String, val share: Double, val months: Int, val targetMonths: Int) : AdviceFacts
 
+    /** Last month is complete and not closed yet (see [MonthlyClose]). */
+    data class MonthToClose(val month: java.time.YearMonth) : AdviceFacts
+
     data class SpendingCreep(
         val categoryName: String,
         val recent: Double,
@@ -160,4 +163,6 @@ data class AdviceSnapshot(
     val pace: MonthPace? = null,
     val incomeSources: IncomeSources? = null,
     val learning: LearningAccuracy? = null,
+    /** Last month, while the coach should suggest closing it ([MonthlyClose.reminderMonth]); else null. */
+    val monthToClose: java.time.YearMonth? = null,
 )
