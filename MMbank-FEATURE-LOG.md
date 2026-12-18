@@ -5337,6 +5337,8 @@ Not covered by CI: I39–I42 and the I38 picker need a device check: the split g
 ## Money coach: data health and the monthly close (0.156.0)
 Tracker H4 (Part H), advice plan slice 4. Learning accuracy shipped in 0.155.0; this adds the rest.
 
+CI green: run 50329235104 (commit 3f620c1, after a compile fix: the nested `MonthlyClose.Inputs` is named directly).
+
 **What changed**
 - Data health page (Money coach → "Check your data health", "See all data checks" under data confidence, Settings → Data → Data health, search). One list, in order: bank messages arriving, rows in no account, rows to review, payments recorded twice (SMS + notification), doubled bill payments, balance issues (Integrity check), amounts with no exchange rate, backup age. Each failing row has a button to the screen that fixes it. A summary says how solid the data is (a failing check other than the backup lowers "solid" to "mostly reliable"). The learning-accuracy card moved here from the Money coach.
 - Monthly close: a checklist for last month — review its rows, check balances (accounts with an open integrity issue), confirm bills and subscriptions (bills due by month end and not paid in the month; subscriptions due but last seen before the month), read the monthly report. "Close the month" unlocks when all four are done and celebrates once. Reached from the Data-health page, search, and a "Close November" coach card shown from the 1st to the 10th while last month is open and had transactions (lowest tier; hidden while data confidence is low; dismissable like any card).
