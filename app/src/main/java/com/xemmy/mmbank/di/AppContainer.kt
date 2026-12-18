@@ -1427,7 +1427,7 @@ class AppContainer(context: Context) {
         val transactions = transactionRepository.getAllReal()
         val report = integrityReportReal(transactions, System.currentTimeMillis())
         val close = com.xemmy.mmbank.domain.advice.MonthlyClose
-        return close.Inputs(
+        return com.xemmy.mmbank.domain.advice.MonthlyClose.Inputs(
             toReview = close.toReview(transactions, month, zone),
             accountsToCheck = report.issues
                 .filter { it.severity != com.xemmy.mmbank.domain.ledger.IntegrityChecker.Severity.INFO }
