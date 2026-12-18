@@ -7,9 +7,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 
 /**
- * Every phone-notification switch in one place: the four on-device alerts that
- * used to be buried in the middle of Preferences. Each is off until turned on
- * here, and asks for notification permission the first time.
+ * Every phone-notification switch in one place: the on-device alerts that used
+ * to be buried in the middle of Preferences, plus the Money coach's nudges.
+ * Each is off until turned on here, and asks for notification permission the
+ * first time.
  */
 @Composable
 fun NotificationsSettingsScreen(
@@ -51,10 +52,26 @@ fun NotificationsSettingsScreen(
         AlertToggleRow(
             title = "Weekly digest",
             description = "Once a week, a notification with what you spent and what changed: caps " +
-                "crossed, unusual charges, payments due, new subscriptions, and a warning if capture " +
-                "has gone quiet. Home's \"This week\" card always shows it.",
+                "crossed, unusual charges, payments due, new subscriptions, a warning if capture " +
+                "has gone quiet, and the Money coach's top tip. Home's \"This week\" card always shows it.",
             checked = viewModel.weeklyDigestEnabled,
             onCheckedChange = viewModel::updateWeeklyDigest,
+        )
+
+        AlertToggleRow(
+            title = "Big spending day alerts",
+            description = "Notifies you when today's spending passes twice your usual daily spending " +
+                "over the last year. At most once a day, and only after two months of history.",
+            checked = viewModel.spendDayAlertsEnabled,
+            onCheckedChange = viewModel::updateSpendDayAlerts,
+        )
+
+        AlertToggleRow(
+            title = "Payday reminders",
+            description = "On payday, a reminder to move your savings first, with a suggested amount. " +
+                "Payday is the day your salary arrives, or the payday set in your Money profile.",
+            checked = viewModel.paydayRemindersEnabled,
+            onCheckedChange = viewModel::updatePaydayReminders,
         )
     }
 }

@@ -54,6 +54,14 @@ class WhatChangedWording(
             } else {
                 "${item.category}: ${money(item.thisWeek)} this week, nothing last week."
             }
+        is WhatChangedDigest.TopAdvice -> {
+            val title = item.title.trim()
+            "Money coach: $title" + if (title.lastOrNull() in SENTENCE_ENDS) "" else "."
+        }
+    }
+
+    private companion object {
+        val SENTENCE_ENDS = setOf('.', '!', '?')
     }
 
     private fun dueText(days: Long): String = when {

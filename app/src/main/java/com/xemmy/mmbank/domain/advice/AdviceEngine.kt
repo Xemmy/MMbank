@@ -52,7 +52,7 @@ object AdviceRules {
                 cashShortfall(s), emergencyFund(s), highInterestDebt(s),
                 minimumTrap(s), debtBurden(s), cardUtilisation(s), payLaterStacking(s), earlySettlement(s),
                 sinkingFund(s), monthPace(s), incomeConcentration(s), savingsRate(s), spendingCreep(s),
-                monthlyClose(s),
+                weekdayPattern(s), monthlyClose(s),
             )
 
     fun fixData(s: AdviceSnapshot): Advice? {
@@ -314,6 +314,19 @@ object AdviceRules {
         )
     }
 
+    /** One weekday costs clearly more than the rest ([WeekdayPattern] decides; it only fires above its own thresholds). */
+    fun weekdayPattern(s: AdviceSnapshot): Advice? {
+        val w = s.weekday ?: return null
+        if (w.extra <= 0.0) return null
+        return Advice(
+            key = AdviceDismissals.cleanKey("weekday:${w.day.name.lowercase()}"),
+            tier = 5,
+            impact = w.extra * 52.0,
+            action = AdviceAction.BUDGETS,
+            facts = AdviceFacts.WeekdayCost(w.day, w.extra, w.dayMedian, w.otherMedian, w.weeks),
+        )
+    }
+
     fun monthlyClose(s: AdviceSnapshot): Advice? {
         val month = s.monthToClose ?: return null
         return Advice(
@@ -351,5 +364,14 @@ object AdviceEngine {
             .filter { !AdviceDismissals.isHidden(dismissals, it.key, nowMillis) }
             .sortedWith(compareBy<Advice> { it.tier }.thenByDescending { it.impact ?: -1.0 }.thenBy { it.key })
             .take(max)
+    }
+
+    /**
+     * The one card the weekly digest carries (H5): the top of [build], or nothing with LOW data
+     * confidence. A card payment due is skipped because the digest already lists payments due this week.
+     */
+    fun forDigest(snapshot: AdviceSnapshot, dismissals: Map<String, Long>, nowMillis: Long): Advice? {
+        if (snapshot.confidence.level == Confidence.LOW) return null
+        return build(snapshot, dismissals, nowMillis).firstOrNull { it.facts !is AdviceFacts.CardDue }
     }
 }

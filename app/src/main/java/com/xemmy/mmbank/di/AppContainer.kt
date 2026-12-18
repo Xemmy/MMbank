@@ -57,6 +57,7 @@ import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import com.xemmy.mmbank.ui.util.asMoney
 import com.xemmy.mmbank.util.CaptureAccess
 import com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine
 import com.xemmy.mmbank.domain.demo.DemoDataGenerator
@@ -565,6 +566,7 @@ class AppContainer(context: Context) {
                 matchProviderBill(transaction)
                 matchLoanPayment(transaction)
                 checkUnusualCharge(transaction)
+                checkSpendDay(transaction)
             },
             onBillRefLearned = { transaction -> reassignProviderBill(transaction) },
         )
@@ -991,6 +993,39 @@ class AppContainer(context: Context) {
     }
 
     /**
+     * The opt-in "big spending day" alert (H5): after a live purchase is captured, today's net spending
+     * against the daily average of the last year ([com.xemmy.mmbank.domain.advice.SpendAlert]), real rows
+     * only, at most once a day. The day is recorded only when the notification can actually be shown.
+     */
+    private fun checkSpendDay(transaction: Transaction) {
+        val now = System.currentTimeMillis()
+        if (transaction.isDemo) return
+        if (!com.xemmy.mmbank.domain.advice.SpendAlert.checks(transaction, now, preferences.spendDayAlertsEnabled)) return
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        if (preferences.spendDayAlertLastDay == today.toEpochDay()) return
+        applicationScope.launch {
+            runCatching {
+                val base = preferences.defaultCurrency
+                val ratesFromBase = ratesRepository.observeRates().first()
+                    .filter { it.baseCode.equals(base, ignoreCase = true) }
+                    .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
+                val day = com.xemmy.mmbank.domain.advice.SpendAlert.measure(
+                    transactions = transactionRepository.getAllReal(),
+                    toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
+                    today = today,
+                    zone = zone,
+                )
+                val sentToday = preferences.spendDayAlertLastDay == today.toEpochDay()
+                if (!com.xemmy.mmbank.domain.advice.SpendAlert.shouldAlert(day, sentToday)) return@runCatching
+                if (!com.xemmy.mmbank.util.NotificationPermission.granted(appContext)) return@runCatching
+                preferences.spendDayAlertLastDay = today.toEpochDay()
+                com.xemmy.mmbank.util.NudgeNotificationHelper.postSpendDay(appContext, day, base)
+            }.onFailure { recordError("AppContainer.checkSpendDay", it) }
+        }
+    }
+
+    /**
      * Keeps the subscription table current without being asked. After a real
      * debit lands, runs a full [com.xemmy.mmbank.domain.intelligence.SubscriptionRescan]
      * over the real ledger, so a newly-started subscription, a moved renewal
@@ -1212,6 +1247,75 @@ class AppContainer(context: Context) {
         }.onFailure { recordError("AppContainer.cancelWeeklyDigestWork", it) }
     }
 
+    /** Turns the opt-in "big spending day" alert on or off. It runs on capture, so nothing is scheduled. */
+    fun setSpendDayAlertsEnabled(enabled: Boolean) {
+        preferences.spendDayAlertsEnabled = enabled
+    }
+
+    /**
+     * Turns the opt-in payday "pay yourself first" reminder on or off (see
+     * [com.xemmy.mmbank.data.advice.PaydayReminderWorker]). Nothing is scheduled while it's off.
+     */
+    fun setPaydayRemindersEnabled(enabled: Boolean) {
+        preferences.paydayRemindersEnabled = enabled
+        if (enabled) ensurePaydayReminderWork() else cancelPaydayReminderWork()
+    }
+
+    /** Re-arms the daily payday check if it's enabled. Idempotent (unique work with KEEP). */
+    fun ensurePaydayReminderWork() {
+        if (!preferences.paydayRemindersEnabled) return
+        runCatching {
+            WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
+                com.xemmy.mmbank.data.advice.PaydayReminderWorker.WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<com.xemmy.mmbank.data.advice.PaydayReminderWorker>(1, TimeUnit.DAYS).build(),
+            )
+        }.onFailure { recordError("AppContainer.ensurePaydayReminderWork", it) }
+    }
+
+    private fun cancelPaydayReminderWork() {
+        runCatching {
+            WorkManager.getInstance(appContext).cancelUniqueWork(com.xemmy.mmbank.data.advice.PaydayReminderWorker.WORK_NAME)
+        }.onFailure { recordError("AppContainer.cancelPaydayReminderWork", it) }
+    }
+
+    /**
+     * Whether today is a payday to remind about, and the amount to suggest
+     * ([com.xemmy.mmbank.domain.advice.PaydayReminder]). Payday is the salary seen landing in the real
+     * ledger, else the manual payday from the money profile. Null when there is nothing to send.
+     */
+    suspend fun paydayReminderDue(today: LocalDate = LocalDate.now()): com.xemmy.mmbank.domain.advice.PaydayReminder.Due? {
+        val zone = ZoneId.systemDefault()
+        val reminder = com.xemmy.mmbank.domain.advice.PaydayReminder
+        val lastSent = preferences.paydayReminderLastSentDay.takeIf { it >= 0 }?.let(LocalDate::ofEpochDay)
+        val pattern = com.xemmy.mmbank.domain.intelligence.CashFlowForecaster.detectIncomePattern(
+            transactionRepository.getAllReal(),
+            preferences.defaultCurrency,
+        )
+        val landed = pattern?.lastFullPayMillis?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+        val payday = reminder.due(today, preferences.paycheckDayOfMonth.takeIf { it in 1..31 }, landed, lastSent) ?: return null
+        val amount = runCatching { reminder.suggestedAmount(buildAdviceSnapshot(adviceProfile.value)) }
+            .onFailure { recordError("AppContainer.paydayReminderDue", it) }
+            .getOrNull()
+        return com.xemmy.mmbank.domain.advice.PaydayReminder.Due(payday, amount)
+    }
+
+    /**
+     * The Money coach's top card for the weekly digest, worded with the base currency
+     * ([com.xemmy.mmbank.domain.advice.AdviceEngine.forDigest]). Never stops the digest: any failure is
+     * recorded and the digest goes out without it.
+     */
+    private suspend fun digestTopAdvice(): String? = runCatching {
+        val base = preferences.defaultCurrency
+        val snapshot = buildAdviceSnapshot(adviceProfile.value)
+        val advice = com.xemmy.mmbank.domain.advice.AdviceEngine.forDigest(
+            snapshot,
+            adviceDismissals.value,
+            System.currentTimeMillis(),
+        ) ?: return@runCatching null
+        com.xemmy.mmbank.domain.advice.AdviceWording { it.asMoney(base) }.render(advice).title
+    }.onFailure { recordError("AppContainer.digestTopAdvice", it) }.getOrNull()
+
     /**
      * This week's [WhatChangedDigest] for the notification, from the real
      * ledger -- including a "capture looks quiet" line, because the weekly
@@ -1226,7 +1330,7 @@ class AppContainer(context: Context) {
             .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
         val now = System.currentTimeMillis()
         val health = captureHealthNow(transactions, now)
-        return WhatChangedDigest.build(
+        val digest = WhatChangedDigest.build(
             transactions = transactions,
             categories = categoryRepository.observeAll().first(),
             subscriptions = subscriptionRepository.observeActive().first(),
@@ -1239,7 +1343,8 @@ class AppContainer(context: Context) {
             captureQuietDays = health.takeIf { it.state == CaptureHealthEvaluator.State.QUIET }?.quietDays,
             capConvert = CategoryBudgetCalculator.converter(base, ratesFromBaseExact(base)),
             rolloverBudgets = preferences.budgetRollover,
-        )
+        ) ?: return null
+        return WhatChangedDigest.withTopAdvice(digest, digestTopAdvice())
     }
 
     /**

@@ -364,4 +364,29 @@ class AdviceEngineTest {
         val low = DataConfidence.Result(Confidence.LOW, listOf(DataFix(FixKind.HISTORY, AdviceAction.NONE, 1)))
         assertEquals(listOf("fix_data:history"), keys(snapshot(confidence = low).copy(monthToClose = nov)))
     }
+
+    private val fridays = WeekdayPattern.Result(java.time.DayOfWeek.FRIDAY, dayMedian = 300.0, otherMedian = 100.0, weeks = 13)
+
+    @Test
+    fun `an expensive weekday is a low card that points to budgets`() {
+        val a = AdviceRules.weekdayPattern(snapshot().copy(weekday = fridays))!!
+        assertEquals("weekday:friday", a.key)
+        assertEquals(5, a.tier)
+        assertEquals(10_400.0, a.impact!!, 0.001)
+        assertEquals(AdviceAction.BUDGETS, a.action)
+        assertEquals(AdviceFacts.WeekdayCost(java.time.DayOfWeek.FRIDAY, 200.0, 300.0, 100.0, 13), a.facts)
+        assertNull(AdviceRules.weekdayPattern(snapshot()))
+        assertEquals(listOf("weekday:friday"), keys(snapshot().copy(weekday = fridays)))
+    }
+
+    @Test
+    fun `the digest carries the top card, never a card payment and nothing on weak data`() {
+        val cardDue = listOf(CardDueInput("Visa", 2_000.0, 3, 24.0))
+        assertNull(AdviceEngine.forDigest(snapshot(), emptyMap(), 0L))
+        assertEquals("weekday:friday", AdviceEngine.forDigest(snapshot(cards = cardDue).copy(weekday = fridays), emptyMap(), 0L)?.key)
+        val dismissed = AdviceDismissals.dismiss(emptyMap(), "weekday:friday")
+        assertNull(AdviceEngine.forDigest(snapshot(cards = cardDue).copy(weekday = fridays), dismissed, 0L))
+        val low = DataConfidence.Result(Confidence.LOW, listOf(DataFix(FixKind.HISTORY, AdviceAction.NONE, 1)))
+        assertNull(AdviceEngine.forDigest(snapshot(confidence = low).copy(weekday = fridays), emptyMap(), 0L))
+    }
 }

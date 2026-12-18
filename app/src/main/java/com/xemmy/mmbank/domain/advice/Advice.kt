@@ -96,6 +96,15 @@ sealed interface AdviceFacts {
     /** Last month is complete and not closed yet (see [MonthlyClose]). */
     data class MonthToClose(val month: java.time.YearMonth) : AdviceFacts
 
+    /** A typical [day] costs [extra] more than a typical other day, over [weeks] weeks ([WeekdayPattern]). */
+    data class WeekdayCost(
+        val day: java.time.DayOfWeek,
+        val extra: Double,
+        val dayMedian: Double,
+        val otherMedian: Double,
+        val weeks: Int,
+    ) : AdviceFacts
+
     data class SpendingCreep(
         val categoryName: String,
         val recent: Double,
@@ -165,4 +174,6 @@ data class AdviceSnapshot(
     val learning: LearningAccuracy? = null,
     /** Last month, while the coach should suggest closing it ([MonthlyClose.reminderMonth]); else null. */
     val monthToClose: java.time.YearMonth? = null,
+    /** A weekday that costs clearly more than the others, when there is one ([WeekdayPattern.of]). */
+    val weekday: WeekdayPattern.Result? = null,
 )

@@ -59,4 +59,10 @@ class WhatChangedWordingTest {
             w.item(WhatChangedDigest.PaymentDue("Visa", BigDecimal("900"), "AED", 2, isCard = true)),
         )
     }
+
+    @Test
+    fun `the money coach line ends as a sentence`() {
+        assertEquals("Money coach: Fridays cost you about AED 200 more.", w.item(WhatChangedDigest.TopAdvice("Fridays cost you about AED 200 more")))
+        assertEquals("Money coach: Ready for a rainy day?", w.item(WhatChangedDigest.TopAdvice(" Ready for a rainy day? ")))
+    }
 }

@@ -117,8 +117,22 @@ class AdviceWording(private val money: (Double) -> String) {
                 actionLabel = label,
                 how = "The median of the last 3 months compared with the 6 months before: flagged when it is up by 25% and by more than ${money(AdviceRules.CREEP_MIN_EXCESS)} a month.",
             )
+            is AdviceFacts.WeekdayCost -> {
+                val days = dayName(f.day) + "s"
+                RenderedAdvice(
+                    title = "$days cost you about ${money(f.extra)} more",
+                    why = "A typical ${dayName(f.day)} is ${money(f.dayMedian)}, against ${money(f.otherMedian)} on other days, over the last ${f.weeks} weeks. " +
+                        "That is about ${money(f.extra * 52.0)} a year. Planning $days ahead, or a weekly cap, keeps it in check.",
+                    actionLabel = label,
+                    how = "The median spend of each weekday over the last ${WeekdayPattern.WINDOW_DAYS / 7} weeks, days with no spending counted as zero. " +
+                        "Flagged when one weekday is at least 1.5 times the other days and ${money(WeekdayPattern.MIN_EXTRA)} more, with at least ${WeekdayPattern.MIN_WEEKS} weeks of history.",
+                )
+            }
         }
     }
+
+    private fun dayName(day: java.time.DayOfWeek): String =
+        day.getDisplayName(java.time.format.TextStyle.FULL, Locale.US)
 
     private fun minimumTrap(f: AdviceFacts.MinimumTrap, label: String): RenderedAdvice {
         val months = f.months

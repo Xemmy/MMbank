@@ -5352,3 +5352,22 @@ CI green: run 50329235104 (commit 3f620c1, after a compile fix: the nested `Mont
 Tests: new `DataHealthTest`, `MonthlyCloseTest`; added to `AdviceEngineTest`, `AdviceWordingTest`, `AppNavigationTest` (and the existing label/route/settings/search coverage tests take the new actions and entry automatically).
 
 Not covered by CI: the Data-health and Monthly-close screens (Compose), their navigation, the celebration, the Settings row, and the container wiring (`buildDataHealth`, `buildMonthlyCloseInputs`) need a device check: compare the page's counts with Activity, To review, Bills and the Integrity check.
+
+## Money coach: nudges (0.157.0)
+Tracker H5 (Part H), advice plan slice 5. Every nudge is opt-in in Settings → Notifications and off by default.
+
+**What changed**
+- Weekly digest: when the Money coach has a card, the digest's last line is its top tip ("Money coach: Fridays cost you about AED 200 more."). Nothing is added while data confidence is low, a card payment is never repeated (the digest already lists payments due), and a quiet week still sends no digest. Home's "This week" card is unchanged.
+- Big spending day alert (new switch): after a purchase is captured from a bank SMS or notification, if today's net spending (refunds count against it) passes twice the daily average of up to a year before today, one notification: "You've spent X today, more than twice your usual Y a day." At most one a day, only after 60 days of history, real rows only (never Demo), amounts with no exchange rate left out.
+- Payday reminder (new switch): a daily check posts "Payday: pay yourself first" on payday. Payday is the day the salary was seen arriving (up to 3 days back), else the payday set in the Money profile (the 31st is the last day of short months). Once per pay cycle (20 days apart at least). The amount is the emergency fund's monthly step while the fund is short, else 10% of a typical month's income rounded up to 50, and none while data confidence is low.
+- Weekday pattern: a new low-tier coach card when one weekday's median spending over the last 13 weeks is at least 1.5 times the other days' and AED 50 more (at least 8 weeks of history, days with no spending counted as zero), e.g. "Fridays cost you about AED 200 more", with the yearly cost and a link to Budgets. Dismissable like any card.
+- The switches and "last sent" days live on the phone (preferences), not in backups.
+
+**Design notes**
+- Medians, not averages, for the weekday pattern: one big Friday purchase is not a pattern.
+- The spend-day alert reads the real ledger on capture; the day is recorded only when the notification can be shown, so turning on notification permission later doesn't lose that day.
+- The plan's "savings target" amount for the payday reminder uses the emergency fund step, since the money profile has no separate savings-target field.
+
+Tests: new `SpendAlertTest`, `PaydayReminderTest`, `WeekdayPatternTest`; added to `AdviceEngineTest`, `AdviceWordingTest`, `WhatChangedDigestTest`, `WhatChangedWordingTest`.
+
+Not covered by CI: the notifications themselves (channels, text on the phone, tapping them), `PaydayReminderWorker` scheduling and its daily run, the capture-path hook (`AppContainer.checkSpendDay`), notification permission handling, the two new Settings switches, the weekday card on the Money coach screen, and the digest notification's coach line need a device check.

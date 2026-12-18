@@ -123,6 +123,8 @@ fun SettingsScreen(
                                         viewModel.billRemindersEnabled,
                                         viewModel.unusualChargeAlertsEnabled,
                                         viewModel.weeklyDigestEnabled,
+                                        viewModel.spendDayAlertsEnabled,
+                                        viewModel.paydayRemindersEnabled,
                                     ),
                                 ),
                             )

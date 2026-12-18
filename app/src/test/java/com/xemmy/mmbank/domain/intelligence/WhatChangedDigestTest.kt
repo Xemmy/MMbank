@@ -169,4 +169,21 @@ class WhatChangedDigestTest {
         val plain = build(listOf(usd, local))!!
         assertTrue(plain.items.filterIsInstance<WhatChangedDigest.CategoryCap>().isEmpty())
     }
+
+    @Test
+    fun `the money coach line goes last, beyond the cap, and only on a digest`() {
+        val five = (1..5).map { WhatChangedDigest.CaptureQuiet(it) }
+        val digest = WhatChangedDigest.Digest(500.0, 400.0, 25.0, five)
+        assertNull(WhatChangedDigest.withTopAdvice(null, "Fridays cost you about AED 200 more"))
+        assertEquals(digest, WhatChangedDigest.withTopAdvice(digest, null))
+        assertEquals(digest, WhatChangedDigest.withTopAdvice(digest, "  "))
+        val withAdvice = WhatChangedDigest.withTopAdvice(digest, "Fridays cost you about AED 200 more")!!
+        assertEquals(6, withAdvice.items.size)
+        assertEquals(five, withAdvice.items.take(5))
+        assertEquals(WhatChangedDigest.TopAdvice("Fridays cost you about AED 200 more"), withAdvice.items.last())
+        // Adding again replaces the line instead of stacking a second one.
+        val again = WhatChangedDigest.withTopAdvice(withAdvice, "Build a safety net")!!
+        assertEquals(listOf<Item>(WhatChangedDigest.TopAdvice("Build a safety net")), again.items.filterIsInstance<WhatChangedDigest.TopAdvice>())
+        assertEquals(6, again.items.size)
+    }
 }

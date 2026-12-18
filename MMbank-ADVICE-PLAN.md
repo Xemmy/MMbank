@@ -109,6 +109,8 @@ median needs when the fixed-expenses setting is empty.
   monthly close 0.156.0 (`DataHealth`, `MonthlyClose`).
 - **Slice 5, nudges:** the weekly digest carries the top advice; an opt-in alert when a day's spending passes twice your
   own average; a payday "pay yourself first" reminder; subscription load, fees paid, weekday patterns (#41).
+  ✅ 0.157.0: digest top advice, big-spending-day alert, payday reminder, weekday pattern (`SpendAlert`,
+  `PaydayReminder`, `WeekdayPattern`). Subscription load and fees paid are not built yet.
 - **Later:** gratuity estimator (basic salary + start date), FX-fee analysis, cashback from real spend
   (`MMbank-CASHBACK-PLAN.md`), Arabic UI.
 

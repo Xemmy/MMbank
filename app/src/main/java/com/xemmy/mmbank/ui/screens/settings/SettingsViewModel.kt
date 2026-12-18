@@ -146,6 +146,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         private set
     var weeklyDigestEnabled by mutableStateOf(container.preferences.weeklyDigestNotificationsEnabled)
         private set
+    var spendDayAlertsEnabled by mutableStateOf(container.preferences.spendDayAlertsEnabled)
+        private set
+    var paydayRemindersEnabled by mutableStateOf(container.preferences.paydayRemindersEnabled)
+        private set
     var hasAppPin by mutableStateOf(container.hasAppPin)
         private set
     var secureScreen by mutableStateOf(container.secureScreen.value)
@@ -529,6 +533,18 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.setWeeklyDigestEnabled(enabled)
         weeklyDigestEnabled = enabled
         statusMessage = if (enabled) "Weekly digest on: once a week, what changed." else "Weekly digest off."
+    }
+
+    fun updateSpendDayAlerts(enabled: Boolean) {
+        container.setSpendDayAlertsEnabled(enabled)
+        spendDayAlertsEnabled = enabled
+        statusMessage = if (enabled) "Big spending day alerts on: at most one a day." else "Big spending day alerts off."
+    }
+
+    fun updatePaydayReminders(enabled: Boolean) {
+        container.setPaydayRemindersEnabled(enabled)
+        paydayRemindersEnabled = enabled
+        statusMessage = if (enabled) "Payday reminders on: once each payday." else "Payday reminders off."
     }
 
     fun updateBudgetRollover(on: Boolean) {

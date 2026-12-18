@@ -205,6 +205,7 @@ object AdviceAssembler {
             monthToClose = MonthlyClose.reminderMonth(i.today, i.closedMonths) { month ->
                 i.transactions.any { !it.isDemo && MonthlyClose.inMonth(it.timestampMillis, month, i.zone) }
             },
+            weekday = WeekdayPattern.of(i.transactions, toBaseTx, i.today, i.zone),
         )
     }
 

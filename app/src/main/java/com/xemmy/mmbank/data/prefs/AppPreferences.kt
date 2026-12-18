@@ -391,12 +391,12 @@ class AppPreferences(context: Context) {
             .mapNotNull { it.toLongOrNull() }.toSet()
         set(value) = prefs.edit().putStringSet(KEY_DISMISSED_PAY_LATER_SPLITS, value.map { it.toString() }.toSet()).apply()
 
-    /** Capture-duplicate pairs ("minId-maxId") the user said are "Not a duplicate"; not in backups. */
     /** Months the user closed in the monthly close ("2026-11"); not in backups, like the advice dismissals. */
     var closedMonths: Set<String>
         get() = prefs.getStringSet(KEY_CLOSED_MONTHS, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_CLOSED_MONTHS, value).apply()
 
+    /** Capture-duplicate pairs ("minId-maxId") the user said are "Not a duplicate"; not in backups. */
     var dismissedCaptureDuplicateKeys: Set<String>
         get() = prefs.getStringSet(KEY_DISMISSED_CAPTURE_DUPLICATES, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_DISMISSED_CAPTURE_DUPLICATES, value).apply()
@@ -441,6 +441,32 @@ class AppPreferences(context: Context) {
     var unusualChargeAlertsEnabled: Boolean
         get() = prefs.getBoolean(KEY_UNUSUAL_CHARGE_ALERTS, false)
         set(value) = prefs.edit().putBoolean(KEY_UNUSUAL_CHARGE_ALERTS, value).apply()
+
+    /**
+     * Opt-in "big spending day" notification (see [com.xemmy.mmbank.domain.advice.SpendAlert]). Off by
+     * default, not in backups. Plain boolean: only Settings writes it and only the capture-path hook reads it.
+     */
+    var spendDayAlertsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SPEND_DAY_ALERTS, false)
+        set(value) = prefs.edit().putBoolean(KEY_SPEND_DAY_ALERTS, value).apply()
+
+    /** Epoch day the big-spending-day alert was last posted (-1 = never), so it fires at most once a day. */
+    var spendDayAlertLastDay: Long
+        get() = prefs.getLong(KEY_SPEND_DAY_ALERT_LAST_DAY, -1L)
+        set(value) = prefs.edit().putLong(KEY_SPEND_DAY_ALERT_LAST_DAY, value).apply()
+
+    /**
+     * Opt-in payday "pay yourself first" reminder (see [com.xemmy.mmbank.domain.advice.PaydayReminder]
+     * and [com.xemmy.mmbank.data.advice.PaydayReminderWorker]). Off by default, not in backups.
+     */
+    var paydayRemindersEnabled: Boolean
+        get() = prefs.getBoolean(KEY_PAYDAY_REMINDERS, false)
+        set(value) = prefs.edit().putBoolean(KEY_PAYDAY_REMINDERS, value).apply()
+
+    /** Epoch day the payday reminder was last posted (-1 = never): once per pay cycle. */
+    var paydayReminderLastSentDay: Long
+        get() = prefs.getLong(KEY_PAYDAY_REMINDER_LAST_SENT, -1L)
+        set(value) = prefs.edit().putLong(KEY_PAYDAY_REMINDER_LAST_SENT, value).apply()
 
     // --- Capture health (see domain/intelligence/CaptureHealthEvaluator) ---
     // Plain values written by the capture services and read by Home's
@@ -590,6 +616,10 @@ class AppPreferences(context: Context) {
         const val KEY_CARD_REMINDERS_SENT = "card_reminders_sent"
         const val KEY_BILL_REMINDERS = "bill_reminders_enabled"
         const val KEY_UNUSUAL_CHARGE_ALERTS = "unusual_charge_alerts_enabled"
+        const val KEY_SPEND_DAY_ALERTS = "spend_day_alerts_enabled"
+        const val KEY_SPEND_DAY_ALERT_LAST_DAY = "spend_day_alert_last_day"
+        const val KEY_PAYDAY_REMINDERS = "payday_reminders_enabled"
+        const val KEY_PAYDAY_REMINDER_LAST_SENT = "payday_reminder_last_sent_day"
         const val KEY_CAPTURE_LAST_EVENT = "capture_last_event_at"
         const val KEY_CAPTURE_CONNECTED = "capture_listener_connected_at"
         const val KEY_CAPTURE_DISCONNECTED = "capture_listener_disconnected_at"

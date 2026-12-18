@@ -81,6 +81,11 @@ object WhatChangedDigest {
         override val rank get() = 5
     }
 
+    /** The Money coach's top card, already worded (only the weekly notification adds it: [withTopAdvice]). */
+    data class TopAdvice(val title: String) : Item {
+        override val rank get() = 6
+    }
+
     data class Digest(
         val thisWeekSpend: Double,
         val lastWeekSpend: Double,
@@ -174,6 +179,17 @@ object WhatChangedDigest {
             percentChange = if (lastSpend > 0.0) (thisSpend - lastSpend) / lastSpend * 100.0 else null,
             items = items.withIndex().sortedWith(compareBy({ it.value.rank }, { it.index })).map { it.value }.take(MAX_ITEMS),
         )
+    }
+
+    /**
+     * Adds the Money coach's top card as the digest's last line, beyond [MAX_ITEMS] so it never pushes out
+     * something that happened. No digest stays no digest: a quiet week sends nothing, advice or not.
+     */
+    fun withTopAdvice(digest: Digest?, title: String?): Digest? {
+        if (digest == null) return null
+        val text = title?.trim().orEmpty()
+        if (text.isEmpty()) return digest
+        return digest.copy(items = digest.items.filterNot { it is TopAdvice } + TopAdvice(text))
     }
 
     /** The category with the biggest rise on last week -- at least 25% and 1 unit more, and not "Uncategorized". */

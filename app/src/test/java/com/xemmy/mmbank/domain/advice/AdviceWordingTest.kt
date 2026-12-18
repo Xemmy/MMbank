@@ -151,4 +151,16 @@ class AdviceWordingTest {
         assertTrue(r.how.contains("10th"))
         assertEquals("Close the month", r.actionLabel)
     }
+
+    @Test
+    fun `the weekday card names the day, the difference and the year`() {
+        val r = wording.render(
+            advice(AdviceFacts.WeekdayCost(java.time.DayOfWeek.FRIDAY, 200.0, 300.0, 100.0, 13), AdviceAction.BUDGETS),
+        )
+        assertEquals("Fridays cost you about AED 200 more", r.title)
+        assertTrue(r.why.startsWith("A typical Friday is AED 300, against AED 100 on other days, over the last 13 weeks."))
+        assertTrue(r.why.contains("AED 10,400 a year"))
+        assertTrue(r.how.contains("13 weeks"))
+        assertTrue(r.how.contains("AED 50"))
+    }
 }
