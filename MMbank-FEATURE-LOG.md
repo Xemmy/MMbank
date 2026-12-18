@@ -5356,6 +5356,8 @@ Not covered by CI: the Data-health and Monthly-close screens (Compose), their na
 ## Money coach: nudges (0.157.0)
 Tracker H5 (Part H), advice plan slice 5. Every nudge is opt-in in Settings → Notifications and off by default.
 
+CI green: run 50333302323 (commit 5064eab).
+
 **What changed**
 - Weekly digest: when the Money coach has a card, the digest's last line is its top tip ("Money coach: Fridays cost you about AED 200 more."). Nothing is added while data confidence is low, a card payment is never repeated (the digest already lists payments due), and a quiet week still sends no digest. Home's "This week" card is unchanged.
 - Big spending day alert (new switch): after a purchase is captured from a bank SMS or notification, if today's net spending (refunds count against it) passes twice the daily average of up to a year before today, one notification: "You've spent X today, more than twice your usual Y a day." At most one a day, only after 60 days of history, real rows only (never Demo), amounts with no exchange rate left out.
