@@ -5459,6 +5459,8 @@ Not covered by CI: tapping the share on a device and the chip as rendered ("Cate
 ## Hide balances masks the whole Budgets screen (0.159.2)
 Tracker J6 (Part J). This is the "Also noticed" item from 0.159.0.
 
+CI green: run 50500968183 (commit de00ec0): unit tests, debug APK and publish.
+
 **What was wrong**
 - With Hide balances on, the Budgets screen still printed the month's spend on every line ("Spent … this month"), each cap, the "… left" / "… over" line under the bar, and the cap sheet's "You spend about … a month" with its "Use …" button. The bars also filled to their real length and turned amber or red, which gives the figures away on their own. Only the 0.159.0 "No category" line was masked.
 
