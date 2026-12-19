@@ -4,7 +4,7 @@ Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md
 
 ## 1. In flight
 
-- 0.163.0 (AI fallback for categories, 150 more shops, and the sorting coverage report) is pushed; its CI result is not recorded yet. 0.162.0 (sort the backlog by shop) is green (CI run 50512287450). 0.161.0 (shop list and automatic categories, section 7 steps 1–4 and 5) is green (CI run 50510338870), dev APK published. 0.160.0 (the coverage report) was skipped for now.
+- 0.163.0 (AI fallback for categories, 150 more shops, and the sorting coverage report) is green (CI run 50529188819), dev APK published. 0.162.0 (sort the backlog by shop) is green (CI run 50512287450). 0.161.0 (shop list and automatic categories, section 7 steps 1–4 and 5) is green (CI run 50510338870), dev APK published. 0.160.0 (the coverage report) was skipped for now.
 
 ## 2. Small known gaps
 

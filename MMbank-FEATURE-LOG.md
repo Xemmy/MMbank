@@ -5524,7 +5524,7 @@ Not covered by CI: the card and screen as rendered, accepting on a real database
 ## AI category fallback, 150 more shops, sorting coverage report (0.163.0)
 Tracker K3 (Part K). Plan: section 7 of `MMbank-WHATS-LEFT.md`. Three pieces built in parallel and merged in one release.
 
-CI result: pending.
+CI green: run 50529188819 (commit 8e528b8): unit tests, debug APK and publish (the APK job needed one re-run for the KSP plugin infrastructure error).
 
 **AI fallback**
 - A real capture that ends with no category and no suggestion waiting queues one background job (one minute delay, needs a network, only when AI parsing is on and a provider is set up). It asks only about shops the offline steps could not place, at most 20 per call, skipping Demo rows, Pay Later splits, closed months, provider names, and shops asked about in the last 30 days.
