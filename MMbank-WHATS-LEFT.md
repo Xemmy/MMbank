@@ -113,6 +113,20 @@ Pure `MerchantDirectoryMatcher.match(cleanedName, rawText) → DirectoryHit(type
 
 ### 7.8 Step 6: AI only for what's left, once per merchant
 
+**Decided (19 Dec 2026): offline first, AI when offline fails.** The shop list, cleaner and matcher (Steps 1–4) run on every capture with no network. Only when they fail does the AI step run.
+
+"Offline fails" means one of:
+- no directory hit and no keyword hit;
+- a LOW-confidence hit (a generic word only, or a multi-purpose brand it can't tell apart);
+- the user rejected the offline guess for this merchant before (so the shop list is wrong for it).
+
+How the fallback runs:
+- It uses whichever AI the user set up (`AiProviderMode`): **LOCAL** (on-device LiteRT, `LocalAiManager`, nothing leaves the phone) or **ONLINE** (opt-in cloud API). It goes through the existing gates (`AiForwardGate`, `AiDailyBudget`, `AiPayloadRedactor`, `AiCallLogStore`). No AI set up → the row stays uncategorized for review, as today.
+- It runs in the background (`AiParsingWorker`, or a sibling worker), never blocking capture: the row is saved first, then updated.
+- A HIGH-confidence AI answer for a merchant fills the row (new `AssignmentSource.AI`, "Guessed by AI: Café", one tap to change). A lower-confidence answer stays a suggestion in the review queue. Whether HIGH answers fill directly or always wait for review follows the answer to question 1 below.
+- Rows already waiting are batched: one AI call covers up to ~20 unknown merchants, so a bulk import or the backlog card (Step 7) doesn't burn the daily budget.
+- Each answer is checked: it must be a known `MerchantType` (else treated as "unknown"), and "unknown" is cached too, so the same merchant isn't asked again for 30 days.
+- A merchant the AI answered **and the user then confirmed** is added to a local "learned shops" list on the phone and becomes a `LEARNED` rule; it never goes back to the AI.
 - A merchant the directory doesn't know goes to the AI provider with **only the cleaned merchant name** (never the SMS, amounts or card digits). The prompt asks for one `MerchantType` from the fixed list, or "unknown".
 - Cache the answer per merchant key (new small table or reuse `merchant_category_mappings` with a source flag), so each merchant is asked about once, not once per transaction.
 - AI answers stay suggestions for review, as now. They never overwrite a merchant rule (existing rule I-notes). Accepted answers become the user's rule.
@@ -134,6 +148,7 @@ Pure `MerchantDirectoryMatcher.match(cleanedName, rawText) → DirectoryHit(type
 - Directory asset: valid JSON, unique keys, every type valid, no brand under 4 letters, none on the blocklist, size under budget, and every brand in `MerchantCategorizer.BRAND_TOKEN_SET` present with the same category.
 - Cleaner and matcher: real-SMS fixtures, the C.1 misfires (Palace, Smart, Halal, Private) still miss, ambiguous brands return LOW.
 - Resolver: order of trust, `USER`/`LEARNED` never overwritten, AI pending still blocks.
+- AI fallback: asked only when offline fails (no hit, LOW confidence, offline guess rejected); never for a merchant with a rule or a cached answer; batching; an answer outside the type list counts as "unknown"; only the cleaned name is in the prompt.
 - Backfill planner: only allowed sources and rows, grouping, Demo partition, Pay Later and closed months skipped.
 - Migration (if the type-rule table is added): `MigrationSqlTest.addedTables`, schema version strings, backup round-trip.
 
@@ -163,4 +178,4 @@ Each step: version bump, tracker entry in `MMbank-IMPROVEMENT-PLAN.md`, feature-
 1. Should the shop list fill categories **directly** at capture (like the keyword guess does now), or only **suggest** them in the review queue?
 2. OK to add new starter categories if a type has no match in your list (e.g. Coffee, Personal care, Education, Government), or always map onto the existing ones?
 3. Are there countries besides the UAE you spend in regularly (for which brands to import)?
-4. Is the AI step wanted at all, or should this stay fully offline?
+4. ~~Is the AI step wanted at all?~~ **Answered:** offline first; AI solves what offline can't (see 7.8).
