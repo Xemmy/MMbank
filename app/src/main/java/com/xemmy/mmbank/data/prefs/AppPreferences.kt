@@ -250,6 +250,15 @@ class AppPreferences(context: Context) {
         get() = prefs.getInt(KEY_AI_BUDGET_DAY_COUNT, 0)
         set(value) = prefs.edit().putInt(KEY_AI_BUDGET_DAY_COUNT, value).apply()
 
+    /**
+     * Shops the AI category step was already asked about, as "name<TAB>millis" lines (see
+     * [com.xemmy.mmbank.domain.categorize.AiCategoryFallback]). Not in backups: it is only a
+     * 30-day "don't ask again" memory.
+     */
+    var aiCategoryAsked: String
+        get() = prefs.getString(KEY_AI_CATEGORY_ASKED, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_AI_CATEGORY_ASKED, value).apply()
+
     /** App theme (Dark / Light / System). Dark by default; unknown stored values fall back to Dark. */
     var themeMode: ThemeMode
         get() = ThemeMode.fromStored(prefs.getString(KEY_THEME_MODE, null))
@@ -562,6 +571,7 @@ class AppPreferences(context: Context) {
         const val KEY_AI_DAILY_LIMIT = "ai_daily_limit"
         const val KEY_AI_BUDGET_DAY_KEY = "ai_budget_day_key"
         const val KEY_AI_BUDGET_DAY_COUNT = "ai_budget_day_count"
+        const val KEY_AI_CATEGORY_ASKED = "ai_category_asked"
         const val DEFAULT_AI_DAILY_LIMIT = 50
         const val KEY_DEFAULT_CURRENCY = "default_currency"
         const val KEY_CASHBACK_SPEND = "cashback_spend"

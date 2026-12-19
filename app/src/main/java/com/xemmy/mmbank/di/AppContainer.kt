@@ -567,6 +567,7 @@ class AppContainer(context: Context) {
                 matchLoanPayment(transaction)
                 checkUnusualCharge(transaction)
                 checkSpendDay(transaction)
+                askAiAboutUnplaced(transaction)
             },
             onBillRefLearned = { transaction -> reassignProviderBill(transaction) },
         )
@@ -810,7 +811,7 @@ class AppContainer(context: Context) {
     }
 
     /** True and consumed if today's automatic-parsing budget has room; false (and untouched) once it's spent. */
-    private fun consumeAiBudget(): Boolean {
+    fun consumeAiBudget(): Boolean {
         val today = todaysAiBudgetDayKey()
         val dayKey = preferences.aiBudgetDayKey
         val state = if (dayKey.isEmpty()) null else AiDailyBudget.State(dayKey, preferences.aiBudgetDayCount)
@@ -821,10 +822,35 @@ class AppContainer(context: Context) {
         return true
     }
 
+    /**
+     * Queues the AI category step (see [AiCategoryWorker]). One unique job, kept while pending, so a
+     * burst of captures or an import makes a single batch; the short delay lets the burst finish.
+     * Nothing is queued unless AI is on and set up, same rule as [enqueueAiParsingWorker].
+     */
+    fun scheduleAiCategoryFallback(continuation: Boolean = false) {
+        if (!preferences.aiParsingEnabled || !localAiManager.isConfigured()) return
+        val request = OneTimeWorkRequestBuilder<com.xemmy.mmbank.data.ai.AiCategoryWorker>()
+            .setInitialDelay(1, java.util.concurrent.TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        WorkManager.getInstance(appContext).enqueueUniqueWork(
+            // A follow-up batch has its own name: the running job would otherwise block it.
+            if (continuation) com.xemmy.mmbank.data.ai.AiCategoryWorker.MORE_WORK_NAME
+            else com.xemmy.mmbank.data.ai.AiCategoryWorker.WORK_NAME,
+            androidx.work.ExistingWorkPolicy.KEEP,
+            request,
+        )
+    }
+
     /** Automatic Gate-2 requests consumed so far today (read-only; for Settings' "used X / limit" display). */
     fun aiRequestsUsedToday(): Int {
         val today = todaysAiBudgetDayKey()
         return if (preferences.aiBudgetDayKey == today) preferences.aiBudgetDayCount else 0
+    }
+
+    /** A real payment left with no category and no suggestion waiting: the AI step may be able to help. */
+    private fun askAiAboutUnplaced(transaction: Transaction) {
+        if (com.xemmy.mmbank.domain.categorize.BacklogSorter.isWaiting(transaction)) scheduleAiCategoryFallback()
     }
 
     /**

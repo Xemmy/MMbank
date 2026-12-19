@@ -85,21 +85,12 @@ object BacklogSorter {
                 continue
             }
             val merchant = tx.merchant!!.trim()
-            val hit = MerchantDirectoryMatcher.match(merchant, tx.rawMessage)
-            val spending = hit?.category
-            // Same guards as the capture-time pick: a weak match is no guess, and a loan stays a loan.
-            if (hit == null || hit.confidence == DirectoryConfidence.LOW || spending == null ||
-                MerchantCategorizer.categorize(merchant, tx.rawMessage) == SpendingCategory.LOANS
-            ) {
+            val placed = placement(merchant, tx.rawMessage, byName)
+            if (placed == null) {
                 unplaced++
                 continue
             }
-            val name = CategoryMigrationMapping.ENUM_TO_CATEGORY_NAME[spending]
-            val category = name?.let { byName[it.trim().lowercase()] }
-            if (category == null) {
-                unplaced++
-                continue
-            }
+            val (hit, category) = placed
             val key = merchant.lowercase() + "|" + hit.type.name
             val bucket = buckets.getOrPut(key) { Bucket(merchant.lowercase(), merchant, hit, category) }
             bucket.ids += tx.id
@@ -112,6 +103,28 @@ object BacklogSorter {
                     .thenBy { it.merchantKey },
             )
         return Plan(groups, unplaced, held)
+    }
+
+    /**
+     * What the shop list (offline) makes of a merchant: the hit and the user's category for it, or
+     * null when it cannot place it. A weak match is no guess, and a loan stays a loan. Also what
+     * the AI fallback uses to decide that the offline step failed.
+     */
+    internal fun placement(
+        merchant: String,
+        rawMessage: String?,
+        categoriesByName: Map<String, Category>,
+    ): Pair<DirectoryHit, Category>? {
+        val hit = MerchantDirectoryMatcher.match(merchant, rawMessage)
+        val spending = hit?.category
+        if (hit == null || hit.confidence == DirectoryConfidence.LOW || spending == null ||
+            MerchantCategorizer.categorize(merchant, rawMessage) == SpendingCategory.LOANS
+        ) {
+            return null
+        }
+        val name = CategoryMigrationMapping.ENUM_TO_CATEGORY_NAME[spending]
+        val category = name?.let { categoriesByName[it.trim().lowercase()] } ?: return null
+        return hit to category
     }
 
     /** "CARREFOUR ×23": the card's title line. */
