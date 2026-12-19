@@ -940,7 +940,7 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 |---|---|---|---|
 | J1 | Tapping an alert opens its screen (bills, card dues, budgets, category caps, subscriptions, the flagged charge, the Money coach); four alerts opened nothing | 0.158.0 | ✅ 0.158.0 (CI run 50483824858 green) |
 | J2 | Alerts stay off the secure lock screen while App lock or Hide balances is on | 0.158.0 | ✅ 0.158.0 |
-| J3 | Home reads the ledger once per change (one shared stream) and does its maths off the main thread | 0.158.1 | ✅ 0.158.1 |
+| J3 | Home reads the ledger once per change (one shared stream) and does its maths off the main thread | 0.158.1 | ✅ 0.158.1 (CI run 50484820896 green) |
 
 **Open, not taken up this round:**
 - Scheduled automatic backups (#67): needs a chosen folder (SAF) and a backup-key policy.

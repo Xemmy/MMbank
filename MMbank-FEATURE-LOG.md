@@ -5398,7 +5398,7 @@ Not covered by CI: the notifications on a device. Check that tapping each alert 
 ## Faster Home: one ledger read per change (0.158.1)
 Tracker J3 (Part J).
 
-CI green: pending.
+CI green: run 50484820896 (commit 9c478fd, after a test compile fix in 2934cd1's SharedLatestTest).
 
 **What changed**
 - Home and the Dashboard tab read the ledger once per change. Before, each of their cards (balances, recent activity, this week, cards due, financial health, stats, day totals, capture health, net-worth trend, onboarding) opened its own database query, so every captured SMS read and converted the whole transaction table about a dozen times.
