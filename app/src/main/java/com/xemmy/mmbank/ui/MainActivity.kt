@@ -606,10 +606,19 @@ private fun AppNavHost(
         // The old standalone Uncategorized queue was merged into the Review inbox;
         // the route stays so the Activity banner, the widget and notifications still land somewhere.
         composable(Routes.UNCATEGORIZED_QUEUE) {
-            ReviewTransactionsScreen(onBack = { navController.goBack() })
+            ReviewTransactionsScreen(
+                onBack = { navController.goBack() },
+                onSortWithShopList = { navController.navigate(Routes.SORT_BACKLOG) },
+            )
         }
         composable("review_transactions") {
-            ReviewTransactionsScreen(onBack = { navController.goBack() })
+            ReviewTransactionsScreen(
+                onBack = { navController.goBack() },
+                onSortWithShopList = { navController.navigate(Routes.SORT_BACKLOG) },
+            )
+        }
+        composable(Routes.SORT_BACKLOG) {
+            com.xemmy.mmbank.ui.screens.review.SortBacklogScreen(onBack = { navController.goBack() })
         }
         composable("integrity_check") {
             IntegrityScreen(

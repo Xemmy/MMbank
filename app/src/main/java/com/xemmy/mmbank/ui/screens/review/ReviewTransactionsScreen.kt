@@ -21,6 +21,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,9 +67,11 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 @Composable
 fun ReviewTransactionsScreen(
     onBack: () -> Unit,
+    onSortWithShopList: () -> Unit = {},
     viewModel: ReviewViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val sortable by viewModel.sortableCount.collectAsStateWithLifecycle()
     var pickerFor by remember { mutableStateOf<Transaction?>(null) }
     // Confetti (Motion Full) and a confirm tick once, when a queue worked through on this visit reaches zero.
     var peak by remember { mutableIntStateOf(0) }
@@ -100,6 +105,11 @@ fun ReviewTransactionsScreen(
                     .padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                if (sortable > 0) {
+                    item(key = "sort_with_shop_list") {
+                        SortWithShopListCard(count = sortable, onOpen = onSortWithShopList)
+                    }
+                }
                 if (state.batchApprovableCount > 0) {
                     item(key = "batch_approval_banner") {
                         BatchApprovalBanner(
@@ -173,6 +183,28 @@ private fun ReviewEmptyState(modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+/** Entry to [SortBacklogScreen], shown while the shop list can place some of the waiting payments. */
+@Composable
+private fun SortWithShopListCard(count: Int, onOpen: () -> Unit) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    "Sort with the shop list",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                    "$count ${if (count == 1) "payment" else "payments"} can be filed by shop, in a few taps",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+            }
+            Button(onClick = onOpen) { Text("Review") }
         }
     }
 }

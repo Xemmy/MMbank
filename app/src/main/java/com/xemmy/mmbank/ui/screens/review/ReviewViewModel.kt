@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -105,6 +106,15 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
             emit(ReviewUiState())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewUiState())
+
+    /** How many waiting payments the shop list could sort now (the "Sort with the shop list" card). */
+    val sortableCount: StateFlow<Int> = backlogPlanFlow(container)
+        .map { it.placedRows }
+        .catch { e ->
+            container.recordError("ReviewViewModel.sortableCount", e)
+            emit(0)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** One-tap chip pick from [CategorySuggestionRow]; creates + learns the category first when [suggestion] is still pending. */
     fun assignSuggestion(transaction: Transaction, suggestion: CategorySuggestion) {

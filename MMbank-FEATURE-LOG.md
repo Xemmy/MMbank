@@ -5500,3 +5500,21 @@ Tests: `MerchantDirectoryTest` (no short non-exact alias, no alias shared by two
 
 Not covered by CI: capture on a real phone with real SMS (the wiring in `TransactionRepositoryImpl.recordParsed`), how the "From the shop list" line looks in the editor, and how many of your real merchants now categorize. Send the Uncategorized list again after a few days to tune the list.
 
+## Sort with the shop list: fix the uncategorized backlog by shop (0.162.0)
+Tracker K2 (Part K). Plan: section 7.9 of `MMbank-WHATS-LEFT.md`.
+
+**What changed**
+- The To review inbox shows a "Sort with the shop list" card whenever the shop list can place some of the waiting payments. It opens a new screen that groups those payments by shop ("Carrefour ×23 · Supermarket → Groceries", with the total when all are in one currency).
+- Each shop has **Accept** (files its payments under the suggested category) and **Change** (the usual category picker, including creating a category). **Accept all** files every shop at once. Nothing is filed until you accept.
+- Accepting also teaches the shop as your own rule (`learnMapping`), so the next payment there is filed the same way. A Pay Later provider's name ("Tabby") is never learned. Because the existing rule backfill files every other waiting row from that shop too, a closed month's rows from an accepted shop can be filed as well.
+- Left alone on purpose: Demo rows, rows with an AI suggestion waiting, credits, transfers, card payments, balance corrections, Pay Later purchases and payments, and months you closed. Shops the list cannot place stay in To review, and the screen says how many.
+- No schema change. Rows filed this way count as your choice (source `USER`).
+
+**Design notes**
+- `BacklogSorter` (pure, `domain/categorize`) does the grouping with the same guards as capture (no LOW matches, loan payments stay loans). Its category comes from the shop type through the existing name bridge; a category the user deleted or renamed means the shop is not placed.
+- `backlogPlanFlow` is the one source for the inbox card's count and the screen's groups.
+
+Tests: `BacklogSorterTest` (grouping by shop, totals per currency, ordering, every excluded row kind, splits and closed months held back, unplaced shops, category names matched loosely), `SortBacklogTextTest` (summary and footer wording).
+
+Not covered by CI: the card and screen as rendered, accepting on a real database (bulk write plus rule learning), the picker flow, and the closed-month side effect of the rule backfill.
+
