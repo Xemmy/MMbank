@@ -959,7 +959,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 
 | # | Item | Release | Status |
 |---|---|---|---|
-| K1 | Merchant types, name cleaner, bundled shop list (offline), matcher, `DIRECTORY` source at capture, ahead of the old keyword guess | 0.161.0 | CI pending |
+| K1 | Merchant types, name cleaner, bundled shop list (offline), matcher, `DIRECTORY` source at capture, ahead of the old keyword guess | 0.161.0 | ✅ 0.161.0 (CI run 50510338870 green) |
 | K2 | Backlog card "Sort uncategorized with the shop list" | 0.162.0 | not started |
 | K3 | AI fallback for what the shop list can't place | 0.163.0 | not started |
 

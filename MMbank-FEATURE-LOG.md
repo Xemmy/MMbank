@@ -5480,7 +5480,7 @@ Not covered by CI: the masked screen as rendered, the toggle updating it live, t
 ## Shop list: automatic categories from what kind of place a merchant is (0.161.0)
 Tracker K1 (Part K). Plan: section 7 of `MMbank-WHATS-LEFT.md`. Version 0.160.0 (the coverage report) is not built yet; this release was taken first at the owner's request.
 
-CI: pending at the time of writing.
+CI green: run 50510338870 (commit deda7eb): unit tests, debug APK and publish (the first attempt hit the known KSP "plugin not found" infrastructure error and passed on re-run).
 
 **What changed**
 - A bundled, offline list of about 400 shop names and spellings (`MerchantDirectory`): UAE groceries, fuel, tolls and parking, rides, delivery, cafés and fast food, online shops, electronics, fashion, home, pharmacies, clinics, gyms, telecom, utilities, government channels, streaming and apps, cinemas, airlines, hotels and money transfer, with Arabic names for many of them. It is a Kotlin table, so nothing is downloaded and nothing about your spending leaves the phone.
