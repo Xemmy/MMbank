@@ -132,3 +132,9 @@ Tracker Part I in `MMbank-IMPROVEMENT-PLAN.md`; per-release entries at the end o
 - Activity route arguments are applied once per back-stack entry (`ActivityDrillDown.shouldApply` + `rememberSaveable`), so a cleared filter stays cleared when the user comes back.
 - Backup format 26 carries `loanAccountId`; a new transaction link column must go into `BackupTransaction` and both mappers.
 
+
+## Working notes: App review (0.158.0 →, Dec 2026)
+Tracker Part J in `MMbank-IMPROVEMENT-PLAN.md`.
+- Every alert is built by `util/AlertNotifications.build` (tap intent + lock-screen privacy); helpers keep only their wording, channel, ID and permission check. A new alert needs an `AlertKind`, a route in `ui/navigation/AlertRoutes` (a child screen owned by a tab, never a tab root, or null for Home) and a case in `AlertRoutesTest`.
+- The tap carries only the kind name (plus a row id); never read a route string from MainActivity's intent (it is exported). Launch extras apply only when `savedInstanceState == null`.
+- Private alerts (`AlertPrivacy`: App lock or Hide balances on) are `VISIBILITY_SECRET`. A public version alone does not hide anything on phones that show all notification content.

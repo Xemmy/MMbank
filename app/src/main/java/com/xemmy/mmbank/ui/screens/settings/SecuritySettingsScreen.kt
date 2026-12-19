@@ -79,9 +79,11 @@ private fun AppLockSection(viewModel: SettingsViewModel) {
                 when {
                     canAuthenticate ->
                         "Require your fingerprint, face, or device PIN once the app has " +
-                            "been closed or idle beyond the auto-lock time below."
+                            "been closed or idle beyond the auto-lock time below. " +
+                            "MMbank alerts stay off the lock screen while this is on."
                     viewModel.hasAppPin ->
-                        "Require your app PIN once the app has been closed or idle beyond the auto-lock time below."
+                        "Require your app PIN once the app has been closed or idle beyond the auto-lock time below. " +
+                            "MMbank alerts stay off the lock screen while this is on."
                     else -> "Unavailable: set an app PIN below, or a screen lock or biometrics on this device."
                 },
                 style = MaterialTheme.typography.bodySmall,

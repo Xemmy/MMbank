@@ -6,12 +6,11 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.ui.util.asMoney
 
 /**
@@ -40,18 +39,13 @@ object BudgetNotificationHelper {
         ensureChannel(context)
 
         val merchant = transaction.merchant ?: "this purchase"
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Over your daily budget")
-            .setContentText(
-                "$merchant put you ${overspend.overspendAmount.asMoney(transaction.currencyCode)} over " +
-                    "today's ${overspend.dailyAllowance.asMoney(transaction.currencyCode)} allowance."
-            )
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
+        val text = "$merchant put you ${overspend.overspendAmount.asMoney(transaction.currencyCode)} over " +
+            "today's ${overspend.dailyAllowance.asMoney(transaction.currencyCode)} allowance."
         runCatching {
+            val notification = AlertNotifications.build(
+                context, CHANNEL_ID, NOTIFICATION_ID, AlertKind.DAILY_BUDGET,
+                title = "Over your daily budget", text = text,
+            )
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
     }

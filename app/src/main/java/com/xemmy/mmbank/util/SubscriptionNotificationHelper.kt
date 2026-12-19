@@ -6,12 +6,11 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.intelligence.SubscriptionReminders
 import com.xemmy.mmbank.domain.model.Subscription
+import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.ui.util.asMoney
 
 /**
@@ -53,18 +52,13 @@ object SubscriptionNotificationHelper {
             }
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("${subscription.merchant} $whenText")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
+        val id = NOTIFICATION_ID_BASE + subscription.id.toInt()
         runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(NOTIFICATION_ID_BASE + subscription.id.toInt(), notification)
+            val notification = AlertNotifications.build(
+                context, CHANNEL_ID, id, AlertKind.SUBSCRIPTION,
+                title = "${subscription.merchant} $whenText", text = text,
+            )
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
     }
 

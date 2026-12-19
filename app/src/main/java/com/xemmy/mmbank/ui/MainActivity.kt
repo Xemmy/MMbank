@@ -100,6 +100,7 @@ import com.xemmy.mmbank.domain.model.BackgroundStyle
 import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
 import com.xemmy.mmbank.ui.auth.LockScreen
 import com.xemmy.mmbank.ui.auth.LockWindow
+import com.xemmy.mmbank.ui.navigation.AlertRoutes
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.navigation.TabRouting
@@ -176,7 +177,19 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         val container = (application as MMBankApp).container
         val biometricAuth = BiometricAuthManagerImpl(this)
-        val openUncategorizedQueue = intent?.getBooleanExtra(EXTRA_OPEN_UNCATEGORIZED, false) == true
+        // Launch shortcuts act on a fresh launch only: a rotation or a process restore
+        // re-delivers the same intent, and the restored back stack already holds the screen.
+        val freshLaunch = savedInstanceState == null
+        val openUncategorizedQueue = freshLaunch && intent?.getBooleanExtra(EXTRA_OPEN_UNCATEGORIZED, false) == true
+        // An alert's tap (AlertNotifications): only a known alert kind maps to a screen.
+        val alertRoute = if (freshLaunch) {
+            AlertRoutes.routeFor(
+                intent?.getStringExtra(AlertRoutes.EXTRA_KIND),
+                intent?.getLongExtra(AlertRoutes.EXTRA_ID, -1L)?.takeIf { it > 0 },
+            )
+        } else {
+            null
+        }
         // Before the first frame, so not even the first render can be captured.
         applySecureScreen(container.secureScreen.value)
         setContent {
@@ -216,7 +229,11 @@ class MainActivity : FragmentActivity() {
                     // While locked, hide the ledger from TalkBack as well as from touch.
                     Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
                     if (appShown.value) {
-                        MMbankApp(openUncategorizedQueue = openUncategorizedQueue, backgroundStyle = backgroundStyle)
+                        MMbankApp(
+                            openUncategorizedQueue = openUncategorizedQueue,
+                            alertRoute = alertRoute,
+                            backgroundStyle = backgroundStyle,
+                        )
                     }
                     }
                     // Milestone confetti above every screen, below the lock gate; takes no touches.
@@ -290,7 +307,11 @@ private fun AppTab.visual(): TabVisual = when (this) {
 // highlighted for child screens) lives in ui/navigation/AppNavigation.kt.
 
 @Composable
-fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: BackgroundStyle = BackgroundStyle.MINIMAL_SLATE) {
+fun MMbankApp(
+    openUncategorizedQueue: Boolean = false,
+    alertRoute: String? = null,
+    backgroundStyle: BackgroundStyle = BackgroundStyle.MINIMAL_SLATE,
+) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -314,6 +335,11 @@ fun MMbankApp(openUncategorizedQueue: Boolean = false, backgroundStyle: Backgrou
     // Daily Budget widget's "Review uncategorized" shortcut (see MainActivity.EXTRA_OPEN_UNCATEGORIZED).
     LaunchedEffect(openUncategorizedQueue) {
         if (openUncategorizedQueue) navController.navigate(Routes.UNCATEGORIZED_QUEUE)
+    }
+
+    // A tapped alert opens the screen it is about (AlertRoutes), on top of the start screen.
+    LaunchedEffect(alertRoute) {
+        alertRoute?.let { navController.navigate(it) }
     }
 
     val chrome = AdaptiveLayout.chrome(LocalConfiguration.current.screenWidthDp)

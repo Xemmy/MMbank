@@ -6,13 +6,12 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.account.CardPaymentReminders
 import com.xemmy.mmbank.domain.intelligence.BillReminders
 import com.xemmy.mmbank.domain.model.Bill
+import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.ui.util.asMoney
 
 /**
@@ -48,18 +47,12 @@ object BillNotificationHelper {
         val amount = bill.amount.asMoney(bill.currencyCode)
         val text = "${bill.name} $whenText — $amount."
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("${bill.name} $whenText")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
+        val id = NOTIFICATION_ID_BASE + bill.id.toInt()
         runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(NOTIFICATION_ID_BASE + bill.id.toInt(), notification)
+            val notification = AlertNotifications.build(
+                context, CHANNEL_ID, id, AlertKind.BILL, title = "${bill.name} $whenText", text = text,
+            )
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
     }
 
@@ -81,18 +74,13 @@ object BillNotificationHelper {
         val amount = reminder.status.amountDue.asMoney(reminder.currencyCode)
         val text = "${reminder.accountName} payment $whenText — $amount left to pay."
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("${reminder.accountName} payment $whenText")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
+        val id = CARD_NOTIFICATION_ID_BASE + reminder.accountId.toInt()
         runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(CARD_NOTIFICATION_ID_BASE + reminder.accountId.toInt(), notification)
+            val notification = AlertNotifications.build(
+                context, CHANNEL_ID, id, AlertKind.CARD_DUE,
+                title = "${reminder.accountName} payment $whenText", text = text,
+            )
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
     }
 

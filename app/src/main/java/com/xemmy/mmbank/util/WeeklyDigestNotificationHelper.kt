@@ -3,18 +3,15 @@ package com.xemmy.mmbank.util
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
 import com.xemmy.mmbank.domain.intelligence.WhatChangedWording
-import com.xemmy.mmbank.ui.MainActivity
+import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.ui.util.asMoney
 
 /**
@@ -42,22 +39,14 @@ object WeeklyDigestNotificationHelper {
         val headline = wording.headline(digest)
         val body = (listOf(headline) + digest.items.map { "• " + wording.item(it) }).joinToString("\n")
 
-        val open = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Your week in money")
-            .setContentText(headline)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setContentIntent(open)
-            .setAutoCancel(true)
-            .build()
-        runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
+        runCatching {
+            val notification = AlertNotifications.build(
+                context, CHANNEL_ID, NOTIFICATION_ID, AlertKind.WEEKLY_DIGEST,
+                title = "Your week in money", text = headline, bigText = body,
+                priority = NotificationCompat.PRIORITY_LOW,
+            )
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+        }
     }
 
     private fun ensureChannel(context: Context) {

@@ -5373,3 +5373,24 @@ CI green: run 50333302323 (commit 5064eab).
 Tests: new `SpendAlertTest`, `PaydayReminderTest`, `WeekdayPatternTest`; added to `AdviceEngineTest`, `AdviceWordingTest`, `WhatChangedDigestTest`, `WhatChangedWordingTest`.
 
 Not covered by CI: the notifications themselves (channels, text on the phone, tapping them), `PaydayReminderWorker` scheduling and its daily run, the capture-path hook (`AppContainer.checkSpendDay`), notification permission handling, the two new Settings switches, the weekday card on the Money coach screen, and the digest notification's coach line need a device check.
+
+## Alerts open their screen and stay off the lock screen (0.158.0)
+Tracker J1, J2 (Part J, app review of 0.157.0).
+
+CI green: pending.
+
+**What changed**
+- Tapping an alert opens the screen it is about: a bill reminder opens Bills, a card payment reminder opens Upcoming payments, the daily budget and category cap alerts open Budgets, a subscription renewal opens Subscriptions, an unusual charge opens that charge, the payday reminder opens the Money coach. The weekly digest and the big spending day alert open Home, which shows both. Before, four of these alerts did nothing when tapped and the other three only opened Home.
+- While App lock or Hide balances is on, MMbank's alerts no longer show on a secure lock screen. They appear in full in the notification shade once the phone is unlocked. With both off, alerts show as before.
+- Settings → Security: the App lock description says that alerts stay off the lock screen while it is on.
+- The "uncategorized" launcher shortcut no longer re-opens its screen when the phone is rotated.
+
+**Design notes**
+- Secret rather than a short public version: Android shows an alert's public version only when the phone itself is set to hide sensitive notification content, and most phones show everything by default. So a private alert is posted as secret (kept off the secure lock screen entirely) instead of "MMbank · New alert" on the lock screen. The trade-off: while private, the lock screen shows no MMbank alert at all, not even a generic one.
+- MainActivity is the exported launcher, so the tap carries only an alert kind (and, for an unusual charge, the row id). The kind is looked up in a fixed list (`AlertRoutes`); a route string is never read from the intent, and an unknown kind opens Home.
+- Each alert's tap is keyed by its notification ID, so two unusual-charge alerts each open their own charge.
+- Alert routes are child screens, never a tab root; the app lock window still covers the opened screen until unlock. A route is applied on a fresh launch only, so a rotation doesn't open it again.
+
+Tests: new `AlertPrivacyTest`, `AlertRoutesTest` (every kind's screen, owned by a tab and not a tab root; forged or unknown extras open nothing).
+
+Not covered by CI: the notifications on a device. Check that tapping each alert type opens its screen (behind the lock when App lock is on), and that with App lock or Hide balances on the lock screen shows no MMbank alert while the unlocked shade shows it in full (both off: shown as before). Also check the new Security text, and that rotating after opening from an alert or the shortcut doesn't open the screen a second time.

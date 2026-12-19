@@ -6,11 +6,10 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
+import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.ui.util.asMoney
 
 /**
@@ -62,18 +61,12 @@ object CategoryBudgetNotificationHelper {
                     "${status.remaining.asMoney(currencyCode)} left this month."
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
-            .build()
-
+        val id = NOTIFICATION_ID_BASE + status.category.id.toInt()
         runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(NOTIFICATION_ID_BASE + status.category.id.toInt(), notification)
+            val notification = AlertNotifications.build(
+                context, CHANNEL_ID, id, AlertKind.CATEGORY_CAP, title = title, text = text,
+            )
+            NotificationManagerCompat.from(context).notify(id, notification)
         }
     }
 
