@@ -5417,6 +5417,8 @@ Not covered by CI: Home and the Dashboard tab on a device. Check that the figure
 ## Budgets: spend with no category (0.159.0)
 Tracker J4 (Part J).
 
+CI green: run 50496114401 (commit 07a97bd): unit tests, debug APK and publish.
+
 **What changed**
 - Budgets has a **No category** line under the category rows when this month has spend on rows with no category (a capture the category guesser could not place). Before, that spend counted in **All** but sat in no row, so the lines never added up to it. The line is read-only (a category-less row has no cap to set); tapping it opens the Uncategorized queue, which lists exactly those rows. Its amount follows Hide balances.
 - The Spending page's Labels section now says a transaction counts under every label it carries, so label totals can add up to more than the total.
