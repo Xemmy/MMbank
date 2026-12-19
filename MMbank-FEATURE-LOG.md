@@ -5455,3 +5455,22 @@ CI green: run 50499230339 (commit 025eed4): unit tests, debug APK and publish.
 Tests: `PeriodBreakdownTest` (no Uncategorized category seeded, with a refund, a converted row, an unconvertible row, an orphaned id, a transfer, an income row and a row outside the window; with the seeded category; a ledger with no uncategorized rows never offers the id), `TransactionFilterEngineCategoryTest` (alone, with real ids, and without it), `ActivityDrillDownTest` (round trip, applies to the filters, not an empty drill), `ActivityFilterSummaryTest`, `CategoryFilterLabelTest`, `CopilotAnswerEngineTest` (an Uncategorized-led answer, an Uncategorized subject, other subjects unchanged).
 
 Not covered by CI: tapping the share on a device and the chip as rendered ("Category: Uncategorized" with its ✕), Copilot's "See transactions" button for both answers, clearing the chip. Check that Activity's list for the share adds up to the figure on the Spending page.
+
+## Hide balances masks the whole Budgets screen (0.159.2)
+Tracker J6 (Part J). This is the "Also noticed" item from 0.159.0.
+
+**What was wrong**
+- With Hide balances on, the Budgets screen still printed the month's spend on every line ("Spent … this month"), each cap, the "… left" / "… over" line under the bar, and the cap sheet's "You spend about … a month" with its "Use …" button. The bars also filled to their real length and turned amber or red, which gives the figures away on their own. Only the 0.159.0 "No category" line was masked.
+
+**What changed**
+- Every amount on those lines and in the hint shows the mask (`AMOUNT_MASK`). The status line under the bar is just the mask, not "•••••• over", since being over budget is itself a figure. The bar draws no fill while hidden (the `PacingGauge` rule) and is silent to TalkBack, so it does not read "0%". The hint's button says "Use suggestion" and still fills the field with the real number when tapped.
+- The cap you type in the sheet stays visible: you are editing it, as in every other editor.
+- Turning Hide balances on or off updates the screen live (it already collected `hideBalances`).
+- No figure, schema or backup change.
+
+**Design notes**
+- The wording moved into pure `budgetLineText` / `capHint` (`ui/screens/budgets/BudgetLineText.kt`) so the masking is tested without Compose; `BudgetLine` and `CapSheet` only render what they return.
+
+Tests: `BudgetLineTextTest` (shown spent, cap, left and over; hidden prints no digit, an empty bar and only the mask as status; no cap or a zero cap gives no bar or status, hidden or not; the hint shown and hidden, with the suggestion kept for the button).
+
+Not covered by CI: the masked screen as rendered, the toggle updating it live, the empty bar's look, TalkBack skipping the bar while hidden, the hint's button filling the field. Still unmasked: "Edit categories" (see Part J, open list).

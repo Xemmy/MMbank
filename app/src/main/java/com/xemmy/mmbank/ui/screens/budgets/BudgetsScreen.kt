@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,6 +73,7 @@ fun BudgetsScreen(
                     spent = state.overallSpent,
                     cap = state.overallBudget.takeIf { it > 0.0 },
                     currency = state.currency,
+                    hidden = hidden,
                     onClick = { editingOverall = true },
                 )
             }
@@ -91,6 +93,7 @@ fun BudgetsScreen(
                     spent = row.spent.toDouble(),
                     cap = row.cap?.toDouble(),
                     currency = state.currency,
+                    hidden = hidden,
                     onClick = { editing = row },
                 )
             }
@@ -125,7 +128,7 @@ fun BudgetsScreen(
             title = row.category.name,
             hint = BudgetListBuilder.suggestedCap(row)?.let { suggestion ->
                 val basis = if (row.monthlyAverage.signum() > 0) row.monthlyAverage else row.spent
-                "You spend about ${moneyLabel(basis.toDouble(), state.currency)} a month" to suggestion
+                capHint(basis, suggestion, state.currency, hidden)
             },
             current = row.cap,
             currency = state.currency,
@@ -135,25 +138,31 @@ fun BudgetsScreen(
     }
 }
 
+/** Hide balances masks every amount here and draws the bar empty (see [budgetLineText]). */
 @Composable
-private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Double?, currency: String, onClick: () -> Unit) {
+private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Double?, currency: String, hidden: Boolean, onClick: () -> Unit) {
+    val text = budgetLineText(spent, cap, currency, hidden)
     MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ListRow(
                 title = title,
-                subtitle = subtitle ?: "Spent ${moneyLabel(spent, currency)} this month",
+                subtitle = subtitle ?: text.spentSubtitle,
                 trailing = {
-                    if (cap == null) {
+                    if (text.capLabel == null) {
                         MMFilterChip(label = "Set", selected = false, onClick = onClick)
                     } else {
-                        Text(moneyLabel(cap, currency), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
+                        Text(text.capLabel, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
                     }
                 },
             )
-            if (cap != null && cap > 0.0) {
-                MMProgressBar(fraction = (spent / cap).toFloat(), modifier = Modifier.padding(horizontal = 16.dp).height(6.dp))
+            if (text.barFraction != null) {
+                // While hidden the empty bar would read as "0%" to TalkBack: say nothing instead.
+                val barSemantics = if (hidden) Modifier.clearAndSetSemantics {} else Modifier
+                MMProgressBar(fraction = text.barFraction, modifier = Modifier.padding(horizontal = 16.dp).height(6.dp).then(barSemantics))
+            }
+            if (text.statusLabel != null) {
                 Text(
-                    if (spent > cap) "${moneyLabel(spent - cap, currency)} over" else "${moneyLabel(cap - spent, currency)} left",
+                    text.statusLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MMTheme.colors.textSecondary,
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -180,7 +189,7 @@ private fun UncategorizedLine(spent: Double, currency: String, hidden: Boolean, 
 @Composable
 private fun CapSheet(
     title: String,
-    hint: Pair<String, BigDecimal>?,
+    hint: CapHint?,
     current: BigDecimal?,
     currency: String,
     onDismiss: () -> Unit,
@@ -202,8 +211,8 @@ private fun CapSheet(
             )
             if (hint != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(hint.first, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { text = hint.second.toPlainString() }) { Text("Use ${hint.second.toPlainString()}") }
+                    Text(hint.message, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { text = hint.suggestion.toPlainString() }) { Text(hint.buttonLabel) }
                 }
             }
             Button(enabled = value != null && value.signum() > 0, onClick = { onSave(value) }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
