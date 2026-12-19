@@ -1,6 +1,9 @@
 package com.xemmy.mmbank.ui.auth
 
+import android.view.ViewGroup
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,8 +15,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,11 +26,58 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import com.xemmy.mmbank.ui.theme.ObsidianTokens
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import com.xemmy.mmbank.domain.auth.AppPinGate
+import com.xemmy.mmbank.domain.auth.PinCheck
+import com.xemmy.mmbank.ui.theme.MMTheme
 import kotlinx.coroutines.launch
+
+/**
+ * Hosts the lock in a window of its own. Dialogs and bottom sheets live in
+ * windows above the activity's, so a gate drawn inside the activity never
+ * covers one left open; this window is added when the lock engages, after (and
+ * so above) all of them. The box underneath covers the app until it is shown.
+ */
+@Composable
+fun LockWindow(
+    darkTheme: Boolean,
+    /** Back while locked: leave the app, never the lock. */
+    onBack: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(MMTheme.colors.canvas).pointerInput(Unit) {})
+    Dialog(
+        // Only Back gets here; nothing closes this window but unlocking.
+        onDismissRequest = onBack,
+        properties = DialogProperties(
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        val view = LocalView.current
+        SideEffect {
+            val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+            // Full height too, whatever this Android version measures the content to.
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // No fade-in: it would show the dialog underneath for a moment.
+            window.setWindowAnimations(0)
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !darkTheme
+                isAppearanceLightNavigationBars = !darkTheme
+            }
+        }
+        content()
+    }
+}
 
 /**
  * Full-screen opaque gate drawn OVER the app content while the app lock is
@@ -41,9 +93,43 @@ fun LockScreen(
     /** Shows the biometric/device-credential prompt; true = authenticated. */
     authenticate: suspend () -> Boolean,
     onUnlocked: () -> Unit,
+    /** The device can show a biometric/screen-lock prompt at all. */
+    biometricAvailable: Boolean = true,
+    /** An app PIN is set (see [com.xemmy.mmbank.domain.auth.PinHasher]). */
+    pinAvailable: Boolean = false,
+    /** Checks an app PIN, applying the attempt limiter. */
+    checkPin: suspend (String) -> PinCheck = { PinCheck.Wrong(0L) },
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var prompting by remember { mutableStateOf(false) }
+    // Straight to the PIN pad when there's no system prompt to show.
+    var usePin by remember { mutableStateOf(pinAvailable && !biometricAvailable) }
+    var pinMessage by remember { mutableStateOf<String?>(null) }
+    var pinBusy by remember { mutableStateOf(false) }
+
+    fun submitPin(pin: String) {
+        if (pinBusy) return
+        pinBusy = true
+        scope.launch {
+            try {
+                when (val result = checkPin(pin)) {
+                    PinCheck.Ok -> {
+                        haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                        onUnlocked()
+                    }
+                    is PinCheck.Wrong -> pinMessage = if (result.lockedForMillis > 0L) {
+                        "Wrong PIN. ${AppPinGate.waitText(result.lockedForMillis)}."
+                    } else {
+                        "Wrong PIN"
+                    }
+                    is PinCheck.LockedOut -> pinMessage = AppPinGate.waitText(result.remainingMillis) + "."
+                }
+            } finally {
+                pinBusy = false
+            }
+        }
+    }
 
     fun tryUnlock() {
         if (prompting) return
@@ -57,12 +143,12 @@ fun LockScreen(
         }
     }
 
-    LaunchedEffect(Unit) { tryUnlock() }
+    LaunchedEffect(Unit) { if (!usePin && biometricAvailable) tryUnlock() }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .obsidianCanvas()
+            .background(MMTheme.colors.canvas)
             // Swallow every touch so the (state-preserved) app underneath is
             // unreachable while locked.
             .pointerInput(Unit) {
@@ -80,29 +166,48 @@ fun LockScreen(
             Icons.Filled.Lock,
             contentDescription = null,
             modifier = Modifier.size(48.dp),
-            tint = ObsidianTokens.textMeta,
+            tint = MMTheme.colors.textTertiary,
         )
         Text(
             "MMbank is locked",
             style = MaterialTheme.typography.titleLarge,
-            color = ObsidianTokens.textPrimary,
+            color = MMTheme.colors.textPrimary,
             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
         )
-        Text(
-            "Unlock with your fingerprint, face, or device PIN.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = ObsidianTokens.textMeta,
-            modifier = Modifier.padding(bottom = 24.dp),
-        )
-        Button(
-            onClick = { tryUnlock() },
-            enabled = !prompting,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ObsidianTokens.textPrimary,
-                contentColor = ObsidianTokens.canvas,
-            ),
-        ) {
-            Text("Unlock")
+        if (usePin) {
+            PinPad(
+                title = "Enter your app PIN",
+                message = pinMessage,
+                messageIsError = pinMessage != null,
+                enabled = !pinBusy,
+                onSubmit = ::submitPin,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+            if (biometricAvailable) {
+                TextButton(onClick = { usePin = false; tryUnlock() }) {
+                    Text("Use fingerprint, face or device PIN")
+                }
+            }
+        } else {
+            Text(
+                "Unlock with your fingerprint, face, or device PIN.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MMTheme.colors.textTertiary,
+                modifier = Modifier.padding(bottom = 24.dp),
+            )
+            Button(
+                onClick = { tryUnlock() },
+                enabled = !prompting,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MMTheme.colors.textPrimary,
+                    contentColor = MMTheme.colors.canvas,
+                ),
+            ) {
+                Text("Unlock")
+            }
+            if (pinAvailable) {
+                TextButton(onClick = { usePin = true }) { Text("Use app PIN") }
+            }
         }
     }
 }

@@ -2,29 +2,41 @@
 Android personal-finance app. Kotlin, Jetpack Compose, Room, MVVM.
 
 ## Environment — CRITICAL
-- NO Android SDK in this sandbox. Gradle downloads are blocked (403).
-  NEVER run gradle build/test/run locally.
 - Verification happens ONLY via GitHub Actions
   (.github/workflows/test-build.yml) after pushing to the remote branch.
 - Workflow: write code + pure-JVM unit tests -> push -> read CI results.
 
 ## What CI actually runs (.github/workflows/test-build.yml)
-Triggered on push to `main` and `claude/**`. Three jobs:
+Triggered on push to `main` and `claude/**` (not for docs-only pushes: `paths-ignore: **/*.md`),
+on pull requests to `main`, and by manual dispatch. Four jobs:
 
-1. **lint-and-unit-tests** — runs `./gradlew :app:testDebugUnitTest --no-daemon -x lint`.
-   ⚠️ This step has `continue-on-error: true`: the job (and the whole workflow)
-   stays green even if unit tests FAIL. Despite the job name, lint never runs
-   (`-x lint` skips it). Test results are uploaded as the `unit-test-results`
-   artifact.
-2. **build-apk** — runs `./gradlew :app:assembleDebug` (up to 4 retry attempts
-   with clean/daemon-stop/full-reset), verifies `app-debug.apk` exists, uploads
-   it. Also attempts `:app:assembleRelease` (continue-on-error, non-gating).
-3. **final-status** — fails the workflow iff build-apk failed.
+1. **lint-and-unit-tests** ("Unit Tests") — runs `./gradlew :app:testDebugUnitTest --no-daemon -x lint`.
+   A failing (or non-compiling) test fails this job. On failure, the
+   "Summarize failing tests" step lists each failing `Class.method: message`
+   in the log and the run summary. Lint never runs (`-x lint` skips it).
+   HTML reports and XML results are uploaded as the `unit-test-results` artifact.
+2. **build-apk** — runs in parallel with the tests (no `needs`), so a red
+   commit's APK can still be inspected. Runs `./gradlew :app:assembleDebug`
+   (2 attempts: plain, then after `clean`), verifies `app-debug.apk` exists and
+   uploads it as `MMbank-<versionName>-<versionCode>.apk` in the `mmbank-debug-apk`
+   artifact (GitHub serves artifacts as a zip). There is no release build any more.
+3. **publish** — only on a push when both jobs above succeeded. On `claude/**` it
+   recreates the prerelease `dev-<branch with / as ->` with a direct `.apk`:
+   `https://github.com/<owner>/<repo>/releases/download/dev-<slug>/MMbank-dev.apk`
+   (the link is also at the top of the run summary). On `main` it publishes
+   `v<versionName>` with `MMbank-v<versionName>.apk`, and skips with a warning if
+   that tag already exists (version not bumped).
+4. **final-status** — fails the workflow unless BOTH the unit tests and the
+   APK build succeeded. Skipped when the run is cancelled: a newer push to
+   the same ref cancels the running one (`cancel-in-progress`), so wait for a
+   push's run to finish before pushing again, or its result is lost.
 
-**Consequence: a green workflow proves COMPILATION only. To verify tests, open
-the "Run unit tests" step output (or the unit-test-results artifact) and check
-for failures explicitly. Never declare a phase done off the green check mark
-alone.**
+**Consequence: a green workflow means the unit tests passed AND the APK
+built.** Beyond MigrationSqlTest (migration SQL on real SQLite via
+sqlite-jdbc), it proves nothing about Compose rendering, navigation,
+notifications, permissions or anything else needing the Android framework —
+there is no instrumented/Robolectric suite — so list those under "Not covered
+by CI" in the feature log.
 
 ## Conventions
 - Room schema changes: bump `version` in data/local/AppDatabase.kt and add an
@@ -34,6 +46,11 @@ alone.**
   Any field added to one must be added to all three, with a mapper
   round-trip unit test.
 - Every new piece of logic gets a pure-JVM unit test in the same commit.
+- Bump the app version on every functional update: `versionCode`/`versionName`
+  in app/build.gradle.kts. Increment `versionCode` by 1 each time; move
+  `versionName` by patch for fixes (0.3.0 -> 0.3.1), minor for new features
+  (0.3.1 -> 0.4.0). Do it in the same commit as the change. Pure test/docs/CI
+  edits with no APK-behavior change don't need one.
 - MMbank-PHASED-UPGRADE-PLAN.md (Phases 0-6) is complete — see
   MMbank-HANDOVER.md for that state. Further work proceeds directly per user
   request, not phase-gated; the conventions on this page still apply to it.
@@ -42,3 +59,83 @@ alone.**
   hideZeroBalances) when only that ViewModel needs it; a reactive StateFlow
   on AppContainer (e.g. hideBalances) when multiple independent
   ViewModels/screens must reflect the change live.
+- Improvement tracker: MMbank-IMPROVEMENT-PLAN.md — mark items ✅ (with version) in the same commit that delivers them.
+
+## Working notes: Subscriptions & Bills (0.127 → 0.137, Nov 2026)
+Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered), per-release entries at the end of `MMbank-FEATURE-LOG.md`.
+
+**Workflow lessons**
+- CI is the only verification. After a push, wait for the run to finish before pushing again (`cancel-in-progress` loses the result). A red run with "Plugin ... was not found" (KSP/Gradle) is infrastructure: re-run the failed jobs once the run has completed, don't change code.
+- The user installs the dev APK from the direct link `https://github.com/xemmy/mmbank/releases/download/dev-claude-mmbank-local-ai-parsing-4cfi14/MMbank-dev.apk` (refreshed by every green push to `claude/**`) and reports from the in-app **`?` dialog** (Subscriptions → "Why isn't it detected?"). Detection quality is tuned from those screenshots, not guessed.
+- No local Gradle: hand-reason test fixtures. Subscription/bill fixtures break easily on exact gaps (weekly/bi-weekly now need 4 charges and gaps within 1 day) and on merchant names that match the never-subscription patterns.
+- A new Room column must also be added to `MigrationSqlTest.addedColumns` (stripped from the v25 baseline) and the schema file/version strings in that test bumped; new tables go in `addedTables`.
+
+**Subscription model (do not undo)**
+- Rows are keyed by id, not merchant; several rows per merchant (even identical twins) are fine. Links are `(transactionId, subscriptionId)`. A row with any link, or `isManual`, is user-owned: rescan recomputes it from its own charges and never deletes it. `SubscriptionRescan.plan` is pure; detection (`SubscriptionRadarEngine`, v3) sees only unlinked charges.
+- Detection is deliberately conservative. Blocklist `domain/intelligence/NeverSubscription.kt` (rides, delivery, groceries, fuel, outings, restaurants, beauty, clinics, telecom/utility billers); user "Never" keys live in `AppPreferences.neverSubscriptionKeys` (NOT in backups). Two-charge "possible" needs the same day of month unless the SMS says subscription/renewal. Add merchant spellings to the pattern lists when the `?` dialog shows a miss.
+
+**Bills (telecom/utilities)**
+- du, e&/Etisalat, DEWA etc. are bills, not subscriptions: `BillDetector` buckets payments by calendar month (amount and day are free), `BillAutoMatch` marks a tracked bill paid from the captured SMS. Providers listed in `BillDetector.PROVIDERS`; "DU Google Payment" is intentionally NOT a biller.
+- One payment can arrive as the bank deduction SMS **and** the provider receipt (which names the phone line). `CaptureDedupPolicy.isBillPair` merges them (24 h window), the line is kept in `transactions.billRef`; two number-less bank SMS stay two payments (the user's second line). `BillDuplicateFinder` + the Bills "Merge" card clean up old doubles.
+- Line numbers (0.139.0): `BillDetector.accountRef` folds Arabic digits, prefers a UAE mobile, then a keyword-led number (contract/customer/billing/service account, "for/to account", "du/e& account", line/mobile/phone/msisdn, Arabic "رقم العقد/الهاتف..."), then a landline; bare "account" (the bank's own) is never read. Keep the bank's deduction SMS ref-less or bank + receipt stop pairing.
+- Numbers in general (0.139.0): one amount integer pattern (`domain/parser/AmountPatterns.INTEGER`, Western + Indian grouping, max 9 plain digits) and one digit helper (`util/Digits`); use them in any new regex/comparison instead of `\d+` or `Char::isDigit`.
+- Open question to verify with the user's real SMS: that du's receipt SMS parses to a merchant `BillDetector` recognises.
+
+**Other delivered pieces worth knowing**
+- Quick "Split with Tabby ×X" (`PayLaterSplit`, `PayLaterPlan.sourceIsInstallment`, `PayLaterAutoMatch`); merchant rename everywhere with future aliases (`merchant_aliases`, Settings → Merchant renames); charge search (`ChargeFilter`); subscription totals/groups (`SubscriptionTotals`, `SubscriptionGroups`); Undo snackbar via `MMScaffold(snackbarHost)`.
+- Tabby split-in-4 (0.142.0): the checkout SMS (`PAY_LATER_PURCHASE_RULE`, merchant = shop) + Tabby's receipt (`PAY_LATER_RECEIPT_RULE`, a DEBIT "Tabby", Tabby sender only) + the paying card's charge (ANY bank, recognised by "Tabby" via `PayLaterProviders.providerOf`). Receipt + charge merge at capture (`CaptureDedupPolicy.isPayLaterReceiptPair`). Plans are created only after the user reviews them (Activity banner → `TabbySplitDetector`/`TabbySplitPlan`, whole history). "Each payment when paid" = `sourceIsInstallment` + the purchase hidden from spending. Nothing from a reviewed split may be left "in no account" (`needsAccount`): the review's "Paid from" picker (`TabbySplitPlan.defaultPaidFrom`) files receipt-only payments, the purchase row is `historyOnly` (it must NOT go on a card), and `matchInstallment` files an account-less matched charge to the plan's card.
+- A split is one purchase (0.143.0): every Pay Later payment takes the purchase's category and person (`PayLaterAttribution`, `AssignmentSource.PLAN`, which merchant learning never overwrites or learns from). Editing any row of a split re-files the whole split (`PayLaterRepository.refileSplitOf`). Never learn a merchant category rule from a row in a split or one that paid a provider ("Tabby" names the collector, not the purchase): `PayLaterAttribution.learnsMerchantRule`.
+- Not done: "Split into 2" for a twins row, per-account FX tolerance, scan after bulk SMS import, Pay Later editor switch for `sourceIsInstallment`, "Matched to …" line in the detail sheet.
+
+**Capture dedup (0.144.0, do not undo)**
+- A channel is the SMS inbox or one notifying app package (`CaptureDedupPolicy.channelKey`), not just `TransactionSource`. A row takes one copy per channel; `transactions.captureCopies` remembers them. Compare message text only with `CaptureText.key`/`same` (never `trim()`/`==`).
+- Late copies (mobile data off, no signal) match on the bank's printed time or balance (`CaptureAnchors`), up to 72 h; printed times are never compared with the phone clock. Different printed balances/times always mean two payments.
+- Already-doubled rows are cleaned by the user from Activity (`CaptureDuplicateFinder`, `mergeCaptureDuplicate`); never auto-delete.
+
+## Working notes: Colour & Motion (0.146 → 0.148, Dec 2026)
+- Every animation reads `LocalMotion.current` / `MMTheme.motion` (`MotionSpec`, from Settings → Appearance → Motion: Full / Subtle / Off). Never read `ANIMATOR_DURATION_SCALE` elsewhere: only `MMbankTheme` does (`rememberSystemReduceMotion`), and it forces Off.
+- Pure animation maths lives in `ui/motion/MotionMath.kt` (count-up, reveal, stagger, polyline, pop, squish) and `Confetti`; composables in `ui/motion/` only drive a 0..1 clock. Read animated values in draw / `graphicsLayer` lambdas, not in composition (count-up text is the one exception).
+- Count-ups and chart reveals are off while balances are hidden; TalkBack reads only final figures (`clearAndSetSemantics`).
+- Categorical chart colours go through `resolveSeriesColors` / `MMColors.seriesColors` (own colour nudged to 3:1, near-duplicates moved to a chart token, "Other" neutral). Colour maths: `ui/theme/ColorMath.kt`; tests can't call `categoryColor()` (Android), use `colorFromHexOrNull`.
+- Lazy lists: wrap keyed items with `revealItem` (or `motionItem().revealIn(reveal, key)` on the item's root); the wrapper is a Column because an item with several roots stacks them.
+- Celebrations: `LocalCelebration.current.celebrate()` (hosted in MainActivity); trigger only on a transition observed this visit, never on opening a screen.
+
+## Working notes: Navigation (0.148.1)
+- A bottom-bar / rail tap always ends on that tab's plain root: `TabRouting.planTabTap` (pure, tested) decides Stay / PopTo / ResetRoot / Fresh. Never reintroduce `saveState`/`restoreState` on tab switches (it restored child screens and made the bar look stuck), and route any new "jump to a tab" through `onTabClick`.
+- Back arrows call `navController.goBack()` (pop, or Home when nothing is left); a new plain route must be owned in `TabRouting.ownerByBaseRoute` or listed as deliberately unowned in `AppNavigationTest.everyScreenIsOwnedByATabOrDeliberatelyNot`.
+
+## Working notes: Money coach (0.149.0)
+- Advice is deterministic rules on the user's numbers, pure in `domain/advice/` (`AdviceAssembler` joins the app's data into an `AdviceSnapshot`, `AdviceRules` / `AdviceEngine` judge it, `AdviceWording` words it with an injected money formatter). The app side only fetches data (`AppContainer.buildAdviceSnapshot`) and renders (`ui/screens/advice/`). Plan, research and thresholds: `MMbank-ADVICE-PLAN.md`; tracker Part H.
+- One definition of every number: typical months are `MoneyBaselines` (median of complete months, via `LedgerMath`), "due before payday" is `CommittedOutflows.dueWithin` over `UpcomingPayments` (bills, subscriptions, card dues, Pay Later, loan instalments via `LoanSchedule`). Home's safe-to-spend and the advice read the same functions; don't reintroduce a second reserve calculation.
+- Needs / wants: `categories.spendKind` (user's choice) wins, else `SpendKindResolver` by name. New advice cards need a stable key (`AdviceDismissals.cleanKey`), a tier, an `AdviceFacts` type with wording, an `AdviceAction` mapped in `AdviceRoutes`, and a test.
+- The money profile and payday are container flows (`adviceProfile`, `paydayOfMonth`); a restore calls `reloadAdviceSettings()`. Dismissals are not in backups.
+- Data health (0.156.0): one source, `AppContainer.buildDataHealth()` over pure `DataHealth` (real rows only; "to review" = `DataHealth.needsReview`, the Review screen's query). Monthly close: pure `MonthlyClose`; closed months are `AppPreferences.closedMonths` / `container.closedMonths` ("2026-11"), not in backups. Every new `AdviceAction` needs a label in `AdviceWording.actionLabel` and a route in `AdviceRoutes` (both tested).
+- Nudges (0.157.0): all opt-in (Settings → Notifications), off by default, and their switches and "last sent" days are not in backups. Big spending day = pure `SpendAlert` (today > 2× the daily average of up to 365 days before it, at least 60 days of history), checked from `AppContainer.onTransactionRecorded` for live, fresh purchases only, at most one a day, real rows only. Payday reminder = pure `PaydayReminder` run by the daily `PaydayReminderWorker`: the salary seen landing, else the set payday, up to 3 days late, once per pay cycle (20-day gap); the amount is the emergency fund's monthly step, else 10% of typical income. The weekly digest adds `AdviceEngine.forDigest` as its last line (`WhatChangedDigest.withTopAdvice`): nothing at LOW confidence, never a card payment, a quiet week still sends nothing. Weekday pattern = pure `WeekdayPattern` (13-week medians, zero days counted), a tier-5 card. Notification IDs: 9700 spend day, 9710 payday (`NudgeNotificationHelper`).
+
+
+## Working notes: Repo check fixes (0.155.1 →, Dec 2026)
+Tracker Part I in `MMbank-IMPROVEMENT-PLAN.md`; per-release entries at the end of `MMbank-FEATURE-LOG.md`.
+- Parser: a built-in match with balance/limit words between its direction word (`kw` group) and the amount is deferred (`ParseGuards.introducesBalance`), like the card-product deferral, so the amount-first rules read the moved amount. Alphabetic currency codes need a non-letter before them. Arabic amount-first rules accept only a completed "تم خصم…" (never "سيتم", never a discount).
+- One-time codes, declined and statement text never reach card-ending or built-in signature routing (`isNonTransaction`, `isStatementNotice`), and OTPs are redacted before the AI provider and its log. Keep both together: a parse miss goes to the AI.
+- An AI category guess never overwrites an existing merchant rule.
+- Pay Later follows the Demo partition (`isDemo`): screens observe plans/installments by `demoMode`; capture matching, retention, the advice and backups use the `...Real` flows only.
+- Card statement maths (`CreditCardStatusCalculator`) converts the card's rows with `LedgerFx.toAccountCurrency` exactly like the balance side; never mix raw `tx.amount` with converted balances.
+- Pay Later filing of in-no-account rows goes through `PayLaterRepositoryImpl.fileOnAccount` (balance-neutral, logged), never a raw `assignAccountIfNull`. Account delete clears plan and loan links in the same transaction.
+- Budget alerts read the Budgets screen's statuses (rolled-up spend) via `CategoryHierarchy.selfAndAncestorIds` + `CategoryBudgetCalculator.pendingAlerts`.
+- Editor screens close only after the write's Job completes (join, then navigate); never close straight after launching a write.
+- Subscriptions: `SubscriptionRescan.plan` drops found series that `SubscriptionRadarEngine.hasStopped`; a found series at a new price re-prices the single matching user-owned row (`repricedRows`) instead of adding a twin. `scan()`/`detect()` stay purely historical.
+- The app lock lives in its own window (`LockWindow` in `LockScreen.kt`, a full-screen Dialog added when `locked` turns true) so it covers open dialogs and sheets; when composition starts locked, `MMbankApp` is composed only after the first unlock. Don't move the lock back into the activity's composable tree.
+- Widgets: every widget goes through `provideGated` + `WidgetGate` (locked, then hidden, over what's loaded) and reads `isLocked()` = `AppLockController.isEffectivelyLocked` (grace window expiry while backgrounded). A new widget must use the same path and never draw figures before the gate.
+- Split groups keep money per currency: `GroupBalances.byCurrency` and `GroupExpenseForm.settlements` (never one pooled balance); an edit keeps the stored expense's date and currency (`GroupExpenseForm.expenseToSave`), and amounts go through `AmountInput.parse` (`GroupExpenseForm.parseFields`).
+- Build the currency converter only with `LedgerFx.of(base, rates, accountCurrencies)`; the history pruner uses every real (non-Demo) account, whatever the Demo switch says.
+- Category parents: two levels only, offered by `CategoryHierarchy.validParents` (editor and picker). Deleting or merging a category also repoints `pay_later_plans.categoryId`.
+- Activity route arguments are applied once per back-stack entry (`ActivityDrillDown.shouldApply` + `rememberSaveable`), so a cleared filter stays cleared when the user comes back.
+- Backup format 26 carries `loanAccountId`; a new transaction link column must go into `BackupTransaction` and both mappers.
+
+
+## Working notes: App review (0.158.0 →, Dec 2026)
+Tracker Part J in `MMbank-IMPROVEMENT-PLAN.md`.
+- Every alert is built by `util/AlertNotifications.build` (tap intent + lock-screen privacy); helpers keep only their wording, channel, ID and permission check. A new alert needs an `AlertKind`, a route in `ui/navigation/AlertRoutes` (a child screen owned by a tab, never a tab root, or null for Home) and a case in `AlertRoutesTest`.
+- The tap carries only the kind name (plus a row id); never read a route string from MainActivity's intent (it is exported). Launch extras apply only when `savedInstanceState == null`.
+- Private alerts (`AlertPrivacy`: App lock or Hide balances on) are `VISIBILITY_SECRET`. A public version alone does not hide anything on phones that show all notification content.
+- Home's ViewModel reads the ledger through its own `transactions` / `ledgerEntries` streams (`ui/util/sharedLatest`, retried before sharing); a new Home card combines those, not `container.transactionRepository.observe…()` again. Don't make the repository's observers shared: snapshot callers use `.first()` right after writes and need a fresh query.

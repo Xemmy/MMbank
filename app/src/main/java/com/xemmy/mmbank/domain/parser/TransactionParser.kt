@@ -33,6 +33,8 @@ import com.xemmy.mmbank.util.LogRedactor
 class TransactionParser(
     rules: List<CompiledRule>,
     private val fallbackCurrency: String = DEFAULT_CURRENCY,
+    /** Digits of the user's own card endings; a keyword-less message with one of them is captured (see [CardEndingRegistry]). */
+    private val trustedCardEndings: Set<String> = emptySet(),
     /** Sink for non-fatal diagnostics (signature-collision ties). Redacted: rule names can echo message fragments. */
     private val onWarning: (String) -> Unit = { println("TransactionParser: ${LogRedactor.redactSensitiveData(it)}") },
 ) {
@@ -44,14 +46,36 @@ class TransactionParser(
         rules.withIndex().filter { it.value.signatures.isNotEmpty() }
 
     fun parse(message: CapturedMessage): ParsedTransaction? {
-        val text = TextNormalizer.normalize(
-            listOfNotNull(message.title, message.body)
-                .filter { it.isNotBlank() }
-                .joinToString(" ")
-        )
+        val parsed = parseCore(message) ?: return null
+        // The balance the bank printed alongside the transaction. Added after
+        // the amount is settled and independent of every rule, so it can only
+        // add information, never change what was parsed.
+        val balance = BalanceExtractor.extract(normalizedText(message), parsed.currencyCode) ?: return parsed
+        return parsed.copy(reportedBalance = balance.value, reportedBalanceKind = balance.kind)
+    }
+
+    private fun normalizedText(message: CapturedMessage): String = TextNormalizer.normalize(
+        listOfNotNull(message.title, message.body)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+    )
+
+    private fun parseCore(message: CapturedMessage): ParsedTransaction? {
+        val text = normalizedText(message)
         if (text.isBlank()) return null
 
         routeBySignature(message, text)?.let { return it }
+
+        // A built-in match whose direction word only names a card product
+        // ("Credit Card", "Cr Limit", "Debit Card") is kept aside: the real
+        // verb is usually read by a lower rule ("AED 75.00 spent on your
+        // Credit Card. Avl Cr Limit: AED 9,925.00" must be a 75 debit, not a
+        // 9,925 credit). The same goes for a match that skipped ahead to the
+        // balance ("AED 50.00 debited from A/C 1234. Bal AED 900.00" is 50).
+        // It is used only when nothing else matches.
+        var deferred: ParsedTransaction? = null
+        // Set once a built-in match turned out to be an amount still to be paid.
+        var dueReminder = false
 
         for (rule in orderedRules) {
             val pattern = rule.pattern ?: continue // signature-only rule
@@ -61,20 +85,50 @@ class TransactionParser(
             }
             val match = pattern.find(text) ?: continue
 
+            val builtIn = rule.name.startsWith("builtin.")
+            if (builtIn && ParseGuards.isNonTransaction(text)) continue
+
             val amountRaw = match.groupOrNull(RuleCompiler.AMOUNT_GROUP) ?: continue
             val amount = amountRaw.replace(",", "").toBigDecimalOrNull() ?: continue
             if (amount.signum() <= 0) continue
 
-            val currency = match.groupOrNull(RuleCompiler.CURRENCY_GROUP)
+            val matchedCurrency = match.groupOrNull(RuleCompiler.CURRENCY_GROUP)
                 ?.let(CurrencyNormalizer::normalize)
+            val amountRange = match.rangeOrNull(RuleCompiler.AMOUNT_GROUP)
+            if (builtIn && amountRange != null) {
+                val amountEnd = maxOf(amountRange.last, match.rangeOrNull(RuleCompiler.CURRENCY_GROUP)?.last ?: -1)
+                if (ParseGuards.isDueReminder(text, amountRange.first, amountEnd)) {
+                    dueReminder = true
+                    continue
+                }
+                // The no-currency fallback would read the reminder's due date as the amount.
+                if (dueReminder && matchedCurrency == null) continue
+            }
+            // A built-in rule that found no currency must not guess one when the
+            // "amount" is really a card ending, or the real currency is a code
+            // the rules don't know ("THB 1,500.00" would otherwise save as the
+            // default currency).
+            if (builtIn && matchedCurrency == null) {
+                val range = match.groups[RuleCompiler.AMOUNT_GROUP]?.range
+                if (range != null &&
+                    (ParseGuards.isIdentifierAmount(text, range) ||
+                        ParseGuards.hasUnrecognisedCurrencyBefore(text, range) ||
+                        ParseGuards.isTimeOfDay(text, range))
+                ) {
+                    continue
+                }
+            }
+            val currency = matchedCurrency
                 ?: rule.defaultCurrency
                 ?: fallbackCurrency
 
             val merchant = match.groupOrNull(RuleCompiler.MERCHANT_GROUP)
                 ?.trim()
+                ?.let(MerchantTail::trim)
                 ?.trimEnd('.', ',', '-', ':')
                 ?.trim()
                 ?.takeIf { it.isNotBlank() }
+                ?: rule.fixedMerchant
 
             val accountNumberSuffix = match.groupOrNull(RuleCompiler.ACCOUNT_NUMBER_GROUP)
                 ?.trim()
@@ -90,7 +144,7 @@ class TransactionParser(
             // like "...processed after next statement is paid" in cashback credits,
             // so we never demote a CREDIT rule here — only rescue a mislabeled credit.
             val direction =
-                if (rule.direction == TransactionDirection.DEBIT &&
+                if (builtIn && !rule.keepDirection && rule.direction == TransactionDirection.DEBIT &&
                     GenericExtractors.detectDirectionOverride(text) == TransactionDirection.CREDIT
                 ) {
                     TransactionDirection.CREDIT
@@ -98,7 +152,7 @@ class TransactionParser(
                     rule.direction
                 }
 
-            return ParsedTransaction(
+            val result = ParsedTransaction(
                 amount = amount,
                 currencyCode = currency,
                 direction = direction,
@@ -107,10 +161,40 @@ class TransactionParser(
                 accountNumberSuffix = accountNumberSuffix,
                 category = rule.category,
                 assignAccountId = rule.assignAccountId,
+                kindOverride = rule.assignKind,
             )
+            if (builtIn && (keywordNamesCardProduct(match, text) || amountIsBalance(match, text))) {
+                // "Your Credit Card statement: total due AED 3,600.00" is not money in.
+                val statement = direction == TransactionDirection.CREDIT &&
+                    keywordNamesCardProduct(match, text) && ParseGuards.isStatementNotice(text)
+                if (deferred == null && !statement) deferred = result
+                continue
+            }
+            return result
         }
 
-        return routeByCardEnding(text)
+        return deferred ?: if (dueReminder) null else routeByCardEnding(text)
+    }
+
+    /** True when the match's direction word ([KEYWORD_GROUP]) is followed by "card", "limit" or "lmt". */
+    private fun keywordNamesCardProduct(match: MatchResult, text: String): Boolean {
+        val range = match.rangeOrNull(KEYWORD_GROUP) ?: return false
+        return CARD_PRODUCT_AFTER.containsMatchIn(text.substring(range.last + 1))
+    }
+
+    /** True when balance or limit wording sits between the direction word and the amount after it. */
+    private fun amountIsBalance(match: MatchResult, text: String): Boolean {
+        val keyword = match.rangeOrNull(KEYWORD_GROUP) ?: return false
+        val amount = match.rangeOrNull(RuleCompiler.AMOUNT_GROUP) ?: return false
+        return amount.first > keyword.last &&
+            ParseGuards.introducesBalance(text.substring(keyword.last + 1, amount.first))
+    }
+
+    /** Range of a named group, or null when the pattern has no such group or it didn't take part. */
+    private fun MatchResult.rangeOrNull(name: String): IntRange? = try {
+        (groups as? MatchNamedGroupCollection)?.get(name)?.range
+    } catch (_: IllegalArgumentException) {
+        null
     }
 
     /**
@@ -120,16 +204,16 @@ class TransactionParser(
      * than guessing.
      */
     private fun routeByCardEnding(text: String): ParsedTransaction? {
+        // An OTP, a declined purchase or a statement names the card too, but no money moved.
+        if (ParseGuards.isNonTransaction(text) || ParseGuards.isStatementNotice(text)) return null
         val ending = CardEndingExtractor.extract(text) ?: return null
-        val route = CardEndingRegistry.lookup(ending) ?: return null
+        val route = CardEndingRegistry.lookup(ending, text, trustedCardEndings) ?: return null
 
         val extracted = GenericExtractors.extractAmount(text) ?: return null
 
         return ParsedTransaction(
             amount = extracted.amount,
-            currencyCode = extracted.currencyCode
-                ?: route.defaultCurrency
-                ?: fallbackCurrency,
+            currencyCode = extracted.currencyCode ?: fallbackCurrency,
             direction = route.direction,
             merchant = GenericExtractors.extractMerchant(text),
             matchedRuleName = route.label,
@@ -180,6 +264,9 @@ class TransactionParser(
             )
         }
 
+        // Same guard as the built-in regex rules; a user's own signature rule keeps full control.
+        if (winner.rule.name.startsWith("builtin.") && ParseGuards.isNonTransaction(text)) return null
+
         // Every signature rule shares the same generic extractor, so if the
         // winner cannot recover an amount neither can the rest: bail once.
         val extracted = GenericExtractors.extractAmount(text) ?: return null
@@ -201,11 +288,18 @@ class TransactionParser(
             accountNumberSuffix = GenericExtractors.extractAccountSuffix(text),
             category = winner.rule.category,
             assignAccountId = winner.rule.assignAccountId,
+            kindOverride = winner.rule.assignKind,
         )
     }
 
     companion object {
         const val DEFAULT_CURRENCY = "USD"
+
+        /** Named group the built-in keyword rules put their direction word in. */
+        const val KEYWORD_GROUP = "kw"
+
+        /** "Credit Card", "Cr. Limit", "credit lmt", "Debit Card": the word names a product, not a direction. */
+        private val CARD_PRODUCT_AFTER = Regex("^\\.?\\s*(?:cards?|limit|lmt)\\b", RegexOption.IGNORE_CASE)
     }
 }
 
