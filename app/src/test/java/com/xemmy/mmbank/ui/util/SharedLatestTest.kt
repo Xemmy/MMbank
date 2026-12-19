@@ -26,10 +26,10 @@ class SharedLatestTest {
     /** A cold source that counts how often it is started, like a Room query. */
     private class Source(initial: Int) {
         val starts = AtomicInteger(0)
-        val value = MutableStateFlow(initial)
+        val state = MutableStateFlow(initial)
         val flow = flow {
             starts.incrementAndGet()
-            emitAll(value)
+            emitAll(state)
         }
     }
 
@@ -61,7 +61,7 @@ class SharedLatestTest {
         val a = async { shared.onEach { received.send(it) }.take(2).toList() }
         val b = async { shared.onEach { received.send(it) }.take(2).toList() }
         repeat(2) { assertEquals(1, received.receive()) }
-        source.value = 2
+        source.state.value = 2
 
         assertEquals(listOf(1, 2), a.await())
         assertEquals(listOf(1, 2), b.await())
@@ -75,7 +75,7 @@ class SharedLatestTest {
 
         val first = async { shared.onEach { received.send(it) }.take(2).toList() }
         assertEquals(1, received.receive())
-        source.value = 2
+        source.state.value = 2
         assertEquals(listOf(1, 2), first.await())
 
         // Within the stop timeout the upstream is still running: the replay answers at once.
@@ -92,7 +92,7 @@ class SharedLatestTest {
         while (shared.replayCache.isNotEmpty()) yield()
         assertTrue(shared.replayCache.isEmpty())
 
-        source.value = 3
+        source.state.value = 3
         assertEquals(3, shared.first())
         assertEquals(2, source.starts.get())
     }
