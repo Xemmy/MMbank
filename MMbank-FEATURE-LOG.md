@@ -5545,7 +5545,7 @@ Not covered by CI: the worker on a device (WorkManager, network constraint, dela
 ## Shop-type rules and learning from corrections (0.164.0)
 Tracker K4 (Part K). Plan: sections 7.7 (step 5b) and 7.10 (step 8) of `MMbank-WHATS-LEFT.md`.
 
-CI result: pending.
+CI green: run 50547061121 (commit d021b69): unit tests, debug APK and publish.
 
 **What changed**
 - A rule "always file this kind of shop under this category" (for example cafés under your Coffee category). It sits just under your own merchant rules and a waiting AI suggestion, and above the shop list: a payment whose shop the list knows by type is filed under your category, marked "From the shop list" (source `DIRECTORY`). A rule whose category was deleted is ignored.
