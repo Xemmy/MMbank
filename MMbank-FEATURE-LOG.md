@@ -5377,7 +5377,7 @@ Not covered by CI: the notifications themselves (channels, text on the phone, ta
 ## Alerts open their screen and stay off the lock screen (0.158.0)
 Tracker J1, J2 (Part J, app review of 0.157.0).
 
-CI green: pending.
+CI green: run 50483824858 (commit 7123849).
 
 **What changed**
 - Tapping an alert opens the screen it is about: a bill reminder opens Bills, a card payment reminder opens Upcoming payments, the daily budget and category cap alerts open Budgets, a subscription renewal opens Subscriptions, an unusual charge opens that charge, the payday reminder opens the Money coach. The weekly digest and the big spending day alert open Home, which shows both. Before, four of these alerts did nothing when tapped and the other three only opened Home.
@@ -5394,3 +5394,22 @@ CI green: pending.
 Tests: new `AlertPrivacyTest`, `AlertRoutesTest` (every kind's screen, owned by a tab and not a tab root; forged or unknown extras open nothing).
 
 Not covered by CI: the notifications on a device. Check that tapping each alert type opens its screen (behind the lock when App lock is on), and that with App lock or Hide balances on the lock screen shows no MMbank alert while the unlocked shade shows it in full (both off: shown as before). Also check the new Security text, and that rotating after opening from an alert or the shortcut doesn't open the screen a second time.
+
+## Faster Home: one ledger read per change (0.158.1)
+Tracker J3 (Part J).
+
+CI green: pending.
+
+**What changed**
+- Home and the Dashboard tab read the ledger once per change. Before, each of their cards (balances, recent activity, this week, cards due, financial health, stats, day totals, capture health, net-worth trend, onboarding) opened its own database query, so every captured SMS read and converted the whole transaction table about a dozen times.
+- The balance, feed, cards-due, financial-health and stats maths now runs off the main thread (the other cards already did), so Home stays smooth while a message is processed.
+- No figure changes: the same functions compute the same results.
+
+**Design notes**
+- Shared inside the Home ViewModel, not in the repository. Many screens and widgets take a one-off snapshot with `observeTransactions().first()` right after a write (widgets after a capture, Copilot, statement compare). A repository-wide shared stream could hand them its cached pre-write list; the repository's cold flow always queries afresh, so it stays as it is.
+- `sharedLatest`: replay 1, stops 5 s after Home's last card stops listening (a rotation keeps it), and drops its cached list when it stops, so coming back later waits for a fresh read instead of computing on a stale one.
+- A failed read is retried before sharing (a shared upstream's error would reach the ViewModel's scope rather than the cards), and each card keeps its own retry for its maths.
+
+Tests: new `SharedLatestTest` (three collectors share one upstream; a change reaches all of them; a late collector gets the latest value without a new query; after a stop the cached value is dropped and the next collector reads afresh).
+
+Not covered by CI: Home and the Dashboard tab on a device. Check that the figures match 0.158.0 (net worth, month net, cards due, safe to spend, the feed and its day totals), that a new SMS updates every card, that flipping Demo mode still swaps the data, and that scrolling Home while messages arrive stays smooth.

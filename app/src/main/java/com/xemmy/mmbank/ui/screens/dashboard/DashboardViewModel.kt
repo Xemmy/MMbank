@@ -34,6 +34,7 @@ import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.ui.screens.accounts.UnassignedTotal
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import com.xemmy.mmbank.ui.util.recoverAndRetry
+import com.xemmy.mmbank.ui.util.sharedLatest
 import java.time.Instant
 import java.time.LocalDate
 import com.xemmy.mmbank.domain.filter.PeriodUnit
@@ -47,6 +48,7 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -253,6 +255,24 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     /** Carousel selection driving the transaction feed below it; null = "All Accounts". */
     private val selectedAccountId = MutableStateFlow<Long?>(null)
 
+    /**
+     * The ledger, read once per change for every card on Home and the Dashboard tab (J3): each
+     * card used to open its own query and map the whole table again. Mapped off the main thread;
+     * a failed read is retried here, before sharing, because a shared upstream's error would reach
+     * the ViewModel's scope instead of the cards.
+     */
+    private val transactions: Flow<List<Transaction>> = container.transactionRepository.observeTransactions()
+        .flowOn(Dispatchers.Default)
+        .recoverAndRetry("DashboardViewModel.transactions", container) { null }
+        .sharedLatest(viewModelScope)
+
+    /** Balance rows (converted to each account's currency), shared like [transactions]. */
+    private val ledgerEntries: Flow<List<AccountBalanceCalculator.LedgerEntry>> =
+        container.transactionRepository.observeLedgerEntries()
+            .flowOn(Dispatchers.Default)
+            .recoverAndRetry("DashboardViewModel.ledgerEntries", container) { null }
+            .sharedLatest(viewModelScope)
+
     private data class PrefsSnapshot(val hideBalances: Boolean, val goal: GoalState)
 
     private fun readPrefs() = PrefsSnapshot(
@@ -279,7 +299,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     private val ledgerState = combine(
         container.accountRepository.observeActive(),
-        container.transactionRepository.observeLedgerEntries(),
+        ledgerEntries,
         cryptoFlow,
         container.ratesRepository.observeRates(),
     ) { accounts, ledgerEntries, crypto, rates ->
@@ -344,7 +364,8 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             creditCardExcludedFromTotal = excludeCreditCardFromTotal,
             unassigned = unassigned,
         )
-    }.recoverAndRetry("DashboardViewModel", container) { e ->
+    }.flowOn(Dispatchers.Default)
+        .recoverAndRetry("DashboardViewModel", container) { e ->
         // Never let a bad row (or a rates/DB hiccup) take the whole app down —
         // show a dismissible message, then resubscribe so balances stay live.
         DashboardUiState(message = "Dashboard couldn't load: ${e.message}")
@@ -359,9 +380,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      * behavior). See [filterAccountFeed] for the pure filter/sort/cap logic.
      */
     private val feedState = combine(
-        container.transactionRepository.observeTransactions(),
+        transactions,
         selectedAccountId,
     ) { transactions, accountId -> filterAccountFeed(transactions, accountId, FEED_LIMIT) }
+        .flowOn(Dispatchers.Default)
         .recoverAndRetry("DashboardViewModel.feed", container) { emptyList() }
 
     /** Capture permissions as last checked on resume; null until Home has checked once. */
@@ -375,7 +397,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      * listener heartbeat in preferences changes without notifying anyone.
      */
     val captureHealth: StateFlow<CaptureHealthEvaluator.Health?> = combine(
-        container.transactionRepository.observeTransactions(),
+        transactions,
         captureAccess,
         captureSnoozedUntil,
     ) { transactions, access, snoozedUntil ->
@@ -404,7 +426,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      */
     val netWorthTrend: StateFlow<NetWorthTrend?> = combine(
         container.accountRepository.observeActive(),
-        container.transactionRepository.observeTransactions(),
+        transactions,
         container.ratesRepository.observeRates(),
         container.ratesRepository.observeHistory(container.preferences.defaultCurrency),
     ) { accounts, transactions, rates, history ->
@@ -435,7 +457,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      */
     val onboarding: StateFlow<OnboardingChecklist.Checklist?> = combine(
         container.accountRepository.observeActive(),
-        container.transactionRepository.observeTransactions(),
+        transactions,
         captureAccess,
         onboardingDismissed,
     ) { accounts, transactions, access, dismissed ->
@@ -479,7 +501,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         container.subscriptionRepository.observeActive(),
         container.billRepository.observeAll(),
         container.accountRepository.observeActive(),
-        container.transactionRepository.observeLedgerEntries(),
+        ledgerEntries,
         container.ledgerFxFlow,
     ) { subscriptions, bills, accounts, entries, fx -> DigestSources(subscriptions, bills, accounts, entries, fx) }
 
@@ -491,7 +513,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      * date filter, on a rolling 7-day window.
      */
     val weeklyDigest: StateFlow<WhatChangedDigest.Digest?> = combine(
-        container.transactionRepository.observeTransactions(),
+        transactions,
         container.ratesRepository.observeRates(),
         container.categoryRepository.observeAll(),
         digestSources,
@@ -531,14 +553,15 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     /** Credit cards with a payment due within a week, or overdue -- the Dashboard's "Cards due" strip. */
     val cardsDue: StateFlow<List<CardPaymentReminders.CardReminder>> = combine(
         container.accountRepository.observeActive(),
-        container.transactionRepository.observeTransactions(),
-        container.transactionRepository.observeLedgerEntries(),
+        transactions,
+        ledgerEntries,
         container.ledgerFxFlow,
     ) { accounts, transactions, entries, fx ->
         CardPaymentReminders.dueSoon(
             CardPaymentReminders.build(accounts, transactions, entries, java.time.LocalDate.now(), fx),
         )
-    }.recoverAndRetry("DashboardViewModel.cardsDue", container) { emptyList() }
+    }.flowOn(Dispatchers.Default)
+        .recoverAndRetry("DashboardViewModel.cardsDue", container) { emptyList() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
@@ -551,7 +574,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      */
     val financialHealth: StateFlow<FinancialHealthState> = combine(
         ledgerState,
-        container.transactionRepository.observeTransactions(),
+        transactions,
         combine(container.subscriptionRepository.observeActive(), container.billRepository.observeAll()) { s, b -> s to b },
         combine(
             container.ratesRepository.observeRates(),
@@ -576,11 +599,12 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             ),
             categories = categories,
         )
-    }.recoverAndRetry("DashboardViewModel.financialHealth", container) { FinancialHealthState() }
+    }.flowOn(Dispatchers.Default)
+        .recoverAndRetry("DashboardViewModel.financialHealth", container) { FinancialHealthState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinancialHealthState())
 
     private val statsFlow = combine(
-        container.transactionRepository.observeTransactions(),
+        transactions,
         container.ratesRepository.observeRates(),
         showAllLedgerTransactions,
         dateRange,
@@ -594,7 +618,8 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             showAll,
             dateRange = range,
         )
-    }.recoverAndRetry("DashboardViewModel.stats", container) { DashboardStats() }
+    }.flowOn(Dispatchers.Default)
+        .recoverAndRetry("DashboardViewModel.stats", container) { DashboardStats() }
 
     private data class UiMeta(
         val refreshing: Boolean,
@@ -649,7 +674,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      * capped feed), narrowed to the carousel's account when one is selected, in the base currency.
      */
     val dayTotals: StateFlow<Map<LocalDate, DayTotal>> = combine(
-        container.transactionRepository.observeTransactions(),
+        transactions,
         container.ratesRepository.observeRates(),
         selectedAccountId,
     ) { transactions, rates, accountId ->
