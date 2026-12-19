@@ -1079,12 +1079,17 @@ private fun ExportDialog(
  * surface) but hand-rolled, rather than MMFilterChip, so height and padding
  * aren't inflated by the 48dp touch target.
  */
-/** "Dining" / "Food + 1 more" -- the parent first when a sub-category tree was selected. */
+/**
+ * "Dining" / "Food + 1 more" -- the parent first when a sub-category tree was selected. The "no
+ * category" id reads as "Uncategorized", and adds nothing when a category of that name is in the set.
+ */
 internal fun categoryFilterLabel(ids: Set<Long>, categories: List<com.xemmy.mmbank.domain.model.Category>): String {
     val chosen = categories.filter { it.id in ids }
-    if (chosen.isEmpty()) return "Selected categories"
+    val noCategory = ActivityFilters.NO_CATEGORY_ID in ids
+    if (chosen.isEmpty()) return if (noCategory) "Uncategorized" else "Selected categories"
     val root = chosen.firstOrNull { c -> c.parentCategoryId == null || c.parentCategoryId !in ids } ?: chosen.first()
-    val others = chosen.size - 1
+    val noCategoryIsCovered = chosen.any { it.name.equals("Uncategorized", ignoreCase = true) }
+    val others = chosen.size - 1 + if (noCategory && !noCategoryIsCovered) 1 else 0
     return if (others == 0) root.name else "${root.name} + $others more"
 }
 

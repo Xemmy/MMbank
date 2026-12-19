@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.report
 
 import com.xemmy.mmbank.domain.filter.ActivityDrillDown
+import com.xemmy.mmbank.domain.filter.ActivityFilters
 import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
@@ -189,5 +190,81 @@ class PeriodBreakdownTest {
         assertEquals(55.0, b.spending.first { it.category.id == 1L }.amount, 1e-9)   // 40 + 25 - 10
         assertEquals(160.0, b.spending.first { it.category.id == 3L }.amount, 1e-9)  // 100 + 20 x 3
         assertEquals(b.spendTotal, b.spending.sumOf { it.amount }, 1e-9)
+    }
+
+    /** What Activity lists after tapping [share]: its drill-down over the page's own window. */
+    private fun drilled(share: CategoryShare, b: PeriodBreakdown, txs: List<Transaction>): List<Transaction> {
+        val window = b.window!!
+        val filters = ActivityDrillDown(categoryIds = share.categoryIds, from = window.start, to = window.end).applyTo()
+        return TransactionFilterEngine.filter(txs, filters, zone = zone, today = today)
+    }
+
+    @Test
+    fun `the Uncategorized share drills into the rows with no category, with no Uncategorized category seeded`() {
+        val txs = listOf(
+            tx(LocalDate.of(2026, 3, 2), "30"),                                      // no category
+            tx(LocalDate.of(2026, 3, 3), "10", currency = "USD"),                    // no category, converted (x3)
+            tx(LocalDate.of(2026, 3, 4), "5", TransactionKind.REFUND),               // no category, gives money back
+            tx(LocalDate.of(2026, 3, 5), "50", categoryId = 77),                     // a category that no longer exists
+            tx(LocalDate.of(2026, 3, 6), "70", categoryId = 3),                      // Fuel
+            tx(LocalDate.of(2026, 3, 7), "400", TransactionKind.INCOME),             // no category, received
+            tx(LocalDate.of(2026, 3, 8), "200", TransactionKind.TRANSFER),           // listed by Activity, counts for nothing
+            tx(LocalDate.of(2026, 3, 9), "8", currency = "XXX"),                     // no rate: counted nowhere
+            tx(LocalDate.of(2026, 2, 28), "999"),                                    // day before the window
+        )
+        val b = build(txs)
+
+        val none = b.spending.first { it.category.name == "Uncategorized" }
+        assertEquals(105.0, none.amount, 1e-9)                                       // 30 + 10 x 3 - 5 + 50
+        // Not an empty set (that drops the filter and shows every row), and not the stand-in's id 0.
+        assertEquals(setOf(ActivityFilters.NO_CATEGORY_ID, 77L), none.categoryIds)
+        assertEquals(70.0, b.spending.first { it.category.id == 3L }.amount, 1e-9)
+
+        // Every share, the Uncategorized one included, totals the same in Activity as on the page.
+        b.spending.forEach { share ->
+            assertEquals(share.category.name, share.amount, LedgerMath.netSpend(drilled(share, b, txs), false, ::conv), 1e-9)
+        }
+        val rows = drilled(none, b, txs)
+        assertEquals(7, rows.size)                                                    // not the whole window
+        assertTrue(rows.none { it.categoryId == 3L })
+        assertTrue(rows.none { it.timestampMillis < b.window!!.start.atStartOfDay(zone).toInstant().toEpochMilli() })
+
+        // The money-in side reads rows with no category the same way.
+        val received = b.income.single()
+        assertEquals(setOf(ActivityFilters.NO_CATEGORY_ID), received.categoryIds)
+        assertEquals(400.0, received.amount, 1e-9)
+        assertEquals(received.amount, LedgerMath.income(drilled(received, b, txs), false, ::conv), 1e-9)
+    }
+
+    @Test
+    fun `the Uncategorized share also holds rows filed under the seeded Uncategorized category`() {
+        val uncategorized = Category(id = 9, name = "Uncategorized", icon = "x", colorHex = "#9E9E9E")
+        val txs = listOf(
+            tx(LocalDate.of(2026, 3, 2), "30"),                       // no category
+            tx(LocalDate.of(2026, 3, 3), "20", categoryId = 9),       // filed under Uncategorized
+            tx(LocalDate.of(2026, 3, 4), "70", categoryId = 3),       // Fuel
+        )
+        val b = PeriodBreakdownBuilder.build(txs, cats + uncategorized, month, today, zone, value = ::conv)
+
+        val none = b.spending.single { it.category.id == 9L }
+        assertEquals(50.0, none.amount, 1e-9)
+        assertEquals(setOf(9L, ActivityFilters.NO_CATEGORY_ID), none.categoryIds)
+        assertEquals(2, drilled(none, b, txs).size)
+        assertEquals(none.amount, LedgerMath.netSpend(drilled(none, b, txs), false, ::conv), 1e-9)
+        // Fuel's drill does not pick the uncategorized rows up.
+        val fuelRows = drilled(b.spending.single { it.category.id == 3L }, b, txs)
+        assertTrue(fuelRows.all { it.categoryId == 3L })
+    }
+
+    @Test
+    fun `a ledger where every row has a category never offers the no-category id`() {
+        val b = build(
+            listOf(
+                tx(LocalDate.of(2026, 3, 2), "60", categoryId = 1),
+                tx(LocalDate.of(2026, 3, 3), "40", categoryId = 3),
+                tx(LocalDate.of(2026, 3, 4), "500", TransactionKind.INCOME, categoryId = 3),
+            ),
+        )
+        assertTrue((b.spending + b.income).none { ActivityFilters.NO_CATEGORY_ID in it.categoryIds })
     }
 }

@@ -43,7 +43,12 @@ object ActivityFilterSummary {
             }
             filters.kind?.let { add("Type: ${it.label}") }
             filters.categoryIds?.let { ids ->
-                add("Category: " + ids.sorted().joinToString(", ") { categoryNames[it] ?: "#$it" })
+                // "No category" is how a drill-down asks for rows without one; a category named
+                // Uncategorized in the same set already says it.
+                val named = ids.filter { it != ActivityFilters.NO_CATEGORY_ID }.sorted().map { categoryNames[it] ?: "#$it" }
+                val noCategory = ActivityFilters.NO_CATEGORY_ID in ids &&
+                    named.none { it.equals("Uncategorized", ignoreCase = true) }
+                add("Category: " + (if (noCategory) listOf("No category") + named else named).joinToString(", "))
             }
             filters.labelIds?.let { ids ->
                 add("Tag: " + ids.sorted().joinToString(", ") { labelNames[it] ?: "#$it" })

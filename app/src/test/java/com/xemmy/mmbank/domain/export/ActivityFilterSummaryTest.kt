@@ -58,6 +58,20 @@ class ActivityFilterSummaryTest {
         assertEquals("Person: Sara; Type: Refund; Category: Food, Dining; Excluded from stats only; Needs review only", describe(f))
     }
 
+    @Test fun noCategoryReadsAsWordsNotANegativeNumber() {
+        val none = ActivityFilters.NO_CATEGORY_ID
+        assertEquals("Category: No category", describe(ActivityFilters(categoryIds = setOf(none))))
+        assertEquals("Category: No category, Food", describe(ActivityFilters(categoryIds = setOf(2, none))))
+        // A category that is itself called Uncategorized already says it.
+        val seeded = ActivityFilterSummary.describe(
+            filters = ActivityFilters(categoryIds = setOf(9, none)),
+            accountNames = emptyMap(),
+            categoryNames = mapOf(9L to "Uncategorized"),
+            labelNames = emptyMap(),
+        )
+        assertEquals("Category: Uncategorized", seeded)
+    }
+
     @Test fun unknownIdsFallBackToTheNumber() {
         assertEquals("Account: #9", describe(ActivityFilters(account = AccountFilter.Specific(9))))
         assertEquals("Account: unassigned", describe(ActivityFilters(account = AccountFilter.Unassigned)))

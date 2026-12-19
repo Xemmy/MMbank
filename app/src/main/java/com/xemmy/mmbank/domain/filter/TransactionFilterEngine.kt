@@ -79,7 +79,8 @@ data class ActivityFilters(
      * Only rows filed under one of these categories (a category plus its
      * sub-categories). Null = any. Set by a drill-down, e.g. from a Copilot
      * answer; there's no picker for it, so it shows as a removable row in
-     * More filters.
+     * More filters. [NO_CATEGORY_ID] in the set also keeps the rows that
+     * have no category at all.
      */
     val categoryIds: Set<Long>? = null,
     /** Only rows carrying at least one of these labels. Null = any. */
@@ -88,6 +89,15 @@ data class ActivityFilters(
     /** True when anything beyond the default (show-everything) is set. */
     val active: Boolean
         get() = this != ActivityFilters()
+
+    companion object {
+        /**
+         * Stands for "no category" inside [categoryIds] (and an encoded
+         * `cat=` drill-down). Room ids start at 1 and the Spending page's
+         * stand-in category uses 0, so a negative id can never be a real one.
+         */
+        const val NO_CATEGORY_ID: Long = -1L
+    }
 }
 
 /** Inclusive calendar-day window a date filter resolves to. */
@@ -216,7 +226,7 @@ object TransactionFilterEngine {
         if (f.maxAmount != null && tx.amount > f.maxAmount) return false
         if (f.source != null && tx.source != f.source) return false
         if (f.kind != null && tx.kind != f.kind) return false
-        if (f.categoryIds != null && tx.categoryId !in f.categoryIds) return false
+        if (f.categoryIds != null && (tx.categoryId ?: ActivityFilters.NO_CATEGORY_ID) !in f.categoryIds) return false
         if (f.labelIds != null && labelsOf(tx.id).none { it in f.labelIds }) return false
         when (f.analyticsStatus) {
             AnalyticsStatusFilter.INCLUDED_ONLY -> if (tx.excludeFromStats) return false

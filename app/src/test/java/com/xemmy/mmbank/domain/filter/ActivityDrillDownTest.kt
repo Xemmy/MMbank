@@ -64,6 +64,19 @@ class ActivityDrillDownTest {
     }
 
     @Test
+    fun `the no-category id survives encoding and reaches the filters`() {
+        val none = ActivityFilters.NO_CATEGORY_ID
+        val d = ActivityDrillDown(categoryIds = setOf(9, none), from = oct1, to = oct31)
+        assertEquals("cat=-1,9;from=2026-10-01;to=2026-10-31", d.encode())
+        assertEquals(d, ActivityDrillDown.parse(d.encode()))
+        assertEquals(setOf(9L, none), ActivityDrillDown.parse(d.encode())!!.applyTo().categoryIds)
+        // On its own it is a real filter, not an empty (no-op) drill-down.
+        val alone = ActivityDrillDown(categoryIds = setOf(none))
+        assertFalse(alone.isEmpty)
+        assertEquals(setOf(none), ActivityDrillDown.parse(alone.encode())!!.applyTo().categoryIds)
+    }
+
+    @Test
     fun `a route argument is applied once per screen visit, not again on coming back`() {
         // First arrival: nothing applied yet.
         assertTrue(ActivityDrillDown.shouldApply("unassigned", lastApplied = null))

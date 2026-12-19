@@ -942,6 +942,7 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 | J2 | Alerts stay off the secure lock screen while App lock or Hide balances is on | 0.158.0 | ✅ 0.158.0 |
 | J3 | Home reads the ledger once per change (one shared stream) and does its maths off the main thread | 0.158.1 | ✅ 0.158.1 (CI run 50484820896 green) |
 | J4 | Budgets shows spend that has no category on a "No category" line (it was in "All" but in no row, so the lines did not add up), tapping it opens the Uncategorized queue; the Spending page's Labels section says a transaction counts under every label it carries | 0.159.0 | ✅ 0.159.0 (CI run 50496114401 green) |
+| J5 | The Spending page's "Uncategorized" share (and Copilot's Uncategorized answers) open Activity with the rows that have no category; before they showed only rows filed under the seeded "Uncategorized" category, or, with none seeded, every row in the window | 0.159.1 | ✅ 0.159.1 |
 
 **Open, not taken up this round:**
 - Scheduled automatic backups (#67): needs a chosen folder (SAF) and a backup-key policy.
@@ -949,7 +950,7 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 - Move from the legacy SQLCipher artifact to `net.zetetic:sqlcipher-android` (16 KB page-size devices).
 - Move UI text into string resources, then an Arabic translation and an RTL pass.
 - `MonthlyClose.billsOpen`: a late payment of last month's bill made during the month (paid 3 Nov for October, so the bill is now due 28 Nov) counts as "paid in the month", which hides November's own unpaid bill. Same shape as the loan fix I27.
-- The Spending page's "Uncategorized" share opens Activity without the rows that have no category at all: `TransactionFilterEngine` matches `tx.categoryId !in categoryIds`, which a null category never satisfies, so the drill-down shows only rows filed under the seeded "Uncategorized" category (or, with no such category, the fallback share has no ids and the drill is unfiltered by category). Needs a "no category" value in `ActivityFilters` / `ActivityDrillDown` and a chip for it.
+- The Budgets screen's other amounts (All, caps, "spent", the hint) are not masked by Hide balances; only the 0.159.0 "No category" line is.
 
 ## Where things stand after 0.99.0
 

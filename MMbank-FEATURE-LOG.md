@@ -5435,3 +5435,21 @@ CI green: run 50496114401 (commit 07a97bd): unit tests, debug APK and publish.
 Tests: `CategoryBudgetCalculatorTest` (null-category total net of refunds and kept out of the categories, conversion and an unconvertible row, month window and rows the ledger ignores, never negative), `BudgetListBuilderTest` (the line is in no row, rows plus line equal everything spent, month boundaries), `PeriodBreakdownTest` (each category share drills into exactly the rows it counted, mixed currencies, both window ends, a sub-category, a refund, a transfer and an unconvertible row).
 
 Not covered by CI: the new line as rendered (placement under the list and the "All categories" button, its text), its tap opening the Uncategorized queue and coming back, masking while Hide balances is on, the Labels caption as rendered.
+
+## Uncategorized drill-down shows the uncategorized rows (0.159.1)
+Tracker J5 (Part J). This is the "Found, not fixed" item from 0.159.0.
+
+**What was wrong**
+- On the Spending page, tapping the **Uncategorized** share opened Activity without the rows that have no category. `TransactionFilterEngine` kept a row only when `tx.categoryId in categoryIds`, which a null category never satisfies. With the seeded "Uncategorized" category the drill showed only rows explicitly filed under it; with none seeded the share carried an empty id set, which `ActivityDrillDown.applyTo` reads as "no category filter", so Activity listed every row in the window.
+- The same two shapes were in Copilot's "See transactions": a top-categories answer led by Uncategorized drilled with an empty set (everything), and a question about the Uncategorized category left the null rows out.
+
+**What changed**
+- `ActivityFilters.NO_CATEGORY_ID` (-1): inside `categoryIds` it matches rows whose category is null. Real ids start at 1 and the stand-in category uses 0, so it cannot clash. It rides in the existing `cat=` argument (negative ids already parse), so there is no new filter field and nothing that can stay active but invisible: the chip, the "More filters" count, Clear and the export summary all handle it as a category id.
+- `PeriodBreakdownBuilder.shares` adds it to the Uncategorized share (the seeded category's own id and children stay in the set), plus any category id a row carries that no longer exists, since those rows are filed under Uncategorized too. Both the spending and the money-in side.
+- Copilot's `drill()` adds it for a category subject named Uncategorized (the same test `matchesSubject` already used); `topCategories` drills a null top into `{NO_CATEGORY_ID}` plus orphaned ids.
+- The Activity chip reads "Category: Uncategorized" and the export summary "Category: No category". Neither repeats itself when a category called Uncategorized is in the same set.
+- No schema or backup change; no figure changes. The Spending page and Activity now total the same rows for every share, which the drill-consistency test pins.
+
+Tests: `PeriodBreakdownTest` (no Uncategorized category seeded, with a refund, a converted row, an unconvertible row, an orphaned id, a transfer, an income row and a row outside the window; with the seeded category; a ledger with no uncategorized rows never offers the id), `TransactionFilterEngineCategoryTest` (alone, with real ids, and without it), `ActivityDrillDownTest` (round trip, applies to the filters, not an empty drill), `ActivityFilterSummaryTest`, `CategoryFilterLabelTest`, `CopilotAnswerEngineTest` (an Uncategorized-led answer, an Uncategorized subject, other subjects unchanged).
+
+Not covered by CI: tapping the share on a device and the chip as rendered ("Category: Uncategorized" with its ✕), Copilot's "See transactions" button for both answers, clearing the chip. Check that Activity's list for the share adds up to the figure on the Spending page.

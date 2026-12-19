@@ -1,6 +1,9 @@
 package com.xemmy.mmbank.domain.intelligence.copilot
 
+import com.xemmy.mmbank.domain.filter.ActivityFilters
 import com.xemmy.mmbank.domain.filter.DateWindow
+import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
+import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -152,6 +155,41 @@ class CopilotAnswerEngineTest {
         val a = ask(CopilotIntent.TOP_CATEGORIES)
         assertEquals("Your top categories this month: Dining AED 80.00 (62%), Groceries AED 50.00 (38%).", a.text)
         assertEquals(setOf(2L), a.drillDown!!.categoryIds)
+    }
+
+    @Test
+    fun `when Uncategorized leads the top categories, the drill-down holds the rows with no category`() {
+        val rows = listOf(
+            tx("200", nov(2), merchant = "Mystery"),                         // no category
+            tx("30", nov(4), merchant = "Old shop", categoryId = 77),        // a category that no longer exists
+            tx("50", nov(3), merchant = "Zuma", categoryId = 2),
+        )
+        val a = ask(CopilotIntent.TOP_CATEGORIES, rows = rows)
+        assertTrue(a.text, a.text.startsWith("Your top categories this month: Uncategorized AED 230.00"))
+        val drill = a.drillDown!!
+        // Not an empty set, which would drop the category filter and show every row.
+        assertEquals(setOf(ActivityFilters.NO_CATEGORY_ID, 77L), drill.categoryIds)
+        val shown = TransactionFilterEngine.filter(rows, drill.applyTo(), zone = zone, today = today)
+        assertEquals(230.0, LedgerMath.netSpend(shown, false, toBase), 1e-9)
+        assertEquals(2, shown.size)
+    }
+
+    @Test
+    fun `an Uncategorized category subject drills into rows with no category as well`() {
+        val uncategorized = CopilotSubject.CategorySubject(9, "Uncategorized", setOf(9L))
+        val rows = listOf(
+            tx("40", nov(2), merchant = "Mystery"),                           // no category
+            tx("10", nov(3), merchant = "Shop", categoryId = 9),              // filed under Uncategorized
+            tx("70", nov(4), merchant = "Zuma", categoryId = 2),
+        )
+        val a = ask(CopilotIntent.SPEND, uncategorized, rows = rows)
+        assertEquals("You spent AED 50.00 on Uncategorized this month (2 purchases).", a.text)
+        val drill = a.drillDown!!
+        assertEquals(setOf(9L, ActivityFilters.NO_CATEGORY_ID), drill.categoryIds)
+        val shown = TransactionFilterEngine.filter(rows, drill.applyTo(), zone = zone, today = today)
+        assertEquals(50.0, LedgerMath.netSpend(shown, false, toBase), 1e-9)
+        // Other category subjects are left exactly as they were.
+        assertEquals(setOf(2L), ask(CopilotIntent.SPEND, dining, rows = rows).drillDown!!.categoryIds)
     }
 
     @Test

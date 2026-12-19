@@ -34,6 +34,20 @@ class TransactionFilterEngineCategoryTest {
     }
 
     @Test
+    fun `the no-category id keeps rows that have no category, alone or with real categories`() {
+        val none = ActivityFilters.NO_CATEGORY_ID
+        assertEquals(listOf(4L), TransactionFilterEngine.filter(rows, ActivityFilters(categoryIds = setOf(none)), zone = zone, today = today).map { it.id })
+        assertEquals(listOf(1L, 4L), TransactionFilterEngine.filter(rows, ActivityFilters(categoryIds = setOf(2, none)), zone = zone, today = today).map { it.id })
+        // Real ids are positive, so the sentinel never matches a categorised row.
+        assertEquals(1, TransactionFilterEngine.activeSecondaryFilterCount(ActivityFilters(categoryIds = setOf(none))))
+    }
+
+    @Test
+    fun `without the no-category id, rows without a category stay out`() {
+        assertEquals(listOf(1L, 2L, 3L), TransactionFilterEngine.filter(rows, ActivityFilters(categoryIds = setOf(2, 3, 5)), zone = zone, today = today).map { it.id })
+    }
+
+    @Test
     fun `null means any category, including uncategorized rows`() {
         assertEquals(4, TransactionFilterEngine.filter(rows, ActivityFilters(), zone = zone, today = today).size)
     }

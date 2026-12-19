@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.report
 
+import com.xemmy.mmbank.domain.filter.ActivityFilters
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.domain.ledger.LedgerMath
@@ -18,7 +19,10 @@ data class BucketFlow(val window: DateWindow, val income: Double, val spend: Dou
 /** One top-level category's part of a window. Sub-categories are rolled into their parent. */
 data class CategoryShare(
     val category: Category,
-    /** The parent's own id plus every sub-category id, for an Activity drill-down. */
+    /**
+     * The parent's own id plus every sub-category id, for an Activity drill-down. The
+     * Uncategorized share also carries [ActivityFilters.NO_CATEGORY_ID] so rows without a category are in it.
+     */
     val categoryIds: Set<Long>,
     val amount: Double,
     val count: Int,
@@ -145,6 +149,9 @@ object PeriodBreakdownBuilder {
             return own.parentCategoryId?.let(byId::get) ?: own
         }
 
+        // Ids a row can carry that no category owns any more; topLevel files them under the fallback too.
+        val orphanIds = txs.mapNotNull { it.categoryId }.filter { it !in byId }.toSet()
+
         val grouped = txs.groupBy { topLevel(it.categoryId) }
         val rows = grouped.mapNotNull { (category, rowsOf) ->
             val total = if (spendSide) LedgerMath.netSpend(rowsOf, raw, value) else LedgerMath.income(rowsOf, raw, value)
@@ -154,8 +161,12 @@ object PeriodBreakdownBuilder {
         return rows
             .sortedByDescending { it.second }
             .map { (category, total, count) ->
-                val ids = if (category.id == 0L) emptySet()
+                val own = if (category.id == 0L) emptySet()
                 else setOf(category.id) + categories.filter { it.parentCategoryId == category.id }.map { it.id }
+                // The fallback share also counts rows with no category (or an orphaned one). Without
+                // the "no category" id its drill-down would miss them, or, with an empty set, drop
+                // the category filter and show everything.
+                val ids = if (category == fallback) own + ActivityFilters.NO_CATEGORY_ID + orphanIds else own
                 CategoryShare(category, ids, total, count, if (sum > 0.0) total / sum * 100.0 else 0.0)
             }
     }

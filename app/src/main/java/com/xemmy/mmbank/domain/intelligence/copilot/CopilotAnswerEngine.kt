@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.intelligence.copilot
 
 import com.xemmy.mmbank.domain.filter.ActivityDrillDown
+import com.xemmy.mmbank.domain.filter.ActivityFilters
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
@@ -158,8 +159,12 @@ object CopilotAnswerEngine {
 
         fun drill(window: DateWindow = query.window, extraQuery: String? = null): ActivityDrillDown {
             val s = query.subject
+            // matchesSubject counts rows with no category under "Uncategorized"; the drill must too.
+            val categoryIds = (s as? CopilotSubject.CategorySubject)?.let { cs ->
+                if (cs.label.equals(UNCATEGORIZED, ignoreCase = true)) cs.categoryIds + ActivityFilters.NO_CATEGORY_ID else cs.categoryIds
+            }.orEmpty()
             return ActivityDrillDown(
-                categoryIds = (s as? CopilotSubject.CategorySubject)?.categoryIds.orEmpty(),
+                categoryIds = categoryIds,
                 from = window.start,
                 to = window.end,
                 query = extraQuery ?: (s as? CopilotSubject.MerchantSubject)?.phrase.orEmpty(),
@@ -212,8 +217,12 @@ object CopilotAnswerEngine {
                 "${id?.let { byId.getValue(it).name } ?: UNCATEGORIZED} ${money(amount)} (${percent(amount / grand * 100)})"
             }
             val topId = totals.first().first
+            // A null top is the "Uncategorized" line: rows with no category (or one that no longer exists).
+            // An empty set would drop the category filter and show every row.
+            val topIds = topId?.let { setOf(it) }
+                ?: (setOf(ActivityFilters.NO_CATEGORY_ID) + rows.mapNotNull { it.categoryId }.filter { it !in byId })
             val drill = ActivityDrillDown(
-                categoryIds = topId?.let { setOf(it) }.orEmpty(),
+                categoryIds = topIds,
                 from = query.window.start,
                 to = query.window.end,
                 query = (query.subject as? CopilotSubject.MerchantSubject)?.phrase.orEmpty(),
