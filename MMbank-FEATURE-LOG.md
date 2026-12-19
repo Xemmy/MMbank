@@ -5439,6 +5439,8 @@ Not covered by CI: the new line as rendered (placement under the list and the "A
 ## Uncategorized drill-down shows the uncategorized rows (0.159.1)
 Tracker J5 (Part J). This is the "Found, not fixed" item from 0.159.0.
 
+CI green: run 50499230339 (commit 025eed4): unit tests, debug APK and publish.
+
 **What was wrong**
 - On the Spending page, tapping the **Uncategorized** share opened Activity without the rows that have no category. `TransactionFilterEngine` kept a row only when `tx.categoryId in categoryIds`, which a null category never satisfies. With the seeded "Uncategorized" category the drill showed only rows explicitly filed under it; with none seeded the share carried an empty id set, which `ActivityDrillDown.applyTo` reads as "no category filter", so Activity listed every row in the window.
 - The same two shapes were in Copilot's "See transactions": a top-categories answer led by Uncategorized drilled with an empty set (everything), and a question about the Uncategorized category left the null rows out.

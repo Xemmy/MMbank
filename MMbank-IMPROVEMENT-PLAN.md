@@ -942,7 +942,7 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 | J2 | Alerts stay off the secure lock screen while App lock or Hide balances is on | 0.158.0 | ✅ 0.158.0 |
 | J3 | Home reads the ledger once per change (one shared stream) and does its maths off the main thread | 0.158.1 | ✅ 0.158.1 (CI run 50484820896 green) |
 | J4 | Budgets shows spend that has no category on a "No category" line (it was in "All" but in no row, so the lines did not add up), tapping it opens the Uncategorized queue; the Spending page's Labels section says a transaction counts under every label it carries | 0.159.0 | ✅ 0.159.0 (CI run 50496114401 green) |
-| J5 | The Spending page's "Uncategorized" share (and Copilot's Uncategorized answers) open Activity with the rows that have no category; before they showed only rows filed under the seeded "Uncategorized" category, or, with none seeded, every row in the window | 0.159.1 | ✅ 0.159.1 |
+| J5 | The Spending page's "Uncategorized" share (and Copilot's Uncategorized answers) open Activity with the rows that have no category; before they showed only rows filed under the seeded "Uncategorized" category, or, with none seeded, every row in the window | 0.159.1 | ✅ 0.159.1 (CI run 50499230339 green) |
 
 **Open, not taken up this round:**
 - Scheduled automatic backups (#67): needs a chosen folder (SAF) and a backup-key policy.
