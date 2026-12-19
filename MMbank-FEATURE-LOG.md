@@ -5503,6 +5503,8 @@ Not covered by CI: capture on a real phone with real SMS (the wiring in `Transac
 ## Sort with the shop list: fix the uncategorized backlog by shop (0.162.0)
 Tracker K2 (Part K). Plan: section 7.9 of `MMbank-WHATS-LEFT.md`.
 
+CI green: run 50512287450 (commit a0ed26e): unit tests, debug APK and publish.
+
 **What changed**
 - The To review inbox shows a "Sort with the shop list" card whenever the shop list can place some of the waiting payments. It opens a new screen that groups those payments by shop ("Carrefour ×23 · Supermarket → Groceries", with the total when all are in one currency).
 - Each shop has **Accept** (files its payments under the suggested category) and **Change** (the usual category picker, including creating a category). **Accept all** files every shop at once. Nothing is filed until you accept.
