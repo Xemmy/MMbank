@@ -119,6 +119,13 @@ fun SpendingDetailScreen(
             }
             if (b.labels.isNotEmpty()) {
                 item { Text("Labels", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
+                item {
+                    Text(
+                        "A transaction counts under every label it carries, so these can add up to more than the total.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MMTheme.colors.textSecondary,
+                    )
+                }
                 items(b.labels, key = { "label_" + it.label.id }) { share ->
                     MMCard(Modifier.fillMaxWidth()) {
                         ListRow(

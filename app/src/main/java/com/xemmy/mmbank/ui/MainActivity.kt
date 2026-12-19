@@ -697,6 +697,7 @@ private fun AppNavHost(
             BudgetsScreen(
                 onBack = { navController.goBack() },
                 onOpenCategories = { navController.navigate("categories") },
+                onOpenUncategorized = { navController.navigate(Routes.UNCATEGORIZED_QUEUE) },
             )
         }
         composable("categories") {

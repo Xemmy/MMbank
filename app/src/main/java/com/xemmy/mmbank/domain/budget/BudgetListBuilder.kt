@@ -69,6 +69,26 @@ object BudgetListBuilder {
             .sortedWith(compareByDescending<BudgetListRow> { it.spent }.thenBy { it.category.name.lowercase() })
     }
 
+    /**
+     * This month's net spend on rows with no category, base currency. These are in no row of
+     * [build] (a row is a category) yet they are part of the "All" total, so the Budgets page shows
+     * them on a line of their own and the rows plus this line add up to "All" (apart from spend in
+     * a currency with no rate, which is left out of both, and spend in an income-side category).
+     * Same month window and spend rules as the rows ([CategoryBudgetCalculator.monthSpend]).
+     */
+    fun uncategorizedSpend(
+        transactions: List<Transaction>,
+        baseCurrency: String,
+        convert: (String, BigDecimal) -> BigDecimal?,
+        today: LocalDate,
+        zone: ZoneId,
+    ): BigDecimal {
+        val monthStart = today.withDayOfMonth(1)
+        val start = monthStart.atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = monthStart.plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        return CategoryBudgetCalculator.monthSpend(transactions, baseCurrency, start, end, convert).uncategorized
+    }
+
     /** "You spend about 540 a month" figure to suggest, rounded to a tidy number; null with no history. */
     fun suggestedCap(row: BudgetListRow): BigDecimal? {
         val basis = if (row.monthlyAverage.signum() > 0) row.monthlyAverage else row.spent

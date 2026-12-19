@@ -28,12 +28,17 @@ data class BudgetsUiState(
     val overallBudget: Double = 0.0,
     /** Everything spent this month, base currency, by the one Spent definition. */
     val overallSpent: Double = 0.0,
+    /** This month's spend on rows with no category: in no row above, but part of [overallSpent]. */
+    val uncategorizedSpent: Double = 0.0,
     val loaded: Boolean = false,
 )
 
 class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
 
     private val overall = MutableStateFlow(container.preferences.monthlySpendBudget)
+
+    /** Live "hide balances" switch, for the lines that mask their amount. */
+    val hideBalances: StateFlow<Boolean> = container.hideBalances
 
     val uiState: StateFlow<BudgetsUiState> = combine(
         container.categoryRepository.observeAll(),
@@ -56,6 +61,7 @@ class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
             currency = currency,
             overallBudget = overallBudget,
             overallSpent = LedgerMath.netSpend(inMonth) { tx -> convert(tx.currencyCode, tx.amount)?.toDouble() },
+            uncategorizedSpent = BudgetListBuilder.uncategorizedSpend(transactions, currency, convert, today, zone).toDouble(),
             loaded = true,
         )
     }.flowOn(Dispatchers.Default)

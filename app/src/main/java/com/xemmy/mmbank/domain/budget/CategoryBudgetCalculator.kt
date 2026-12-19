@@ -55,6 +55,11 @@ object CategoryBudgetCalculator {
     data class MonthSpend(
         val byCategory: Map<Long, BigDecimal>,
         val uncountedByCurrency: Map<String, BigDecimal> = emptyMap(),
+        /**
+         * Net spend (base currency, never negative) on rows with no category. They belong to no
+         * budget, so they are not in [byCategory], but they are part of everything spent.
+         */
+        val uncategorized: BigDecimal = BigDecimal.ZERO,
     ) {
         val hasUncounted: Boolean get() = uncountedByCurrency.isNotEmpty()
     }
@@ -84,7 +89,8 @@ object CategoryBudgetCalculator {
      * the money back to the category's envelope, and transfers, card
      * payments, income and hidden rows are skipped -- so this agrees with
      * every other spend total in the app. Transactions with no dynamic
-     * category are skipped -- they belong to no budget.
+     * category belong to no budget, so they are left out of
+     * [MonthSpend.byCategory] and totalled in [MonthSpend.uncategorized].
      *
      * A row in another currency is converted with [convert] (see
      * [converter]); when that returns null the row goes into
@@ -105,12 +111,18 @@ object CategoryBudgetCalculator {
     ): MonthSpend {
         val sums = mutableMapOf<Long, BigDecimal>()
         val uncounted = mutableMapOf<String, BigDecimal>()
+        var noCategory = BigDecimal.ZERO
         for (tx in transactions) {
             if (!LedgerMath.affectsSpend(tx)) continue
             if (tx.timestampMillis < startMillis || tx.timestampMillis >= endMillisExclusive) continue
-            val categoryId = tx.categoryId ?: continue
             val delta = LedgerMath.spendDelta(tx)
             val inBase = convert(tx.currencyCode, delta)
+            val categoryId = tx.categoryId
+            if (categoryId == null) {
+                // Not budgeted, so a missing rate is not reported against any cap either.
+                if (inBase != null) noCategory += inBase
+                continue
+            }
             if (inBase == null) {
                 val code = tx.currencyCode.uppercase()
                 uncounted[code] = (uncounted[code] ?: BigDecimal.ZERO) + delta
@@ -121,6 +133,7 @@ object CategoryBudgetCalculator {
         return MonthSpend(
             byCategory = sums.mapValues { (_, v) -> v.max(BigDecimal.ZERO) },
             uncountedByCurrency = uncounted.filterValues { it.signum() > 0 },
+            uncategorized = noCategory.max(BigDecimal.ZERO),
         )
     }
 

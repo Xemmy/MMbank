@@ -47,9 +47,11 @@ import java.math.BigDecimal
 fun BudgetsScreen(
     onBack: () -> Unit,
     onOpenCategories: () -> Unit,
+    onOpenUncategorized: () -> Unit,
     viewModel: BudgetsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     var showAll by remember { mutableStateOf(false) }
     var editingOverall by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<BudgetListRow?>(null) }
@@ -94,6 +96,13 @@ fun BudgetsScreen(
             }
             if (!showAll && state.rows.size > BudgetListBuilder.TOP_COUNT) {
                 item { TextButton(onClick = { showAll = true }) { Text("All categories (${state.rows.size})") } }
+            }
+            // Spend on rows with no category is in no line above but is part of "All": show it, so
+            // the lines add up, and let a tap go and sort those rows.
+            if (state.uncategorizedSpent > 0.0) {
+                item(key = "no_category") {
+                    UncategorizedLine(spent = state.uncategorizedSpent, currency = state.currency, hidden = hidden, onClick = onOpenUncategorized)
+                }
             }
             item {
                 TextButton(onClick = onOpenCategories) { Text("Edit categories") }
@@ -151,6 +160,20 @@ private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Dou
                 )
             }
         }
+    }
+}
+
+/** Read-only: spend with no category has no cap to set; tapping opens the queue that gives it one. */
+@Composable
+private fun UncategorizedLine(spent: Double, currency: String, hidden: Boolean, onClick: () -> Unit) {
+    MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
+        ListRow(
+            title = "\uD83C\uDFF7\uFE0F No category",
+            subtitle = "Spent ${moneyLabel(spent, currency, hidden)} this month, in none of the budgets above",
+            trailing = {
+                Text("Sort", style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
+            },
+        )
     }
 }
 

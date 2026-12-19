@@ -1,7 +1,9 @@
 package com.xemmy.mmbank.domain.report
 
+import com.xemmy.mmbank.domain.filter.ActivityDrillDown
 import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.filter.PeriodWindow
+import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
@@ -160,5 +162,32 @@ class PeriodBreakdownTest {
     @Test
     fun `no labels in use gives no label rows`() {
         assertTrue(build(listOf(tx(LocalDate.of(2026, 3, 2), "10", categoryId = 3))).labels.isEmpty())
+    }
+
+    @Test
+    fun `each category share drills into exactly the rows it counted, in a mixed-currency ledger`() {
+        val txs = listOf(
+            tx(LocalDate.of(2026, 3, 1), "100", categoryId = 3),                              // first day of the window
+            tx(LocalDate.of(2026, 3, 31), "40", categoryId = 1),                              // last day of the window
+            tx(LocalDate.of(2026, 3, 10), "25", categoryId = 2),                              // sub-category of Food
+            tx(LocalDate.of(2026, 3, 11), "20", currency = "USD", categoryId = 3),            // converted (x3)
+            tx(LocalDate.of(2026, 3, 12), "99", currency = "XXX", categoryId = 1),            // no rate: counted nowhere
+            tx(LocalDate.of(2026, 3, 13), "10", TransactionKind.REFUND, categoryId = 1),      // gives money back to Food
+            tx(LocalDate.of(2026, 3, 14), "900", TransactionKind.TRANSFER, categoryId = 3),   // listed by Activity, counts for nothing
+            tx(LocalDate.of(2026, 2, 28), "999", categoryId = 3),                             // day before the window
+            tx(LocalDate.of(2026, 4, 1), "999", categoryId = 3),                              // day after the window
+        )
+        val b = build(txs)
+        val window = b.window!!
+        assertEquals(2, b.spending.size)
+        b.spending.forEach { share ->
+            val filters = ActivityDrillDown(categoryIds = share.categoryIds, from = window.start, to = window.end).applyTo()
+            val rows = TransactionFilterEngine.filter(txs, filters, zone = zone, today = today)
+            // What Activity totals for the drilled-in rows is what the Spending page showed for the share.
+            assertEquals(share.category.name, share.amount, LedgerMath.netSpend(rows, false, ::conv), 1e-9)
+        }
+        assertEquals(55.0, b.spending.first { it.category.id == 1L }.amount, 1e-9)   // 40 + 25 - 10
+        assertEquals(160.0, b.spending.first { it.category.id == 3L }.amount, 1e-9)  // 100 + 20 x 3
+        assertEquals(b.spendTotal, b.spending.sumOf { it.amount }, 1e-9)
     }
 }

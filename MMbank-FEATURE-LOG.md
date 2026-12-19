@@ -5413,3 +5413,23 @@ CI green: run 50484820896 (commit 9c478fd, after a test compile fix in 2934cd1's
 Tests: new `SharedLatestTest` (three collectors share one upstream; a change reaches all of them; a late collector gets the latest value without a new query; after a stop the cached value is dropped and the next collector reads afresh).
 
 Not covered by CI: Home and the Dashboard tab on a device. Check that the figures match 0.158.0 (net worth, month net, cards due, safe to spend, the feed and its day totals), that a new SMS updates every card, that flipping Demo mode still swaps the data, and that scrolling Home while messages arrive stays smooth.
+
+## Budgets: spend with no category (0.159.0)
+Tracker J4 (Part J).
+
+**What changed**
+- Budgets has a **No category** line under the category rows when this month has spend on rows with no category (a capture the category guesser could not place). Before, that spend counted in **All** but sat in no row, so the lines never added up to it. The line is read-only (a category-less row has no cap to set); tapping it opens the Uncategorized queue, which lists exactly those rows. Its amount follows Hide balances.
+- The Spending page's Labels section now says a transaction counts under every label it carries, so label totals can add up to more than the total.
+- No figure changes anywhere else, no schema or backup change.
+
+**Design notes**
+- `CategoryBudgetCalculator.MonthSpend` gained `uncategorized` (net, in the base currency, never negative) beside `byCategory`; the loop used to `continue` on a null category before converting, now it converts and totals it apart. A row in a currency with no rate is left out silently, as before (it belongs to no cap, so it is not in the "not counted toward caps" notice). `BudgetListBuilder.uncategorizedSpend` reads it for the current month, so `build`'s return type and the Budgets widget are untouched.
+- It uses the same `LedgerMath` rules as every row, so category rows plus the line equal **All** (apart from an unconvertible currency, which both leave out, and spend in an income-side category).
+
+**Found, not fixed:** the Spending page's "Uncategorized" share drills into Activity without the rows that have no category (see Part J, open list): `TransactionFilterEngine` never matches a null category against a category filter. Needs a "no category" filter value first.
+
+**Also noticed:** the Budgets screen's other amounts (All, caps, "spent", the hint) are not masked by Hide balances; only the new line is. Not changed here.
+
+Tests: `CategoryBudgetCalculatorTest` (null-category total net of refunds and kept out of the categories, conversion and an unconvertible row, month window and rows the ledger ignores, never negative), `BudgetListBuilderTest` (the line is in no row, rows plus line equal everything spent, month boundaries), `PeriodBreakdownTest` (each category share drills into exactly the rows it counted, mixed currencies, both window ends, a sub-category, a refund, a transfer and an unconvertible row).
+
+Not covered by CI: the new line as rendered (placement under the list and the "All categories" button, its text), its tap opening the Uncategorized queue and coming back, masking while Hide balances is on, the Labels caption as rendered.

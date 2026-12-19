@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.budget
 
+import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -78,6 +79,50 @@ class BudgetListBuilderTest {
             ),
         )
         assertEquals(0, BigDecimal("70").compareTo(r.single { it.category.id == 3L }.spent))
+    }
+
+    // -- spend with no category ------------------------------------------------------------
+
+    private fun noCategory(day: LocalDate, amount: String, kind: TransactionKind = TransactionKind.SPEND) =
+        tx(day, amount, 1, kind).copy(categoryId = null)
+
+    private fun uncategorized(txs: List<Transaction>) =
+        BudgetListBuilder.uncategorizedSpend(txs, "AED", convert, today, zone)
+
+    @Test
+    fun `spend with no category is in no row but is totalled for a line of its own`() {
+        val txs = listOf(
+            tx(LocalDate.of(2026, 3, 2), "200", 1),
+            noCategory(LocalDate.of(2026, 3, 3), "70"),
+            noCategory(LocalDate.of(2026, 3, 4), "30"),
+            noCategory(LocalDate.of(2026, 3, 5), "20", TransactionKind.REFUND),
+            noCategory(LocalDate.of(2026, 3, 6), "999", TransactionKind.TRANSFER),
+        )
+        assertEquals(0, BigDecimal("80").compareTo(uncategorized(txs)))
+        // The rows still hold only categorised spend.
+        assertEquals(0, BigDecimal("200").compareTo(rows(txs).single().spent))
+    }
+
+    @Test
+    fun `the rows and the no-category line add up to everything spent this month`() {
+        val txs = listOf(
+            tx(LocalDate.of(2026, 3, 2), "60", 1), tx(LocalDate.of(2026, 3, 3), "40", 2), // Food + its sub-category
+            tx(LocalDate.of(2026, 3, 4), "50", 3),
+            noCategory(LocalDate.of(2026, 3, 5), "25"), noCategory(LocalDate.of(2026, 3, 6), "5"),
+        )
+        val all = LedgerMath.netSpend(txs) { it.amount.toDouble() }
+        assertEquals(all, rows(txs).sumOf { it.spent.toDouble() } + uncategorized(txs).toDouble(), 1e-9)
+    }
+
+    @Test
+    fun `only this month counts toward the no-category line, and no spend gives zero`() {
+        assertEquals(0, BigDecimal.ZERO.compareTo(uncategorized(emptyList())))
+        val txs = listOf(
+            noCategory(LocalDate.of(2026, 2, 28), "99"), // last month
+            noCategory(LocalDate.of(2026, 3, 1), "12"),  // first day counts
+            noCategory(LocalDate.of(2026, 4, 1), "99"),  // next month
+        )
+        assertEquals(0, BigDecimal("12").compareTo(uncategorized(txs)))
     }
 
     @Test

@@ -324,6 +324,55 @@ class CategoryBudgetCalculatorTest {
         assertTrue(!result.hasUncounted)
     }
 
+    // -- monthSpend: rows with no category ---------------------------------------
+
+    private fun refundOf(amount: String, categoryId: Long? = null) =
+        tx(amount, categoryId = categoryId, direction = TransactionDirection.CREDIT)
+            .copy(kind = com.xemmy.mmbank.domain.model.TransactionKind.REFUND)
+
+    @Test
+    fun `spend with no category is totalled apart, net of refunds, and stays out of the categories`() {
+        val result = monthSpend(
+            emptyMap(),
+            tx("30.00"), tx("45.00", categoryId = null), tx("20.00", categoryId = null), refundOf("10.00"),
+        )
+        assertEquals(setOf(1L), result.byCategory.keys)
+        assertEquals(0, BigDecimal("30.00").compareTo(result.byCategory.getValue(1L)))
+        assertEquals(0, BigDecimal("55.00").compareTo(result.uncategorized))
+    }
+
+    @Test
+    fun `uncategorised spend is converted like any other and an unconvertible row is left out`() {
+        val result = monthSpend(
+            usdRate,
+            tx("10.00", categoryId = null),
+            tx("27.23", categoryId = null, currencyCode = "USD"), // 100.00 AED
+            tx("99.00", categoryId = null, currencyCode = "EUR"), // no rate
+        )
+        assertEquals(0, BigDecimal("110.00").compareTo(result.uncategorized))
+        // A missing rate on a row in no budget is not reported against any cap.
+        assertTrue(!result.hasUncounted)
+    }
+
+    @Test
+    fun `uncategorised spend honours the month window and the rows the ledger ignores`() {
+        val result = monthSpend(
+            emptyMap(),
+            tx("40.00", categoryId = null),
+            tx("500.00", categoryId = null, at = monthEnd),                    // next month
+            tx("500.00", categoryId = null, at = monthStart - 1),               // last month
+            tx("500.00", categoryId = null, excludeFromStats = true),           // excluded from stats
+            tx("500.00", categoryId = null, direction = TransactionDirection.CREDIT), // income, not spend
+        )
+        assertEquals(0, BigDecimal("40.00").compareTo(result.uncategorized))
+    }
+
+    @Test
+    fun `uncategorised spend is never negative and is zero when there is none`() {
+        assertEquals(0, BigDecimal.ZERO.compareTo(monthSpend(emptyMap(), tx("30.00")).uncategorized))
+        assertEquals(0, BigDecimal.ZERO.compareTo(monthSpend(emptyMap(), refundOf("25.00")).uncategorized))
+    }
+
     @Test
     fun `monthToDateByCategory still ignores other currencies`() {
         val result = spend(tx("30.00"), tx("999.00", currencyCode = "USD"))
