@@ -5520,3 +5520,24 @@ Tests: `BacklogSorterTest` (grouping by shop, totals per currency, ordering, eve
 
 Not covered by CI: the card and screen as rendered, accepting on a real database (bulk write plus rule learning), the picker flow, and the closed-month side effect of the rule backfill.
 
+
+## AI category fallback, 150 more shops, sorting coverage report (0.163.0)
+Tracker K3 (Part K). Plan: section 7 of `MMbank-WHATS-LEFT.md`. Three pieces built in parallel and merged in one release.
+
+CI result: pending.
+
+**AI fallback**
+- A real capture that ends with no category and no suggestion waiting queues one background job (one minute delay, needs a network, only when AI parsing is on and a provider is set up). It asks only about shops the offline steps could not place, at most 20 per call, skipping Demo rows, Pay Later splits, closed months, provider names, and shops asked about in the last 30 days.
+- The prompt holds cleaned shop names only (no SMS text, amounts or digits). The answer is one shop-list type or "unknown". It becomes a pending suggestion on the user's own category (one-tap chip in Review); nothing is filed automatically and a learned rule is never touched. Accepting teaches the rule as usual.
+- Uses the existing opt-in, daily budget, redaction and call log. `AppPreferences.aiCategoryAsked` (30-day memory) is not in backups.
+- Not done: reacting to a rejected offline guess, promoting confirmed answers to a learned-shops list, a "Guessed by AI" line in the editor.
+
+**More shops**
+- `MerchantDirectory` grows from about 409 to about 561 brands, with more Arabic spellings; no new types. Generic words ("supermarket", "gas station") were left out so they never outrank a named brand.
+
+**Coverage report**
+- `CategoryCoverage` (pure) counts real debit payments by the step that sorted them (your rules, shop list, keyword guess, AI, Pay Later, not sorted) and lists the top 15 unrecognised shops. New screen "How well is sorting working", opened from the Sort-backlog screen.
+
+Tests: `AiCategoryFallbackTest` (shop picking, prompt, answer parsing, suggestions, memory), `MerchantDirectoryTest` additions (size floor 500, bank and Arabic spellings, generics stay MEDIUM, false positives), `CategoryCoverageTest`, `AppNavigationTest`.
+
+Not covered by CI: the worker on a device (WorkManager, network constraint, delay), a real provider answering in the expected shape, suggestion chips appearing in Review, the shared daily budget under real use, ONLINE mode sending shop names, the coverage screen as rendered and its navigation, and how many of your real shops are now recognised.
