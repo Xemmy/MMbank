@@ -72,10 +72,27 @@ Weak points:
 
 - New `domain/categorize/MerchantType.kt`: a fixed enum of about 40 types, finer than the categories, for example `SUPERMARKET, CONVENIENCE, BAKERY, BUTCHER, RESTAURANT, CAFE, FAST_FOOD, FOOD_DELIVERY, FUEL_STATION, CAR_WASH, PARKING, TOLL, TAXI_RIDE, PUBLIC_TRANSPORT, CAR_SERVICE, PHARMACY, CLINIC, HOSPITAL, DENTIST, OPTICIAN, GYM, SALON, CLOTHING, ELECTRONICS, HOME_FURNITURE, DEPARTMENT_STORE, ONLINE_MARKETPLACE, BOOKS_STATIONERY, TOYS, CINEMA, STREAMING, GAMING, APP_STORE, AIRLINE, HOTEL, TRAVEL_AGENCY, TELECOM, UTILITY, GOVERNMENT, EDUCATION, INSURANCE, CHARITY, BANK_FEE, MONEY_TRANSFER, ATM`.
 - One pure table `MerchantTypeMapping`: type → default `SpendingCategory` (CAFE → DINING, PHARMACY → HEALTH, TOLL → TRANSPORT…) and default `spendKind` (need / want), so the Money coach's needs/wants split also gets better.
-- That category is then mapped onto the user's own categories by name through the existing `CategoryMigrationMapping` bridge. Nothing new is added to the user's category list automatically.
+- That category is then mapped onto the user's own categories by name through the existing `CategoryMigrationMapping` bridge.
+- **Decided: new starter categories are fine.** Types with no good home today get their own starter category (added to the seed for new installs, and created for existing users the first time a row needs one, with a matching emoji and chart colour): **Coffee** (CAFE), **Personal care** (SALON, GYM → or a separate **Fitness**), **Education**, **Government & fees** (GOVERNMENT, TOLL fines), **Home** (HOME_FURNITURE), **Kids** (TOYS), **Insurance**, **Charity**, **Car** (CAR_SERVICE, CAR_WASH). A user who renames or deletes one keeps that choice: the app never re-creates a deleted starter category, it falls back to the broader one (Coffee → Dining).
 
 ### 7.4 Step 2: the shop list (bundled, offline)
 
+- **Decided: cover the top 500 brands and companies.** First release target is at least 500 checked brands, roughly:
+
+  | Group | Brands | Examples |
+  |---|---|---|
+  | UAE groceries & convenience | 40 | Carrefour, Lulu, Spinneys, Union Coop, Choithram, Waitrose, Viva, Nesto, Grandiose, Al Maya, ZOOM, Kibsons |
+  | Fuel, cars, transport, parking, tolls | 40 | ADNOC, ENOC, Emarat, Salik, RTA, nol, Careem, Uber, Yango, Hala, Mawaqif, Darb, Ekar, Udrive |
+  | Restaurants, cafés, fast food, delivery | 90 | Talabat, Deliveroo, noon Food, Careem Food, Starbucks, Costa, Tim Hortons, %Arabica, McDonald's, KFC, Hardee's, Al Baik, Shake Shack, Five Guys, Operation Falafel, Al Reef Bakery |
+  | Shopping: fashion, electronics, home, department, online | 110 | Amazon, noon, Namshi, Sharaf DG, Jumbo, Virgin Megastore, Emax, IKEA, Home Centre, Pan Emirates, Centrepoint, Max, Splash, H&M, Zara, Nike, Decathlon, Ace, Dragon Mart, Shein, Temu, AliExpress |
+  | Health, pharmacy, beauty, fitness | 50 | Aster, Life Pharmacy, Boots, BinSina, Medcare, Mediclinic, NMC, Thumbay, Sephora, Faces, Fitness First, GymNation |
+  | Telecom, utilities, government | 30 | du, e&/Etisalat, DEWA, SEWA, ADDC/TAQA, FEWA, ICP, GDRFA, Dubai Police, Tasheel, Amer, Tawjeeh |
+  | Entertainment, streaming, apps, games | 50 | Netflix, OSN+, Shahid, Spotify, Anghami, YouTube, Apple, Google Play, PlayStation, Steam, VOX, Reel, Novo, Dubai Parks |
+  | Travel: airlines, hotels, booking | 50 | Emirates, flydubai, Etihad, Air Arabia, Wizz, Booking.com, Agoda, Expedia, Airbnb, Marriott, Hilton, Rotana, Jumeirah |
+  | Finance, transfers, insurance, education, charity | 40 | Al Ansari, LuLu Exchange, Western Union, Wise, Tabby, Tamara, AXA, GIG, Taaleem, GEMS, Emirates Red Crescent |
+
+  Picked by how often a brand is likely to appear on a UAE resident's card: big chains with many branches, the main apps, every biller and government channel, then global chains present in the UAE. The list grows from your misses (Step 0) and the OSM import after that.
+- Each brand gets its common SMS spellings as aliases (e.g. `MCDONALDS`, `MC DONALDS`, `MCD`, `ماكدونالدز`), checked against real SMS where you have them.
 - A versioned asset `app/src/main/assets/merchant_directory.json` (or a generated Kotlin table if parsing at startup is too slow): `brandKey → { type, display name, aliases[], arabic[], countries[] }`.
 - Where the list comes from:
   1. **Curated UAE / GCC core** (hand-checked, highest priority): supermarkets, fuel, delivery, telecoms, malls' anchor stores, pharmacies, clinic chains, airlines, government (RTA, ICP, DEWA…), using the brands already in `MerchantCategorizer`, `NeverSubscription` and `BillDetector.PROVIDERS` as the start.
@@ -103,6 +120,8 @@ Pure `MerchantDirectoryMatcher.match(cleanedName, rawText) → DirectoryHit(type
 
 ### 7.7 Step 5: where it fits in capture (order of trust)
 
+**Decided: fill automatically, always easy to change.** A shop-list or AI guess goes straight onto the row (no review needed). Changing it is one tap from the row's detail sheet or the Activity long-press, and the change teaches the merchant rule so the next payment there follows it. The editor's line says where the category came from ("From the shop list: Café", "Guessed by AI: Café") so a guess is never mistaken for a choice.
+
 1. User's choice / learned merchant rule (`USER`, `LEARNED`): unchanged, always wins.
 2. **User's type rule** (new, optional): "Put every café in *Coffee*". One small table `merchant_type_category(type, categoryId)` (Room migration + `MigrationSqlTest` + backup format bump), set from the detail sheet ("Always file cafés here").
 3. **Directory hit** at HIGH / MEDIUM confidence → new `AssignmentSource.DIRECTORY` ("From the shop list: Supermarket" in the editor's explanation line). Check first how `categorySource` is stored; if it's the enum name as TEXT, a new value needs no migration, otherwise add one.
@@ -123,7 +142,7 @@ Pure `MerchantDirectoryMatcher.match(cleanedName, rawText) → DirectoryHit(type
 How the fallback runs:
 - It uses whichever AI the user set up (`AiProviderMode`): **LOCAL** (on-device LiteRT, `LocalAiManager`, nothing leaves the phone) or **ONLINE** (opt-in cloud API). It goes through the existing gates (`AiForwardGate`, `AiDailyBudget`, `AiPayloadRedactor`, `AiCallLogStore`). No AI set up → the row stays uncategorized for review, as today.
 - It runs in the background (`AiParsingWorker`, or a sibling worker), never blocking capture: the row is saved first, then updated.
-- A HIGH-confidence AI answer for a merchant fills the row (new `AssignmentSource.AI`, "Guessed by AI: Café", one tap to change). A lower-confidence answer stays a suggestion in the review queue. Whether HIGH answers fill directly or always wait for review follows the answer to question 1 below.
+- A HIGH-confidence AI answer for a merchant fills the row (new `AssignmentSource.AI`, "Guessed by AI: Café", one tap to change). A lower-confidence answer stays a suggestion in the review queue. (Decided: HIGH answers fill directly, see 7.14.)
 - Rows already waiting are batched: one AI call covers up to ~20 unknown merchants, so a bulk import or the backlog card (Step 7) doesn't burn the daily budget.
 - Each answer is checked: it must be a known `MerchantType` (else treated as "unknown"), and "unknown" is cached too, so the same merchant isn't asked again for 30 days.
 - A merchant the AI answered **and the user then confirmed** is added to a local "learned shops" list on the phone and becomes a `LEARNED` rule; it never goes back to the AI.
@@ -173,9 +192,9 @@ Each step: version bump, tracker entry in `MMbank-IMPROVEMENT-PLAN.md`, feature-
 - **APK size and startup**: load the directory lazily on first capture, keep it as a compact map.
 - **Privacy**: the list is local; only the cleaned merchant name, never the SMS, goes to AI, and only for misses.
 
-### 7.14 Questions for you before starting
+### 7.14 Decisions (19 Dec 2026)
 
-1. Should the shop list fill categories **directly** at capture (like the keyword guess does now), or only **suggest** them in the review queue?
-2. OK to add new starter categories if a type has no match in your list (e.g. Coffee, Personal care, Education, Government), or always map onto the existing ones?
-3. Are there countries besides the UAE you spend in regularly (for which brands to import)?
+1. **Fill automatically**, change with one tap (7.7). This applies to HIGH-confidence AI answers too (7.8); LOW confidence still goes to review.
+2. **New starter categories are fine** (7.3).
+3. **Cover the top 500 brands and companies** (7.4), UAE-first.
 4. ~~Is the AI step wanted at all?~~ **Answered:** offline first; AI solves what offline can't (see 7.8).
