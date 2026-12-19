@@ -17,6 +17,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +43,7 @@ import com.xemmy.mmbank.ui.designsystem.MoneyText
 @Composable
 fun SortBacklogScreen(
     onBack: () -> Unit,
+    onOpenCoverage: () -> Unit = {},
     viewModel: SortBacklogViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -81,6 +83,9 @@ fun SortBacklogScreen(
                     onAccept = { viewModel.accept(group) },
                     onChange = { changing = group },
                 )
+            }
+            item(key = "coverage") {
+                TextButton(onClick = onOpenCoverage) { Text("How well is sorting working?") }
             }
             if (plan.unplacedRows > 0 || plan.heldBackRows > 0) {
                 item(key = "footer") {

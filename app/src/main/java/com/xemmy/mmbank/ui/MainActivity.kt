@@ -618,7 +618,13 @@ private fun AppNavHost(
             )
         }
         composable(Routes.SORT_BACKLOG) {
-            com.xemmy.mmbank.ui.screens.review.SortBacklogScreen(onBack = { navController.goBack() })
+            com.xemmy.mmbank.ui.screens.review.SortBacklogScreen(
+                onBack = { navController.goBack() },
+                onOpenCoverage = { navController.navigate(Routes.SORT_COVERAGE) },
+            )
+        }
+        composable(Routes.SORT_COVERAGE) {
+            com.xemmy.mmbank.ui.screens.review.CoverageScreen(onBack = { navController.goBack() })
         }
         composable("integrity_check") {
             IntegrityScreen(
