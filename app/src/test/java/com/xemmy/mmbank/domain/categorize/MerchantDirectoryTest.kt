@@ -24,8 +24,8 @@ class MerchantDirectoryTest {
         assertEquals(emptyMap<String, List<String>>(), clash)
     }
 
-    @Test fun `the list is big enough to be worth having`() {
-        assertTrue("brands: ${MerchantDirectory.brands.size}", MerchantDirectory.brands.size >= 300)
+    @Test fun `the list reaches the top 500 target`() {
+        assertTrue("brands: ${MerchantDirectory.brands.size}", MerchantDirectory.brands.size >= 500)
     }
 
     @Test fun `every brand of the old keyword list is known to the shop list with the same category`() {
@@ -66,6 +66,64 @@ class MerchantDirectoryTest {
         assertEquals(MerchantType.RESTAURANT, type("مطعم الشام"))
         assertEquals(MerchantType.FUEL_STATION, type("أدنوك"))
         assertEquals(MerchantType.HOSPITAL, type("مستشفى دبي"))
+    }
+
+    @Test fun `the 0_162 brands are found by their bank spellings`() {
+        assertEquals(MerchantType.FOOD_DELIVERY, type("UBER *EATS HELP.UBER.COM"))
+        assertEquals(MerchantType.TAXI_RIDE, type("UBER TRIP"))
+        assertEquals(MerchantType.HOME_FURNITURE, type("ZARA HOME DUBAI MALL"))
+        assertEquals(MerchantType.CLOTHING, type("ZARA"))
+        assertEquals(MerchantType.CAFE, type("KRISPY KREME"))
+        assertEquals(MerchantType.CAFE, type("MUGG AND BEAN"))
+        assertEquals(MerchantType.RESTAURANT, type("SHAKESPEARE & CO"))
+        assertEquals(MerchantType.RESTAURANT, type("NOBU DUBAI"))
+        assertEquals(MerchantType.FAST_FOOD, type("TGI FRIDAYS"))
+        assertEquals(MerchantType.FAST_FOOD, type("CHILI'S GRILL & BAR"))
+        assertEquals(MerchantType.CLOTHING, type("THE NORTH FACE"))
+        assertEquals(MerchantType.CLOTHING, type("MALABAR GOLD & DIAMONDS"))
+        assertEquals(MerchantType.SALON, type("AJMAL PERFUMES LLC"))
+        assertEquals(MerchantType.PHARMACY, type("NAHDI MEDICAL CO"))
+        assertEquals(MerchantType.HOTEL, type("ST REGIS ABU DHABI"))
+        assertEquals(MerchantType.TRAVEL_AGENCY, type("HOTELS.COM"))
+        assertEquals(MerchantType.APP_STORE, type("ANTHROPIC, SAN FRANCISCO"))
+        assertEquals(MerchantType.APP_STORE, type("GOOGLE *GOOGLE ONE"))
+        assertEquals(MerchantType.CAR_SERVICE, type("HERTZ DUBAI"))
+        assertEquals(MerchantType.CAR_SERVICE, type("TESLA SUPERCHARGER"))
+        assertEquals(MerchantType.CINEMA, type("DUBAI SAFARI PARK"))
+        assertEquals(MerchantType.GOVERNMENT, type("SHARJAH POLICE"))
+        assertEquals(MerchantType.MONEY_TRANSFER, type("AL FARDAN EXCHANGE"))
+        assertEquals(MerchantType.INSURANCE, type("NEXTCARE"))
+        assertEquals(MerchantType.EDUCATION, type("UDEMY"))
+    }
+
+    @Test fun `Arabic spellings of the 0_162 brands match`() {
+        assertEquals(MerchantType.SUPERMARKET, type("هايبر بنده"))
+        assertEquals(MerchantType.PHARMACY, type("النهدي"))
+        assertEquals(MerchantType.CONVENIENCE, type("بقالة النور"))
+        assertEquals(MerchantType.FUEL_STATION, type("محطة وقود"))
+        assertEquals(MerchantType.MONEY_TRANSFER, type("الفردان"))
+        assertEquals(MerchantType.GOVERNMENT, type("شرطة الشارقة"))
+        assertEquals(MerchantType.FAST_FOOD, type("تشيليز"))
+    }
+
+    @Test fun `new generic words are a medium guess and never outrank a named brand`() {
+        val furniture = MerchantDirectoryMatcher.match("FURNITURE GALLERY")!!
+        assertEquals(MerchantType.HOME_FURNITURE, furniture.type)
+        assertEquals(DirectoryConfidence.MEDIUM, furniture.confidence)
+        // A named brand that also says "hypermarket" or "fuel" keeps its own type and confidence.
+        val carrefour = MerchantDirectoryMatcher.match("CARREFOUR HYPERMARKET")!!
+        assertEquals(DirectoryConfidence.HIGH, carrefour.confidence)
+        assertEquals("ADNOC", MerchantDirectoryMatcher.match("ADNOC FUEL")!!.brand)
+        assertEquals(DirectoryConfidence.HIGH, MerchantDirectoryMatcher.match("ADNOC FUEL")!!.confidence)
+        assertEquals(DirectoryConfidence.MEDIUM, MerchantDirectoryMatcher.match("ACADEMY OF FINE ARTS")!!.confidence)
+    }
+
+    @Test fun `new brand names do not match as part of unrelated words`() {
+        assertNull(type("GOOGLE"))
+        assertNull(type("MOBILITY SOLUTIONS"))
+        assertNull(type("ZURICH"))
+        assertNull(type("OLXY SHOP"))
+        assertNull(type("SPARKLING CLEAN"))
     }
 
     @Test fun `the longest alias wins`() {
