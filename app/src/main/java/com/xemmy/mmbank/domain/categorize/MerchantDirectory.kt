@@ -584,7 +584,7 @@ object MerchantDirectory {
         b(GOVERNMENT, "Dubai Health Authority", "dubai health authority", "=dha"),
         b(GOVERNMENT, "Immigration", "immigration", "ادارة الاقامة", confidence = MED),
         b(GOVERNMENT, "Municipality", "abu dhabi municipality", "sharjah municipality", "ajman municipality"),
-        b(GOVERNMENT, "Sharjah Police", "sharjah police", "ajman police", "ras al khaimah police", "شرطه الشارقه"),
+        b(GOVERNMENT, "Sharjah Police", "sharjah police", "ajman police", "ras al khaimah police", "شرطه الشارقه", "شرطه عجمان"),
         // ---- Entertainment, apps, games ----
         b(APP_STORE, "Anthropic", "anthropic", "claude ai"),
         b(APP_STORE, "Google One", "google one", "google cloud", "google workspace", "google storage"),

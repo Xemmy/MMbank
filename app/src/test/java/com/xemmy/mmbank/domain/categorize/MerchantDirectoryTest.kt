@@ -102,7 +102,7 @@ class MerchantDirectoryTest {
         assertEquals(MerchantType.CONVENIENCE, type("بقالة النور"))
         assertEquals(MerchantType.FUEL_STATION, type("محطة وقود"))
         assertEquals(MerchantType.MONEY_TRANSFER, type("الفردان"))
-        assertEquals(MerchantType.GOVERNMENT, type("شرطة الشارقة"))
+        assertEquals(MerchantType.GOVERNMENT, type("شرطة عجمان"))
         assertEquals(MerchantType.FAST_FOOD, type("تشيليز"))
     }
 
