@@ -836,6 +836,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         if (categoryId == null) return
         if (!PayLaterAttribution.learnsMerchantRule(transaction, inSplit)) return
         val merchant = transaction.merchant?.takeIf { it.isNotBlank() } ?: return
+        container.recordCategoryCorrection(transaction, categoryId)
         container.categoryRepository.learnMapping(merchant, categoryId)
     }
 

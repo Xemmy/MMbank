@@ -64,6 +64,8 @@ class TransactionRepositoryImpl(
     private val inactivePersonsProvider: () -> List<String> = { emptyList() },
     /** Dynamic category lookup for newly captured transactions (see [CategoryMatcher]). */
     private val categoryRepository: CategoryRepository? = null,
+    /** The user's shop-type rules (type -> category id), read at capture time. */
+    private val typeRuleProvider: () -> Map<com.xemmy.mmbank.domain.categorize.MerchantType, Long> = { emptyMap() },
     /**
      * Learned merchant -> account lookup, consulted only after the account
      * number in the message fails to identify one (see [CaptureAccountResolver]).
@@ -264,13 +266,17 @@ class TransactionRepositoryImpl(
                 ?: MerchantCategorizer.categorize(parsed.merchant, message.body)
             // The bundled shop list runs ahead of the keyword guess, but never over a rule's own
             // category, a loan payment, a learned merchant or a pending AI suggestion.
-            val directoryCategory = if (confirmedCategoryId == null && pendingSuggestion == null &&
+            val directoryHit = if (confirmedCategoryId == null && pendingSuggestion == null &&
                 parsed.spendingCategoryOverride == null && keywordCategory != SpendingCategory.LOANS
             ) {
                 MerchantDirectoryMatcher.match(parsed.merchant, message.body)
                     ?.takeIf { it.confidence != DirectoryConfidence.LOW }
-                    ?.category
             } else null
+            val directoryCategory = directoryHit?.category
+            // The user's own "always file this kind of shop here" rule, when its category still exists.
+            val typeRuleCategoryId = directoryHit?.type
+                ?.let { typeRuleProvider()[it] }
+                ?.takeIf { categoryRepository?.getById(it) != null }
             val spendingCategory = directoryCategory ?: keywordCategory
             suspend fun bridge(category: SpendingCategory?): Long? = category
                 ?.takeIf { confirmedCategoryId == null && pendingSuggestion == null && it != SpendingCategory.UNCATEGORIZED }
@@ -281,6 +287,7 @@ class TransactionRepositoryImpl(
                 hasPendingSuggestion = pendingSuggestion != null,
                 bridgedCategoryId = bridge(keywordCategory),
                 directoryCategoryId = bridge(directoryCategory),
+                typeRuleCategoryId = typeRuleCategoryId,
             )
             val categoryId = resolution.categoryId
 

@@ -198,6 +198,7 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         container.transactionRepository.setCategory(transaction.id, categoryId)
         val inSplit = container.payLaterRepository.refileSplitOf(transaction.id, categoryChanged = true, personChanged = false)
         if (learn && PayLaterAttribution.learnsMerchantRule(transaction, inSplit)) {
+            container.recordCategoryCorrection(transaction, categoryId)
             transaction.merchant?.takeIf { it.isNotBlank() }?.let { container.categoryRepository.learnMapping(it, categoryId) }
         }
     }

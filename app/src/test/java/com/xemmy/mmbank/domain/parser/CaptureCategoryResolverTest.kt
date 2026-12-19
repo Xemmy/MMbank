@@ -85,4 +85,23 @@ class CaptureCategoryResolverTest {
         assertNull(none.categoryId)
         assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.DEFAULT, none.source)
     }
+
+    @Test
+    fun `the user's shop-type rule beats the shop list but never a learned rule or a pending suggestion`() {
+        val rule = CaptureCategoryResolver.decide(
+            null, false, bridgedCategoryId = 2L, directoryCategoryId = 3L, typeRuleCategoryId = 9L,
+        )
+        assertEquals(9L, rule.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.DIRECTORY, rule.source)
+
+        val learned = CaptureCategoryResolver.decide(1L, false, 2L, directoryCategoryId = 3L, typeRuleCategoryId = 9L)
+        assertEquals(1L, learned.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.LEARNED, learned.source)
+
+        val pending = CaptureCategoryResolver.decide(null, true, 2L, directoryCategoryId = 3L, typeRuleCategoryId = 9L)
+        assertNull(pending.categoryId)
+
+        // Without a rule nothing changes.
+        assertEquals(3L, CaptureCategoryResolver.decide(null, false, 2L, directoryCategoryId = 3L).categoryId)
+    }
 }

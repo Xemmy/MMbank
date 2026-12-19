@@ -10,12 +10,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -65,6 +67,39 @@ fun CoverageScreen(
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Step.values().forEach { step -> StepRow(report, step) }
+                        }
+                    }
+                }
+            }
+            if (state.offers.isNotEmpty() || state.rules.isNotEmpty()) {
+                item(key = "type-rules-title") {
+                    Text("Your shop-type rules", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "A rule files every new payment from that kind of shop under your category. Shops you filed yourself are never changed.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                items(state.offers, key = { "offer-" + it.type.name }) { row ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(row.line, style = MaterialTheme.typography.bodyMedium)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { viewModel.acceptOffer(row) }) { Text("Always") }
+                                TextButton(onClick = { viewModel.dismissOffer(row) }) { Text("Not now") }
+                            }
+                        }
+                    }
+                }
+                items(state.rules, key = { "rule-" + it.type.name }) { row ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Row(
+                            Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(row.line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { viewModel.removeRule(row) }) { Text("Remove") }
                         }
                     }
                 }

@@ -5541,3 +5541,21 @@ CI green: run 50529188819 (commit 8e528b8): unit tests, debug APK and publish (t
 Tests: `AiCategoryFallbackTest` (shop picking, prompt, answer parsing, suggestions, memory), `MerchantDirectoryTest` additions (size floor 500, bank and Arabic spellings, generics stay MEDIUM, false positives), `CategoryCoverageTest`, `AppNavigationTest`.
 
 Not covered by CI: the worker on a device (WorkManager, network constraint, delay), a real provider answering in the expected shape, suggestion chips appearing in Review, the shared daily budget under real use, ONLINE mode sending shop names, the coverage screen as rendered and its navigation, and how many of your real shops are now recognised.
+
+## Shop-type rules and learning from corrections (0.164.0)
+Tracker K4 (Part K). Plan: sections 7.7 (step 5b) and 7.10 (step 8) of `MMbank-WHATS-LEFT.md`.
+
+CI result: pending.
+
+**What changed**
+- A rule "always file this kind of shop under this category" (for example cafés under your Coffee category). It sits just under your own merchant rules and a waiting AI suggestion, and above the shop list: a payment whose shop the list knows by type is filed under your category, marked "From the shop list" (source `DIRECTORY`). A rule whose category was deleted is ignored.
+- Learning from corrections: when you move a payment the app guessed (shop list or keyword) to another category, the move is counted per shop type and category. After 3 moves of one type to one category, "How well is sorting working" offers the rule ("You moved cafe shops to Coffee 3 times. Always file them there?" with Always / Not now). Active rules are listed there with Remove.
+- Counted from the main Activity edit path and the Review queue; bulk edits, Pay Later split rows and provider payments are not counted (same guards as merchant learning).
+
+**Design notes**
+- Deliberate change from the plan: rules and counts are two small preference strings, not a `merchant_type_category` table. No Room migration and no backup change; the cost is that they are not in backups (like the other local learning). Pure code in `MerchantTypeRules`.
+- Nothing is refiled when a rule is added; it applies to payments captured afterwards.
+
+Tests: `MerchantTypeRulesTest` (parse/serialise with junk, replace/remove, offer after 3 same-category moves, no offer with a rule or a deleted category, best category wins and ordering, clearing, memory cap, wording), `CaptureCategoryResolverTest` (type rule order of trust).
+
+Not covered by CI: the new section on the coverage screen as rendered, accepting or removing a rule on a device, counting from the real edit paths, and capture filing under a rule on a real phone. Not done: an "Always file cafés here" button in the transaction detail sheet, directory accuracy next to learning accuracy in `LearningAccuracy`.

@@ -259,6 +259,16 @@ class AppPreferences(context: Context) {
         get() = prefs.getString(KEY_AI_CATEGORY_ASKED, "") ?: ""
         set(value) = prefs.edit().putString(KEY_AI_CATEGORY_ASKED, value).apply()
 
+    /** The user's shop-type rules, `CAFE=12;GYM=7` ([com.xemmy.mmbank.domain.categorize.MerchantTypeRules]). Not in backups. */
+    var merchantTypeRules: String
+        get() = prefs.getString(KEY_MERCHANT_TYPE_RULES, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_MERCHANT_TYPE_RULES, value).apply()
+
+    /** How often a guessed shop of a type was moved to a category, `CAFE:12=2`. Not in backups. */
+    var merchantTypeCorrections: String
+        get() = prefs.getString(KEY_MERCHANT_TYPE_CORRECTIONS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_MERCHANT_TYPE_CORRECTIONS, value).apply()
+
     /** App theme (Dark / Light / System). Dark by default; unknown stored values fall back to Dark. */
     var themeMode: ThemeMode
         get() = ThemeMode.fromStored(prefs.getString(KEY_THEME_MODE, null))
@@ -572,6 +582,8 @@ class AppPreferences(context: Context) {
         const val KEY_AI_BUDGET_DAY_KEY = "ai_budget_day_key"
         const val KEY_AI_BUDGET_DAY_COUNT = "ai_budget_day_count"
         const val KEY_AI_CATEGORY_ASKED = "ai_category_asked"
+        const val KEY_MERCHANT_TYPE_RULES = "merchant_type_rules"
+        const val KEY_MERCHANT_TYPE_CORRECTIONS = "merchant_type_corrections"
         const val DEFAULT_AI_DAILY_LIMIT = 50
         const val KEY_DEFAULT_CURRENCY = "default_currency"
         const val KEY_CASHBACK_SPEND = "cashback_spend"

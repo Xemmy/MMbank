@@ -556,6 +556,7 @@ class AppContainer(context: Context) {
             defaultPersonProvider = { preferences.defaultPerson },
             inactivePersonsProvider = { preferences.inactivePersons },
             categoryRepository = categoryRepository,
+            typeRuleProvider = { com.xemmy.mmbank.domain.categorize.MerchantTypeRules.parseRules(preferences.merchantTypeRules) },
             merchantAccountRepository = merchantAccountRepository,
             onBalanceKept = { ledgerNotices.tryEmit(it) },
             onTransactionRecorded = { transaction ->
@@ -846,6 +847,26 @@ class AppContainer(context: Context) {
     fun aiRequestsUsedToday(): Int {
         val today = todaysAiBudgetDayKey()
         return if (preferences.aiBudgetDayKey == today) preferences.aiBudgetDayCount else 0
+    }
+
+    /**
+     * The user moved a payment the app had guessed (shop list or keyword) to [newCategoryId]. When
+     * the shop list knows the shop's type, the move is counted toward "always file this type
+     * here"; see [com.xemmy.mmbank.domain.categorize.MerchantTypeRules]. Never changes a row.
+     */
+    fun recordCategoryCorrection(transaction: com.xemmy.mmbank.domain.model.Transaction, newCategoryId: Long?) {
+        if (newCategoryId == null || newCategoryId == transaction.categoryId) return
+        val wasGuess = transaction.categorySource == com.xemmy.mmbank.domain.model.AssignmentSource.DIRECTORY ||
+            transaction.categorySource == com.xemmy.mmbank.domain.model.AssignmentSource.KEYWORD
+        if (!wasGuess) return
+        val type = com.xemmy.mmbank.domain.categorize.MerchantDirectoryMatcher
+            .match(transaction.merchant, transaction.rawMessage)
+            ?.takeIf { it.confidence != com.xemmy.mmbank.domain.categorize.DirectoryConfidence.LOW }
+            ?.type ?: return
+        runCatching {
+            preferences.merchantTypeCorrections = com.xemmy.mmbank.domain.categorize.MerchantTypeRules
+                .recordCorrection(preferences.merchantTypeCorrections, type, newCategoryId)
+        }
     }
 
     /** A real payment left with no category and no suggestion waiting: the AI step may be able to help. */
