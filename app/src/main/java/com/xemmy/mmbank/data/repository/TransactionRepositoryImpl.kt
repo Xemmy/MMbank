@@ -34,6 +34,8 @@ import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.AiConfidenceScorer
 import com.xemmy.mmbank.domain.parser.CaptureAccountResolver
 import com.xemmy.mmbank.domain.parser.CaptureCategoryResolver
+import com.xemmy.mmbank.domain.categorize.DirectoryConfidence
+import com.xemmy.mmbank.domain.categorize.MerchantDirectoryMatcher
 import com.xemmy.mmbank.domain.parser.MerchantCategorizer
 import com.xemmy.mmbank.domain.repository.CategoryRepository
 import com.xemmy.mmbank.domain.repository.MerchantAccountRepository
@@ -258,15 +260,29 @@ class TransactionRepositoryImpl(
             val pendingSuggestion = if (confirmedCategoryId == null) {
                 parsed.merchant?.let { categoryRepository?.findPendingSuggestion(it) }
             } else null
-            val spendingCategory = parsed.spendingCategoryOverride
+            val keywordCategory = parsed.spendingCategoryOverride
                 ?: MerchantCategorizer.categorize(parsed.merchant, message.body)
-            val bridgedCategoryId = if (confirmedCategoryId == null && pendingSuggestion == null &&
-                spendingCategory != SpendingCategory.UNCATEGORIZED
+            // The bundled shop list runs ahead of the keyword guess, but never over a rule's own
+            // category, a loan payment, a learned merchant or a pending AI suggestion.
+            val directoryCategory = if (confirmedCategoryId == null && pendingSuggestion == null &&
+                parsed.spendingCategoryOverride == null && keywordCategory != SpendingCategory.LOANS
             ) {
-                CategoryMigrationMapping.ENUM_TO_CATEGORY_NAME[spendingCategory]
-                    ?.let { categoryRepository?.findCategoryIdByName(it) }
+                MerchantDirectoryMatcher.match(parsed.merchant, message.body)
+                    ?.takeIf { it.confidence != DirectoryConfidence.LOW }
+                    ?.category
             } else null
-            val categoryId = CaptureCategoryResolver.resolve(confirmedCategoryId, pendingSuggestion != null, bridgedCategoryId)
+            val spendingCategory = directoryCategory ?: keywordCategory
+            suspend fun bridge(category: SpendingCategory?): Long? = category
+                ?.takeIf { confirmedCategoryId == null && pendingSuggestion == null && it != SpendingCategory.UNCATEGORIZED }
+                ?.let { CategoryMigrationMapping.ENUM_TO_CATEGORY_NAME[it] }
+                ?.let { categoryRepository?.findCategoryIdByName(it) }
+            val resolution = CaptureCategoryResolver.decide(
+                confirmedCategoryId = confirmedCategoryId,
+                hasPendingSuggestion = pendingSuggestion != null,
+                bridgedCategoryId = bridge(keywordCategory),
+                directoryCategoryId = bridge(directoryCategory),
+            )
+            val categoryId = resolution.categoryId
 
             // What the message is -- spend, refund, ATM, card payment... --
             // decided once the account is known, since a credit landing on a
@@ -348,11 +364,7 @@ class TransactionRepositoryImpl(
                 person = person,
                 personSource = personSource,
                 refundOfId = refundOfId,
-                categorySource = when {
-                    categoryId == null -> AssignmentSource.DEFAULT
-                    categoryId == confirmedCategoryId -> AssignmentSource.LEARNED
-                    else -> AssignmentSource.KEYWORD
-                },
+                categorySource = resolution.source,
                 spendingCategory = spendingCategory,
                 excludeFromStats = parsed.excludeFromStats,
                 categoryId = categoryId,

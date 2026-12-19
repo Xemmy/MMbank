@@ -5476,3 +5476,27 @@ CI green: run 50500968183 (commit de00ec0): unit tests, debug APK and publish.
 Tests: `BudgetLineTextTest` (shown spent, cap, left and over; hidden prints no digit, an empty bar and only the mask as status; no cap or a zero cap gives no bar or status, hidden or not; the hint shown and hidden, with the suggestion kept for the button).
 
 Not covered by CI: the masked screen as rendered, the toggle updating it live, the empty bar's look, TalkBack skipping the bar while hidden, the hint's button filling the field. Still unmasked: "Edit categories" (see Part J, open list).
+
+## Shop list: automatic categories from what kind of place a merchant is (0.161.0)
+Tracker K1 (Part K). Plan: section 7 of `MMbank-WHATS-LEFT.md`. Version 0.160.0 (the coverage report) is not built yet; this release was taken first at the owner's request.
+
+CI: pending at the time of writing.
+
+**What changed**
+- A bundled, offline list of about 400 shop names and spellings (`MerchantDirectory`): UAE groceries, fuel, tolls and parking, rides, delivery, cafés and fast food, online shops, electronics, fashion, home, pharmacies, clinics, gyms, telecom, utilities, government channels, streaming and apps, cinemas, airlines, hotels and money transfer, with Arabic names for many of them. It is a Kotlin table, so nothing is downloaded and nothing about your spending leaves the phone.
+- Each shop has a type (`MerchantType`, 42 types: supermarket, café, pharmacy, toll...) and each type maps to one of the categories you already have. No new category is created in this release.
+- Bank merchant text is cleaned before the lookup (`MerchantCleaner`): `SP *` / `PAYPAL *` / `GOOGLE *` prefixes, `POS PURCHASE`, branch and store numbers, city and country tails, LLC / FZE / TRADING, accents, Arabic letter variants and Arabic digits.
+- `MerchantDirectoryMatcher` finds the longest shop name inside the merchant, whole words only, at least 4 letters (shorter names such as du, KFC, RTA, Max count only as the whole merchant name). Generic words (pharmacy, restaurant, café, مطعم, صيدلية) count at medium confidence. A multi-purpose brand is decided from the SMS text: Careem is a ride unless the message says food or Quik.
+- At capture the order is now: your learned merchant rule, a pending AI suggestion (blocks), the shop list, the old keyword guess. The shop list never overrides a rule's own category or a loan payment. A shop-list category is filled in directly with source `DIRECTORY` ("From the shop list") and is replaced like any guess when you or a learned rule decide.
+- Education, insurance and charity are recognised but not filed (no category of their own yet), so those rows still wait for you.
+- No schema change: `categorySource` is stored as the enum name, so the new value needs no migration (backups restore it by name).
+
+**Design notes**
+- The shop list is a Kotlin table, not an asset: no parsing at startup, covered by plain JVM tests.
+- The old keyword list stays as the fallback and `MerchantDirectoryTest` checks every brand in it is also in the shop list with the same category.
+- Not yet: the 500-brand target (this is the first batch; it grows from your uncategorized list), the starter categories (Coffee, Education...), the AI fallback, sorting the backlog, user type rules.
+
+Tests: `MerchantDirectoryTest` (no short non-exact alias, no alias shared by two brands, size floor, old keyword brands present with the same category, bank spellings, processor prefixes, Arabic names and letter variants, longest alias wins, short brands exact only, false friends Palace/Smart/Halal/Private/Emirates/Ace miss, Careem by text, confidence levels, brand never read from the SMS text, blank merchants, types without a category, cleaner folding), `CaptureCategoryResolverTest` (shop list over keyword, learned over shop list, pending blocks, keyword fallback), `AssignmentSourceTest` (DIRECTORY reassignable and explained).
+
+Not covered by CI: capture on a real phone with real SMS (the wiring in `TransactionRepositoryImpl.recordParsed`), how the "From the shop list" line looks in the editor, and how many of your real merchants now categorize. Send the Uncategorized list again after a few days to tune the list.
+

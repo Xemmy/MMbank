@@ -953,6 +953,16 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 - `MonthlyClose.billsOpen`: a late payment of last month's bill made during the month (paid 3 Nov for October, so the bill is now due 28 Nov) counts as "paid in the month", which hides November's own unpaid bill. Same shape as the loan fix I27.
 - "Edit categories" (`CategoriesScreen`) is not masked by Hide balances: it provides no `LocalHideBalances`, so its `MoneyText` amounts show, and the carried-over text and the budget bars' fill are unmasked too. Same fix shape as J6.
 
+## Part K — Smarter automatic categories (Dec 2026)
+
+Plan: section 7 of `MMbank-WHATS-LEFT.md`.
+
+| # | Item | Release | Status |
+|---|---|---|---|
+| K1 | Merchant types, name cleaner, bundled shop list (offline), matcher, `DIRECTORY` source at capture, ahead of the old keyword guess | 0.161.0 | CI pending |
+| K2 | Backlog card "Sort uncategorized with the shop list" | 0.162.0 | not started |
+| K3 | AI fallback for what the shop list can't place | 0.163.0 | not started |
+
 ## Where things stand after 0.99.0
 
 Every batch above is verified by a green CI run (unit tests, the design-lint ratchet, and a built APK). The latest feature run is 43335508720 for 0.99.0. CI proves logic and that the APK builds; it does **not** prove how anything looks or feels on a device.

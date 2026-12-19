@@ -370,6 +370,9 @@ enum class AssignmentSource {
     /** A built-in keyword guess from the merchant name. */
     KEYWORD,
 
+    /** Looked up in the bundled shop list (a known brand or a generic word like "pharmacy"). */
+    DIRECTORY,
+
     /** An AI suggestion the user accepted is [USER]; one still pending never reaches the row. */
     AI,
 
@@ -389,7 +392,7 @@ enum class AssignmentSource {
     ;
 
     /** True for values the app guessed and may replace when it learns better. */
-    val isReassignable: Boolean get() = this == KEYWORD || this == LEARNED || this == AI
+    val isReassignable: Boolean get() = this == KEYWORD || this == DIRECTORY || this == LEARNED || this == AI
 
     companion object {
         /**
@@ -409,6 +412,7 @@ enum class AssignmentSource {
     fun explain(what: String): String = when (this) {
         DEFAULT -> "No $what was chosen automatically"
         KEYWORD -> "Guessed from the merchant name"
+        DIRECTORY -> "From the shop list"
         AI -> "Suggested by AI"
         LEARNED -> "Learned from your earlier choices"
         USER -> "Chosen by you"

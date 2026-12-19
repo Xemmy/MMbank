@@ -55,4 +55,34 @@ class CaptureCategoryResolverTest {
         )
         assertNull(result)
     }
+
+    @Test
+    fun `a shop list hit beats the keyword guess and is marked DIRECTORY`() {
+        val r = CaptureCategoryResolver.decide(
+            confirmedCategoryId = null, hasPendingSuggestion = false,
+            bridgedCategoryId = 2L, directoryCategoryId = 3L,
+        )
+        assertEquals(3L, r.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.DIRECTORY, r.source)
+    }
+
+    @Test
+    fun `a learned rule beats the shop list, and a pending AI suggestion blocks it`() {
+        val learned = CaptureCategoryResolver.decide(1L, false, 2L, directoryCategoryId = 3L)
+        assertEquals(1L, learned.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.LEARNED, learned.source)
+        val pending = CaptureCategoryResolver.decide(null, true, 2L, directoryCategoryId = 3L)
+        assertNull(pending.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.DEFAULT, pending.source)
+    }
+
+    @Test
+    fun `without a shop list hit the keyword guess still applies, and nothing leaves it unset`() {
+        val kw = CaptureCategoryResolver.decide(null, false, 2L, directoryCategoryId = null)
+        assertEquals(2L, kw.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.KEYWORD, kw.source)
+        val none = CaptureCategoryResolver.decide(null, false, null)
+        assertNull(none.categoryId)
+        assertEquals(com.xemmy.mmbank.domain.model.AssignmentSource.DEFAULT, none.source)
+    }
 }

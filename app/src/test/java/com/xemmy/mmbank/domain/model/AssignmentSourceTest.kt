@@ -61,4 +61,10 @@ class AssignmentSourceTest {
         assertEquals(AssignmentSource.USER, AssignmentSource.afterEdit(AssignmentSource.DEFAULT, null, "Sam"))
         assertEquals(AssignmentSource.DEFAULT, AssignmentSource.afterEdit(AssignmentSource.USER, 5L, null))
     }
+
+    @Test
+    fun `a shop list guess may be replaced and says where it came from`() {
+        assertTrue(AssignmentSource.DIRECTORY.isReassignable)
+        assertEquals("From the shop list", AssignmentSource.DIRECTORY.explain("category"))
+    }
 }

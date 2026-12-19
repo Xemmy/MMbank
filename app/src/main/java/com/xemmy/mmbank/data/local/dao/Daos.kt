@@ -417,7 +417,7 @@ interface TransactionDao {
             "categorySource = 'LEARNED', " +
             "suggestedCategoryName = NULL, suggestedCategoryIcon = NULL, suggestedCategoryColorHex = NULL " +
             "WHERE merchant = :merchant COLLATE NOCASE " +
-            "AND (categoryId IS NULL OR categorySource IN ('KEYWORD', 'LEARNED', 'AI'))"
+            "AND (categoryId IS NULL OR categorySource IN ('KEYWORD', 'DIRECTORY', 'LEARNED', 'AI'))"
     )
     suspend fun backfillCategoryByMerchant(merchant: String, categoryId: Long): Int
 

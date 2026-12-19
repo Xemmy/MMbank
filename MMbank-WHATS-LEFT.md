@@ -1,10 +1,10 @@
-# MMbank — what is left (after 0.159.2, 19 Dec 2026)
+# MMbank — what is left (after 0.161.0, 19 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
 ## 1. In flight
 
-- Nothing. 0.159.2 (commit `de00ec0`, Hide balances masks the whole Budgets screen) is green: CI run 50500968183, dev APK published.
+- 0.161.0 (shop list and automatic categories, section 7 steps 1–4 and 5) is pushed; waiting for CI. 0.160.0 (the coverage report) was skipped for now.
 
 ## 2. Small known gaps
 
@@ -43,7 +43,7 @@ Dev APK: https://github.com/xemmy/mmbank/releases/download/dev-claude-mmbank-loc
 
 Everything from the pasted v37→v40 proposal (migration drafts, PeriodWindow spec, Part F checklists, ISO-week handling) was already shipped in 0.109–0.121 or does not apply.
 
-## 7. Plan: smarter automatic categories from a shop list (not started)
+## 7. Plan: smarter automatic categories from a shop list (0.161.0 built: taxonomy, about 400 brands, cleaner, matcher, DIRECTORY source; the rest not started)
 
 Goal: far fewer rows land in Uncategorized, without ever overriding what the user chose. The app should know what kind of place a merchant is (supermarket, pharmacy, café, fuel station…) from a bundled list of shops, and turn that type into one of the user's categories.
 

@@ -52,7 +52,7 @@ data class LearningAccuracy(
                     AssignmentSource.USER -> user++
                     AssignmentSource.PLAN -> plan++
                     AssignmentSource.LEARNED -> { app++; learned++ }
-                    AssignmentSource.KEYWORD, AssignmentSource.AI -> app++
+                    AssignmentSource.KEYWORD, AssignmentSource.DIRECTORY, AssignmentSource.AI -> app++
                     // Has a category but no recorded decider (older rows): treat as the user's.
                     AssignmentSource.DEFAULT -> user++
                 }
