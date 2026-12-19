@@ -29,6 +29,7 @@ object Routes {
     const val UNCATEGORIZED_QUEUE = "uncategorized_queue"
     const val REVIEW_TRANSACTIONS = "review_transactions"
     const val SORT_BACKLOG = "sort_backlog"
+    const val SORT_COVERAGE = "sort_coverage"
     const val INTEGRITY_CHECK = "integrity_check"
     const val ANALYTICS = "analytics"
     const val SPENDING_DETAIL = "spending_detail"
@@ -112,6 +113,7 @@ object TabRouting {
         Routes.HOME to AppTab.HOME,
         Routes.REVIEW_TRANSACTIONS to AppTab.HOME,
         Routes.SORT_BACKLOG to AppTab.HOME,
+        Routes.SORT_COVERAGE to AppTab.HOME,
         Routes.ACTIVITY to AppTab.ACTIVITY,
         Routes.UNCATEGORIZED_QUEUE to AppTab.ACTIVITY,
         "transaction_editor" to AppTab.ACTIVITY,

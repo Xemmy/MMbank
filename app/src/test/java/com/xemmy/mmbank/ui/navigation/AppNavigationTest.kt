@@ -236,6 +236,11 @@ class AppNavigationTest {
         assertEquals(TabTapAction.Stay, plan(AppTab.PLAN, Routes.HOME, Routes.PLAN, args = listOf(false)))
     }
 
+    @Test fun sortingScreensStayUnderHome() {
+        assertEquals(AppTab.HOME, TabRouting.tabFor(Routes.SORT_BACKLOG))
+        assertEquals(AppTab.HOME, TabRouting.tabFor(Routes.SORT_COVERAGE))
+    }
+
     @Test fun everyScreenIsOwnedByATabOrDeliberatelyNot() {
         // Plain destinations only: patterns, builders' prefixes and query variants are covered elsewhere.
         val deliberatelyUnowned = setOf(

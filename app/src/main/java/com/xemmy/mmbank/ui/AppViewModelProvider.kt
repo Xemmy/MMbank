@@ -70,6 +70,7 @@ object AppViewModelProvider {
         initializer { CopilotChatViewModel(mmBankApp().container) }
         initializer { ReviewViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.review.SortBacklogViewModel(mmBankApp().container) }
+        initializer { com.xemmy.mmbank.ui.screens.review.CoverageViewModel(mmBankApp().container) }
         initializer { CategoriesViewModel(mmBankApp().container) }
         initializer { BudgetsViewModel(mmBankApp().container) }
         initializer { LabelsViewModel(mmBankApp().container) }
