@@ -594,4 +594,37 @@
     <string name="cd_delete_digit">حذف رقم</string>
     <string name="cd_loading">جارٍ التحميل</string>
     <string name="cd_account_colour">لون الحساب %1$s</string>
+    <string name="chart_no_data">%1$s: لا توجد بيانات</string>
+    <string name="chart_values_hidden">%1$s: القيم مخفية</string>
+    <string name="chart_highest">. الأعلى: %1$s</string>
+    <string name="chart_total">. الإجمالي %1$s</string>
+    <string name="chart_trend_up">في ارتفاع</string>
+    <string name="chart_trend_down">في انخفاض</string>
+    <string name="chart_trend_flat">ثابت</string>
+    <string name="chart_spark_range">%1$s: %2$s، من %3$s إلى %4$s، الأدنى %5$s، الأعلى %6$s</string>
+    <string name="chart_heat_no_activity">%1$s: لا نشاط في %2$s</string>
+    <string name="chart_heat_busiest">%1$s: الأكثر نشاطاً %2$s %3$s. %4$s</string>
+    <string name="chart_no_budget">لا توجد ميزانية</string>
+    <string name="chart_on_pace">ضمن الوتيرة</string>
+    <string name="chart_ahead">أسرع من الوتيرة</string>
+    <string name="chart_over_budget">تجاوز الميزانية</string>
+    <string name="chart_left">متبقٍ %1$s</string>
+    <string name="chart_over_by">زيادة %1$s</string>
+    <string name="chart_pacing_detail">%1$s: %2$s. أُنفق %3$s من %4$s، مضى %5$d%% من الفترة، %6$s</string>
+    <plurals name="chart_cells">
+        <item quantity="zero">%d خانة</item>
+        <item quantity="one">خانة واحدة</item>
+        <item quantity="two">خانتان</item>
+        <item quantity="few">%d خانات</item>
+        <item quantity="many">%d خانة</item>
+        <item quantity="other">%d خانة</item>
+    </plurals>
+    <plurals name="chart_heat_quiet">
+        <item quantity="zero">%1$d من %2$d خانة بلا نشاط</item>
+        <item quantity="one">خانة واحدة من %2$d بلا نشاط</item>
+        <item quantity="two">%1$d من %2$d خانة بلا نشاط</item>
+        <item quantity="few">%1$d من %2$d خانات بلا نشاط</item>
+        <item quantity="many">%1$d من %2$d خانة بلا نشاط</item>
+        <item quantity="other">%1$d من %2$d خانة بلا نشاط</item>
+    </plurals>
 </resources>

@@ -31,7 +31,8 @@ fun Sparkline(
     val colors = MMTheme.colors
     val hidden = LocalHideBalances.current
     val lineColor = if (hidden) colors.borderStrong else if (tone != null) colors.toneColor(tone) else colors.accent
-    val summary = if (hidden) hiddenChartSummary(title) else sparklineSummary(title, values, valueLabel)
+    val words = rememberChartWords()
+    val summary = if (hidden) hiddenChartSummary(title, words) else sparklineSummary(title, values, valueLabel, words)
     // The line draws itself left to right, once per data set; the dot rides its tip.
     val reveal = rememberRevealProgress(values.hashCode(), enabled = !hidden)
 

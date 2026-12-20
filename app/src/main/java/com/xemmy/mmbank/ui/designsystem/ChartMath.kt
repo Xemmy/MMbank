@@ -240,11 +240,11 @@ fun pacing(spent: Double, budget: Double, elapsedFraction: Float): Pacing {
 }
 
 /** Visible status text, so the state never relies on colour alone. */
-fun pacingStatusLabel(status: PacingStatus): String = when (status) {
-    PacingStatus.NO_BUDGET -> "No budget set"
-    PacingStatus.ON_PACE -> "On pace"
-    PacingStatus.AHEAD -> "Ahead of pace"
-    PacingStatus.OVER -> "Over budget"
+fun pacingStatusLabel(status: PacingStatus, words: ChartWords = ChartWords.EN): String = when (status) {
+    PacingStatus.NO_BUDGET -> words.noBudget
+    PacingStatus.ON_PACE -> words.onPace
+    PacingStatus.AHEAD -> words.ahead
+    PacingStatus.OVER -> words.over
 }
 
 /** Tone for a status; null (the accent colour) while on pace or without a budget. */
@@ -255,59 +255,59 @@ fun pacingTone(status: PacingStatus): MMTone? = when (status) {
 }
 
 /** "AED 40 left" or "AED 40 over". */
-fun pacingRemainingLabel(p: Pacing, format: (Double) -> String): String =
-    if (p.remaining >= 0.0) "${format(p.remaining)} left" else "${format(-p.remaining)} over"
+fun pacingRemainingLabel(p: Pacing, format: (Double) -> String, words: ChartWords = ChartWords.EN): String =
+    if (p.remaining >= 0.0) words.left(format(p.remaining)) else words.overBy(format(-p.remaining))
 
 // -------------------------------------------------------- a11y summaries
 
 /** What a chart announces while hide-balances is on: no figures, no proportions. */
-fun hiddenChartSummary(title: String): String = "$title: values hidden"
+fun hiddenChartSummary(title: String, words: ChartWords = ChartWords.EN): String = words.valuesHidden(title)
 
-fun barChartSummary(title: String, labels: List<String>, values: List<Double>, format: (Double) -> String): String {
+fun barChartSummary(title: String, labels: List<String>, values: List<Double>, format: (Double) -> String, words: ChartWords = ChartWords.EN): String {
     val n = min(labels.size, values.size)
-    if (n == 0) return "$title: no data"
+    if (n == 0) return words.noData(title)
     val parts = (0 until n).joinToString(", ") { "${labels[it]} ${format(values[it])}" }
     val peak = peakIndex(values.take(n))
-    val tail = if (n > 1 && peak != null) ". Highest: ${labels[peak]}" else ""
+    val tail = if (n > 1 && peak != null) words.highest(labels[peak]) else ""
     return "$title: $parts$tail"
 }
 
-fun donutSummary(title: String, labels: List<String>, values: List<Double>, format: (Double) -> String): String {
+fun donutSummary(title: String, labels: List<String>, values: List<Double>, format: (Double) -> String, words: ChartWords = ChartWords.EN): String {
     val n = min(labels.size, values.size)
     val vals = values.take(n)
     val total = vals.sumOf { max(it.finiteOrZero(), 0.0) }
-    if (n == 0 || total <= 0.0) return "$title: no data"
+    if (n == 0 || total <= 0.0) return words.noData(title)
     val shares = sharePercents(vals)
     val parts = (0 until n).filter { vals[it] > 0.0 }
         .joinToString(", ") { "${labels[it]} ${shareLabel(shares[it], vals[it])}, ${format(vals[it])}" }
-    return "$title: $parts. Total ${format(total)}"
+    return "$title: $parts${words.total(format(total))}"
 }
 
-fun sparklineSummary(title: String, values: List<Double>, format: (Double) -> String): String {
-    if (values.isEmpty()) return "$title: no data"
+fun sparklineSummary(title: String, values: List<Double>, format: (Double) -> String, words: ChartWords = ChartWords.EN): String {
+    if (values.isEmpty()) return words.noData(title)
     val clean = values.map { it.finiteOrZero() }
     if (clean.size == 1) return "$title: ${format(clean[0])}"
     val trend = when (trendOf(clean)) {
-        Trend.UP -> "trending up"
-        Trend.DOWN -> "trending down"
-        Trend.FLAT -> "flat"
+        Trend.UP -> words.trendUp
+        Trend.DOWN -> words.trendDown
+        Trend.FLAT -> words.trendFlat
     }
-    return "$title: $trend, from ${format(clean.first())} to ${format(clean.last())}, " +
-        "low ${format(clean.min())}, high ${format(clean.max())}"
+    return words.sparkRange(title, trend, format(clean.first()), format(clean.last()), format(clean.min()), format(clean.max()))
 }
 
-fun heatmapSummary(title: String, labels: List<String>, values: List<Double>, format: (Double) -> String): String {
+fun heatmapSummary(title: String, labels: List<String>, values: List<Double>, format: (Double) -> String, words: ChartWords = ChartWords.EN): String {
     val n = min(labels.size, values.size)
-    if (n == 0) return "$title: no data"
+    if (n == 0) return words.noData(title)
     val vals = values.take(n)
-    val peak = peakIndex(vals) ?: return "$title: no activity in $n ${if (n == 1) "cell" else "cells"}"
+    val peak = peakIndex(vals) ?: return words.heatNoActivity(title, n)
     val quiet = vals.count { it.finiteOrZero() <= 0.0 }
-    return "$title: busiest ${labels[peak]} ${format(vals[peak])}. " +
-        "$quiet of $n ${if (n == 1) "cell has" else "cells have"} no activity"
+    return words.heatBusiest(title, labels[peak], format(vals[peak]), quiet, n)
 }
 
-fun pacingSummary(title: String, p: Pacing, format: (Double) -> String): String {
-    if (p.status == PacingStatus.NO_BUDGET) return "$title: ${pacingStatusLabel(p.status)}"
-    return "$title: ${pacingStatusLabel(p.status)}. Spent ${format(p.spent)} of ${format(p.budget)}, " +
-        "${(p.paceFraction * 100).toInt()}% of the period elapsed, ${pacingRemainingLabel(p, format)}"
+fun pacingSummary(title: String, p: Pacing, format: (Double) -> String, words: ChartWords = ChartWords.EN): String {
+    if (p.status == PacingStatus.NO_BUDGET) return "$title: ${pacingStatusLabel(p.status, words)}"
+    return words.pacingDetail(
+        title, pacingStatusLabel(p.status, words), format(p.spent), format(p.budget),
+        (p.paceFraction * 100).toInt(), pacingRemainingLabel(p, format, words),
+    )
 }

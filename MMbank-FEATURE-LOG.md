@@ -5844,3 +5844,13 @@ Tracker K24 (Part K). Fourteenth slice of the Arabic work.
 - Still English: the Money coach advice title, plurals inside longer sentences, chart descriptions.
 
 Not covered by CI: TalkBack reading them.
+
+## Arabic: chart descriptions (0.177.9)
+CI pending.
+Tracker K25 (Part K). Fifteenth slice of the Arabic work.
+
+**What changed**
+- New `ui/designsystem/ChartWords.kt`: the words a chart's spoken summary is made of. `ChartWords.EN` is the default of every summary function in `ChartMath.kt`, so the existing tests still read plain English; `rememberChartWords()` builds the same set from `chart_*` string resources and plurals (with Arabic) and is used by the bar, donut, sparkline, heatmap and pacing charts. The pacing gauge's visible status and remaining labels use the same words.
+- Still English: the Money coach advice title, plurals inside longer sentences elsewhere.
+
+Not covered by CI: TalkBack reading the Arabic chart descriptions.

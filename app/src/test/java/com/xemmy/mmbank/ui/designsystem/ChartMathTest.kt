@@ -268,4 +268,24 @@ class ChartMathTest {
             assertEquals(series.last(), c.chartSeriesColor(-1))
         }
     }
+
+    @Test
+    fun summariesUseInjectedWords() {
+        val words = ChartWords.EN.let {
+            ChartWords(
+                noData = { t -> "$t|none" }, valuesHidden = { t -> "$t|hidden" }, highest = { l -> "|top $l" },
+                total = { a -> "|sum $a" }, trendUp = "UP", trendDown = "DOWN", trendFlat = "FLAT",
+                sparkRange = { t, tr, _, _, _, _ -> "$t|$tr" }, heatNoActivity = { t, n -> "$t|quiet$n" },
+                heatBusiest = { t, l, _, q, n -> "$t|$l|$q/$n" }, noBudget = "NB", onPace = "OP", ahead = "AH",
+                over = "OV", left = { a -> "L$a" }, overBy = { a -> "O$a" },
+                pacingDetail = { t, s, _, _, p, r -> "$t|$s|$p|$r" },
+            )
+        }
+        assertEquals("T|hidden", hiddenChartSummary("T", words))
+        assertEquals("T|none", barChartSummary("T", emptyList(), emptyList(), fmt, words))
+        assertEquals("T|none", donutSummary("T", emptyList(), emptyList(), fmt, words))
+        assertEquals("T|none", sparklineSummary("T", emptyList(), fmt, words))
+        assertEquals("T|none", heatmapSummary("T", emptyList(), emptyList(), fmt, words))
+        assertEquals("NB", pacingStatusLabel(PacingStatus.NO_BUDGET, words))
+    }
 }

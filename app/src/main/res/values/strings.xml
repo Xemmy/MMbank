@@ -566,4 +566,29 @@
     <string name="cd_delete_digit">Delete digit</string>
     <string name="cd_loading">Loading</string>
     <string name="cd_account_colour">Account colour %1$s</string>
+    <string name="chart_no_data">%1$s: no data</string>
+    <string name="chart_values_hidden">%1$s: values hidden</string>
+    <string name="chart_highest">. Highest: %1$s</string>
+    <string name="chart_total">. Total %1$s</string>
+    <string name="chart_trend_up">trending up</string>
+    <string name="chart_trend_down">trending down</string>
+    <string name="chart_trend_flat">flat</string>
+    <string name="chart_spark_range">%1$s: %2$s, from %3$s to %4$s, low %5$s, high %6$s</string>
+    <string name="chart_heat_no_activity">%1$s: no activity in %2$s</string>
+    <string name="chart_heat_busiest">%1$s: busiest %2$s %3$s. %4$s</string>
+    <string name="chart_no_budget">No budget set</string>
+    <string name="chart_on_pace">On pace</string>
+    <string name="chart_ahead">Ahead of pace</string>
+    <string name="chart_over_budget">Over budget</string>
+    <string name="chart_left">%1$s left</string>
+    <string name="chart_over_by">%1$s over</string>
+    <string name="chart_pacing_detail">%1$s: %2$s. Spent %3$s of %4$s, %5$d%% of the period elapsed, %6$s</string>
+    <plurals name="chart_cells">
+        <item quantity="one">%d cell</item>
+        <item quantity="other">%d cells</item>
+    </plurals>
+    <plurals name="chart_heat_quiet">
+        <item quantity="one">%1$d of %2$d cell has no activity</item>
+        <item quantity="other">%1$d of %2$d cells have no activity</item>
+    </plurals>
 </resources>

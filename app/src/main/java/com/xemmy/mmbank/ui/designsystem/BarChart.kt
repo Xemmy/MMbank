@@ -52,10 +52,11 @@ fun BarChart(
     val fractions = remember(entries, hidden) {
         if (hidden) entries.map { 0.35f } else barFractions(entries.map { it.value })
     }
+    val words = rememberChartWords()
     val summary = if (hidden) {
-        hiddenChartSummary(title)
+        hiddenChartSummary(title, words)
     } else {
-        barChartSummary(title, entries.map { it.label }, entries.map { it.value }, valueLabel)
+        barChartSummary(title, entries.map { it.label }, entries.map { it.value }, valueLabel, words)
     }
     val picked = selected?.let { entries.getOrNull(it) }
     // Bars grow from the baseline, neighbours a beat apart (Motion Full), once per data set.

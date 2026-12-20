@@ -51,10 +51,11 @@ fun Heatmap(
     val rows = gridRows(cells.size, cols)
     var selected by remember(cells) { mutableStateOf<Int?>(null) }
     val maxValue = remember(cells) { cells.maxOfOrNull { if (it.value.isNaN()) 0.0 else it.value } ?: 0.0 }
+    val words = rememberChartWords()
     val summary = if (hidden) {
-        hiddenChartSummary(title)
+        hiddenChartSummary(title, words)
     } else {
-        heatmapSummary(title, cells.map { it.label }, cells.map { it.value }, valueLabel)
+        heatmapSummary(title, cells.map { it.label }, cells.map { it.value }, valueLabel, words)
     }
     val picked = selected?.let { cells.getOrNull(it) }
     val readout = when {

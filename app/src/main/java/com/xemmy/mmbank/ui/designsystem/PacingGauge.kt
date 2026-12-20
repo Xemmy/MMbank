@@ -40,7 +40,8 @@ fun PacingGauge(
     val p = pacing(spent, budget, elapsedFraction)
     val tone = pacingTone(p.status)
     val fillColor = if (tone != null) colors.toneColor(tone) else colors.accent
-    val summary = if (hidden) hiddenChartSummary(title) else pacingSummary(title, p, valueLabel)
+    val words = rememberChartWords()
+    val summary = if (hidden) hiddenChartSummary(title, words) else pacingSummary(title, p, valueLabel, words)
     val reveal = rememberRevealProgress(p.hashCode(), enabled = !hidden)
 
     Column(
@@ -51,7 +52,7 @@ fun PacingGauge(
             Text(title, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
             if (!hidden) {
                 Text(
-                    pacingStatusLabel(p.status),
+                    pacingStatusLabel(p.status, words),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.textPrimary,
@@ -86,7 +87,7 @@ fun PacingGauge(
             Text(spentText, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
             if (!hidden && p.status != PacingStatus.NO_BUDGET) {
                 Text(
-                    pacingRemainingLabel(p, valueLabel),
+                    pacingRemainingLabel(p, valueLabel, words),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )

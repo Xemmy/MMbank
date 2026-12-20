@@ -76,10 +76,11 @@ fun DonutChart(
     val sliceColors = remember(slices, colors) { colors.seriesColors(slices.map { SeriesTint(it.color, it.neutral) }) }
     // Clockwise sweep from 12 o'clock, once per data set; drawn complete while hidden.
     val reveal = rememberRevealProgress(values.hashCode(), enabled = !hidden)
+    val words = rememberChartWords()
     val summary = if (hidden) {
-        hiddenChartSummary(title)
+        hiddenChartSummary(title, words)
     } else {
-        donutSummary(title, slices.map { it.label }, values, valueLabel)
+        donutSummary(title, slices.map { it.label }, values, valueLabel, words)
     }
     val picked = selected?.let { slices.getOrNull(it) }
 
