@@ -73,12 +73,25 @@ object MonthlyClose {
         transactions.count { !it.isDemo && inMonth(it.timestampMillis, month, zone) && DataHealth.needsReview(it) }
 
     /**
-     * A bill still due on or before the month's end that was not paid during the month. Paying a bill
-     * moves its due date on, so a paid one no longer counts.
+     * A bill still due on or before the month's end that was not paid for that due date. Paying a
+     * bill moves its due date on, so a paid one no longer counts.
+     *
+     * A payment made in the month only covers the current due date when it came after the midpoint
+     * between the previous due date and this one (the same window as the loan fix). October's bill
+     * paid late on 3 Nov moves the due date to 28 Nov; that payment belongs to October, so November's
+     * own bill is still open. A one-off bill has no previous due date, so any payment in the month counts.
      */
     fun billsOpen(bills: List<Bill>, month: YearMonth, zone: ZoneId): Int = bills.count { bill ->
-        val paidInMonth = bill.lastPaidMillis?.let { inMonth(it, month, zone) } == true
-        bill.nextDueDateMillis < month.endMillis(zone) && !paidInMonth
+        bill.nextDueDateMillis < month.endMillis(zone) && !paidForCurrentDue(bill, month, zone)
+    }
+
+    private fun paidForCurrentDue(bill: Bill, month: YearMonth, zone: ZoneId): Boolean {
+        val paid = bill.lastPaidMillis?.takeIf { inMonth(it, month, zone) } ?: return false
+        val recurrence = bill.recurrence ?: return true
+        val due = Instant.ofEpochMilli(bill.nextDueDateMillis).atZone(zone)
+        val previousDue = due.minus(recurrence.period).toInstant().toEpochMilli()
+        val midpoint = previousDue + (bill.nextDueDateMillis - previousDue) / 2
+        return paid >= midpoint
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.advice
 
 import com.xemmy.mmbank.domain.model.Bill
+import com.xemmy.mmbank.domain.model.BillRecurrence
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import java.math.BigDecimal
@@ -74,8 +75,8 @@ class MonthlyCloseTest {
         assertEquals(1, MonthlyClose.toReview(rows, nov, UTC))
     }
 
-    private fun bill(due: Long, paid: Long? = null) = Bill(
-        name = "DEWA", amount = BigDecimal("300"), currencyCode = "AED",
+    private fun bill(due: Long, paid: Long? = null, recurrence: BillRecurrence? = null) = Bill(
+        name = "DEWA", amount = BigDecimal("300"), currencyCode = "AED", recurrence = recurrence,
         nextDueDateMillis = due, createdAt = 0L, lastPaidMillis = paid,
     )
 
@@ -89,6 +90,35 @@ class MonthlyCloseTest {
             bill(due = millisOf(2026, 10, 2), paid = millisOf(2026, 9, 30)), // overdue since October
         )
         assertEquals(2, MonthlyClose.billsOpen(bills, nov, UTC))
+    }
+
+    @Test
+    fun `a late payment of last month's bill does not hide this month's own bill`() {
+        // October's DEWA bill (due 28 Oct) was paid on 3 Nov, so it is now due 28 Nov and still unpaid.
+        val latePaid = bill(due = millisOf(2026, 11, 28), paid = millisOf(2026, 11, 3), recurrence = BillRecurrence.MONTHLY)
+        assertEquals(1, MonthlyClose.billsOpen(listOf(latePaid), nov, UTC))
+    }
+
+    @Test
+    fun `a payment after the midpoint of the cycle still covers a due date that has not moved`() {
+        // Due 28 Nov, paid on 20 Nov (after the 13 Nov midpoint) and not advanced: it was this month's payment.
+        val paidOnTime = bill(due = millisOf(2026, 11, 28), paid = millisOf(2026, 11, 20), recurrence = BillRecurrence.MONTHLY)
+        assertEquals(0, MonthlyClose.billsOpen(listOf(paidOnTime), nov, UTC))
+    }
+
+    @Test
+    fun `the same rule applies to a weekly bill`() {
+        // Due Sun 29 Nov; the previous due date was 22 Nov, the midpoint 25 Nov.
+        val early = bill(due = millisOf(2026, 11, 29), paid = millisOf(2026, 11, 23), recurrence = BillRecurrence.WEEKLY)
+        val late = bill(due = millisOf(2026, 11, 29), paid = millisOf(2026, 11, 27), recurrence = BillRecurrence.WEEKLY)
+        assertEquals(1, MonthlyClose.billsOpen(listOf(early), nov, UTC))
+        assertEquals(0, MonthlyClose.billsOpen(listOf(late), nov, UTC))
+    }
+
+    @Test
+    fun `a payment in another month never covers the bill`() {
+        val paidInOctober = bill(due = millisOf(2026, 11, 28), paid = millisOf(2026, 10, 30), recurrence = BillRecurrence.MONTHLY)
+        assertEquals(1, MonthlyClose.billsOpen(listOf(paidInOctober), nov, UTC))
     }
 
     private fun sub(due: Long, seen: Long, dismissed: Boolean = false) = Subscription(

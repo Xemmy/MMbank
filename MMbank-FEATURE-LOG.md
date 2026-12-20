@@ -5581,3 +5581,20 @@ CI: pending.
 Tests: `CategoryBudgetTextTest` (shown spent, cap, left, over, near and carried over; hidden prints no digit, an empty bar, a quiet state and only the mask as status; no carry line without a carry; the notice with and without the mask).
 
 Not covered by CI: both screens as rendered while masked, the toggle updating them live, the empty bar's look, TalkBack skipping the bar, the new one-line wording on a real phone.
+
+## Monthly close: a late bill payment no longer hides this month's bill (0.165.1)
+Tracker J8 (Part J). The open item left from the app review.
+
+CI: pending.
+
+**What was wrong**
+- The monthly close counts bills still due by the month's end that were not paid in the month. A payment made in the month counted as "paid", even when it settled the previous month's bill. October's DEWA bill (due 28 Oct) paid on 3 Nov moves the due date to 28 Nov, and the close then said "paid in November", so November's own unpaid bill was missing from the "bills still open" count.
+
+**What changed**
+- A payment in the month now covers the current due date only when it came after the midpoint between the previous due date and this one (the same window as the loan fix in 0.155.4). Paid 3 Nov against a 28 Nov due date: the bill is open. Paid 20 Nov against the same date: covered. Weekly bills follow the same rule.
+- A one-off bill has no previous due date, so any payment in the month still counts for it.
+- No schema, backup or screen change.
+
+Tests: `MonthlyCloseTest` additions (late payment keeps this month's bill open, an on-time payment on an unmoved due date counts, weekly bills, a payment in another month never covers).
+
+Not covered by CI: the close card and its "bills open" count on a real phone with real bills.
