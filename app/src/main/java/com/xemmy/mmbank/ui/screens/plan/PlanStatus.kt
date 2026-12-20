@@ -31,10 +31,10 @@ object PlanStatus {
         val over = statuses.count { it.state == CategoryBudgetCalculator.BudgetState.OVER }
         val near = statuses.count { it.state == CategoryBudgetCalculator.BudgetState.NEAR }
         return when {
-            over > 0 && near > 0 -> say("budgets_over_near", "%1$d over budget · %2$d near their cap", arrayOf(over, near))
-            over > 0 -> say("budgets_over", "%1$d over budget", arrayOf(over))
-            near > 0 -> say("budgets_near", "%1$d near their cap", arrayOf(near))
-            else -> say("budgets_on_track", "All %1$d on track", arrayOf(statuses.size))
+            over > 0 && near > 0 -> say("budgets_over_near", "%1\$d over budget · %2\$d near their cap", arrayOf(over, near))
+            over > 0 -> say("budgets_over", "%1\$d over budget", arrayOf(over))
+            near > 0 -> say("budgets_near", "%1\$d near their cap", arrayOf(near))
+            else -> say("budgets_on_track", "All %1\$d on track", arrayOf(statuses.size))
         }
     }
 
@@ -44,13 +44,13 @@ object PlanStatus {
         val overdue = days.count { it.second < 0 }
         val soon = days.count { it.second in 0..DUE_SOON_DAYS }
         return when {
-            overdue > 0 && soon > 0 -> say("bills_overdue_soon", "%1$d overdue · %2$d due this week", arrayOf(overdue, soon))
-            overdue > 0 -> say("bills_overdue", "%1$d overdue", arrayOf(overdue))
-            soon > 0 -> say("bills_soon", "%1$d due this week", arrayOf(soon))
+            overdue > 0 && soon > 0 -> say("bills_overdue_soon", "%1\$d overdue · %2\$d due this week", arrayOf(overdue, soon))
+            overdue > 0 -> say("bills_overdue", "%1\$d overdue", arrayOf(overdue))
+            soon > 0 -> say("bills_soon", "%1\$d due this week", arrayOf(soon))
             else -> {
                 // Nothing is overdue or within a week, so the soonest one is at least 8 days away.
                 val (next, d) = days.minBy { it.second }
-                say("bills_next", "Next: %1$s in %2$d days", arrayOf(next.name, d))
+                say("bills_next", "Next: %1\$s in %2\$d days", arrayOf(next.name, d))
             }
         }
     }
@@ -61,35 +61,35 @@ object PlanStatus {
         if (active.isEmpty()) return null
         val perMonth = com.xemmy.mmbank.domain.intelligence.SubscriptionTotals.byCurrency(active)
             .associate { it.currency to it.perMonth }
-        val count = say("subs_active", "%1$d active", arrayOf(active.size))
-        return perMonth.entries.singleOrNull()?.let { (currency, total) -> say("subs_active_month", "%1$s · %2$s/month", arrayOf(count, money(total, currency))) } ?: count
+        val count = say("subs_active", "%1\$d active", arrayOf(active.size))
+        return perMonth.entries.singleOrNull()?.let { (currency, total) -> say("subs_active_month", "%1\$s · %2\$s/month", arrayOf(count, money(total, currency))) } ?: count
     }
 
     /** "AED 81.83 due in 9 days" / "2 overdue" / "AED 81.83 due today"; null with nothing owed. */
     fun payLater(unpaid: List<PayLaterSummary.Row>, money: (BigDecimal, String) -> String, say: PlanSay = English): String? {
         val overdue = PayLaterSummary.overdue(unpaid).size
         val next = PayLaterSummary.nextDue(unpaid) ?: return null
-        if (overdue > 0) return say("paylater_overdue", "%1$d overdue", arrayOf(overdue))
+        if (overdue > 0) return say("paylater_overdue", "%1\$d overdue", arrayOf(overdue))
         val whenText = when (next.daysUntil) {
             0L -> say("paylater_today", "today", emptyArray())
             1L -> say("paylater_tomorrow", "tomorrow", emptyArray())
-            else -> say("paylater_in_days", "in %1$d days", arrayOf(next.daysUntil))
+            else -> say("paylater_in_days", "in %1\$d days", arrayOf(next.daysUntil))
         }
-        return say("paylater_due", "%1$s due %2$s", arrayOf(money(next.amount, next.currencyCode), whenText))
+        return say("paylater_due", "%1\$s due %2\$s", arrayOf(money(next.amount, next.currencyCode), whenText))
     }
 
     fun goals(goals: List<SavingsGoal>, say: PlanSay = English): String? {
         val active = goals.filter { !it.archived }
         if (active.isEmpty()) return null
         val unfinished = active.filter { it.progressFraction < 1.0 }
-        if (unfinished.isEmpty()) return say("goals_all_reached", "All %1$d reached", arrayOf(active.size))
+        if (unfinished.isEmpty()) return say("goals_all_reached", "All %1\$d reached", arrayOf(active.size))
         val closest = unfinished.maxBy { it.progressFraction }
         // Exact and rounded down: 99.6% must not read as a finished 100%.
         val pct = closest.currentAmount.multiply(BigDecimal(100)).divide(closest.targetAmount, 0, RoundingMode.DOWN).toInt()
         return if (active.size == 1) {
-            say("goals_one", "1 goal · closest: %1$s %2$d%%", arrayOf(closest.title, pct))
+            say("goals_one", "1 goal · closest: %1\$s %2\$d%%", arrayOf(closest.title, pct))
         } else {
-            say("goals_many", "%1$d goals · closest: %2$s %3$d%%", arrayOf(active.size, closest.title, pct))
+            say("goals_many", "%1\$d goals · closest: %2\$s %3\$d%%", arrayOf(active.size, closest.title, pct))
         }
     }
 
