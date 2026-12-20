@@ -242,12 +242,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun setPersonActive(name: String, active: Boolean) {
         if (!active && isDefaultPerson(name)) {
-            statusMessage = "$name is the default person, so they stay active"
+            statusMessage = container.say("vm_is_the_default_person_so_they_stay_activ", "%1\$s is the default person, so they stay active", name)
             return
         }
         container.preferences.setPersonActive(name, active)
         inactivePersons = container.preferences.inactivePersons
-        statusMessage = if (active) "$name is offered when assigning again" else "$name is no longer offered when assigning"
+        statusMessage = if (active) container.say("vm_is_offered_when_assigning_again", "%1\$s is offered when assigning again", name) else container.say("vm_is_no_longer_offered_when_assigning", "%1\$s is no longer offered when assigning", name)
     }
 
     /** Names still on transactions but absent from the saved list (old data / deletions). */
@@ -322,7 +322,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 statusMessage = container.counted("assigned_person", changed, "Assigned %1\$s to %2\$d transaction", "Assigned %1\$s to %2\$d transactions", clean, changed)
             }.onFailure {
                 container.recordError("SettingsViewModel.fillMissingPerson", it)
-                statusMessage = "Failed: ${it.message}"
+                statusMessage = container.say("vm_failed", "Failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -345,7 +345,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
         persons = container.preferences.persons
         recomputeUnlisted()
-        statusMessage = "$name removed from the list"
+        statusMessage = container.say("vm_removed_from_the_list", "%1\$s removed from the list", name)
     }
 
     /**
@@ -375,10 +375,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 persons = container.preferences.persons
                 recomputeUnlisted()
             }.onSuccess {
-                statusMessage = "Renamed $from to $clean everywhere"
+                statusMessage = container.say("vm_renamed_to_everywhere", "Renamed %1\$s to %2\$s everywhere", from, clean)
             }.onFailure {
                 container.recordError("SettingsViewModel.renamePerson", it)
-                statusMessage = "Rename failed: ${it.message}"
+                statusMessage = container.say("vm_rename_failed", "Rename failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -406,13 +406,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 recomputeUnlisted()
             }.onSuccess {
                 statusMessage = if (target != null) {
-                    "Moved $name's transactions to $target"
+                    container.say("vm_moved_s_transactions_to", "Moved %1\$s's transactions to %2\$s", name, target)
                 } else {
-                    "Removed $name from all transactions"
+                    container.say("vm_removed_from_all_transactions", "Removed %1\$s from all transactions", name)
                 }
             }.onFailure {
                 container.recordError("SettingsViewModel.deletePerson", it)
-                statusMessage = "Failed: ${it.message}"
+                statusMessage = container.say("vm_failed", "Failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -427,9 +427,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
         inactivePersons = container.preferences.inactivePersons
         statusMessage = if (defaultPerson.isBlank()) {
-            "New transactions start unassigned"
+            container.say("vm_new_transactions_start_unassigned", "New transactions start unassigned")
         } else {
-            "New transactions will be assigned to $defaultPerson"
+            container.say("vm_new_transactions_will_be_assigned_to", "New transactions will be assigned to %1\$s", defaultPerson)
         }
     }
 
@@ -438,9 +438,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (code.length == 3) {
             container.preferences.defaultCurrency = code
             defaultCurrency = code
-            statusMessage = "Default currency set to $code"
+            statusMessage = container.say("vm_default_currency_set_to", "Default currency set to %1\$s", code)
         } else {
-            statusMessage = "Currency must be a 3-letter ISO code"
+            statusMessage = container.say("vm_currency_must_be_a_3_letter_iso_code", "Currency must be a 3-letter ISO code")
         }
     }
 
@@ -449,18 +449,18 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val trimmed = monthlySpendBudgetInput.trim()
         if (trimmed.isEmpty()) {
             container.preferences.monthlySpendBudget = 0.0
-            statusMessage = "Monthly budget cleared"
+            statusMessage = container.say("vm_monthly_budget_cleared", "Monthly budget cleared")
             return
         }
         val amount = trimmed.toDoubleOrNull()
         if (amount == null || amount <= 0.0) {
             monthlySpendBudgetInput =
                 container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.toString().orEmpty()
-            statusMessage = "Budget must be a positive amount"
+            statusMessage = container.say("vm_budget_must_be_a_positive_amount", "Budget must be a positive amount")
             return
         }
         container.preferences.monthlySpendBudget = amount
-        statusMessage = "Monthly budget set to ${moneyLabel(amount, defaultCurrency)}"
+        statusMessage = container.say("vm_monthly_budget_set_to", "Monthly budget set to %1\$s", moneyLabel(amount, defaultCurrency))
     }
 
     /**
@@ -472,9 +472,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.setSubscriptionRemindersEnabled(enabled)
         subscriptionRemindersEnabled = enabled
         statusMessage = if (enabled) {
-            "Renewal reminders on — checked once a day."
+            container.say("vm_renewal_reminders_on_checked_once_a_day", "Renewal reminders on — checked once a day.")
         } else {
-            "Renewal reminders off."
+            container.say("vm_renewal_reminders_off", "Renewal reminders off.")
         }
     }
 
@@ -487,9 +487,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.setBillRemindersEnabled(enabled)
         billRemindersEnabled = enabled
         statusMessage = if (enabled) {
-            "Bill reminders on — checked once a day."
+            container.say("vm_bill_reminders_on_checked_once_a_day", "Bill reminders on — checked once a day.")
         } else {
-            "Bill reminders off."
+            container.say("vm_bill_reminders_off", "Bill reminders off.")
         }
     }
 
@@ -502,7 +502,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun updateUnusualChargeAlerts(enabled: Boolean) {
         container.preferences.unusualChargeAlertsEnabled = enabled
         unusualChargeAlertsEnabled = enabled
-        statusMessage = if (enabled) "Unusual charge alerts on." else "Unusual charge alerts off."
+        statusMessage = if (enabled) container.say("vm_unusual_charge_alerts_on", "Unusual charge alerts on.") else container.say("vm_unusual_charge_alerts_off", "Unusual charge alerts off.")
     }
 
     /** Sets (or changes) the app PIN; hashing runs off the main thread. */
@@ -510,7 +510,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             container.setAppPin(pin)
             hasAppPin = true
-            statusMessage = "App PIN set."
+            statusMessage = container.say("vm_app_pin_set", "App PIN set.")
         }
     }
 
@@ -519,32 +519,32 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.removeAppPin()
         hasAppPin = false
         appLockEnabled = container.preferences.appLockEnabled
-        statusMessage = if (appLockEnabled) "App PIN removed." else "App PIN removed. App lock is off: this phone has no other way to unlock it."
+        statusMessage = if (appLockEnabled) container.say("vm_app_pin_removed", "App PIN removed.") else container.say("vm_app_pin_removed_app_lock_is_off_this_pho", "App PIN removed. App lock is off: this phone has no other way to unlock it.")
     }
 
     fun updateSecureScreen(enabled: Boolean) {
         container.setSecureScreen(enabled)
         secureScreen = enabled
-        statusMessage = if (enabled) "Screenshots blocked." else "Screenshots allowed."
+        statusMessage = if (enabled) container.say("vm_screenshots_blocked", "Screenshots blocked.") else container.say("vm_screenshots_allowed", "Screenshots allowed.")
     }
 
     /** Schedules or cancels the weekly "what changed" notification (see [com.xemmy.mmbank.data.digest.WeeklyDigestWorker]). */
     fun updateWeeklyDigest(enabled: Boolean) {
         container.setWeeklyDigestEnabled(enabled)
         weeklyDigestEnabled = enabled
-        statusMessage = if (enabled) "Weekly digest on: once a week, what changed." else "Weekly digest off."
+        statusMessage = if (enabled) container.say("vm_weekly_digest_on_once_a_week_what_change", "Weekly digest on: once a week, what changed.") else container.say("vm_weekly_digest_off", "Weekly digest off.")
     }
 
     fun updateSpendDayAlerts(enabled: Boolean) {
         container.setSpendDayAlertsEnabled(enabled)
         spendDayAlertsEnabled = enabled
-        statusMessage = if (enabled) "Big spending day alerts on: at most one a day." else "Big spending day alerts off."
+        statusMessage = if (enabled) container.say("vm_big_spending_day_alerts_on_at_most_one_a", "Big spending day alerts on: at most one a day.") else container.say("vm_big_spending_day_alerts_off", "Big spending day alerts off.")
     }
 
     fun updatePaydayReminders(enabled: Boolean) {
         container.setPaydayRemindersEnabled(enabled)
         paydayRemindersEnabled = enabled
-        statusMessage = if (enabled) "Payday reminders on: once each payday." else "Payday reminders off."
+        statusMessage = if (enabled) container.say("vm_payday_reminders_on_once_each_payday", "Payday reminders on: once each payday.") else container.say("vm_payday_reminders_off", "Payday reminders off.")
     }
 
     fun updateBudgetRollover(on: Boolean) {
@@ -617,9 +617,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         transactionRetentionMonths = months
         refreshRetentionPreview()
         statusMessage = if (months <= 0) {
-            "Transaction history kept forever."
+            container.say("vm_transaction_history_kept_forever", "Transaction history kept forever.")
         } else {
-            "Old, unremarkable transactions older than ${transactionRetentionLabel(months)} will be pruned weekly."
+            container.say("vm_old_unremarkable_transactions_older_than", "Old, unremarkable transactions older than %1\$s will be pruned weekly.", transactionRetentionLabel(months))
         }
     }
 
@@ -771,17 +771,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Loading demo data…"
+            statusMessage = container.say("vm_loading_demo_data", "Loading demo data…")
             runCatching { container.enableDemoMode() }
                 .onSuccess {
                     demoModeEnabled = true
                     persons = container.preferences.persons
                     recomputeUnlisted()
-                    statusMessage = "Demo mode on — your real data is hidden"
+                    statusMessage = container.say("vm_demo_mode_on_your_real_data_is_hidden", "Demo mode on — your real data is hidden")
                 }
                 .onFailure {
                     container.recordError("SettingsViewModel.enableDemoMode", it)
-                    statusMessage = "Couldn't start demo mode: ${it.message}"
+                    statusMessage = container.say("vm_couldn_t_start_demo_mode", "Couldn't start demo mode: %1\$s", it.message)
                 }
             busy = false
         }
@@ -796,17 +796,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Removing demo data…"
+            statusMessage = container.say("vm_removing_demo_data", "Removing demo data…")
             runCatching { container.disableDemoMode() }
                 .onSuccess {
                     demoModeEnabled = false
                     persons = container.preferences.persons
                     recomputeUnlisted()
-                    statusMessage = "Demo mode off — your real data is back"
+                    statusMessage = container.say("vm_demo_mode_off_your_real_data_is_back", "Demo mode off — your real data is back")
                 }
                 .onFailure {
                     container.recordError("SettingsViewModel.disableDemoMode", it)
-                    statusMessage = "Couldn't exit demo mode: ${it.message}"
+                    statusMessage = container.say("vm_couldn_t_exit_demo_mode", "Couldn't exit demo mode: %1\$s", it.message)
                 }
             busy = false
         }
@@ -818,13 +818,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         hasBinanceKeys = container.credentialStore.hasBinanceCredentials
         apiKeyInput = ""
         secretKeyInput = ""
-        statusMessage = if (hasBinanceKeys) "Binance keys saved (encrypted)" else "Both keys are required"
+        statusMessage = if (hasBinanceKeys) container.say("vm_binance_keys_saved_encrypted", "Binance keys saved (encrypted)") else container.say("vm_both_keys_are_required", "Both keys are required")
     }
 
     fun clearBinanceKeys() {
         container.credentialStore.clearBinanceCredentials()
         hasBinanceKeys = false
-        statusMessage = "Binance keys removed"
+        statusMessage = container.say("vm_binance_keys_removed", "Binance keys removed")
     }
 
     /** Read-only round trip to /api/v3/account — verifies keys and pulls balances. */
@@ -832,18 +832,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Contacting Binance…"
+            statusMessage = container.say("vm_contacting_binance", "Contacting Binance…")
             container.portfolioRepository.syncSpotBalances()
                 .onSuccess {
                     val failed = container.binanceWalletAssets.lastFailedWallets
                     statusMessage = if (failed.isEmpty()) {
-                        "Connected — $it holdings synced (Spot · Funding · Earn)"
+                        container.say("vm_connected_holdings_synced_spot_funding_e", "Connected — %1\$s holdings synced (Spot · Funding · Earn)", it)
                     } else {
-                        "Synced $it holdings, but couldn't read: ${failed.joinToString(", ")}. " +
-                            "Enable those permissions on the API key."
+                        container.say("vm_synced_holdings_but_couldn_t_read", "Synced %1\$s holdings, but couldn't read: %2\$s. Enable those permissions on the API key.", it, failed.joinToString(", "))
                     }
                 }
-                .onFailure { statusMessage = "Binance error: ${it.message}" }
+                .onFailure { statusMessage = container.say("vm_binance_error", "Binance error: %1\$s", it.message) }
             busy = false
         }
     }
@@ -852,10 +851,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Fetching rates…"
+            statusMessage = container.say("vm_fetching_rates", "Fetching rates…")
             container.ratesRepository.refresh(container.preferences.defaultCurrency)
-                .onSuccess { statusMessage = "$it exchange rates updated" }
-                .onFailure { statusMessage = "Rates error: ${it.message}" }
+                .onSuccess { statusMessage = container.say("vm_exchange_rates_updated", "%1\$s exchange rates updated", it) }
+                .onFailure { statusMessage = container.say("vm_rates_error", "Rates error: %1\$s", it.message) }
             busy = false
         }
     }
@@ -889,7 +888,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Encrypting backup…"
+            statusMessage = container.say("vm_encrypting_backup", "Encrypting backup…")
             runCatching {
                 val blob = container.backupManager.export(backupPassword.toCharArray())
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeBytes(blob) }
@@ -897,9 +896,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 // A restorable backup now exists, which is what lets the retention prune run.
                 container.preferences.lastBackupAt = System.currentTimeMillis()
                 refreshRetentionPreview()
-                statusMessage = "Backup exported (encrypted)"
+                statusMessage = container.say("vm_backup_exported_encrypted", "Backup exported (encrypted)")
             }.onFailure {
-                statusMessage = "Export failed: ${it.message}"
+                statusMessage = container.say("vm_export_failed", "Export failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -910,14 +909,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Exporting CSV…"
+            statusMessage = container.say("vm_exporting_csv", "Exporting CSV…")
             runCatching {
                 val csv = container.backupManager.exportCsv()
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeText(csv) }
             }.onSuccess {
-                statusMessage = "Transactions exported to CSV"
+                statusMessage = container.say("vm_transactions_exported_to_csv", "Transactions exported to CSV")
             }.onFailure {
-                statusMessage = "CSV export failed: ${it.message}"
+                statusMessage = container.say("vm_csv_export_failed", "CSV export failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -928,7 +927,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Restoring backup…"
+            statusMessage = container.say("vm_restoring_backup", "Restoring backup…")
             runCatching {
                 val blob = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readBytes() }
                 container.backupManager.import(blob, backupPassword.toCharArray())
@@ -939,9 +938,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 container.reloadAdviceSettings()
                 demoModeEnabled = false
                 defaultCurrency = container.preferences.defaultCurrency
-                statusMessage = "Backup restored: $accounts accounts, $transactions transactions"
+                statusMessage = container.say("vm_backup_restored_accounts_transactions", "Backup restored: %1\$s accounts, %2\$s transactions", accounts, transactions)
             }.onFailure {
-                statusMessage = "Import failed: ${it.message}"
+                statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)
             }
             busy = false
         }

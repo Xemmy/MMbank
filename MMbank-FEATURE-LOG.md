@@ -5911,3 +5911,11 @@ CI run 50595202610 green (after fixing unescaped `$d` markers in the templates).
 Not covered by CI: how the messages read on screen, and the Arabic wording (machine draft).
 
 CI run 50595901058 green.
+
+## Status messages in the view models (0.179.3)
+- The remaining status messages (Settings, Import messages, Activity export) are built through `AppContainer.say(key, english, args)`: `vm_*` string resources in en and ar (70), English template kept inline as the fallback. `StringResourcesTest.everyViewModelStatusSentenceHasAStringResource` keeps keys and resources in step. Other view models' messages were not found with the same pattern; a sweep found none left in these three.
+- Arabic is a machine draft; numbers inside messages are plain (not plural-aware).
+
+Not covered by CI: how each message reads on screen.
+
+CI pending.

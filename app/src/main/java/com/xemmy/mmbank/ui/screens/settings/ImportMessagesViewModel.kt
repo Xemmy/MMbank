@@ -57,13 +57,13 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
             }.onSuccess { stored ->
                 statusMessage = if (stored) {
                     keywordInput = ""
-                    "Messages containing that will be skipped from now on"
+                    container.say("vm_messages_containing_that_will_be_skipped", "Messages containing that will be skipped from now on")
                 } else {
-                    "Keywords need at least 3 characters"
+                    container.say("vm_keywords_need_at_least_3_characters", "Keywords need at least 3 characters")
                 }
             }.onFailure {
                 container.recordError("ImportMessagesViewModel.addKeyword", it)
-                statusMessage = "Couldn't save: ${it.message}"
+                statusMessage = container.say("vm_couldn_t_save", "Couldn't save: %1\$s", it.message)
             }
             busy = false
         }
@@ -76,7 +76,7 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
             runCatching { container.ignoredKeywordRepository.delete(id) }
                 .onFailure {
                     container.recordError("ImportMessagesViewModel.deleteKeyword", it)
-                    statusMessage = "Couldn't remove: ${it.message}"
+                    statusMessage = container.say("vm_couldn_t_remove", "Couldn't remove: %1\$s", it.message)
                 }
             busy = false
         }
@@ -99,7 +99,7 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
                 if (summary.unparsed == 0) importInput = ""
             }.onFailure {
                 container.recordError("ImportMessagesViewModel.import", it)
-                statusMessage = "Import failed: ${it.message}"
+                statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -110,7 +110,7 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
         if (busy) return
         viewModelScope.launch {
             busy = true
-            statusMessage = "Reading your messages…"
+            statusMessage = container.say("vm_reading_your_messages", "Reading your messages…")
             runCatching {
                 val now = System.currentTimeMillis()
                 val picked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -123,10 +123,10 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
                 summary
             }.onSuccess { summary ->
                 lastSummary = summary
-                statusMessage = if (summary.total == 0) "No bank messages found in the last 90 days" else null
+                statusMessage = if (summary.total == 0) container.say("vm_no_bank_messages_found_in_the_last_90_da", "No bank messages found in the last 90 days") else null
             }.onFailure {
                 container.recordError("ImportMessagesViewModel.importInbox", it)
-                statusMessage = "Import failed: ${it.message}"
+                statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)
             }
             busy = false
         }
@@ -161,13 +161,13 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
             }.onSuccess { stored ->
                 statusMessage = if (stored) {
                     ignoreInput = ""
-                    "Messages like this one will be skipped from now on"
+                    container.say("vm_messages_like_this_one_will_be_skipped_f", "Messages like this one will be skipped from now on")
                 } else {
-                    "That sample has no words to match on — paste the message text itself"
+                    container.say("vm_that_sample_has_no_words_to_match_on_pas", "That sample has no words to match on — paste the message text itself")
                 }
             }.onFailure {
                 container.recordError("ImportMessagesViewModel.addIgnorePattern", it)
-                statusMessage = "Couldn't save: ${it.message}"
+                statusMessage = container.say("vm_couldn_t_save", "Couldn't save: %1\$s", it.message)
             }
             busy = false
         }
@@ -178,10 +178,10 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
         viewModelScope.launch {
             busy = true
             runCatching { container.ignoredMessageRepository.delete(id) }
-                .onSuccess { statusMessage = "Removed — messages like it will be captured again" }
+                .onSuccess { statusMessage = container.say("vm_removed_messages_like_it_will_be_capture", "Removed — messages like it will be captured again") }
                 .onFailure {
                     container.recordError("ImportMessagesViewModel.deleteIgnorePattern", it)
-                    statusMessage = "Couldn't remove: ${it.message}"
+                    statusMessage = container.say("vm_couldn_t_remove", "Couldn't remove: %1\$s", it.message)
                 }
             busy = false
         }

@@ -479,7 +479,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             state.transactions
         }
         if (source.isEmpty()) {
-            _exportStatus.value = "Nothing to export"
+            _exportStatus.value = container.say("vm_nothing_to_export", "Nothing to export")
             return
         }
         container.preferences.activityExportFormat = format.name
@@ -542,7 +542,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
                 _exportStatus.value = container.counted("exported_as", source.size, "Exported %1\$d transaction as %2\$s", "Exported %1\$d transactions as %2\$s", source.size, format.label)
             }.onFailure {
                 container.recordError("TransactionsViewModel.exportTransactions", it)
-                _exportStatus.value = "Export failed: ${it.message}"
+                _exportStatus.value = container.say("vm_export_failed", "Export failed: %1\$s", it.message)
             }
             _exporting.value = false
         }

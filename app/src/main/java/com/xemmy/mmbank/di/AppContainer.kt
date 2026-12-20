@@ -146,6 +146,13 @@ class AppContainer(context: Context) {
     val preferences by lazy { AppPreferences(appContext) }
 
     /** Plan card status sentences in the app language (`plan_status_<key>`), English when a key is missing. */
+    /** One status sentence in the app language: string `<key>`, the English template when it is missing. */
+    fun say(key: String, english: String, vararg args: Any?): String {
+        val res = appContext.resources
+        val id = res.getIdentifier(key, "string", appContext.packageName)
+        return if (id == 0) String.format(java.util.Locale.US, english, *args) else res.getString(id, *args)
+    }
+
     /** A counted sentence in the app language: plural `counted_<key>`, English `one`/`other` when missing. */
     fun counted(key: String, count: Int, one: String, other: String, vararg args: Any): String {
         val res = appContext.resources

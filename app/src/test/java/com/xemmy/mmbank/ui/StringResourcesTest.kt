@@ -84,4 +84,22 @@ class StringResourcesTest {
         assertTrue("Missing English plan status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
         assertTrue("Missing Arabic plan status strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
     }
+
+    @Test fun everyViewModelStatusSentenceHasAStringResource() {
+        val files = listOf(
+            "ui/screens/settings/SettingsViewModel.kt",
+            "ui/screens/settings/ImportMessagesViewModel.kt",
+            "ui/screens/transactions/TransactionsViewModel.kt",
+        )
+        val keys = files.flatMap { f ->
+            val src = listOf(
+                "src/main/java/com/xemmy/mmbank/$f",
+                "app/src/main/java/com/xemmy/mmbank/$f",
+            ).map(::File).first { it.exists() }.readText()
+            Regex("""container\.say\("([a-z0-9_]+)",""").findAll(src).map { it.groupValues[1] }.toList()
+        }.toSet()
+        assertTrue("Status keys not found in the source", keys.size > 50)
+        assertTrue("Missing English status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
+        assertTrue("Missing Arabic status strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
+    }
 }

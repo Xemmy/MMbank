@@ -990,6 +990,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K29 | Per-account foreign-charge price tolerance for subscription detection (schema v53, `accounts.fxTolerancePercent`, account editor field, in backups) | 0.179.0 | ✅ 0.179.0 (CI run 50594400648 green) |
 | K30 | Plan card status lines localised (`PlanStatus` takes an injected `PlanSay`, `plan_status_*` strings in en and ar) | 0.179.1 | ✅ 0.179.1 (CI run 50595202610 green) |
 | K31 | Counted status sentences in view models (export done, assign person) as plurals via `AppContainer.counted`, en and ar | 0.179.2 | ✅ 0.179.2 (CI run 50595901058 green) |
+| K32 | Every status message in Settings, Import messages and Activity export view models through `AppContainer.say` (`vm_*` strings, en and ar) | 0.179.3 | ⏳ 0.179.3 (CI pending) |
 
 ## Where things stand after 0.99.0
 
