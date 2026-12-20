@@ -5796,6 +5796,7 @@ Tracker K19 (Part K). Ninth slice of the Arabic work.
 Not covered by CI: the notification text on a device in Arabic.
 
 ## Arabic: card-due and nudge wording (0.177.4)
+CI green: run 50587727591.
 Tracker K20 (Part K). Tenth slice of the Arabic work.
 
 **What changed**
