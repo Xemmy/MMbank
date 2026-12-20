@@ -968,6 +968,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K7 | "Split into 2" on a subscription row that holds identical twins | 0.168.0 | ✅ 0.168.0 (CI run 50577328406 green) |
 | K8 | Automatic weekly encrypted backup into a folder the user picks (#67) | 0.169.0 | ✅ 0.169.0 (CI run 50578075222 green) |
 | K9 | One-time import of the last 90 days of the SMS inbox (#11), then a subscription rescan | 0.170.0 | ✅ 0.170.0 (CI run 50578567188 green) |
+| K10 | Arabic groundwork: per-app language (English / Arabic), the first strings moved to resources with an Arabic version, and a test that keeps the two in step | 0.171.0 | ✅ 0.171.0 (CI run pending) — first slice, more screens to follow |
 
 ## Where things stand after 0.99.0
 

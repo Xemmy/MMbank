@@ -5678,3 +5678,20 @@ Tracker K9 (Part K). Parked item #11, and the "scan after a bulk SMS import" gap
 Tests: `InboxSmsSelectorTest` (window, financial filter, ordering, future messages, cap keeps the newest).
 
 Not covered by CI: the permission prompt, reading a real inbox, the speed on thousands of messages, the result card, and that old messages don't fire live alerts.
+
+## Arabic groundwork, first slice (0.171.0)
+Tracker K10 (Part K). Parked item "string resources, then Arabic and RTL" — started, not finished.
+
+**What changed**
+- `res/xml/locales_config.xml` lists English and Arabic and the manifest points at it, so on Android 13+ the language can be picked per app (system Settings → Apps → MMbank → Language). Older Android follows the phone's language.
+- `values-ar/strings.xml` holds an Arabic version of every string in `values/strings.xml`: app labels, the four widget descriptions, and the new automatic-backup and SMS-inbox texts, which were moved out of code into resources.
+- `StringResourcesTest` fails when an English string has no Arabic one (or the reverse), when the `%s`/`%d` placeholders differ, or when a string is blank. Every later screen move is guarded by it.
+
+**How the rest will go (about 540 literal texts in ~80 files)**
+- Move one screen family per release (Settings, then Home, Activity, Accounts, Subscriptions/Bills, Budgets, Insights, Advice), each with its Arabic text, using `stringResource` and keeping money/number formatting through the existing helpers.
+- Then an RTL pass: `supportsRtl` is already on; check icons that point (back arrows already use the automirrored set), charts and bars that run left to right, and the text alignment of amounts.
+- The Arabic is a draft: wording for money terms should be read by a native speaker before it is relied on.
+
+Tests: `StringResourcesTest` (four checks).
+
+Not covered by CI: the language picker, how Arabic text actually lays out on screen, and any RTL behaviour.

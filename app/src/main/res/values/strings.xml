@@ -8,4 +8,10 @@
     <string name="spending_widget_description">What you have spent this month and where it went.</string>
     <string name="budgets_widget_description">Your category budgets with a bar each. Hidden while balances are hidden or the app is locked.</string>
     <string name="daily_budget_widget_description">Today\'s safe-to-spend allowance, with a shortcut to review uncategorized transactions.</string>
+    <string name="auto_backup_title">Automatic weekly backup</string>
+    <string name="auto_backup_description">Saves an encrypted backup into a folder you choose, once a week, and keeps the newest four. It uses the password above, which the app then keeps on this phone (protected by the Android Keystore) so it can run in the background; switching this off forgets it. Without that password a backup cannot be restored.</string>
+    <string name="auto_backup_choose_folder">Choose folder</string>
+    <string name="auto_backup_change_folder">Change folder</string>
+    <string name="import_inbox_description">Or read your phone\'s SMS inbox once: the last 90 days of messages that mention an amount are parsed here on the phone with the same rules, and duplicates are skipped. Nothing is sent anywhere and the app does not keep reading your inbox afterwards.</string>
+    <string name="import_inbox_button">Import from my SMS inbox</string>
 </resources>

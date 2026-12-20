@@ -267,18 +267,20 @@ private fun BackupSection(viewModel: SettingsViewModel) {
             viewModel.chooseAutoBackupFolder(uri.toString())
         }
     }
-    Text("Automatic weekly backup", style = MaterialTheme.typography.titleSmall)
+    Text(androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.auto_backup_title), style = MaterialTheme.typography.titleSmall)
     Text(
-        "Saves an encrypted backup into a folder you choose, once a week, and keeps the newest four. " +
-            "It uses the password above, which the app then keeps on this phone (protected by the Android " +
-            "Keystore) so it can run in the background; switching this off forgets it. Without that " +
-            "password a backup cannot be restored.",
+        androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.auto_backup_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         OutlinedButton(onClick = { folderLauncher.launch(null) }) {
-            Text(if (viewModel.autoBackupFolder.isBlank()) "Choose folder" else "Change folder")
+            Text(
+                androidx.compose.ui.res.stringResource(
+                    if (viewModel.autoBackupFolder.isBlank()) com.xemmy.mmbank.R.string.auto_backup_choose_folder
+                    else com.xemmy.mmbank.R.string.auto_backup_change_folder,
+                ),
+            )
         }
         androidx.compose.material3.Switch(
             checked = viewModel.autoBackupEnabled,

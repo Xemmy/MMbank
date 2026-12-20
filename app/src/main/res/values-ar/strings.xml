@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MMbank</string>
+    <string name="quick_add_label">إضافة مصروف</string>
+    <string name="quick_add_long_label">إضافة مصروف نقدي</string>
+    <string name="notification_listener_label">التقاط معاملات MMbank</string>
+    <string name="balance_widget_description">صافي ثروتك وكيف تغيّر خلال آخر 30 يومًا.</string>
+    <string name="spending_widget_description">ما أنفقته هذا الشهر وأين ذهب.</string>
+    <string name="budgets_widget_description">ميزانيات فئاتك مع شريط لكل واحدة. تُخفى عند إخفاء الأرصدة أو قفل التطبيق.</string>
+    <string name="daily_budget_widget_description">المبلغ الآمن للإنفاق اليوم، مع اختصار لمراجعة المعاملات غير المصنّفة.</string>
+    <string name="auto_backup_title">نسخ احتياطي أسبوعي تلقائي</string>
+    <string name="auto_backup_description">يحفظ نسخة احتياطية مشفّرة في مجلد تختاره مرة كل أسبوع، ويُبقي أحدث أربع نسخ. يستخدم كلمة المرور أعلاه، ويحتفظ بها التطبيق على هذا الهاتف (محمية بمخزن مفاتيح أندرويد) ليعمل في الخلفية؛ وإيقاف هذا الخيار ينسيه إياها. بدون كلمة المرور لا يمكن استعادة النسخة.</string>
+    <string name="auto_backup_choose_folder">اختيار مجلد</string>
+    <string name="auto_backup_change_folder">تغيير المجلد</string>
+    <string name="import_inbox_description">أو اقرأ صندوق رسائل هاتفك مرة واحدة: تُحلَّل هنا على الهاتف رسائل آخر 90 يومًا التي تذكر مبلغًا بالقواعد نفسها، وتُتجاوز المكررات. لا يُرسل شيء إلى أي مكان ولا يواصل التطبيق قراءة صندوق الرسائل بعد ذلك.</string>
+    <string name="import_inbox_button">استيراد من صندوق رسائلي</string>
+</resources>

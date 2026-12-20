@@ -98,9 +98,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { granted -> if (granted) viewModel.importInbox(context) }
     Text(
-        "Or read your phone's SMS inbox once: the last 90 days of messages that mention an amount are " +
-            "parsed here on the phone with the same rules, and duplicates are skipped. Nothing is sent anywhere " +
-            "and the app does not keep reading your inbox afterwards.",
+        androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.import_inbox_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -112,7 +110,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
             if (granted) viewModel.importInbox(context) else permission.launch(android.Manifest.permission.READ_SMS)
         },
         enabled = !viewModel.busy,
-    ) { Text("Import from my SMS inbox") }
+    ) { Text(androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.import_inbox_button)) }
     viewModel.lastSummary?.let { ImportSummaryCard(it) }
 }
 

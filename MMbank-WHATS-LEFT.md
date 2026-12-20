@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.170.0, 20 Dec 2026)
+# MMbank — what is left (after 0.171.0, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -15,7 +15,7 @@ None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categ
 - Scheduled automatic backups (#67): delivered in 0.169.0.
 - SMS inbox import (#11): delivered in 0.170.0 as a button in Import messages; an onboarding prompt for it is not added.
 - Move from the legacy SQLCipher artifact to `net.zetetic:sqlcipher-android` (16 KB page-size devices).
-- Move UI text into string resources, then an Arabic translation and an RTL pass.
+- Move UI text into string resources, then an Arabic translation and an RTL pass: groundwork in 0.171.0 (language list, first strings, the parity test); about 540 texts in ~80 files still to move, one screen family per release, then the RTL pass.
 
 ## 4. Subscriptions, bills and Pay Later: not done
 
