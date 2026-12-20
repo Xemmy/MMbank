@@ -507,4 +507,27 @@
     <string name="alert_payday_move_savings">حوّل مدخراتك</string>
     <string name="alert_payday_title">يوم الراتب: ادّخر لنفسك أولاً</string>
     <string name="alert_payday_text">%1$s اليوم، قبل أن يبدأ إنفاق الشهر. ما تدّخره أولاً لا يُنفَق.</string>
+    <string name="digest_no_spend">لا إنفاق هذا الأسبوع.</string>
+    <string name="digest_spent">أنفقت %1$s هذا الأسبوع.</string>
+    <string name="digest_spent_same">أنفقت %1$s هذا الأسبوع، أي نحو الأسبوع الماضي نفسه.</string>
+    <string name="digest_spent_more">أنفقت %1$s هذا الأسبوع، أي أكثر بنسبة %2$s من الأسبوع الماضي (%3$s).</string>
+    <string name="digest_spent_less">أنفقت %1$s هذا الأسبوع، أي أقل بنسبة %2$s من الأسبوع الماضي (%3$s).</string>
+    <string name="digest_capture_quiet">لم تُلتقط رسائل بنكية منذ %1$s يوماً. ربما توقف الالتقاط.</string>
+    <string name="digest_cap_over">%1$s تجاوزت سقفها: %2$s من %3$s.</string>
+    <string name="digest_cap_at">%1$s وصلت إلى %2$s من سقفها %3$s.</string>
+    <string name="digest_unusual">غير معتاد: %1$s لدى %2$s، أي %3$s× المعتاد.</string>
+    <string name="digest_due_card">دفعة %1$s بمبلغ %2$s %3$s.</string>
+    <string name="digest_due_other">%1$s (%2$s) %3$s.</string>
+    <string name="digest_new_sub">اشتراك جديد: %1$s، %2$s.</string>
+    <string name="digest_price_up">ارتفع سعر %1$s من %2$s إلى %3$s.</string>
+    <string name="digest_price_down">انخفض سعر %1$s من %2$s إلى %3$s.</string>
+    <string name="digest_swing_up">%1$s: %2$s هذا الأسبوع، ارتفاعاً من %3$s.</string>
+    <string name="digest_swing_new">%1$s: %2$s هذا الأسبوع، ولا شيء في الأسبوع الماضي.</string>
+    <string name="digest_coach">مدرب المال: %1$s</string>
+    <string name="digest_due_ago">كان مستحقاً قبل %1$s يوماً</string>
+    <string name="digest_due_yesterday">كان مستحقاً أمس</string>
+    <string name="digest_due_today">مستحق اليوم</string>
+    <string name="digest_due_tomorrow">مستحق غداً</string>
+    <string name="digest_due_in">مستحق خلال %1$s يوماً</string>
+    <string name="digest_title">أسبوعك في المال</string>
 </resources>

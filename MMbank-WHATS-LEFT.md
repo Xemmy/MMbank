@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.177.4, 20 Dec 2026)
+# MMbank — what is left (after 0.177.5, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 

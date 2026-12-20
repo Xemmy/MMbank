@@ -5804,3 +5804,12 @@ Tracker K20 (Part K). Tenth slice of the Arabic work.
 - Still English: the weekly-digest wording, plural words inside longer sentences, chart descriptions.
 
 Not covered by CI: the text on a device.
+
+## Arabic: weekly digest (0.177.5)
+Tracker K21 (Part K). Eleventh slice of the Arabic work.
+
+**What changed**
+- `WhatChangedWording` (Home's weekly card and the weekly notification) now builds each sentence from a `WhatChangedText` key and its values. The enum holds the English text, which stays the default, so the existing wording tests are unchanged; the app passes `Context.digestText` (`util/DigestWording.kt`), which reads `digest_*` string resources with an Arabic version each. The notification title is a key too. Adding a sentence means a new enum entry and a `digest_*` string in both languages (`when` on the enum is exhaustive, so a missing mapping fails the build).
+- Still English: the "Money coach" line's advice title (from the advice wording), plural words inside longer sentences elsewhere, chart descriptions.
+
+Not covered by CI: the digest text in Arabic on Home and in the notification.

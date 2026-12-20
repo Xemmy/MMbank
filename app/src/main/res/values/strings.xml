@@ -479,4 +479,27 @@
     <string name="alert_payday_move_savings">Move your savings</string>
     <string name="alert_payday_title">Payday: pay yourself first</string>
     <string name="alert_payday_text">%1$s today, before the month\'s spending starts. What you save first doesn\'t get spent.</string>
+    <string name="digest_no_spend">No spending this week.</string>
+    <string name="digest_spent">Spent %1$s this week.</string>
+    <string name="digest_spent_same">Spent %1$s this week, about the same as last week.</string>
+    <string name="digest_spent_more">Spent %1$s this week, %2$s more than last week (%3$s).</string>
+    <string name="digest_spent_less">Spent %1$s this week, %2$s less than last week (%3$s).</string>
+    <string name="digest_capture_quiet">No bank messages captured for %1$s days. Capture may have stopped.</string>
+    <string name="digest_cap_over">%1$s is over its cap: %2$s of %3$s.</string>
+    <string name="digest_cap_at">%1$s is at %2$s of its %3$s cap.</string>
+    <string name="digest_unusual">Unusual: %1$s at %2$s, %3$s× your usual.</string>
+    <string name="digest_due_card">%1$s payment of %2$s %3$s.</string>
+    <string name="digest_due_other">%1$s (%2$s) %3$s.</string>
+    <string name="digest_new_sub">New subscription: %1$s, %2$s.</string>
+    <string name="digest_price_up">%1$s went up from %2$s to %3$s.</string>
+    <string name="digest_price_down">%1$s went down from %2$s to %3$s.</string>
+    <string name="digest_swing_up">%1$s: %2$s this week, up from %3$s.</string>
+    <string name="digest_swing_new">%1$s: %2$s this week, nothing last week.</string>
+    <string name="digest_coach">Money coach: %1$s</string>
+    <string name="digest_due_ago">was due %1$s days ago</string>
+    <string name="digest_due_yesterday">was due yesterday</string>
+    <string name="digest_due_today">is due today</string>
+    <string name="digest_due_tomorrow">is due tomorrow</string>
+    <string name="digest_due_in">is due in %1$s days</string>
+    <string name="digest_title">Your week in money</string>
 </resources>

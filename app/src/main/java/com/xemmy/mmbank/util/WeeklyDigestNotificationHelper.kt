@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
+import com.xemmy.mmbank.domain.intelligence.WhatChangedText
 import com.xemmy.mmbank.domain.intelligence.WhatChangedWording
 import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.ui.util.asMoney
@@ -36,6 +37,7 @@ object WeeklyDigestNotificationHelper {
         val wording = WhatChangedWording(
             money = { it.asMoney(currencyCode) },
             moneyIn = { amount, code -> amount.asMoney(code) },
+            text = { key, args -> context.digestText(key, args) },
         )
         val headline = wording.headline(digest)
         val body = (listOf(headline) + digest.items.map { "• " + wording.item(it) }).joinToString("\n")
@@ -43,7 +45,7 @@ object WeeklyDigestNotificationHelper {
         runCatching {
             val notification = AlertNotifications.build(
                 context, CHANNEL_ID, NOTIFICATION_ID, AlertKind.WEEKLY_DIGEST,
-                title = "Your week in money", text = headline, bigText = body,
+                title = context.digestText(WhatChangedText.TITLE, emptyList()), text = headline, bigText = body,
                 priority = NotificationCompat.PRIORITY_LOW,
             )
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)

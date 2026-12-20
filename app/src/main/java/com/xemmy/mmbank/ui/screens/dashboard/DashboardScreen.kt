@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.dashboard
 
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.util.cardDueWhen
+import com.xemmy.mmbank.util.digestText
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -653,10 +654,12 @@ private fun WeeklyDigestCard(
     currency: String,
     hidden: Boolean,
 ) {
-    val wording = remember(currency, hidden) {
+    val context = LocalContext.current
+    val wording = remember(currency, hidden, context) {
         WhatChangedWording(
             money = { moneyLabel(it, currency, hidden) },
             moneyIn = { amount, code -> moneyLabel(amount, code, hidden) },
+            text = { key, args -> context.digestText(key, args) },
         )
     }
     MMCard(Modifier.fillMaxWidth()) {
