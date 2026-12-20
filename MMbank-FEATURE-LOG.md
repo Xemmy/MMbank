@@ -5737,6 +5737,7 @@ Tests: `StringResourcesTest` covers the new strings.
 Not covered by CI: how the Arabic reads on screen, wrapping, RTL layout.
 
 ## Arabic: texts with values (0.175.0)
+CI green: run 50583898337.
 Tracker K14 (Part K). Fifth slice of the Arabic work.
 
 **What changed**
