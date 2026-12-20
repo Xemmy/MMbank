@@ -5903,4 +5903,4 @@ Not covered by CI: the migration on a real device upgrade, the editor field, and
 
 Not covered by CI: how the lines read on the Plan tab in Arabic.
 
-CI pending.
+CI run 50595202610 green (after fixing unescaped `$d` markers in the templates).

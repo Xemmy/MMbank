@@ -988,7 +988,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K27 | Arabic: counted sentences on screens as plurals (account count, delete confirmation, review banners, rule match, rename, import, spending detail) | 0.178.1 | ✅ 0.178.1 (CI run 50591917662 green) |
 | K28 | Arabic: the multi-part "move it/them" prompts (Categories, People), the people backfill prompt and Integrity "all match" as plurals | 0.178.2 | ✅ 0.178.2 (CI run 50592512964 green) |
 | K29 | Per-account foreign-charge price tolerance for subscription detection (schema v53, `accounts.fxTolerancePercent`, account editor field, in backups) | 0.179.0 | ✅ 0.179.0 (CI run 50594400648 green) |
-| K30 | Plan card status lines localised (`PlanStatus` takes an injected `PlanSay`, `plan_status_*` strings in en and ar) | 0.179.1 | ⏳ 0.179.1 (CI pending) |
+| K30 | Plan card status lines localised (`PlanStatus` takes an injected `PlanSay`, `plan_status_*` strings in en and ar) | 0.179.1 | ✅ 0.179.1 (CI run 50595202610 green) |
 
 ## Where things stand after 0.99.0
 
