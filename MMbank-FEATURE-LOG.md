@@ -5630,6 +5630,8 @@ Tests: `PayLaterMatchLineTest` (matched installment, plan source, unrelated row 
 Not covered by CI: the line on a real sheet, the switch on the editor and what a plan edited with it records next.
 
 ## "Split into 2" for twin subscriptions (0.168.0)
+CI green: run 50577328406 (commit 0536a74): unit tests, debug APK and publish.
+
 Tracker K7 (Part K).
 
 **What changed**
