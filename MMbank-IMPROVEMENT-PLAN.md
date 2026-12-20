@@ -977,7 +977,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K16 | Arabic: notification channel names and descriptions (six alert helpers) from string resources with Arabic | 0.177.0 | ✅ 0.177.0 (CI run 50585039271 green) |
 | K17 | Arabic RTL: the five remaining fixed chevrons (month switcher, Settings and Insights rows) mirror in right-to-left | 0.177.1 | ✅ 0.177.1 (CI run 50585563124 green after re-run of a KSP plugin-resolution failure) |
 | K18 | Arabic: home-screen widget texts and the two nudge channels from string resources with Arabic | 0.177.2 | ✅ 0.177.2 (CI run 50586601666 green) |
-| K19 | Arabic: the alert titles and texts of bills, subscriptions, category caps, daily budget and unusual charges as format strings with Arabic | 0.177.3 | pending CI |
+| K19 | Arabic: the alert titles and texts of bills, subscriptions, category caps, daily budget and unusual charges as format strings with Arabic | 0.177.3 | ✅ 0.177.3 (CI run 50587217962 green) |
 
 ## Where things stand after 0.99.0
 

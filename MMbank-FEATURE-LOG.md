@@ -5786,6 +5786,7 @@ Tracker K18 (Part K). Eighth slice of the Arabic work.
 Not covered by CI: widget rendering in Arabic on a launcher, line wrapping in small widgets.
 
 ## Arabic: alert wording (0.177.3)
+CI green: run 50587217962.
 Tracker K19 (Part K). Ninth slice of the Arabic work.
 
 **What changed**
