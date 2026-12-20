@@ -5602,7 +5602,7 @@ Not covered by CI: the close card and its "bills open" count on a real phone wit
 ## "Always file cafés here" on the detail sheet, and shop-list count on Data health (0.166.0)
 Tracker K5 (Part K). Plan: sections 7.7 (step 5b) and 7.10 (step 8) of `MMbank-WHATS-LEFT.md`; the two pieces 0.164.0 left out.
 
-CI: pending.
+CI green: run 50573646866 (commit f5d38ae): unit tests, debug APK and publish.
 
 **What changed**
 - A payment's detail sheet shows a button under the Category row: "Always file cafe shops under Coffee". It appears for a spending payment that sits in a real category (not the Uncategorized bucket) and whose shop the shop list knows with more than a generic-word match. It saves the shop-type rule (the same rule as on the coverage screen) and closes the sheet. Nothing is refiled; payments captured afterwards follow the rule. It is hidden when that exact rule already exists, and replaces a rule that pointed elsewhere.
