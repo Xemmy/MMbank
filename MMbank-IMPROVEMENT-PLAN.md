@@ -967,7 +967,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K6 | "Matched to …" line on the payment detail sheet, and a Pay Later editor switch for "each payment when paid" (`sourceIsInstallment`) | 0.167.0 | ✅ 0.167.0 (CI run 50576744180 green) |
 | K7 | "Split into 2" on a subscription row that holds identical twins | 0.168.0 | ✅ 0.168.0 (CI run 50577328406 green) |
 | K8 | Automatic weekly encrypted backup into a folder the user picks (#67) | 0.169.0 | ✅ 0.169.0 (CI run 50578075222 green) |
-| K9 | One-time import of the last 90 days of the SMS inbox (#11), then a subscription rescan | 0.170.0 | ✅ 0.170.0 (CI run pending) |
+| K9 | One-time import of the last 90 days of the SMS inbox (#11), then a subscription rescan | 0.170.0 | ✅ 0.170.0 (CI run 50578567188 green) |
 
 ## Where things stand after 0.99.0
 

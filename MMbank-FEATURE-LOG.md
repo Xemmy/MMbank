@@ -5663,6 +5663,8 @@ Tests: `AutoBackupPolicyTest` (due rules, file naming, which old files are remov
 Not covered by CI: the folder picker and permission, the file really appearing in the folder, pruning on a real provider (Drive/Downloads), WorkManager running it in the background, the status line, and restoring one of these files.
 
 ## Import from the SMS inbox (0.170.0)
+CI green: run 50578567188 (commit 4a53042): unit tests, debug APK and publish.
+
 Tracker K9 (Part K). Parked item #11, and the "scan after a bulk SMS import" gap.
 
 **What changed**
