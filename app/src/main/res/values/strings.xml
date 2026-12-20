@@ -448,4 +448,23 @@
     <string name="channel_spend_day_about">When a day\'s spending passes twice your usual daily spending.</string>
     <string name="channel_payday_name">Payday reminders</string>
     <string name="channel_payday_about">On payday: a reminder to move your savings first.</string>
+    <string name="alert_cap_over_title">Over budget: %1$s</string>
+    <string name="alert_cap_near_title">Nearly out: %1$s</string>
+    <string name="alert_cap_over_text">%1$s has spent %2$s of its %3$s monthly cap.</string>
+    <string name="alert_cap_near_text">%1$s is at %2$s%% of its %3$s cap — %4$s left this month.</string>
+    <string name="alert_bill_overdue">%1$s was due %2$dd ago</string>
+    <string name="alert_bill_today">%1$s due today</string>
+    <string name="alert_bill_tomorrow">%1$s due tomorrow</string>
+    <string name="alert_bill_in_days">%1$s due in %2$dd</string>
+    <string name="alert_title_amount">%1$s — %2$s.</string>
+    <string name="alert_sub_overdue">%1$s was due %2$dd ago</string>
+    <string name="alert_sub_today">%1$s renews today</string>
+    <string name="alert_sub_tomorrow">%1$s renews tomorrow</string>
+    <string name="alert_sub_in_days">%1$s renews in %2$dd</string>
+    <string name="alert_sub_price_changed"> Price changed from %1$s.</string>
+    <string name="alert_unusual_title">Unusual charge at %1$s</string>
+    <string name="alert_unusual_text">%1$s is %2$s× what you usually pay there (about %3$s).</string>
+    <string name="alert_daily_this_purchase">this purchase</string>
+    <string name="alert_daily_over_text">%1$s put you %2$s over today\'s %3$s allowance.</string>
+    <string name="alert_daily_over_title">Over your daily budget</string>
 </resources>

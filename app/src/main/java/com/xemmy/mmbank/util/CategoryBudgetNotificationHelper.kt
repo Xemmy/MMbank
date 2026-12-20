@@ -49,17 +49,20 @@ object CategoryBudgetNotificationHelper {
 
         val name = "${status.category.icon} ${status.category.name}".trim()
         val title = when (status.state) {
-            CategoryBudgetCalculator.BudgetState.OVER -> "Over budget: ${status.category.name}"
-            else -> "Nearly out: ${status.category.name}"
+            CategoryBudgetCalculator.BudgetState.OVER -> context.getString(R.string.alert_cap_over_title, status.category.name)
+            else -> context.getString(R.string.alert_cap_near_title, status.category.name)
         }
         val text = when (status.state) {
             CategoryBudgetCalculator.BudgetState.OVER ->
-                "$name has spent ${status.spent.asMoney(currencyCode)} of its " +
-                    "${status.cap.asMoney(currencyCode)} monthly cap."
+                context.getString(
+                    R.string.alert_cap_over_text, name,
+                    status.spent.asMoney(currencyCode), status.cap.asMoney(currencyCode),
+                )
             else ->
-                "$name is at ${(status.fraction * 100).toInt()}% of its " +
-                    "${status.cap.asMoney(currencyCode)} cap — " +
-                    "${status.remaining.asMoney(currencyCode)} left this month."
+                context.getString(
+                    R.string.alert_cap_near_text, name, (status.fraction * 100).toInt(),
+                    status.cap.asMoney(currencyCode), status.remaining.asMoney(currencyCode),
+                )
         }
 
         val id = NOTIFICATION_ID_BASE + status.category.id.toInt()

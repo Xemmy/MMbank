@@ -39,19 +39,19 @@ object BillNotificationHelper {
         ensureChannel(context)
 
         val days = BillReminders.daysUntil(bill, nowMillis)
-        val whenText = when {
-            days < 0L -> "was due ${-days}d ago"
-            days == 0L -> "due today"
-            days == 1L -> "due tomorrow"
-            else -> "due in ${days}d"
+        val title = when {
+            days < 0L -> context.getString(R.string.alert_bill_overdue, bill.name, -days)
+            days == 0L -> context.getString(R.string.alert_bill_today, bill.name)
+            days == 1L -> context.getString(R.string.alert_bill_tomorrow, bill.name)
+            else -> context.getString(R.string.alert_bill_in_days, bill.name, days)
         }
         val amount = bill.amount.asMoney(bill.currencyCode)
-        val text = "${bill.name} $whenText — $amount."
+        val text = context.getString(R.string.alert_title_amount, title, amount)
 
         val id = NOTIFICATION_ID_BASE + bill.id.toInt()
         runCatching {
             val notification = AlertNotifications.build(
-                context, CHANNEL_ID, id, AlertKind.BILL, title = "${bill.name} $whenText", text = text,
+                context, CHANNEL_ID, id, AlertKind.BILL, title = title, text = text,
             )
             NotificationManagerCompat.from(context).notify(id, notification)
         }

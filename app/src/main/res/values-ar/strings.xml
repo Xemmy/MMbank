@@ -476,4 +476,23 @@
     <string name="channel_spend_day_about">عندما يتجاوز إنفاق يوم ضعف إنفاقك اليومي المعتاد.</string>
     <string name="channel_payday_name">تذكيرات يوم الراتب</string>
     <string name="channel_payday_about">في يوم الراتب: تذكير بتحويل مدخراتك أولاً.</string>
+    <string name="alert_cap_over_title">تجاوز الميزانية: %1$s</string>
+    <string name="alert_cap_near_title">أوشكت على النفاد: %1$s</string>
+    <string name="alert_cap_over_text">أنفقت %1$s مبلغ %2$s من سقفها الشهري %3$s.</string>
+    <string name="alert_cap_near_text">وصلت %1$s إلى %2$s%% من سقفها %3$s — متبقٍ %4$s هذا الشهر.</string>
+    <string name="alert_bill_overdue">%1$s كان مستحقاً قبل %2$d يوم</string>
+    <string name="alert_bill_today">%1$s مستحق اليوم</string>
+    <string name="alert_bill_tomorrow">%1$s مستحق غداً</string>
+    <string name="alert_bill_in_days">%1$s مستحق خلال %2$d يوم</string>
+    <string name="alert_title_amount">%1$s — %2$s.</string>
+    <string name="alert_sub_overdue">%1$s كان مستحقاً قبل %2$d يوم</string>
+    <string name="alert_sub_today">%1$s يُجدَّد اليوم</string>
+    <string name="alert_sub_tomorrow">%1$s يُجدَّد غداً</string>
+    <string name="alert_sub_in_days">%1$s يُجدَّد خلال %2$d يوم</string>
+    <string name="alert_sub_price_changed"> تغيّر السعر من %1$s.</string>
+    <string name="alert_unusual_title">رسوم غير معتادة لدى %1$s</string>
+    <string name="alert_unusual_text">%1$s يعادل %2$s× ما تدفعه عادة هناك (نحو %3$s).</string>
+    <string name="alert_daily_this_purchase">هذه العملية</string>
+    <string name="alert_daily_over_text">%1$s جعلتك تتجاوز %2$s من مخصص اليوم %3$s.</string>
+    <string name="alert_daily_over_title">تجاوزت ميزانيتك اليومية</string>
 </resources>

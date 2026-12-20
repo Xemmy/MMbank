@@ -5784,3 +5784,12 @@ Tracker K18 (Part K). Eighth slice of the Arabic work.
 - The "Big spending days" and "Payday reminders" channels' names and descriptions are translated (same caveat as 0.177.0: existing installs keep the old channel text until it is recreated).
 
 Not covered by CI: widget rendering in Arabic on a launcher, line wrapping in small widgets.
+
+## Arabic: alert wording (0.177.3)
+Tracker K19 (Part K). Ninth slice of the Arabic work.
+
+**What changed**
+- The titles and texts of the bill-due, subscription-renewal, category-cap, daily-budget and unusual-charge alerts are built from format strings (`%1$s`, positional) with Arabic versions. English wording is unchanged. "Today / tomorrow / in n days" are separate strings per case.
+- Still English: the card-due, weekly-digest, spend-day and payday wording (pure, tested code in `domain/`: `CardPaymentReminders.whenText`, `WhatChangedDigest`, `SpendAlert.message`, `PaydayReminder.message`), plural words inside longer sentences, and chart descriptions.
+
+Not covered by CI: the notification text on a device in Arabic.

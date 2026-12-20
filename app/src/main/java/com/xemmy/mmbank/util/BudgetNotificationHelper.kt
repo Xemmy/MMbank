@@ -39,13 +39,16 @@ object BudgetNotificationHelper {
 
         ensureChannel(context)
 
-        val merchant = transaction.merchant ?: "this purchase"
-        val text = "$merchant put you ${overspend.overspendAmount.asMoney(transaction.currencyCode)} over " +
-            "today's ${overspend.dailyAllowance.asMoney(transaction.currencyCode)} allowance."
+        val merchant = transaction.merchant ?: context.getString(R.string.alert_daily_this_purchase)
+        val text = context.getString(
+            R.string.alert_daily_over_text, merchant,
+            overspend.overspendAmount.asMoney(transaction.currencyCode),
+            overspend.dailyAllowance.asMoney(transaction.currencyCode),
+        )
         runCatching {
             val notification = AlertNotifications.build(
                 context, CHANNEL_ID, NOTIFICATION_ID, AlertKind.DAILY_BUDGET,
-                title = "Over your daily budget", text = text,
+                title = context.getString(R.string.alert_daily_over_title), text = text,
             )
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }

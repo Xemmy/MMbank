@@ -39,17 +39,17 @@ object SubscriptionNotificationHelper {
         ensureChannel(context)
 
         val days = SubscriptionReminders.daysUntil(subscription, nowMillis)
-        val whenText = when {
-            days < 0L -> "was due ${-days}d ago"
-            days == 0L -> "renews today"
-            days == 1L -> "renews tomorrow"
-            else -> "renews in ${days}d"
+        val title = when {
+            days < 0L -> context.getString(R.string.alert_sub_overdue, subscription.merchant, -days)
+            days == 0L -> context.getString(R.string.alert_sub_today, subscription.merchant)
+            days == 1L -> context.getString(R.string.alert_sub_tomorrow, subscription.merchant)
+            else -> context.getString(R.string.alert_sub_in_days, subscription.merchant, days)
         }
         val amount = subscription.averageAmount.asMoney(subscription.currencyCode)
         val text = buildString {
-            append("${subscription.merchant} $whenText — $amount.")
+            append(context.getString(R.string.alert_title_amount, title, amount))
             subscription.previousAmount?.let { previous ->
-                append(" Price changed from ${previous.asMoney(subscription.currencyCode)}.")
+                append(context.getString(R.string.alert_sub_price_changed, previous.asMoney(subscription.currencyCode)))
             }
         }
 
@@ -57,7 +57,7 @@ object SubscriptionNotificationHelper {
         runCatching {
             val notification = AlertNotifications.build(
                 context, CHANNEL_ID, id, AlertKind.SUBSCRIPTION,
-                title = "${subscription.merchant} $whenText", text = text,
+                title = title, text = text,
             )
             NotificationManagerCompat.from(context).notify(id, notification)
         }
