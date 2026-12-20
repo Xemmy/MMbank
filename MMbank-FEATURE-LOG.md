@@ -5910,4 +5910,4 @@ CI run 50595202610 green (after fixing unescaped `$d` markers in the templates).
 
 Not covered by CI: how the messages read on screen, and the Arabic wording (machine draft).
 
-CI pending.
+CI run 50595901058 green.
