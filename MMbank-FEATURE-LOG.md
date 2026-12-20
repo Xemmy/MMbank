@@ -5615,3 +5615,14 @@ CI green: run 50573646866 (commit f5d38ae): unit tests, debug APK and publish.
 Tests: `MerchantTypeRulesTest` additions (offer shown with its wording, hidden for no type / no category / blank name / the same rule, a different rule is replaced), `LearningAccuracyTest` (shop-list rows counted inside the app's share, an unfiled shop-list row is not).
 
 Not covered by CI: the button on the real sheet (placement, closing after the tap, hiding once the rule exists), the shop lookup on real merchant names, the card wording on a phone.
+
+## "Matched to" line and the installment switch (0.167.0)
+Tracker K6 (Part K). Two small gaps from `MMbank-WHATS-LEFT.md` section 4.
+
+**What changed**
+- A payment's detail sheet shows a small line above the Account row when the payment is tied to a Pay Later plan: "Matched to Tabby payment 2 of 4 for Noon" for a payment matched to an installment, or "Split into 4 payments with Tabby" for the purchase a plan was made from. Pure rule in `PayLaterMatchLine`.
+- The Pay Later plan editor has an "Each payment when paid" switch, shown for a plan linked to a purchase. On means the linked row was only one installment, so the remaining payments count as spending. It works for new plans and when editing; payments already recorded keep their shape.
+
+Tests: `PayLaterMatchLineTest` (matched installment, plan source, unrelated row / id 0 / missing plan).
+
+Not covered by CI: the line on a real sheet, the switch on the editor and what a plan edited with it records next.

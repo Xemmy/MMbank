@@ -94,6 +94,8 @@ fun TransactionDetailSheet(
     /** "Always file cafe shops under Coffee"; null hides it (see [MerchantTypeRules.detailOffer]). */
     typeRuleOffer: MerchantTypeRules.DetailOffer? = null,
     onTypeRuleClick: (() -> Unit)? = null,
+    /** "Matched to Tabby payment 2 of 4 for Noon"; null hides it. */
+    payLaterLine: String? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -176,6 +178,14 @@ fun TransactionDetailSheet(
                 )
                 if (typeRuleOffer != null && onTypeRuleClick != null) {
                     TextButton(onClick = onTypeRuleClick) { Text(typeRuleOffer.label) }
+                }
+                payLaterLine?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MMTheme.colors.textSecondary,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
                 }
                 DetailRow("Account", accountName ?: if (transaction.historyOnly) "History only" else "Unassigned")
                 if (onHistoryOnlyChange != null && transaction.accountId == null) {

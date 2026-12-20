@@ -682,8 +682,10 @@ fun TransactionsScreen(
     selectedTransaction?.let { tx ->
         val anomaly by produceState<SpendAnomalyDetector.Anomaly?>(null, tx) { value = viewModel.anomalyFor(tx) }
         val typeRuleOffer = remember(tx.id, tx.categoryId, state.categories) { viewModel.typeRuleOfferFor(tx, state.categories) }
+        val payLaterLine by produceState<String?>(null, tx.id) { value = viewModel.payLaterLineFor(tx) }
         TransactionDetailSheet(
             anomaly = anomaly,
+            payLaterLine = payLaterLine,
             typeRuleOffer = typeRuleOffer,
             onTypeRuleClick = typeRuleOffer?.let { offer ->
                 {

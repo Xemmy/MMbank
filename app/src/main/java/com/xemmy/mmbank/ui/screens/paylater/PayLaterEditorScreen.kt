@@ -74,6 +74,7 @@ fun PayLaterEditorScreen(
     var note by rememberSaveable { mutableStateOf("") }
     var sourceTransactionId by rememberSaveable { mutableStateOf<Long?>(null) }
     var categoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var sourceIsInstallment by rememberSaveable { mutableStateOf(false) }
     var prefilled by rememberSaveable { mutableStateOf(false) }
     var cadenceOpen by remember { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
@@ -90,6 +91,7 @@ fun PayLaterEditorScreen(
                 currency = p.currencyCode; total = p.totalAmount.toPlainString()
                 count = p.installmentCount.toString(); cadence = p.cadence.name
                 sourceTransactionId = p.sourceTransactionId; categoryId = p.categoryId
+                sourceIsInstallment = p.sourceIsInstallment
             }
         } else if (transactionId != null && !prefilled) {
             viewModel.loadTransaction(transactionId)?.let { tx ->
@@ -131,6 +133,7 @@ fun PayLaterEditorScreen(
                     provider = provider.trim().ifEmpty { "Tabby" },
                     payFromAccountId = payFromId,
                     payToAccountId = payToId,
+                    sourceIsInstallment = sourceIsInstallment && current.sourceTransactionId != null,
                     note = note.trim().takeIf { it.isNotEmpty() },
                 ),
             )
@@ -147,6 +150,7 @@ fun PayLaterEditorScreen(
                 payFromAccountId = payFromId,
                 payToAccountId = payToId,
                 sourceTransactionId = sourceTransactionId,
+                sourceIsInstallment = sourceIsInstallment && sourceTransactionId != null,
                 categoryId = categoryId,
                 note = note.trim().takeIf { it.isNotEmpty() },
                 createdAt = System.currentTimeMillis(),
@@ -246,6 +250,19 @@ fun PayLaterEditorScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
+            if (sourceTransactionId != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Each payment when paid", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "The linked purchase is only one installment, so the other payments count as spending",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MMTheme.colors.textSecondary,
+                        )
+                    }
+                    Switch(checked = sourceIsInstallment, onCheckedChange = { sourceIsInstallment = it })
+                }
+            }
             OutlinedTextField(
                 value = note, onValueChange = { note = it }, label = { Text("Note (optional)") },
                 minLines = 2, modifier = Modifier.fillMaxWidth(),

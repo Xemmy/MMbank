@@ -122,6 +122,7 @@ import com.xemmy.mmbank.domain.categorize.MerchantDirectoryMatcher
 import com.xemmy.mmbank.domain.categorize.MerchantTypeRules
 import com.xemmy.mmbank.domain.advice.SpendKindResolver
 import com.xemmy.mmbank.domain.ledger.LedgerMath
+import com.xemmy.mmbank.domain.paylater.PayLaterMatchLine
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.filter.AccountFilter
 import com.xemmy.mmbank.domain.filter.ActivityDrillDown
@@ -648,6 +649,15 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             ?.takeIf { it.confidence != DirectoryConfidence.LOW }?.type
         return MerchantTypeRules.detailOffer(type, category.id, category.name, container.preferences.merchantTypeRules)
     }
+
+    /** The detail sheet's "Matched to …" line: the Pay Later payment this row settled, or the plan it was split into. */
+    suspend fun payLaterLineFor(tx: Transaction): String? = runCatching {
+        PayLaterMatchLine.forTransaction(
+            tx.id,
+            container.payLaterRepository.observePlans().first(),
+            container.payLaterRepository.observeInstallments().first(),
+        )
+    }.getOrNull()
 
     /** Saves the rule from [typeRuleOfferFor]; payments captured from now on follow it. Nothing is refiled. */
     fun fileTypeAlways(offer: MerchantTypeRules.DetailOffer) {

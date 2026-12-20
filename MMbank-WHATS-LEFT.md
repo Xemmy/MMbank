@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.166.0, 20 Dec 2026)
+# MMbank — what is left (after 0.167.0, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -22,8 +22,6 @@ None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categ
 - "Split into 2" for a twins row.
 - Per-account FX tolerance.
 - Scan after a bulk SMS import.
-- Pay Later editor switch for `sourceIsInstallment`.
-- "Matched to …" line in the transaction detail sheet.
 - To verify with real SMS: that du's receipt SMS parses to a merchant `BillDetector` recognises.
 
 ## 5. Device checks CI cannot do
