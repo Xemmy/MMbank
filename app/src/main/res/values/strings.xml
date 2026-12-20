@@ -467,4 +467,16 @@
     <string name="alert_daily_this_purchase">this purchase</string>
     <string name="alert_daily_over_text">%1$s put you %2$s over today\'s %3$s allowance.</string>
     <string name="alert_daily_over_title">Over your daily budget</string>
+    <string name="due_when_overdue">was due %1$dd ago</string>
+    <string name="due_when_today">due today</string>
+    <string name="due_when_tomorrow">due tomorrow</string>
+    <string name="due_when_in_days">due in %1$dd</string>
+    <string name="alert_card_title">%1$s payment %2$s</string>
+    <string name="alert_card_text">%1$s payment %2$s — %3$s left to pay.</string>
+    <string name="alert_spend_day_title">Big spending day</string>
+    <string name="alert_spend_day_text">You\'ve spent %1$s today, more than twice your usual %2$s a day.</string>
+    <string name="alert_payday_move_amount">Move %1$s to savings</string>
+    <string name="alert_payday_move_savings">Move your savings</string>
+    <string name="alert_payday_title">Payday: pay yourself first</string>
+    <string name="alert_payday_text">%1$s today, before the month\'s spending starts. What you save first doesn\'t get spent.</string>
 </resources>

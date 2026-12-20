@@ -5794,3 +5794,12 @@ Tracker K19 (Part K). Ninth slice of the Arabic work.
 - Still English: the card-due, weekly-digest, spend-day and payday wording (pure, tested code in `domain/`: `CardPaymentReminders.whenText`, `WhatChangedDigest`, `SpendAlert.message`, `PaydayReminder.message`), plural words inside longer sentences, and chart descriptions.
 
 Not covered by CI: the notification text on a device in Arabic.
+
+## Arabic: card-due and nudge wording (0.177.4)
+Tracker K20 (Part K). Tenth slice of the Arabic work.
+
+**What changed**
+- The card-due alert, Home's "cards due" line, the big-spending-day alert and the payday reminder are worded from string resources (`util/DueWording.kt` for "due today / in 3d"), with Arabic. English reads the same. The pure English functions (`CardPaymentReminders.whenText`, `SpendAlert.message`, `PaydayReminder.message`) stay as the tested reference and are no longer what the notifications show, so if their wording changes the strings must change with it.
+- Still English: the weekly-digest wording, plural words inside longer sentences, chart descriptions.
+
+Not covered by CI: the text on a device.

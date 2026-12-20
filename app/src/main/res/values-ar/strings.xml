@@ -495,4 +495,16 @@
     <string name="alert_daily_this_purchase">هذه العملية</string>
     <string name="alert_daily_over_text">%1$s جعلتك تتجاوز %2$s من مخصص اليوم %3$s.</string>
     <string name="alert_daily_over_title">تجاوزت ميزانيتك اليومية</string>
+    <string name="due_when_overdue">كان مستحقاً قبل %1$d يوم</string>
+    <string name="due_when_today">مستحق اليوم</string>
+    <string name="due_when_tomorrow">مستحق غداً</string>
+    <string name="due_when_in_days">مستحق خلال %1$d يوم</string>
+    <string name="alert_card_title">دفعة %1$s %2$s</string>
+    <string name="alert_card_text">دفعة %1$s %2$s — متبقٍ للدفع %3$s.</string>
+    <string name="alert_spend_day_title">يوم إنفاق كبير</string>
+    <string name="alert_spend_day_text">أنفقت اليوم %1$s، أي أكثر من ضعف معدلك المعتاد %2$s في اليوم.</string>
+    <string name="alert_payday_move_amount">حوّل %1$s إلى المدخرات</string>
+    <string name="alert_payday_move_savings">حوّل مدخراتك</string>
+    <string name="alert_payday_title">يوم الراتب: ادّخر لنفسك أولاً</string>
+    <string name="alert_payday_text">%1$s اليوم، قبل أن يبدأ إنفاق الشهر. ما تدّخره أولاً لا يُنفَق.</string>
 </resources>

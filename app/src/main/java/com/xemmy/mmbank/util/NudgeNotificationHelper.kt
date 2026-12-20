@@ -26,7 +26,11 @@ object NudgeNotificationHelper {
     private const val PAYDAY_ID = 9710
 
     fun postSpendDay(context: Context, day: SpendAlert.Day, currencyCode: String) {
-        val (title, text) = SpendAlert.message(day) { it.asMoney(currencyCode) }
+        val title = context.getString(R.string.alert_spend_day_title)
+        val text = context.getString(
+            R.string.alert_spend_day_text,
+            day.spentToday.asMoney(currencyCode), day.dailyAverage.asMoney(currencyCode),
+        )
         ensureChannel(
             context, SPEND_DAY_CHANNEL, context.getString(R.string.channel_spend_day_name),
             context.getString(R.string.channel_spend_day_about),
@@ -35,7 +39,10 @@ object NudgeNotificationHelper {
     }
 
     fun postPayday(context: Context, amount: Double?, currencyCode: String) {
-        val (title, text) = PaydayReminder.message(amount) { it.asMoney(currencyCode) }
+        val what = amount?.let { context.getString(R.string.alert_payday_move_amount, it.asMoney(currencyCode)) }
+            ?: context.getString(R.string.alert_payday_move_savings)
+        val title = context.getString(R.string.alert_payday_title)
+        val text = context.getString(R.string.alert_payday_text, what)
         ensureChannel(
             context, PAYDAY_CHANNEL, context.getString(R.string.channel_payday_name),
             context.getString(R.string.channel_payday_about),

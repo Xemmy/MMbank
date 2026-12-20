@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
 import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.util.cardDueWhen
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
@@ -384,6 +385,7 @@ fun DashboardScreen(
 /** Card payments due within a week or overdue, most urgent first. */
 @Composable
 private fun CardsDueCard(cards: List<CardPaymentReminders.CardReminder>, hidden: Boolean) {
+    val context = LocalContext.current
     // The LazyColumn's contentPadding already supplies the gutter; no extra inset here.
     Column(
         Modifier
@@ -396,7 +398,7 @@ private fun CardsDueCard(cards: List<CardPaymentReminders.CardReminder>, hidden:
             val days = card.status.daysUntilDue ?: return@forEach
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${card.accountName} · ${CardPaymentReminders.whenText(days)}",
+                    "${card.accountName} · ${context.cardDueWhen(days)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (days < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f),

@@ -71,15 +71,15 @@ object BillNotificationHelper {
         val days = reminder.status.daysUntilDue ?: return
         ensureChannel(context)
 
-        val whenText = CardPaymentReminders.whenText(days)
+        val whenText = context.cardDueWhen(days)
         val amount = reminder.status.amountDue.asMoney(reminder.currencyCode)
-        val text = "${reminder.accountName} payment $whenText — $amount left to pay."
+        val text = context.getString(R.string.alert_card_text, reminder.accountName, whenText, amount)
 
         val id = CARD_NOTIFICATION_ID_BASE + reminder.accountId.toInt()
         runCatching {
             val notification = AlertNotifications.build(
                 context, CHANNEL_ID, id, AlertKind.CARD_DUE,
-                title = "${reminder.accountName} payment $whenText", text = text,
+                title = context.getString(R.string.alert_card_title, reminder.accountName, whenText), text = text,
             )
             NotificationManagerCompat.from(context).notify(id, notification)
         }
