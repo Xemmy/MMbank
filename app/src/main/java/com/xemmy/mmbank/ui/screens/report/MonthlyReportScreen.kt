@@ -282,7 +282,7 @@ fun MonthlyReportScreen(
             item(key = "month_picker") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = viewModel::showPreviousMonth) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_month))
                     }
                     Text(
                         report?.monthLabel ?: state.month.toString(),
@@ -296,7 +296,7 @@ fun MonthlyReportScreen(
                         onClick = viewModel::showNextMonth,
                         enabled = state.month < YearMonth.now(),
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_month))
                     }
                 }
             }

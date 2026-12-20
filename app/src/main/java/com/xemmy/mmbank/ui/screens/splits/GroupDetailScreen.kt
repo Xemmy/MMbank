@@ -200,7 +200,7 @@ fun GroupDetailScreen(
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = { addExpenseOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add expense")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_expense))
             }
         },
     ) { padding ->

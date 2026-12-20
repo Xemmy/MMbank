@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.gestures.detectDragGestures
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -61,7 +63,7 @@ fun ReorderHandle(
     val haptics = LocalHapticFeedback.current
     Icon(
         Icons.Filled.DragHandle,
-        contentDescription = "Reorder",
+        contentDescription = stringResource(R.string.cd_reorder),
         tint = MMTheme.colors.accent,
         modifier = modifier
             .padding(end = 4.dp)

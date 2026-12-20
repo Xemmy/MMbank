@@ -100,7 +100,7 @@ fun UpcomingPaymentsScreen(
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back)) }
             Text(stringResource(R.string.upcoming_payments_upcoming_payments), style = MaterialTheme.typography.titleLarge)
         }
         if (groups.isEmpty()) {

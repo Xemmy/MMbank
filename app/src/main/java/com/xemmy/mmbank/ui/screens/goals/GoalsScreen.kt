@@ -212,7 +212,7 @@ fun GoalsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { addOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add goal")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_goal))
             }
         },
     ) { padding ->

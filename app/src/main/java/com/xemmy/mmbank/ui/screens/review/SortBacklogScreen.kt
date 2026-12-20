@@ -55,7 +55,7 @@ fun SortBacklogScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
             }
             Text(stringResource(R.string.sort_backlog_sort_with_the_shop_list), style = MaterialTheme.typography.titleLarge)
         }

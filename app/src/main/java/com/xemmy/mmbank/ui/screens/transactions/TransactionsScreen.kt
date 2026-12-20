@@ -399,7 +399,7 @@ fun TransactionsScreen(
         modifier = Modifier.nestedScroll(heroScrollBehavior.nestedScrollConnection),
         floatingActionButton = {
             FloatingActionButton(onClick = { onOpenEditor(null) }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add transaction")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_transaction))
             }
         },
     ) { padding ->
@@ -870,7 +870,7 @@ private fun BulkModeBar(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = "Exit bulk mode")
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_exit_bulk_mode))
             }
             Text(
                 "$selectedCount selected",
@@ -881,14 +881,14 @@ private fun BulkModeBar(
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onSelectAll) {
-                Icon(Icons.Filled.DoneAll, contentDescription = "Select all")
+                Icon(Icons.Filled.DoneAll, contentDescription = stringResource(R.string.cd_select_all))
             }
             IconButton(onClick = onCategorize, enabled = hasSelection) {
-                Icon(Icons.Filled.CategoryIcon, contentDescription = "Categorize selected")
+                Icon(Icons.Filled.CategoryIcon, contentDescription = stringResource(R.string.cd_categorize_selected))
             }
             Box {
                 IconButton(onClick = { accountMenuOpen = true }, enabled = hasSelection) {
-                    Icon(Icons.Filled.AccountBalanceWallet, contentDescription = "Assign account to selected")
+                    Icon(Icons.Filled.AccountBalanceWallet, contentDescription = stringResource(R.string.cd_assign_account_to_selected))
                 }
                 DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                     DropdownMenuItem(
@@ -905,7 +905,7 @@ private fun BulkModeBar(
             }
             Box {
                 IconButton(onClick = { personMenuOpen = true }, enabled = hasSelection) {
-                    Icon(Icons.Filled.Person, contentDescription = "Assign person to selected")
+                    Icon(Icons.Filled.Person, contentDescription = stringResource(R.string.cd_assign_person_to_selected))
                 }
                 DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
                     DropdownMenuItem(
@@ -926,7 +926,7 @@ private fun BulkModeBar(
             }
             Box {
                 IconButton(onClick = { moreMenuOpen = true }, enabled = hasSelection) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = "More bulk actions")
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_bulk_actions))
                 }
                 DropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
                     DropdownMenuItem(
@@ -1024,7 +1024,7 @@ private fun CompactFilterBar(
             )
             Icon(
                 Icons.Filled.ExpandMore,
-                contentDescription = "Expand filters",
+                contentDescription = stringResource(R.string.cd_expand_filters),
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1253,7 +1253,7 @@ internal fun CompactSearchField(
                 if (query.isNotEmpty()) {
                     Icon(
                         Icons.Filled.Close,
-                        contentDescription = "Clear search",
+                        contentDescription = stringResource(R.string.cd_clear_search),
                         modifier = Modifier
                             .size(16.dp)
                             .clickable { onQuery("") },
@@ -1550,7 +1550,7 @@ private fun TransactionCard(
                 if (tx.excludeFromStats) {
                     Icon(
                         Icons.Filled.VisibilityOff,
-                        contentDescription = "Excluded from analytics",
+                        contentDescription = stringResource(R.string.cd_excluded_from_analytics),
                         modifier = Modifier
                             .padding(start = 4.dp)
                             .size(12.dp)
@@ -1651,7 +1651,7 @@ private fun TransactionCard(
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Filled.Edit,
-                        contentDescription = "Edit transaction",
+                        contentDescription = stringResource(R.string.cd_edit_transaction),
                         modifier = Modifier.size(17.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1659,7 +1659,7 @@ private fun TransactionCard(
                 IconButton(onClick = onDelete) {
                     Icon(
                         Icons.Filled.Delete,
-                        contentDescription = "Delete transaction",
+                        contentDescription = stringResource(R.string.cd_delete_transaction),
                         modifier = Modifier.size(17.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

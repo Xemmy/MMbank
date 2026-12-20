@@ -420,7 +420,7 @@ private fun AccountFilterChip(label: String, onClear: () -> Unit) {
         label = "Filtered: $label",
         onClick = onClear,
         leadingIcon = {
-            Icon(Icons.Filled.Close, contentDescription = "Clear filter", modifier = Modifier.size(16.dp))
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_filter), modifier = Modifier.size(16.dp))
         },
     )
 }
@@ -634,7 +634,7 @@ private fun NetWorthCard(
                 IconButton(onClick = onRefresh) {
                     Icon(
                         Icons.Filled.Refresh,
-                        contentDescription = "Refresh rates and balances",
+                        contentDescription = stringResource(R.string.cd_refresh_rates_and_balances),
                         tint = colors.textSecondary,
                     )
                 }
@@ -883,7 +883,7 @@ fun RecentTransactionRow(tx: Transaction, bankName: String? = null, hidden: Bool
         if (tx.excludeFromStats) {
             Icon(
                 Icons.Filled.VisibilityOff,
-                contentDescription = "Excluded from analytics",
+                contentDescription = stringResource(R.string.cd_excluded_from_analytics),
                 modifier = Modifier.padding(start = MMSpacing.xs).size(14.dp),
                 tint = MMTheme.colors.textSecondary,
             )

@@ -327,7 +327,7 @@ internal fun AccountDialog(
                             contentAlignment = Alignment.Center,
                         ) {
                             if (accentColor == argb) {
-                                Icon(Icons.Filled.Check, contentDescription = "Selected", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.cd_selected), tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(18.dp))
                             }
                         }
                     }

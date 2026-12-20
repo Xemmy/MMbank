@@ -165,7 +165,7 @@ fun RulesScreen(
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = onNewRule) {
-                Icon(Icons.Filled.Add, contentDescription = "New rule")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_new_rule))
             }
         },
     ) { padding ->

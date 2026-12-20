@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -80,7 +82,7 @@ fun SearchField(
         trailingIcon = if (value.isNotEmpty()) {
             {
                 IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_search))
                 }
             }
         } else {

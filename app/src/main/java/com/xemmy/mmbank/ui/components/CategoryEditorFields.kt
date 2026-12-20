@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.background
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -141,7 +143,7 @@ fun CategoryEditorFields(
                     if (selected) {
                         Icon(
                             Icons.Filled.Check,
-                            contentDescription = "Selected",
+                            contentDescription = stringResource(R.string.cd_selected),
                             tint = Color.White,
                             modifier = Modifier.size(16.dp),
                         )
@@ -199,7 +201,7 @@ fun CategoryEditorFields(
                         state.parent?.let { "Parent: ${it.icon} ${it.name}" } ?: "No parent (top-level)",
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose parent category")
+                    Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.cd_choose_parent_category))
                 }
             }
             DropdownMenu(expanded = parentMenuOpen, onDismissRequest = { parentMenuOpen = false }) {

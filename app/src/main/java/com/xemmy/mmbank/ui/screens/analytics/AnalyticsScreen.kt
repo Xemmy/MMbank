@@ -73,7 +73,7 @@ fun AnalyticsScreen(
         item(key = "header") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
                 }
                 Text(stringResource(R.string.analytics_analytics), style = MaterialTheme.typography.titleLarge)
             }

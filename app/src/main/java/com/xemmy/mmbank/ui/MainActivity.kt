@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui
 
 import android.net.Uri
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import android.view.WindowManager
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -375,7 +377,7 @@ fun MMbankApp(
         floatingActionButton = {
             if (TabRouting.baseRoute(currentRoute) in setOf(Routes.HOME, Routes.INSIGHTS, Routes.ACCOUNTS)) {
                 androidx.compose.material3.FloatingActionButton(onClick = { navController.navigate(Routes.transactionEditor()) }) {
-                    Icon(Icons.Filled.Add, contentDescription = "Add transaction")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_transaction))
                 }
             }
         },
@@ -479,10 +481,10 @@ fun MMbankApp(
                         modifier = Modifier.weight(1f),
                     )
                     IconButton(onClick = { navController.navigate(Routes.SEARCH) { launchSingleTop = true } }) {
-                        Icon(Icons.Filled.Search, contentDescription = "Search")
+                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.cd_search))
                     }
                     IconButton(onClick = { navController.navigate(Routes.SETTINGS) { launchSingleTop = true } }) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.cd_settings))
                     }
                 }
             }

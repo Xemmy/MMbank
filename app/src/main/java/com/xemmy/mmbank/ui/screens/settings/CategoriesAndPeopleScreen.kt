@@ -85,7 +85,7 @@ fun CategoriesAndPeopleScreen(
             // Only Categories has a create action; People adds inline via its own text field.
             if (tab == 0) {
                 FloatingActionButton(onClick = { creatingNewCategory = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = "New category")
+                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_new_category))
                 }
             }
         },

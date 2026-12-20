@@ -174,7 +174,7 @@ fun AccountsScreen(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         floatingActionButton = {
             FloatingActionButton(onClick = { quickAdding = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add account")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_account))
             }
         },
     ) { padding ->
@@ -392,13 +392,13 @@ private fun AccountCard(
                     modifier = Modifier.weight(1f).padding(top = 2.dp),
                 )
                 IconButton(onClick = onAdjust) {
-                    Icon(Icons.Filled.Tune, contentDescription = "Adjust balance", tint = MMTheme.colors.textSecondary)
+                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.cd_adjust_balance), tint = MMTheme.colors.textSecondary)
                 }
                 IconButton(onClick = { confirmingArchive = true }) {
-                    Icon(Icons.Filled.Archive, contentDescription = "Archive account", tint = MMTheme.colors.textSecondary)
+                    Icon(Icons.Filled.Archive, contentDescription = stringResource(R.string.cd_archive_account), tint = MMTheme.colors.textSecondary)
                 }
                 IconButton(onClick = { confirmingDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Delete account", tint = MMTheme.colors.textSecondary)
+                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_account), tint = MMTheme.colors.textSecondary)
                 }
             }
 

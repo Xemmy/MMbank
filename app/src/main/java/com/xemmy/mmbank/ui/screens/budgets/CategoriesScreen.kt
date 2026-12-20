@@ -661,7 +661,7 @@ private fun CategoryRow(
                     var menuOpen by remember { mutableStateOf(false) }
                     androidx.compose.foundation.layout.Box {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = "More actions", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_actions), modifier = Modifier.size(18.dp))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             onMerge?.let { DropdownMenuItem(text = { Text(stringResource(R.string.labels_merge_into)) }, onClick = { menuOpen = false; it() }) }
@@ -698,7 +698,7 @@ private fun RowActions(onEdit: () -> Unit, onDelete: () -> Unit) {
     IconButton(onClick = onEdit) {
         Icon(
             Icons.Filled.Edit,
-            contentDescription = "Edit category",
+            contentDescription = stringResource(R.string.cd_edit_category),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )
@@ -706,7 +706,7 @@ private fun RowActions(onEdit: () -> Unit, onDelete: () -> Unit) {
     IconButton(onClick = onDelete) {
         Icon(
             Icons.Filled.Delete,
-            contentDescription = "Delete category",
+            contentDescription = stringResource(R.string.cd_delete_category),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),
         )

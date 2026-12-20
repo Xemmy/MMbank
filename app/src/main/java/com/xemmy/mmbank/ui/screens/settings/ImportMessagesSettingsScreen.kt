@@ -198,7 +198,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
                             onClick = { viewModel.deleteIgnorePattern(pattern.id) },
                             enabled = !viewModel.busy,
                         ) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Stop ignoring")
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_stop_ignoring))
                         }
                     }
                 }
@@ -237,7 +237,7 @@ private fun KeywordsSection(viewModel: ImportMessagesViewModel) {
         ) {
             Text(item.keyword, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             IconButton(onClick = { viewModel.deleteKeyword(item.id) }, enabled = !viewModel.busy) {
-                Icon(Icons.Filled.Delete, contentDescription = "Stop ignoring keyword")
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_stop_ignoring_keyword))
             }
         }
     }

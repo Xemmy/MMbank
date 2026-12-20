@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.background
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
@@ -172,7 +174,7 @@ fun GlassWalletCard(
             ) {
                 Icon(
                     Icons.Filled.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.cd_selected),
                     tint = Color(0xFF1B1B1B),
                     modifier = Modifier.padding(4.dp),
                 )

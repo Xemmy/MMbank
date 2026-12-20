@@ -189,7 +189,7 @@ fun InsightsScreen(
                         label = "Raw ledger · on",
                         onClick = viewModel::toggleShowAllLedgerTransactions,
                         leadingIcon = {
-                            Icon(Icons.Filled.Close, contentDescription = "Turn raw ledger off", modifier = Modifier.size(16.dp))
+                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_turn_raw_ledger_off), modifier = Modifier.size(16.dp))
                         },
                     )
                 }
@@ -614,7 +614,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                 IconButton(onClick = { editOpen = true }) {
                     Icon(
                         Icons.Filled.Edit,
-                        contentDescription = "Edit goal",
+                        contentDescription = stringResource(R.string.cd_edit_goal),
                         tint = MMTheme.colors.textSecondary,
                         modifier = Modifier.size(18.dp),
                     )

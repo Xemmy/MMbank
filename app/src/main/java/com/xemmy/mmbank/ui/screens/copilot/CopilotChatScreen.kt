@@ -341,7 +341,7 @@ fun CopilotChatScreen(
                         input = ""
                     },
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.cd_send))
                 }
             }
         }

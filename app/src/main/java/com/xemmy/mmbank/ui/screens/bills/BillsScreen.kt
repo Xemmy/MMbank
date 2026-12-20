@@ -224,7 +224,7 @@ fun BillsScreen(
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = { addOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add bill")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_bill))
             }
         },
     ) { padding ->
@@ -515,7 +515,7 @@ private fun AddBillDialog(
                                 modifier = Modifier.weight(1f),
                             )
                             IconButton(onClick = { expanded = true }) {
-                                Icon(Icons.Filled.ArrowDropDown, contentDescription = "Choose recurrence")
+                                Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.cd_choose_recurrence))
                             }
                         }
                     }

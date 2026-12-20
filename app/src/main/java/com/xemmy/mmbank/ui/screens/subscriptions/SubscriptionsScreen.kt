@@ -488,20 +488,20 @@ fun SubscriptionsScreen(
         onBack = onBack,
         actions = {
             IconButton(onClick = viewModel::openExplain) {
-                Icon(Icons.Outlined.HelpOutline, contentDescription = "Why isn't something detected?")
+                Icon(Icons.Outlined.HelpOutline, contentDescription = stringResource(R.string.cd_why_isn_t_something_detected))
             }
             if (state.scanning) {
                 CircularProgressIndicator(modifier = Modifier.padding(end = 12.dp).size(24.dp))
             } else {
                 IconButton(onClick = viewModel::scan) {
-                    Icon(Icons.Filled.Autorenew, contentDescription = "Scan for subscriptions")
+                    Icon(Icons.Filled.Autorenew, contentDescription = stringResource(R.string.cd_scan_for_subscriptions))
                 }
             }
         },
         snackbarHost = { androidx.compose.material3.SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = { chooserOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add subscription")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_subscription))
             }
         },
     ) { padding ->

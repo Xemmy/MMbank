@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,7 @@ fun PeriodBar(
                 }
             MMIconFilterChip(
                 icon = Icons.Filled.MoreHoriz,
-                contentDescription = "More periods and options",
+                contentDescription = stringResource(R.string.cd_more_periods_and_options),
                 selected = window.unit == PeriodUnit.CUSTOM,
                 onClick = { moreOpen = true },
             )
@@ -62,7 +64,7 @@ fun PeriodBar(
         if (window.unit != PeriodUnit.ALL) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { onWindow(window.previous()) }) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous period")
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_period))
                 }
                 Text(
                     window.label(today),
@@ -74,7 +76,7 @@ fun PeriodBar(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 IconButton(onClick = { onWindow(window.next()) }, enabled = window.canGoNext(today)) {
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next period")
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_period))
                 }
             }
         }

@@ -133,7 +133,7 @@ fun SplitsScreen(
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = { addGroupOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add group")
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_group))
             }
         },
     ) { padding ->

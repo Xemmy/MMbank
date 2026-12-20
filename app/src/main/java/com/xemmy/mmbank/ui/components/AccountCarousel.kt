@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.LocalIndication
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
@@ -155,7 +157,7 @@ private fun AllAccountsCard(
             ) {
                 Icon(
                     Icons.Filled.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(R.string.cd_selected),
                     tint = Color(0xFF1B1B1B),
                     modifier = Modifier.padding(4.dp),
                 )
@@ -179,7 +181,7 @@ private fun ManageAccountsChip(onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 Icons.Filled.Settings,
-                contentDescription = "Manage accounts",
+                contentDescription = stringResource(R.string.cd_manage_accounts),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(6.dp))

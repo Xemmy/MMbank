@@ -5814,3 +5814,12 @@ Tracker K21 (Part K). Eleventh slice of the Arabic work.
 - Still English: the "Money coach" line's advice title (from the advice wording), plural words inside longer sentences elsewhere, chart descriptions.
 
 Not covered by CI: the digest text in Arabic on Home and in the notification.
+
+## Arabic: screen-reader labels (0.177.6)
+Tracker K22 (Part K). Twelfth slice of the Arabic work.
+
+**What changed**
+- 50 fixed icon descriptions (Back, Search, Settings, Add transaction, Previous/Next period, bulk-mode actions, and so on) used by TalkBack now come from `cd_*` string resources with an Arabic version each, in 36 files. English is unchanged.
+- Still English: descriptions that carry a name ("Rename $person", "More for ${bill.name}"), and descriptions set inside `semantics { }` blocks (PinPad "Delete digit", the period label, "Loading"), which are not composable contexts.
+
+Not covered by CI: TalkBack reading the Arabic labels.

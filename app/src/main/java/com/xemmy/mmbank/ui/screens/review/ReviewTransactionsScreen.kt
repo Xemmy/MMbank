@@ -93,7 +93,7 @@ fun ReviewTransactionsScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
             }
             Text(stringResource(R.string.review_transactions_screen_review_transactions, state.items.size), style = MaterialTheme.typography.titleLarge)
         }
