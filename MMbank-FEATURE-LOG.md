@@ -5767,6 +5767,7 @@ Tracker K16 (Part K). Seventh slice of the Arabic work.
 Not covered by CI: the channel text on a device and its language switch.
 
 ## Arabic: mirrored chevrons (0.177.1)
+CI green: run 50585563124 (first attempt hit the KSP plugin-not-found infrastructure error; failed jobs re-run).
 Tracker K17 (Part K). First step of the right-to-left pass.
 
 **What changed**
