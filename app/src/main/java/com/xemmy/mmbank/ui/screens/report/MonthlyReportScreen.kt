@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronLeft
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -282,7 +282,7 @@ fun MonthlyReportScreen(
             item(key = "month_picker") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = viewModel::showPreviousMonth) {
-                        Icon(Icons.Filled.ChevronLeft, contentDescription = "Previous month")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous month")
                     }
                     Text(
                         report?.monthLabel ?: state.month.toString(),
@@ -296,7 +296,7 @@ fun MonthlyReportScreen(
                         onClick = viewModel::showNextMonth,
                         enabled = state.month < YearMonth.now(),
                     ) {
-                        Icon(Icons.Filled.ChevronRight, contentDescription = "Next month")
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "Next month")
                     }
                 }
             }

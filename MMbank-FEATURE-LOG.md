@@ -5765,3 +5765,11 @@ Tracker K16 (Part K). Seventh slice of the Arabic work.
 - Still in English: the alert titles and texts themselves (built from values in helpers and pure wording code), the nudge channels, and widget text (Glance widgets).
 
 Not covered by CI: the channel text on a device and its language switch.
+
+## Arabic: mirrored chevrons (0.177.1)
+Tracker K17 (Part K). First step of the right-to-left pass.
+
+**What changed**
+- The month switcher in the monthly report and the row arrows in Settings and Insights now use the auto-mirrored icons, so they point the right way in Arabic. A scan found no other fixed left/right icons or `TextAlign.Left/Right` in the app; back arrows and the period bar already mirror.
+
+Not covered by CI: the rest of the RTL pass needs a device: charts (should stay left-to-right in time), amount alignment, widgets.
