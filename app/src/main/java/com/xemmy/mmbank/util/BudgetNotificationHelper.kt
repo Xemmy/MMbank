@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.util
 
 import android.Manifest
+import com.xemmy.mmbank.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -55,8 +56,8 @@ object BudgetNotificationHelper {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Daily budget pacing", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Alerts when a purchase pushes you over today's daily budget allowance."
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_daily_budget_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_daily_budget_about)
             }
         )
     }

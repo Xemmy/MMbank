@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.util
 
 import android.Manifest
+import com.xemmy.mmbank.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -54,8 +55,8 @@ object WeeklyDigestNotificationHelper {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Weekly digest", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Once a week: what you spent and what changed."
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_weekly_digest_name), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_weekly_digest_about)
             }
         )
     }

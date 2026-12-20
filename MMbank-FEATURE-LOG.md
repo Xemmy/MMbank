@@ -5755,3 +5755,12 @@ Tracker K15 (Part K). Sixth slice of the Arabic work.
 - Still joined in code: plural words inside long sentences in view models and the Pay Later/Review/Categories screens, chart descriptions, notification and widget wording.
 
 Not covered by CI: the Arabic forms on screen (each count shape), RTL layout.
+
+## Arabic: notification channels (0.177.0)
+Tracker K16 (Part K). Seventh slice of the Arabic work.
+
+**What changed**
+- The names and descriptions of six notification channels (bill due dates, category budgets, daily budget pacing, weekly digest, unusual charges, subscription renewals) now come from string resources with Arabic versions, so they show in Android's per-channel settings in the chosen language. Android keeps a channel's text from when it was first created, so an existing install shows the new wording only after the channel is recreated (reinstall or clearing the app's notification settings).
+- Still in English: the alert titles and texts themselves (built from values in helpers and pure wording code), the nudge channels, and widget text (Glance widgets).
+
+Not covered by CI: the channel text on a device and its language switch.

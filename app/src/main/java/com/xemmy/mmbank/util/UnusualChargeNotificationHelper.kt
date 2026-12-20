@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.util
 
 import android.Manifest
+import com.xemmy.mmbank.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -54,8 +55,8 @@ object UnusualChargeNotificationHelper {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Unusual charges", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Alerts when a new charge is far above what that merchant usually costs you."
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_unusual_charges_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_unusual_charges_about)
             }
         )
     }

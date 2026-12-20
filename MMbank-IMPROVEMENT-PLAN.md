@@ -974,6 +974,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K13 | Arabic: the remaining screens' plain texts (filters, review, Pay Later, settings, advice, budgets, accounts, groups and more) moved to string resources with Arabic | 0.174.0 | ✅ 0.174.0 (CI run 50583361470 green) |
 | K14 | Arabic: texts with one or two values (amounts in a currency, names in questions, counts in buttons) moved to format strings with Arabic | 0.175.0 | ✅ 0.175.0 (CI run 50583898337 green) |
 | K15 | Arabic: plural texts (n transactions, payments recorded twice, hidden hints, AI requests) as Android plurals with all six Arabic forms | 0.176.0 | ✅ 0.176.0 (CI run 50584437967 green) |
+| K16 | Arabic: notification channel names and descriptions (six alert helpers) from string resources with Arabic | 0.177.0 | pending CI |
 
 ## Where things stand after 0.99.0
 

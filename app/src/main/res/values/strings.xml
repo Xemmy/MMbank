@@ -418,4 +418,16 @@
         <item quantity="one">Show %d hidden hint</item>
         <item quantity="other">Show %d hidden hints</item>
     </plurals>
+    <string name="channel_category_budgets_name">Category budgets</string>
+    <string name="channel_category_budgets_about">Alerts when a spending category nears or passes its monthly cap.</string>
+    <string name="channel_bill_due_name">Bill due dates</string>
+    <string name="channel_bill_due_about">Reminders shortly before a bill or credit-card payment is due.</string>
+    <string name="channel_weekly_digest_name">Weekly digest</string>
+    <string name="channel_weekly_digest_about">Once a week: what you spent and what changed.</string>
+    <string name="channel_daily_budget_name">Daily budget pacing</string>
+    <string name="channel_daily_budget_about">Alerts when a purchase pushes you over today\'s daily budget allowance.</string>
+    <string name="channel_unusual_charges_name">Unusual charges</string>
+    <string name="channel_unusual_charges_about">Alerts when a new charge is far above what that merchant usually costs you.</string>
+    <string name="channel_subscription_renewals_name">Subscription renewals</string>
+    <string name="channel_subscription_renewals_about">Reminders shortly before a detected subscription renews.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.util
 
 import android.Manifest
+import com.xemmy.mmbank.R
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -75,8 +76,8 @@ object CategoryBudgetNotificationHelper {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Category budgets", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Alerts when a spending category nears or passes its monthly cap."
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.channel_category_budgets_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.channel_category_budgets_about)
             }
         )
     }
