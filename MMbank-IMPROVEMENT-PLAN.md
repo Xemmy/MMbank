@@ -963,6 +963,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K2 | "Sort with the shop list": waiting payments grouped by shop, accept / change / accept all, teaches the shop as a rule | 0.162.0 | ✅ 0.162.0 (CI run 50512287450 green) |
 | K3 | AI fallback for what the shop list can't place | 0.163.0 | ✅ 0.163.0 (CI run 50529188819 green) |
 | K4 | Shop-type rules ("always file cafés under Coffee") and learning from corrections | 0.164.0 | ✅ 0.164.0 (CI run 50547061121 green) |
+| K5 | "Always file cafés under Coffee" button on a payment's detail sheet, and the Data health card says how many payments the shop list filed | 0.166.0 | ✅ 0.166.0 (CI run pending) |
 
 ## Where things stand after 0.99.0
 

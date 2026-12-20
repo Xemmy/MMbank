@@ -117,6 +117,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.people.PersonLists
+import com.xemmy.mmbank.domain.categorize.DirectoryConfidence
+import com.xemmy.mmbank.domain.categorize.MerchantDirectoryMatcher
+import com.xemmy.mmbank.domain.categorize.MerchantTypeRules
+import com.xemmy.mmbank.domain.advice.SpendKindResolver
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.filter.AccountFilter
@@ -629,6 +633,27 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         return runCatching {
             SpendAnomalyDetector.evaluate(tx, container.transactionRepository.spendHistoryForMerchant(merchant))
         }.getOrNull()
+    }
+
+    /**
+     * The detail sheet's "Always file cafe shops under Coffee" button for [tx]: only for a spending
+     * row in a real category whose shop the shop list knows (not a low-confidence guess), and not
+     * when that rule already exists. Null otherwise.
+     */
+    fun typeRuleOfferFor(tx: Transaction, categories: List<Category>): MerchantTypeRules.DetailOffer? {
+        if (!LedgerMath.isSpend(tx)) return null
+        val category = categories.firstOrNull { it.id == tx.categoryId } ?: return null
+        if (SpendKindResolver.isUncategorizedBucket(category)) return null
+        val type = MerchantDirectoryMatcher.match(tx.merchant, tx.rawMessage)
+            ?.takeIf { it.confidence != DirectoryConfidence.LOW }?.type
+        return MerchantTypeRules.detailOffer(type, category.id, category.name, container.preferences.merchantTypeRules)
+    }
+
+    /** Saves the rule from [typeRuleOfferFor]; payments captured from now on follow it. Nothing is refiled. */
+    fun fileTypeAlways(offer: MerchantTypeRules.DetailOffer) {
+        val prefs = container.preferences
+        prefs.merchantTypeRules = MerchantTypeRules.withRule(prefs.merchantTypeRules, offer.type, offer.categoryId)
+        prefs.merchantTypeCorrections = MerchantTypeRules.clearCorrections(prefs.merchantTypeCorrections, offer.type)
     }
 
     /** Category drill-down filter; null clears it. There's no picker -- it arrives via [applyDrillDown]. */

@@ -87,4 +87,28 @@ class MerchantTypeRulesTest {
         )
         assertEquals("Cafe shops → Coffee", MerchantTypeRules.ruleLine(MerchantType.CAFE, "Coffee"))
     }
+
+    @Test fun `detail button is offered for a known shop type in a real category`() {
+        val offer = MerchantTypeRules.detailOffer(MerchantType.CAFE, 12L, "Coffee", "")!!
+        assertEquals(MerchantType.CAFE, offer.type)
+        assertEquals(12L, offer.categoryId)
+        assertEquals("Always file cafe shops under Coffee", offer.label)
+        assertEquals(
+            "Always file fast food shops under Dining",
+            MerchantTypeRules.detailOffer(MerchantType.FAST_FOOD, 3L, "Dining", "GYM=7")!!.label,
+        )
+    }
+
+    @Test fun `detail button is hidden with no type, no category or the same rule already`() {
+        assertEquals(null, MerchantTypeRules.detailOffer(null, 12L, "Coffee", ""))
+        assertEquals(null, MerchantTypeRules.detailOffer(MerchantType.CAFE, null, "Coffee", ""))
+        assertEquals(null, MerchantTypeRules.detailOffer(MerchantType.CAFE, 12L, null, ""))
+        assertEquals(null, MerchantTypeRules.detailOffer(MerchantType.CAFE, 12L, "  ", ""))
+        assertEquals(null, MerchantTypeRules.detailOffer(MerchantType.CAFE, 12L, "Coffee", "CAFE=12;GYM=7"))
+    }
+
+    @Test fun `detail button replaces a rule that points elsewhere`() {
+        val offer = MerchantTypeRules.detailOffer(MerchantType.CAFE, 12L, "Coffee", "CAFE=5")!!
+        assertEquals("CAFE=12", MerchantTypeRules.withRule("CAFE=5", offer.type, offer.categoryId))
+    }
 }

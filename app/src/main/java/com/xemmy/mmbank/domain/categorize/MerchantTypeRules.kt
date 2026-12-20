@@ -18,6 +18,20 @@ object MerchantTypeRules {
 
     class Suggestion(val type: MerchantType, val categoryId: Long, val count: Int)
 
+    /** The button on a payment's detail sheet: [label] on a shop of [type] filed under [categoryId]. */
+    class DetailOffer(val type: MerchantType, val categoryId: Long, val label: String)
+
+    /**
+     * "Always file cafe shops under Coffee", offered on a payment whose shop the shop list knows
+     * ([type]) and that sits in a real category. Null when the shop's type is unknown, the row has
+     * no usable category, or [rulesStored] already files that type there.
+     */
+    fun detailOffer(type: MerchantType?, categoryId: Long?, categoryName: String?, rulesStored: String): DetailOffer? {
+        if (type == null || categoryId == null || categoryName.isNullOrBlank()) return null
+        if (parseRules(rulesStored)[type] == categoryId) return null
+        return DetailOffer(type, categoryId, "Always file ${typeLabel(type).lowercase()} shops under $categoryName")
+    }
+
     /** "Fast food", "Taxi ride": the type's name as a phrase. */
     fun typeLabel(type: MerchantType): String =
         type.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }

@@ -169,7 +169,8 @@ internal fun LearningCard(learning: LearningAccuracy) {
             Text("How well MMbank files your spending", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Text(
                 "Of ${learning.total} spending rows in the last 90 days, $pct% have a category: " +
-                    "MMbank filed ${learning.byApp} on its own (${learning.learned} from what it learned from you), " +
+                    "MMbank filed ${learning.byApp} on its own (${learning.learned} from what it learned from you" +
+                    (if (learning.fromShopList > 0) ", ${learning.fromShopList} from its shop list" else "") + "), " +
                     "you chose ${learning.byUser}" +
                     (if (learning.byPlan > 0) ", Pay Later plans filed ${learning.byPlan}" else "") +
                     ", and ${learning.unfiled} are still unfiled.",

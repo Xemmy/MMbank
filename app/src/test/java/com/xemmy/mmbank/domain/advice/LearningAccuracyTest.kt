@@ -46,6 +46,19 @@ class LearningAccuracyTest {
     }
 
     @Test
+    fun `counts the rows the shop list filed inside the app's share`() {
+        val tx = rows(4, 1, AssignmentSource.DIRECTORY) + rows(2, 1, AssignmentSource.KEYWORD) +
+            rows(3, 1, AssignmentSource.LEARNED) + rows(2, 1, AssignmentSource.USER) +
+            rows(1, null, AssignmentSource.DIRECTORY)
+        val r = LearningAccuracy.compute(tx, cats, today, UTC)!!
+        assertEquals(9, r.byApp)
+        assertEquals(4, r.fromShopList)
+        assertEquals(3, r.learned)
+        // A shop-list row with no category is unfiled, not a shop-list success.
+        assertEquals(1, r.unfiled)
+    }
+
+    @Test
     fun `old rows and too few rows give nothing`() {
         assertNull(LearningAccuracy.compute(rows(9, 1, AssignmentSource.USER), cats, today, UTC))
         val old = List(12) { row(1, AssignmentSource.USER, month = 6) }

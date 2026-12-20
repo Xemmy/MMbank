@@ -19,6 +19,8 @@ data class LearningAccuracy(
     val unfiled: Int,
     /** Of [byApp], the part learned from the user's earlier choices (the rest are keyword guesses). */
     val learned: Int,
+    /** Of [byApp], the part filed by the bundled shop list (a known brand, so no keyword guess or learning was needed). */
+    val fromShopList: Int = 0,
 ) {
     val total: Int get() = byApp + byUser + byPlan + unfiled
 
@@ -41,6 +43,7 @@ data class LearningAccuracy(
             var plan = 0
             var unfiled = 0
             var learned = 0
+            var shopList = 0
             transactions.forEach { tx ->
                 if (tx.timestampMillis < since || !LedgerMath.isSpend(tx)) return@forEach
                 val category = tx.categoryId?.let { categories[it] }
@@ -52,12 +55,13 @@ data class LearningAccuracy(
                     AssignmentSource.USER -> user++
                     AssignmentSource.PLAN -> plan++
                     AssignmentSource.LEARNED -> { app++; learned++ }
-                    AssignmentSource.KEYWORD, AssignmentSource.DIRECTORY, AssignmentSource.AI -> app++
+                    AssignmentSource.DIRECTORY -> { app++; shopList++ }
+                    AssignmentSource.KEYWORD, AssignmentSource.AI -> app++
                     // Has a category but no recorded decider (older rows): treat as the user's.
                     AssignmentSource.DEFAULT -> user++
                 }
             }
-            val result = LearningAccuracy(app, user, plan, unfiled, learned)
+            val result = LearningAccuracy(app, user, plan, unfiled, learned, shopList)
             return if (result.total < MIN_ROWS) null else result
         }
     }

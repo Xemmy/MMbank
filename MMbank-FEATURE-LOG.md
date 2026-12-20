@@ -5598,3 +5598,20 @@ CI green: run 50559135300 (commit 4019e4f): unit tests, debug APK and publish.
 Tests: `MonthlyCloseTest` additions (late payment keeps this month's bill open, an on-time payment on an unmoved due date counts, weekly bills, a payment in another month never covers).
 
 Not covered by CI: the close card and its "bills open" count on a real phone with real bills.
+
+## "Always file cafés here" on the detail sheet, and shop-list count on Data health (0.166.0)
+Tracker K5 (Part K). Plan: sections 7.7 (step 5b) and 7.10 (step 8) of `MMbank-WHATS-LEFT.md`; the two pieces 0.164.0 left out.
+
+CI: pending.
+
+**What changed**
+- A payment's detail sheet shows a button under the Category row: "Always file cafe shops under Coffee". It appears for a spending payment that sits in a real category (not the Uncategorized bucket) and whose shop the shop list knows with more than a generic-word match. It saves the shop-type rule (the same rule as on the coverage screen) and closes the sheet. Nothing is refiled; payments captured afterwards follow the rule. It is hidden when that exact rule already exists, and replaces a rule that pointed elsewhere.
+- Data health's "How well MMbank files your spending" card adds how many of MMbank's own filings came from the shop list ("…(12 from what it learned from you, 30 from its shop list)"). Counted from the rows' recorded source, so a shop-list row you later changed counts as yours, not the shop list's.
+
+**Design notes**
+- The accuracy figure is a count, not a hit rate: once you change a row its source becomes yours, so the app cannot tell afterwards what the shop list got wrong. The correction counts behind the rule offers (0.164.0) are the only miss signal, and they are capped.
+- The offer is computed in `MerchantTypeRules.detailOffer` (pure); the ViewModel adds the shop lookup and the category check.
+
+Tests: `MerchantTypeRulesTest` additions (offer shown with its wording, hidden for no type / no category / blank name / the same rule, a different rule is replaced), `LearningAccuracyTest` (shop-list rows counted inside the app's share, an unfiled shop-list row is not).
+
+Not covered by CI: the button on the real sheet (placement, closing after the tap, hiding once the rule exists), the shop lookup on real merchant names, the card wording on a phone.

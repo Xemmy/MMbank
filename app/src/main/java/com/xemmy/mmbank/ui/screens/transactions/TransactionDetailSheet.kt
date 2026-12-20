@@ -39,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.domain.categorize.MerchantTypeRules
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -90,6 +91,9 @@ fun TransactionDetailSheet(
     onSplitClick: (() -> Unit)? = null,
     /** "Add to subscription" quick action; null hides it. */
     onAddToSubscriptionClick: (() -> Unit)? = null,
+    /** "Always file cafe shops under Coffee"; null hides it (see [MerchantTypeRules.detailOffer]). */
+    typeRuleOffer: MerchantTypeRules.DetailOffer? = null,
+    onTypeRuleClick: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -170,6 +174,9 @@ fun TransactionDetailSheet(
                     "Category",
                     assignedCategory?.let { "${it.icon}  ${it.name}" } ?: "🏷️  Uncategorized",
                 )
+                if (typeRuleOffer != null && onTypeRuleClick != null) {
+                    TextButton(onClick = onTypeRuleClick) { Text(typeRuleOffer.label) }
+                }
                 DetailRow("Account", accountName ?: if (transaction.historyOnly) "History only" else "Unassigned")
                 if (onHistoryOnlyChange != null && transaction.accountId == null) {
                     TextButton(onClick = { onHistoryOnlyChange(!transaction.historyOnly) }) {

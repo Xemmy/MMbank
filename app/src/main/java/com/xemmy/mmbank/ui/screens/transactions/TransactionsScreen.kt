@@ -681,8 +681,16 @@ fun TransactionsScreen(
 
     selectedTransaction?.let { tx ->
         val anomaly by produceState<SpendAnomalyDetector.Anomaly?>(null, tx) { value = viewModel.anomalyFor(tx) }
+        val typeRuleOffer = remember(tx.id, tx.categoryId, state.categories) { viewModel.typeRuleOfferFor(tx, state.categories) }
         TransactionDetailSheet(
             anomaly = anomaly,
+            typeRuleOffer = typeRuleOffer,
+            onTypeRuleClick = typeRuleOffer?.let { offer ->
+                {
+                    viewModel.fileTypeAlways(offer)
+                    selectedTransaction = null
+                }
+            },
             transaction = tx,
             accountName = state.accounts.firstOrNull { it.id == tx.accountId }?.name,
             bankName = viewModel.bankNameFor(tx.sender, state.senderLabels),
