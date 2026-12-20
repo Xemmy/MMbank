@@ -1320,6 +1320,34 @@ class AppContainer(context: Context) {
         }.onFailure { recordError("AppContainer.ensurePaydayReminderWork", it) }
     }
 
+    /** Turns the opt-in weekly automatic backup on (folder + password chosen) or off. */
+    fun setAutoBackup(enabled: Boolean, folderUri: String = preferences.autoBackupFolderUri, password: String? = null) {
+        if (enabled) {
+            preferences.autoBackupFolderUri = folderUri
+            if (password != null) credentialStore.autoBackupPassword = password
+            preferences.autoBackupEnabled = true
+            ensureAutoBackupWork()
+        } else {
+            preferences.autoBackupEnabled = false
+            credentialStore.autoBackupPassword = null
+            runCatching {
+                WorkManager.getInstance(appContext).cancelUniqueWork(com.xemmy.mmbank.data.backup.AutoBackupWorker.WORK_NAME)
+            }.onFailure { recordError("AppContainer.setAutoBackup", it) }
+        }
+    }
+
+    /** Re-arms the daily automatic-backup check if it's on. Idempotent (unique work with KEEP). */
+    fun ensureAutoBackupWork() {
+        if (!preferences.autoBackupEnabled) return
+        runCatching {
+            WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
+                com.xemmy.mmbank.data.backup.AutoBackupWorker.WORK_NAME,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<com.xemmy.mmbank.data.backup.AutoBackupWorker>(1, TimeUnit.DAYS).build(),
+            )
+        }.onFailure { recordError("AppContainer.ensureAutoBackupWork", it) }
+    }
+
     private fun cancelPaydayReminderWork() {
         runCatching {
             WorkManager.getInstance(appContext).cancelUniqueWork(com.xemmy.mmbank.data.advice.PaydayReminderWorker.WORK_NAME)

@@ -861,6 +861,27 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     var backupPassword by mutableStateOf("")
+    var autoBackupEnabled by mutableStateOf(container.preferences.autoBackupEnabled)
+    var autoBackupFolder by mutableStateOf(container.preferences.autoBackupFolderUri)
+    var autoBackupStatus by mutableStateOf(container.preferences.autoBackupStatus)
+
+    /** Remembers the chosen folder (it only counts once auto backup is switched on). */
+    fun chooseAutoBackupFolder(uri: String) {
+        autoBackupFolder = uri
+        container.preferences.autoBackupFolderUri = uri
+    }
+
+    /** Switches the weekly automatic backup on with the password typed above, or off (forgetting that password). */
+    fun setAutoBackup(on: Boolean) {
+        if (on) {
+            if (!com.xemmy.mmbank.domain.backup.AutoBackupPolicy.canEnable(autoBackupFolder, backupPassword)) return
+            container.setAutoBackup(true, autoBackupFolder, backupPassword)
+        } else {
+            container.setAutoBackup(false)
+        }
+        autoBackupEnabled = on
+        autoBackupStatus = container.preferences.autoBackupStatus
+    }
     var backupPasswordConfirm by mutableStateOf("")
 
     /** [writeBytes] runs on IO and streams the encrypted blob to the chosen document. */

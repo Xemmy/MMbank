@@ -254,6 +254,47 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     }
 
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
+    val folderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            viewModel.chooseAutoBackupFolder(uri.toString())
+        }
+    }
+    Text("Automatic weekly backup", style = MaterialTheme.typography.titleSmall)
+    Text(
+        "Saves an encrypted backup into a folder you choose, once a week, and keeps the newest four. " +
+            "It uses the password above, which the app then keeps on this phone (protected by the Android " +
+            "Keystore) so it can run in the background; switching this off forgets it. Without that " +
+            "password a backup cannot be restored.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        OutlinedButton(onClick = { folderLauncher.launch(null) }) {
+            Text(if (viewModel.autoBackupFolder.isBlank()) "Choose folder" else "Change folder")
+        }
+        androidx.compose.material3.Switch(
+            checked = viewModel.autoBackupEnabled,
+            onCheckedChange = { viewModel.setAutoBackup(it) },
+            enabled = viewModel.autoBackupEnabled ||
+                com.xemmy.mmbank.domain.backup.AutoBackupPolicy.canEnable(viewModel.autoBackupFolder, viewModel.backupPassword),
+        )
+    }
+    if (viewModel.autoBackupStatus.isNotBlank()) {
+        Text(
+            viewModel.autoBackupStatus,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    HorizontalDivider(Modifier.padding(vertical = 4.dp))
     Text(
         "Or export a plain CSV of every transaction for spreadsheets (date, amount, " +
             "merchant, category, account, person…). This file is NOT encrypted or " +

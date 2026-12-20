@@ -84,7 +84,16 @@ class SecureCredentialStore(context: Context) {
         return fresh
     }
 
+    /**
+     * The password the automatic backup encrypts with. The user chooses it when switching the feature on;
+     * it is kept here (Keystore-backed) only so the background worker can run unattended. Null = none.
+     */
+    var autoBackupPassword: String?
+        get() = prefs.getString(KEY_AUTO_BACKUP_PASSWORD, null)
+        set(value) = prefs.edit().putString(KEY_AUTO_BACKUP_PASSWORD, value?.takeIf { it.isNotEmpty() }).apply()
+
     private companion object {
+        const val KEY_AUTO_BACKUP_PASSWORD = "auto_backup_password"
         const val KEY_BINANCE_API = "binance_api_key"
         const val KEY_BINANCE_SECRET = "binance_secret_key"
         const val KEY_DB_PASSPHRASE = "db_passphrase"

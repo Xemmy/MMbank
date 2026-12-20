@@ -487,6 +487,26 @@ class AppPreferences(context: Context) {
         get() = prefs.getLong(KEY_PAYDAY_REMINDER_LAST_SENT, -1L)
         set(value) = prefs.edit().putLong(KEY_PAYDAY_REMINDER_LAST_SENT, value).apply()
 
+    /** Opt-in weekly encrypted backup into [autoBackupFolderUri] (see AutoBackupWorker). Off by default, not in backups. */
+    var autoBackupEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTO_BACKUP, false)
+        set(value) = prefs.edit().putBoolean(KEY_AUTO_BACKUP, value).apply()
+
+    /** The folder (a persisted SAF tree URI) automatic backups are written to; "" = none chosen. */
+    var autoBackupFolderUri: String
+        get() = prefs.getString(KEY_AUTO_BACKUP_FOLDER, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_AUTO_BACKUP_FOLDER, value).apply()
+
+    /** When the last automatic backup was written (millis; 0 = never). */
+    var autoBackupLastAt: Long
+        get() = prefs.getLong(KEY_AUTO_BACKUP_LAST, 0L)
+        set(value) = prefs.edit().putLong(KEY_AUTO_BACKUP_LAST, value).apply()
+
+    /** One line about the last automatic attempt ("Saved mmbank-auto-….mmb", or why it failed); "" = none yet. */
+    var autoBackupStatus: String
+        get() = prefs.getString(KEY_AUTO_BACKUP_STATUS, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_AUTO_BACKUP_STATUS, value).apply()
+
     // --- Capture health (see domain/intelligence/CaptureHealthEvaluator) ---
     // Plain values written by the capture services and read by Home's
     // banner. 0 = never recorded.
@@ -640,6 +660,10 @@ class AppPreferences(context: Context) {
         const val KEY_UNUSUAL_CHARGE_ALERTS = "unusual_charge_alerts_enabled"
         const val KEY_SPEND_DAY_ALERTS = "spend_day_alerts_enabled"
         const val KEY_SPEND_DAY_ALERT_LAST_DAY = "spend_day_alert_last_day"
+        const val KEY_AUTO_BACKUP = "auto_backup_enabled"
+        const val KEY_AUTO_BACKUP_FOLDER = "auto_backup_folder"
+        const val KEY_AUTO_BACKUP_LAST = "auto_backup_last_at"
+        const val KEY_AUTO_BACKUP_STATUS = "auto_backup_status"
         const val KEY_PAYDAY_REMINDERS = "payday_reminders_enabled"
         const val KEY_PAYDAY_REMINDER_LAST_SENT = "payday_reminder_last_sent_day"
         const val KEY_CAPTURE_LAST_EVENT = "capture_last_event_at"

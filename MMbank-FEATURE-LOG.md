@@ -5644,3 +5644,18 @@ Tracker K7 (Part K).
 Tests: `SubscriptionTwinSplitTest` (single row refuses, twins become two singles, three lines split 2 + 1).
 
 Not covered by CI: the button on the real dialog, and whether a rescan leaves the two rows' line counts as split.
+
+## Automatic weekly backup (0.169.0)
+Tracker K8 (Part K). Parked item #67.
+
+**What changed**
+- Settings → Backup has "Automatic weekly backup": choose a folder (the system folder picker, permission kept), type the backup password above, switch it on. A daily background check writes one encrypted `mmbank-auto-yyyyMMdd-HHmm.mmb` into the folder when the last automatic backup is a week old, keeps the newest four automatic files and deletes only older ones of that exact name (backups you saved by hand are never touched). Each automatic backup also counts as a recent backup for the retention prune.
+- A status line shows "Saved …" or why the last attempt failed (retried next day). Nothing goes over the network.
+
+**Decisions taken (change if you disagree)**
+- Interval one week, keep four; the backup uses the same encryption as a manual export.
+- The password is kept on the phone, in the Keystore-backed secure store, so the worker can run unattended; switching the feature off forgets it. The switch, folder, last time and status are not in backups.
+
+Tests: `AutoBackupPolicyTest` (due rules, file naming, which old files are removed, enabling needs folder + password).
+
+Not covered by CI: the folder picker and permission, the file really appearing in the folder, pruning on a real provider (Drive/Downloads), WorkManager running it in the background, the status line, and restoring one of these files.

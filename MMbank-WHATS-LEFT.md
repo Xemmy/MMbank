@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.168.0, 20 Dec 2026)
+# MMbank — what is left (after 0.169.0, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -12,7 +12,7 @@ None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categ
 
 ## 3. Larger items, not taken up
 
-- Scheduled automatic backups (#67): needs a chosen folder (SAF) and a backup-key policy.
+- Scheduled automatic backups (#67): delivered in 0.169.0.
 - SMS inbox import at onboarding (#11): needs READ_SMS and a privacy decision.
 - Move from the legacy SQLCipher artifact to `net.zetetic:sqlcipher-android` (16 KB page-size devices).
 - Move UI text into string resources, then an Arabic translation and an RTL pass.

@@ -33,6 +33,7 @@ class MMBankApp : Application() {
         container.ensureBillReminderWork()
         container.ensureWeeklyDigestWork()
         container.ensurePaydayReminderWork()
+        container.ensureAutoBackupWork()
         container.startWidgetRefresh()
         // Whole-app foreground/background transitions drive the opt-in app
         // lock (ProcessLifecycleOwner, unlike Activity onStop, doesn't fire
