@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -196,7 +198,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     OutlinedTextField(
         value = viewModel.backupPassword,
         onValueChange = { viewModel.backupPassword = it },
-        label = { Text("Backup password") },
+        label = { Text(stringResource(R.string.backup_diagnostics_backup_password)) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth(),
@@ -204,7 +206,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     OutlinedTextField(
         value = viewModel.backupPasswordConfirm,
         onValueChange = { viewModel.backupPasswordConfirm = it },
-        label = { Text("Confirm password (for export)") },
+        label = { Text(stringResource(R.string.backup_diagnostics_confirm_password_for_export)) },
         singleLine = true,
         isError = BackupPasswordRules.mismatch(viewModel.backupPassword, viewModel.backupPasswordConfirm),
         visualTransformation = PasswordVisualTransformation(),
@@ -214,7 +216,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     if (confirmImport) {
         AlertDialog(
             onDismissRequest = { confirmImport = false },
-            title = { Text("Replace all data?") },
+            title = { Text(stringResource(R.string.backup_diagnostics_replace_all_data)) },
             text = {
                 Text(
                     "Importing wipes every account, transaction and setting currently in the app " +
@@ -225,9 +227,9 @@ private fun BackupSection(viewModel: SettingsViewModel) {
                 TextButton(onClick = {
                     confirmImport = false
                     importLauncher.launch(arrayOf("*/*"))
-                }) { Text("Choose backup") }
+                }) { Text(stringResource(R.string.backup_diagnostics_choose_backup)) }
             },
-            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -239,11 +241,11 @@ private fun BackupSection(viewModel: SettingsViewModel) {
             },
             enabled = BackupPasswordRules.canExport(viewModel.backupPassword, viewModel.backupPasswordConfirm) &&
                 !viewModel.busy,
-        ) { Text("Export") }
+        ) { Text(stringResource(R.string.backup_diagnostics_export)) }
         OutlinedButton(
             onClick = { confirmImport = true },
             enabled = BackupPasswordRules.canImport(viewModel.backupPassword) && !viewModel.busy,
-        ) { Text("Import") }
+        ) { Text(stringResource(R.string.backup_diagnostics_import)) }
     }
     if (viewModel.backupPassword.isNotEmpty() && viewModel.backupPassword.length < 6) {
         Text(
@@ -311,7 +313,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
             csvLauncher.launch("mmbank-$stamp.csv")
         },
         enabled = !viewModel.busy,
-    ) { Text("Export CSV") }
+    ) { Text(stringResource(R.string.backup_diagnostics_export_csv)) }
 }
 
 /**
@@ -323,7 +325,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RetentionSection(viewModel: SettingsViewModel) {
-    Text("Transaction history", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    Text(stringResource(R.string.backup_diagnostics_transaction_history), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
     Text(
         "Prunes old debits automatically, weekly, on-device. Income, unusually large " +
             "amounts, and anything inside the window below are always kept, regardless " +
@@ -389,7 +391,7 @@ private fun DiagnosticsSection() {
         if (senders.isNotEmpty()) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Capture by sender", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.backup_diagnostics_capture_by_sender), style = MaterialTheme.typography.titleSmall)
                     Text(
                         "From the log below. A sender with unmatched messages needs a parsing rule.",
                         style = MaterialTheme.typography.bodySmall,
@@ -449,8 +451,8 @@ internal fun DiagnosticsLogCard(title: String, text: String, onClear: () -> Unit
                         putExtra(Intent.EXTRA_TEXT, text)
                     }
                     context.startActivity(Intent.createChooser(send, "Share log"))
-                }) { Text("Share") }
-                OutlinedButton(onClick = onClear) { Text("Clear") }
+                }) { Text(stringResource(R.string.backup_diagnostics_share)) }
+                OutlinedButton(onClick = onClear) { Text(stringResource(R.string.backup_diagnostics_clear)) }
             }
         }
     }

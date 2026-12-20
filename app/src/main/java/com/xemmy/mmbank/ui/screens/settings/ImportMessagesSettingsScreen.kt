@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -53,8 +55,8 @@ fun ImportMessagesSettingsScreen(
 
     SettingsSubpage(title = "Import & ignore messages", onBack = onBack) {
         TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Import") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Ignored") })
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.backup_diagnostics_import)) })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.import_messages_ignored)) })
         }
         when (tab) {
             0 -> ImportTab(viewModel)
@@ -78,7 +80,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
     OutlinedTextField(
         value = viewModel.importInput,
         onValueChange = { viewModel.importInput = it },
-        label = { Text("Paste messages") },
+        label = { Text(stringResource(R.string.import_messages_paste_messages)) },
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 160.dp),
@@ -118,7 +120,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
 private fun ImportSummaryCard(summary: ImportPastedMessagesUseCase.Summary) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Last import", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.import_messages_last_import), style = MaterialTheme.typography.titleSmall)
             SummaryLine("Imported", summary.imported)
             SummaryLine("Already in your ledger", summary.skippedDuplicates)
             SummaryLine("Skipped by the ignore list", summary.ignored)
@@ -156,7 +158,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
     OutlinedTextField(
         value = viewModel.ignoreInput,
         onValueChange = { viewModel.ignoreInput = it },
-        label = { Text("Paste an example message") },
+        label = { Text(stringResource(R.string.import_messages_paste_an_example_message)) },
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 110.dp),
@@ -164,7 +166,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
     Button(
         onClick = viewModel::addIgnorePattern,
         enabled = !viewModel.busy && viewModel.ignoreInput.isNotBlank(),
-    ) { Text("Ignore messages like this") }
+    ) { Text(stringResource(R.string.import_messages_ignore_messages_like_this)) }
 
     KeywordsSection(viewModel)
 
@@ -217,14 +219,14 @@ private fun KeywordsSection(viewModel: ImportMessagesViewModel) {
     OutlinedTextField(
         value = viewModel.keywordInput,
         onValueChange = { viewModel.keywordInput = it },
-        label = { Text("Keyword or phrase") },
+        label = { Text(stringResource(R.string.import_messages_keyword_or_phrase)) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
     Button(
         onClick = viewModel::addKeyword,
         enabled = !viewModel.busy && viewModel.keywordInput.isNotBlank(),
-    ) { Text("Ignore messages containing this") }
+    ) { Text(stringResource(R.string.import_messages_ignore_messages_containing_this)) }
 
     keywords.forEach { item ->
         Row(

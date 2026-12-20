@@ -5697,3 +5697,14 @@ Tracker K10 (Part K). Parked item "string resources, then Arabic and RTL" — st
 Tests: `StringResourcesTest` (four checks).
 
 Not covered by CI: the language picker, how Arabic text actually lays out on screen, and any RTL behaviour.
+
+## Arabic: Settings screens (0.172.0)
+Tracker K11 (Part K). Second slice of the Arabic work (see 0.171.0).
+
+**What changed**
+- The plain texts of six Settings screens (Preferences, Backup & diagnostics, Import & ignore messages, AI parsing, Categories & people, App PIN) now come from string resources, with an Arabic version for each (58 strings). The English text is unchanged. `StringResourcesTest` guards that every one has its Arabic pair.
+- Texts built from values (`"$n messages"`, sentences with amounts) were left alone for now: they need format strings with placeholders and plurals, handled screen by screen.
+
+Tests: `StringResourcesTest` covers the new strings.
+
+Not covered by CI: how the Arabic reads and lays out on screen, long labels wrapping in RTL.

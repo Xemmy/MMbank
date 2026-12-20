@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,36 +35,36 @@ fun PreferencesSettingsScreen(
             OutlinedTextField(
                 value = viewModel.defaultCurrency,
                 onValueChange = { viewModel.defaultCurrency = it.uppercase().take(3) },
-                label = { Text("Default currency") },
+                label = { Text(stringResource(R.string.preferences_default_currency)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = viewModel::saveDefaultCurrency) { Text("Save") }
+            Button(onClick = viewModel::saveDefaultCurrency) { Text(stringResource(R.string.preferences_save)) }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = viewModel.monthlySpendBudgetInput,
                 onValueChange = { viewModel.monthlySpendBudgetInput = it.filter { c -> c.isDigit() || c == '.' } },
-                label = { Text("Monthly spend budget") },
-                supportingText = { Text("Drives the Activity tab's Premium hero card. Leave blank for no budget.") },
+                label = { Text(stringResource(R.string.preferences_monthly_spend_budget)) },
+                supportingText = { Text(stringResource(R.string.preferences_drives_the_activity_tab_s)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = viewModel::saveMonthlySpendBudget) { Text("Save") }
+            Button(onClick = viewModel::saveMonthlySpendBudget) { Text(stringResource(R.string.preferences_save)) }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = viewModel.defaultPerson,
                 onValueChange = { viewModel.defaultPerson = it },
-                label = { Text("Default person for new transactions") },
-                supportingText = { Text("Leave empty for unassigned. Change anyone later per transaction.") },
+                label = { Text(stringResource(R.string.preferences_default_person_for_new_transactions)) },
+                supportingText = { Text(stringResource(R.string.preferences_leave_empty_for_unassigned_change)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = viewModel::saveDefaultPerson) { Text("Save") }
+            Button(onClick = viewModel::saveDefaultPerson) { Text(stringResource(R.string.preferences_save)) }
         }
 
         Row(
@@ -71,7 +73,7 @@ fun PreferencesSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Carry unspent budget forward", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.preferences_carry_unspent_budget_forward), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Envelope budgets: what a category's monthly cap didn't use is added to next month's cap " +
                         "(up to 6 months back). Overspending never carries over.",
@@ -91,7 +93,7 @@ fun PreferencesSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Hide zero-value coins/tokens", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.preferences_hide_zero_value_coins_tokens), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Dust and unpriced crypto holdings are left off the Dashboard. Turn off to show every holding.",
                     style = MaterialTheme.typography.bodySmall,
@@ -110,7 +112,7 @@ fun PreferencesSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Hide crypto balance", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.preferences_hide_crypto_balance), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Removes the Crypto (Binance) section from the Dashboard entirely.",
                     style = MaterialTheme.typography.bodySmall,
@@ -129,7 +131,7 @@ fun PreferencesSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Exclude crypto from total balance", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.preferences_exclude_crypto_from_total_balance), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Net worth on the Dashboard and Insights won't count crypto's value. " +
                         "Independent of the toggle above — crypto can stay visible while excluded, or vice versa.",
@@ -149,7 +151,7 @@ fun PreferencesSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Hide credit card balance", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.preferences_hide_credit_card_balance), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Removes credit card accounts from the Dashboard's Accounts list entirely.",
                     style = MaterialTheme.typography.bodySmall,
@@ -168,7 +170,7 @@ fun PreferencesSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Exclude credit card from total balance", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.preferences_exclude_credit_card_from_total), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Net worth on the Dashboard and Insights won't count credit card balances. " +
                         "Independent of the toggle above — credit cards can stay visible while excluded, or vice versa.",
@@ -183,7 +185,7 @@ fun PreferencesSettingsScreen(
         }
 
         OutlinedButton(onClick = viewModel::refreshRates, enabled = !viewModel.busy) {
-            Text("Refresh Forex rates now")
+            Text(stringResource(R.string.preferences_refresh_forex_rates_now))
         }
 
         viewModel.statusMessage?.let {

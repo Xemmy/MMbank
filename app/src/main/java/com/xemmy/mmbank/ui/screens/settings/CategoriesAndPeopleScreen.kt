@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -90,8 +92,8 @@ fun CategoriesAndPeopleScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Categories") })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("People") })
+                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.categories_and_people_categories)) })
+                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.categories_and_people_people)) })
             }
             when (tab) {
                 0 -> CategoriesTabContent(
@@ -197,7 +199,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
         OutlinedTextField(
             value = newPerson,
             onValueChange = { newPerson = it },
-            label = { Text("Add a person") },
+            label = { Text(stringResource(R.string.categories_and_people_add_a_person)) },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -207,7 +209,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                 viewModel.addPersonToList(newPerson)
                 newPerson = ""
             },
-        ) { Text("Add") }
+        ) { Text(stringResource(R.string.categories_and_people_add)) }
     }
 
     if (viewModel.noPersonIds.isNotEmpty()) {
@@ -220,7 +222,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
             OutlinedButton(
                 enabled = viewModel.persons.isNotEmpty(),
                 onClick = { fillingMissing = true },
-            ) { Text("Assign to…") }
+            ) { Text(stringResource(R.string.categories_and_people_assign_to)) }
         }
         if (viewModel.persons.isEmpty()) {
             Text(
@@ -305,12 +307,12 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
         var newName by remember(oldName) { mutableStateOf(oldName) }
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text("Rename person") },
+            title = { Text(stringResource(R.string.categories_and_people_rename_person)) },
             text = {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.categories_and_people_name)) },
                     supportingText = { Text("Every transaction assigned to “$oldName” will be updated.") },
                     singleLine = true,
                 )
@@ -322,9 +324,9 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         viewModel.renamePersonEverywhere(oldName, newName)
                         renaming = null
                     },
-                ) { Text("Rename") }
+                ) { Text(stringResource(R.string.categories_and_people_rename)) }
             },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 
@@ -394,9 +396,9 @@ private fun PersonReassignDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) { Text("Remove") }
+            TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.categories_and_people_remove)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -412,7 +414,7 @@ private fun FillMissingPersonDialog(
     var selected by remember { mutableStateOf(PersonBackfill.preselect(choices, defaultPerson)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Assign a person") },
+        title = { Text(stringResource(R.string.categories_and_people_assign_a_person)) },
         text = {
             Column {
                 Text(
@@ -439,9 +441,9 @@ private fun FillMissingPersonDialog(
             TextButton(
                 enabled = selected != null,
                 onClick = { selected?.let(onConfirm) },
-            ) { Text("Assign") }
+            ) { Text(stringResource(R.string.categories_and_people_assign)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 

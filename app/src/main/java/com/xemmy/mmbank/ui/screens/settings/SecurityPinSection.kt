@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +43,7 @@ fun SecurityPinSection(
     var confirmRemove by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxWidth()) {
-        Text("App PIN", style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.security_pin_section_app_pin), style = MaterialTheme.typography.bodyLarge)
         Text(
             if (hasAppPin) {
                 "Set. The lock screen offers \"Use app PIN\", and opens with it when this phone has no screen lock."
@@ -55,7 +57,7 @@ fun SecurityPinSection(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { settingPin = true }) { Text(if (hasAppPin) "Change PIN" else "Set PIN") }
             if (hasAppPin) {
-                TextButton(onClick = { confirmRemove = true }) { Text("Remove PIN") }
+                TextButton(onClick = { confirmRemove = true }) { Text(stringResource(R.string.security_pin_section_remove_pin)) }
             }
         }
     }
@@ -66,7 +68,7 @@ fun SecurityPinSection(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Block screenshots", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.security_pin_section_block_screenshots), style = MaterialTheme.typography.bodyLarge)
             Text(
                 "Stops screenshots and screen recording of MMbank and hides it in Recents. " +
                     "The home-screen widget isn't covered.",
@@ -89,7 +91,7 @@ fun SecurityPinSection(
     if (confirmRemove) {
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
-            title = { Text("Remove the app PIN?") },
+            title = { Text(stringResource(R.string.security_pin_section_remove_the_app_pin)) },
             text = {
                 Text(
                     "If this phone has no screen lock or biometrics, the app lock will be turned off too, " +
@@ -97,9 +99,9 @@ fun SecurityPinSection(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { confirmRemove = false; onRemovePin() }) { Text("Remove") }
+                TextButton(onClick = { confirmRemove = false; onRemovePin() }) { Text(stringResource(R.string.categories_and_people_remove)) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 }
@@ -112,7 +114,7 @@ private fun SetPinDialog(onDone: (String) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         text = {
             PinPad(
                 title = if (first == null) "Choose a 4-8 digit PIN" else "Enter it again",

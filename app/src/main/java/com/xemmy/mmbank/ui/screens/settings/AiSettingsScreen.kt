@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -107,7 +109,7 @@ fun AiSettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Use AI parsing", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(R.string.ai_use_ai_parsing), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     "Off by default. Runs only on messages the built-in rules miss.",
                     style = MaterialTheme.typography.bodySmall,
@@ -123,7 +125,7 @@ fun AiSettingsScreen(
         OutlinedTextField(
             value = viewModel.aiDailyRequestLimitInput,
             onValueChange = { viewModel.aiDailyRequestLimitInput = it.filter(Char::isDigit) },
-            label = { Text("Daily automatic-parsing limit") },
+            label = { Text(stringResource(R.string.ai_daily_automatic_parsing_limit)) },
             supportingText = {
                 Text(
                     "Used today: ${viewModel.aiRequestsUsedToday} / ${viewModel.aiDailyRequestLimit}. " +
@@ -136,20 +138,20 @@ fun AiSettingsScreen(
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = viewModel::saveAiDailyRequestLimit) { Text("Save limit") }
+            TextButton(onClick = viewModel::saveAiDailyRequestLimit) { Text(stringResource(R.string.ai_save_limit)) }
         }
 
-        Text("Provider", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.ai_provider), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = isLocal,
                 onClick = { viewModel.updateAiProviderMode(AiProviderMode.LOCAL) },
-                label = { Text("On-device (local)") },
+                label = { Text(stringResource(R.string.ai_on_device_local)) },
             )
             FilterChip(
                 selected = !isLocal,
                 onClick = { viewModel.updateAiProviderMode(AiProviderMode.ONLINE) },
-                label = { Text("Online (cloud API)") },
+                label = { Text(stringResource(R.string.ai_online_cloud_api)) },
             )
         }
 
@@ -173,7 +175,7 @@ fun AiSettingsScreen(
         OutlinedTextField(
             value = viewModel.aiEndpointUrl,
             onValueChange = { viewModel.aiEndpointUrl = it },
-            label = { Text("Server endpoint") },
+            label = { Text(stringResource(R.string.ai_server_endpoint)) },
             supportingText = {
                 Text(
                     if (isLocal) {
@@ -213,20 +215,20 @@ fun AiSettingsScreen(
             OutlinedTextField(
                 value = viewModel.aiApiKeyInput,
                 onValueChange = { viewModel.aiApiKeyInput = it },
-                label = { Text("API key") },
-                supportingText = { Text("Stored encrypted on this device (Android Keystore), sent only to the endpoint above.") },
+                label = { Text(stringResource(R.string.ai_api_key)) },
+                supportingText = { Text(stringResource(R.string.ai_stored_encrypted_on_this_device)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = viewModel::saveAiApiKey) { Text("Save key") }
-                TextButton(onClick = viewModel::clearAiApiKey) { Text("Clear", color = MaterialTheme.colorScheme.error) }
+                Button(onClick = viewModel::saveAiApiKey) { Text(stringResource(R.string.ai_save_key)) }
+                TextButton(onClick = viewModel::clearAiApiKey) { Text(stringResource(R.string.backup_diagnostics_clear), color = MaterialTheme.colorScheme.error) }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = viewModel::saveAiEndpoint) { Text("Save") }
+            Button(onClick = viewModel::saveAiEndpoint) { Text(stringResource(R.string.preferences_save)) }
             OutlinedButton(onClick = viewModel::testAiConnection, enabled = !viewModel.aiTesting) {
                 Text(if (viewModel.aiTesting) "Testing…" else "Test connection")
             }
@@ -237,7 +239,7 @@ fun AiSettingsScreen(
         }
 
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        Text("Request log", style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(R.string.ai_request_log), style = MaterialTheme.typography.labelLarge)
         Text(
             "$aiLogCount AI request${if (aiLogCount == 1) "" else "s"} made on this device so far.",
             style = MaterialTheme.typography.bodySmall,
