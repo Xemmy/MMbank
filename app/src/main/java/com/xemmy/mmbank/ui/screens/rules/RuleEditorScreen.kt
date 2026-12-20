@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,7 +185,7 @@ fun RuleEditorScreen(
         OutlinedTextField(
             value = viewModel.name,
             onValueChange = { viewModel.name = it },
-            label = { Text("Rule name") },
+            label = { Text(stringResource(R.string.rule_editor_rule_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -191,7 +193,7 @@ fun RuleEditorScreen(
         OutlinedTextField(
             value = viewModel.pattern,
             onValueChange = { viewModel.pattern = it },
-            label = { Text("Regex pattern — must contain (?<amount>...)") },
+            label = { Text(stringResource(R.string.rule_editor_regex_pattern_must_contain_amount)) },
             textStyle = mono,
             minLines = 3,
             isError = viewModel.pattern.isNotBlank() && viewModel.patternError != null,
@@ -200,7 +202,7 @@ fun RuleEditorScreen(
                 if (viewModel.pattern.isNotBlank() && error != null) {
                     Text(error, color = MaterialTheme.colorScheme.error)
                 } else {
-                    Text("Optional groups: (?<currency>...) and (?<merchant>...)")
+                    Text(stringResource(R.string.rule_editor_optional_groups_currency_and_merchant))
                 }
             },
             modifier = Modifier.fillMaxWidth(),
@@ -209,7 +211,7 @@ fun RuleEditorScreen(
         OutlinedTextField(
             value = viewModel.senderPattern,
             onValueChange = { viewModel.senderPattern = it },
-            label = { Text("Sender filter regex (optional — SMS sender / app package)") },
+            label = { Text(stringResource(R.string.rule_editor_sender_filter_regex_optional_sms)) },
             textStyle = mono,
             singleLine = true,
             isError = viewModel.senderError != null,
@@ -237,7 +239,7 @@ fun RuleEditorScreen(
             }
             DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Detect from message (default)") },
+                    text = { Text(stringResource(R.string.rule_editor_detect_from_message_default)) },
                     onClick = {
                         accountMenuOpen = false
                         viewModel.assignAccountId = null
@@ -265,7 +267,7 @@ fun RuleEditorScreen(
             }
             DropdownMenu(expanded = kindMenuOpen, onDismissRequest = { kindMenuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Detect automatically (default)") },
+                    text = { Text(stringResource(R.string.rule_editor_detect_automatically_default)) },
                     onClick = {
                         kindMenuOpen = false
                         viewModel.assignKind = null
@@ -289,24 +291,24 @@ fun RuleEditorScreen(
             OutlinedTextField(
                 value = viewModel.defaultCurrency,
                 onValueChange = { viewModel.defaultCurrency = it.uppercase().take(3) },
-                label = { Text("Fallback currency") },
+                label = { Text(stringResource(R.string.rule_editor_fallback_currency)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
                 value = viewModel.priorityText,
                 onValueChange = { viewModel.priorityText = it },
-                label = { Text("Priority") },
+                label = { Text(stringResource(R.string.rule_editor_priority)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
         }
 
-        Text("Rule tester", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.rule_editor_rule_tester), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         OutlinedTextField(
             value = viewModel.sampleText,
             onValueChange = { viewModel.sampleText = it },
-            label = { Text("Paste a real bank message to test") },
+            label = { Text(stringResource(R.string.rule_editor_paste_a_real_bank_message)) },
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -323,9 +325,9 @@ fun RuleEditorScreen(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (result == null) {
-                        Text("No match", color = MaterialTheme.colorScheme.error)
+                        Text(stringResource(R.string.rule_editor_no_match), color = MaterialTheme.colorScheme.error)
                     } else {
-                        Text("Match ✓", color = LedgerColors.credit, style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.rule_editor_match), color = LedgerColors.credit, style = MaterialTheme.typography.titleSmall)
                         Text("Amount: ${moneyLabel(result.amount, result.currencyCode)}")
                         Text("Direction: ${result.direction.name}")
                         Text("Merchant: ${result.merchant ?: "—"}")
@@ -340,14 +342,14 @@ fun RuleEditorScreen(
                 onClick = { viewModel.save(onDone) },
                 enabled = viewModel.name.isNotBlank() && viewModel.patternError == null && viewModel.senderError == null,
                 modifier = Modifier.weight(1f),
-            ) { Text("Save rule") }
+            ) { Text(stringResource(R.string.rule_editor_save_rule)) }
             if (viewModel.isEditing) {
                 OutlinedButton(
                     onClick = { viewModel.delete(onDone) },
                     modifier = Modifier.weight(1f),
-                ) { Text("Delete") }
+                ) { Text(stringResource(R.string.bills_delete)) }
             } else {
-                OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
             }
         }
     }

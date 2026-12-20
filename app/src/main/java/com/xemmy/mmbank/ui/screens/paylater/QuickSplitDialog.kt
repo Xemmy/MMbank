@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,10 +97,10 @@ fun QuickSplitDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    value = provider, onValueChange = { provider = it }, label = { Text("Provider") },
+                    value = provider, onValueChange = { provider = it }, label = { Text(stringResource(R.string.ai_provider)) },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
-                Text("Payments (X)", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.quick_split_dialog_payments_x), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PRESET_COUNTS.forEach { n ->
                         FilterChip(
@@ -107,7 +109,7 @@ fun QuickSplitDialog(
                             label = { Text("$n") },
                         )
                     }
-                    FilterChip(selected = otherSelected, onClick = { otherSelected = true }, label = { Text("Other") })
+                    FilterChip(selected = otherSelected, onClick = { otherSelected = true }, label = { Text(stringResource(R.string.quick_split_dialog_other)) })
                 }
                 if (otherSelected) {
                     OutlinedTextField(
@@ -116,21 +118,21 @@ fun QuickSplitDialog(
                             otherText = text.filter { it.isDigit() }.take(2)
                             count = otherText.toIntOrNull() ?: 0
                         },
-                        label = { Text("Number of payments") },
+                        label = { Text(stringResource(R.string.quick_split_dialog_number_of_payments)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                Text("This charge is…", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.quick_split_dialog_this_charge_is), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = oneInstallment, onClick = { oneInstallment = true }, label = { Text("One payment of X") })
-                    FilterChip(selected = !oneInstallment, onClick = { oneInstallment = false }, label = { Text("The full price") })
+                    FilterChip(selected = oneInstallment, onClick = { oneInstallment = true }, label = { Text(stringResource(R.string.quick_split_dialog_one_payment_of_x)) })
+                    FilterChip(selected = !oneInstallment, onClick = { oneInstallment = false }, label = { Text(stringResource(R.string.quick_split_dialog_the_full_price)) })
                 }
-                Text("Every", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.quick_split_dialog_every), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = cadence == PayLaterCadence.WEEKLY, onClick = { cadence = PayLaterCadence.WEEKLY }, label = { Text("Week") })
-                    FilterChip(selected = cadence == PayLaterCadence.BIWEEKLY, onClick = { cadence = PayLaterCadence.BIWEEKLY }, label = { Text("2 weeks") })
-                    FilterChip(selected = cadence == PayLaterCadence.MONTHLY, onClick = { cadence = PayLaterCadence.MONTHLY }, label = { Text("Month") })
+                    FilterChip(selected = cadence == PayLaterCadence.WEEKLY, onClick = { cadence = PayLaterCadence.WEEKLY }, label = { Text(stringResource(R.string.quick_split_dialog_week)) })
+                    FilterChip(selected = cadence == PayLaterCadence.BIWEEKLY, onClick = { cadence = PayLaterCadence.BIWEEKLY }, label = { Text(stringResource(R.string.quick_split_dialog_2_weeks)) })
+                    FilterChip(selected = cadence == PayLaterCadence.MONTHLY, onClick = { cadence = PayLaterCadence.MONTHLY }, label = { Text(stringResource(R.string.quick_split_dialog_month)) })
                 }
                 if (split != null) {
                     val each = split.installments.getOrNull(1)?.amount ?: split.installments.first().amount
@@ -155,12 +157,12 @@ fun QuickSplitDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = split != null, onClick = { split?.let { viewModel.create(it, onDismiss) } }) { Text("Create") }
+            TextButton(enabled = split != null, onClick = { split?.let { viewModel.create(it, onDismiss) } }) { Text(stringResource(R.string.splits_create)) }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onMoreOptions) { Text("More options") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = onMoreOptions) { Text(stringResource(R.string.quick_split_dialog_more_options)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
             }
         },
     )

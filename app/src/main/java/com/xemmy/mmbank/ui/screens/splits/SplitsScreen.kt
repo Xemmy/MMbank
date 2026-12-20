@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.splits
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -237,23 +239,23 @@ private fun AddGroupDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New group") },
+        title = { Text(stringResource(R.string.splits_new_group)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = icon,
                     onValueChange = { icon = it.take(2) },
-                    label = { Text("Icon (emoji)") },
+                    label = { Text(stringResource(R.string.goals_icon_emoji)) },
                     singleLine = true,
                     modifier = Modifier.width(120.dp),
                 )
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Group name") },
+                    label = { Text(stringResource(R.string.splits_group_name)) },
                     singleLine = true,
                 )
-                Text("Members", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.splits_members), style = MaterialTheme.typography.labelLarge)
                 friends.forEach { friend ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
@@ -273,14 +275,14 @@ private fun AddGroupDialog(
                     OutlinedTextField(
                         value = newFriendName,
                         onValueChange = { newFriendName = it },
-                        label = { Text("Add a new friend") },
+                        label = { Text(stringResource(R.string.splits_add_a_new_friend)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
                         enabled = newFriendName.isNotBlank(),
                         onClick = { onAddFriend(newFriendName); newFriendName = "" },
-                    ) { Text("Add") }
+                    ) { Text(stringResource(R.string.categories_and_people_add)) }
                 }
             }
         },
@@ -288,8 +290,8 @@ private fun AddGroupDialog(
             TextButton(
                 enabled = name.isNotBlank(),
                 onClick = { onAdd(name, icon, selectedFriendIds.toList()) },
-            ) { Text("Create") }
+            ) { Text(stringResource(R.string.splits_create)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

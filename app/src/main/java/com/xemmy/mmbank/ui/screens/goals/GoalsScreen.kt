@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.goals
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -224,7 +226,7 @@ fun GoalsScreen(
                         Icon(Icons.Filled.Savings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Surplus this month", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.goals_surplus_this_month), style = MaterialTheme.typography.titleSmall)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 MoneyText(
                                     amount = state.monthSurplus,
@@ -240,7 +242,7 @@ fun GoalsScreen(
                                 )
                             }
                         }
-                        TextButton(onClick = { allocateOpen = true }) { Text("Allocate") }
+                        TextButton(onClick = { allocateOpen = true }) { Text(stringResource(R.string.goals_allocate)) }
                     }
                 }
             }
@@ -306,10 +308,10 @@ private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaste
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Archive goal?") },
-            text = { Text("This hides the goal from your list.") },
-            confirmButton = { TextButton(onClick = { confirming = false; onArchive() }) { Text("Archive") } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            title = { Text(stringResource(R.string.goals_archive_goal)) },
+            text = { Text(stringResource(R.string.goals_this_hides_the_goal_from)) },
+            confirmButton = { TextButton(onClick = { confirming = false; onArchive() }) { Text(stringResource(R.string.goals_archive)) } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
     Card(Modifier.fillMaxWidth()) {
@@ -394,20 +396,20 @@ private fun AddGoalDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New savings goal") },
+        title = { Text(stringResource(R.string.goals_new_savings_goal)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = icon,
                     onValueChange = { icon = it.take(2) },
-                    label = { Text("Icon (emoji)") },
+                    label = { Text(stringResource(R.string.goals_icon_emoji)) },
                     singleLine = true,
                     modifier = Modifier.width(120.dp),
                 )
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Title") },
+                    label = { Text(stringResource(R.string.goals_title)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
@@ -422,9 +424,9 @@ private fun AddGoalDialog(
             TextButton(
                 enabled = title.isNotBlank() && targetAmount != null && targetAmount > 0.0,
                 onClick = { onAdd(title, BigDecimal.valueOf(targetAmount ?: 0.0), icon) },
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.categories_and_people_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -443,7 +445,7 @@ private fun AllocateSurplusDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Auto-allocate surplus") },
+        title = { Text(stringResource(R.string.goals_auto_allocate_surplus)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -495,8 +497,8 @@ private fun AllocateSurplusDialog(
             TextButton(
                 enabled = selected != null && amountValue != null && amountValue > 0.0,
                 onClick = { selected?.let { onAllocate(it.id, BigDecimal.valueOf(amountValue ?: 0.0)) } },
-            ) { Text("Allocate") }
+            ) { Text(stringResource(R.string.goals_allocate)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

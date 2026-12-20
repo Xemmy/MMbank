@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -433,7 +435,7 @@ private fun AccountCard(
 
             TextButton(onClick = onHistory, modifier = Modifier.padding(top = 2.dp)) {
                 Icon(Icons.Filled.History, contentDescription = null, tint = MMTheme.colors.textSecondary)
-                Text("History", color = MMTheme.colors.textSecondary, modifier = Modifier.padding(start = 6.dp))
+                Text(stringResource(R.string.accounts_history), color = MMTheme.colors.textSecondary, modifier = Modifier.padding(start = 6.dp))
             }
 
             if (row.approximate && !hidden) {
@@ -476,7 +478,7 @@ private fun AccountCard(
     if (confirmingArchive) {
         AlertDialog(
             onDismissRequest = { confirmingArchive = false },
-            title = { Text("Archive this account?") },
+            title = { Text(stringResource(R.string.accounts_archive_this_account)) },
             text = {
                 Text(
                     if (row.balance.signum() == 0) {
@@ -489,23 +491,23 @@ private fun AccountCard(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { onArchive(); confirmingArchive = false }) { Text("Archive") }
+                TextButton(onClick = { onArchive(); confirmingArchive = false }) { Text(stringResource(R.string.goals_archive)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingArchive = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmingArchive = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 
     if (confirmingDelete) {
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
-            title = { Text("Delete this account?") },
+            title = { Text(stringResource(R.string.accounts_delete_this_account)) },
             text = {
                 Text("“${a.name}” will be removed from your accounts list. Its captured transactions are kept but unlinked from it.")
             },
             confirmButton = {
-                TextButton(onClick = { onDelete(); confirmingDelete = false }) { Text("Delete") }
+                TextButton(onClick = { onDelete(); confirmingDelete = false }) { Text(stringResource(R.string.bills_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 }
@@ -643,7 +645,7 @@ private fun ArchivedAccountRow(row: AccountWithBalance, hidden: Boolean, onResto
             Text(row.account.name, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
             MetaLabel(accountTypeLabel(row.account.type) + " · " + moneyLabel(row.balance, row.account.currencyCode, hidden))
         }
-        TextButton(onClick = onRestore) { Text("Restore") }
+        TextButton(onClick = onRestore) { Text(stringResource(R.string.subscriptions_restore)) }
     }
 }
 
@@ -685,7 +687,7 @@ private fun UnassignedCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
-            TextButton(onClick = onHistoryOnly) { Text("Before I started tracking…") }
+            TextButton(onClick = onHistoryOnly) { Text(stringResource(R.string.accounts_before_i_started_tracking)) }
         }
     }
 }
@@ -705,7 +707,7 @@ private fun HistoryOnlyDialog(
     val chosen = options.firstOrNull { it.scope == picked }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Before I started tracking") },
+        title = { Text(stringResource(R.string.accounts_before_i_started_tracking_2)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -734,9 +736,9 @@ private fun HistoryOnlyDialog(
             TextButton(
                 onClick = { chosen?.let { onConfirm(it.transactionIds) } },
                 enabled = (chosen?.count ?: 0) > 0,
-            ) { Text("Mark as history only") }
+            ) { Text(stringResource(R.string.transactions_mark_as_history_only)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -777,7 +779,7 @@ private fun AdjustBalanceDialog(
         // backdrop blur on API 31+ (falls back to a more opaque surface below).
         modifier = Modifier.glassSurface(AlertDialogDefaults.shape),
         containerColor = Color.Transparent,
-        title = { Text("Adjust balance", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.accounts_adjust_balance), style = MaterialTheme.typography.titleLarge) },
         text = {
             GlassDialogBackdrop()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -792,7 +794,7 @@ private fun AdjustBalanceDialog(
                     value = text,
                     onValueChange = { text = it },
                     label = { MetaLabel("Actual balance (${account.currencyCode})") },
-                    supportingText = { Text("Use a negative number for money owed.") },
+                    supportingText = { Text(stringResource(R.string.accounts_use_a_negative_number_for)) },
                     singleLine = true,
                     isError = target == null,
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -848,9 +850,9 @@ private fun AdjustBalanceDialog(
             TextButton(
                 enabled = delta != null && delta.signum() != 0 && reason != null,
                 onClick = { if (target != null) reason?.let { onConfirm(target, it, note.trim().ifEmpty { null }) } },
-            ) { Text("Adjust") }
+            ) { Text(stringResource(R.string.accounts_adjust)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -888,7 +890,7 @@ private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewM
     val colors = com.xemmy.mmbank.ui.theme.MMTheme.colors
     com.xemmy.mmbank.ui.designsystem.MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Net worth", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+            Text(stringResource(R.string.insights_net_worth), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
             Text(
                 wealth.latest?.let { com.xemmy.mmbank.ui.designsystem.moneyLabel(it, wealth.currency, hidden) } ?: "…",
                 style = MaterialTheme.typography.headlineSmall,

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.integrity
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -171,7 +173,7 @@ fun IntegrityScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            Text("Integrity check", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.integrity_integrity_check), style = MaterialTheme.typography.titleLarge)
         }
 
         LazyColumn(
@@ -198,7 +200,7 @@ fun IntegrityScreen(
             }
             item(key = "statement") {
                 androidx.compose.material3.OutlinedButton(onClick = onOpenStatement) {
-                    Text("Compare with a bank statement")
+                    Text(stringResource(R.string.integrity_compare_with_a_bank_statement))
                 }
             }
             items(state.report.issues, key = { it.hashCode() }) { issue ->
@@ -283,22 +285,22 @@ private fun IssueActions(
 ) {
     when (issue.type) {
         Type.BALANCE_DRIFT -> {
-            Button(onClick = onRecordDifference) { Text("Record the difference") }
-            OutlinedButton(onClick = onSeeWhatChanged) { Text("See what changed") }
+            Button(onClick = onRecordDifference) { Text(stringResource(R.string.integrity_record_the_difference)) }
+            OutlinedButton(onClick = onSeeWhatChanged) { Text(stringResource(R.string.integrity_see_what_changed)) }
         }
         Type.UNPAIRED_MOVE -> {
-            OutlinedButton(onClick = onMarkCorrect) { Text("It's correct") }
-            OutlinedButton(onClick = onMakeOrdinary) { Text("It's an ordinary one") }
+            OutlinedButton(onClick = onMarkCorrect) { Text(stringResource(R.string.integrity_it_s_correct)) }
+            OutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_it_s_an_ordinary_one)) }
         }
-        Type.BROKEN_LINK -> OutlinedButton(onClick = onMakeOrdinary) { Text("Unlink") }
-        Type.UNASSIGNED -> OutlinedButton(onClick = onOpenUnassigned) { Text("Assign accounts") }
+        Type.BROKEN_LINK -> OutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_unlink)) }
+        Type.UNASSIGNED -> OutlinedButton(onClick = onOpenUnassigned) { Text(stringResource(R.string.integrity_assign_accounts)) }
         Type.CURRENCY_MISMATCH -> {
-            Button(onClick = onMute) { Text("It's expected") }
-            OutlinedButton(onClick = onEditAccount) { Text("Edit account") }
+            Button(onClick = onMute) { Text(stringResource(R.string.integrity_it_s_expected)) }
+            OutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_edit_account)) }
         }
         Type.CARD_SETUP -> {
-            OutlinedButton(onClick = onEditAccount) { Text("Set up card") }
-            if (IntegrityChecker.muteKeyFor(issue) != null) TextButton(onClick = onMute) { Text("No due day") }
+            OutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_set_up_card)) }
+            if (IntegrityChecker.muteKeyFor(issue) != null) TextButton(onClick = onMute) { Text(stringResource(R.string.integrity_no_due_day)) }
         }
     }
 }

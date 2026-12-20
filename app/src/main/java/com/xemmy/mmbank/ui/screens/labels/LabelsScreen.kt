@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.labels
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,7 +47,7 @@ fun LabelsScreen(
     MMScaffold(
         title = "Labels",
         onBack = onBack,
-        actions = { TextButton(onClick = { adding = true }) { Text("Add") } },
+        actions = { TextButton(onClick = { adding = true }) { Text(stringResource(R.string.categories_and_people_add)) } },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -73,13 +75,13 @@ fun LabelsScreen(
                         subtitle = "${row.uses} transaction${if (row.uses == 1) "" else "s"}",
                         trailing = {
                             androidx.compose.foundation.layout.Box {
-                                TextButton(onClick = { menuFor = row.label.id }) { Text("Edit") }
+                                TextButton(onClick = { menuFor = row.label.id }) { Text(stringResource(R.string.subscription_manual_ui_edit)) }
                                 DropdownMenu(expanded = menuFor == row.label.id, onDismissRequest = { menuFor = null }) {
-                                    DropdownMenuItem(text = { Text("Rename") }, onClick = { menuFor = null; renaming = row })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.categories_and_people_rename)) }, onClick = { menuFor = null; renaming = row })
                                     if (rows.size > 1) {
-                                        DropdownMenuItem(text = { Text("Merge into…") }, onClick = { menuFor = null; mergeFrom = row })
+                                        DropdownMenuItem(text = { Text(stringResource(R.string.labels_merge_into)) }, onClick = { menuFor = null; mergeFrom = row })
                                     }
-                                    DropdownMenuItem(text = { Text("Delete") }, onClick = { menuFor = null; deleting = row })
+                                    DropdownMenuItem(text = { Text(stringResource(R.string.bills_delete)) }, onClick = { menuFor = null; deleting = row })
                                 }
                             }
                         },
@@ -96,8 +98,8 @@ fun LabelsScreen(
             onDismissRequest = { deleting = null },
             title = { Text("Delete “${row.label.name}”?") },
             text = { Text("It is removed from ${row.uses} transaction${if (row.uses == 1) "" else "s"}. The transactions stay.") },
-            confirmButton = { TextButton(onClick = { viewModel.delete(row.label.id); deleting = null }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = { viewModel.delete(row.label.id); deleting = null }) { Text(stringResource(R.string.bills_delete)) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
     mergeFrom?.let { from ->
@@ -112,7 +114,7 @@ fun LabelsScreen(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { mergeFrom = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { mergeFrom = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 }
@@ -123,8 +125,8 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true) },
-        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        text = { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true) },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.preferences_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

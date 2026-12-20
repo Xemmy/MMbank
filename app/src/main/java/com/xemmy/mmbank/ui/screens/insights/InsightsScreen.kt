@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -375,7 +377,7 @@ fun InsightsScreen(
 
         item(key = "customize_layout") {
             TextButton(onClick = { showCustomize = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Customize Insights")
+                Text(stringResource(R.string.insights_customize_insights))
             }
         }
     }
@@ -451,9 +453,9 @@ internal fun DashboardCustomDateRangeDialog(
                     val end = pickerState.selectedEndDateMillis
                     if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
                 },
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.transactions_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     ) {
         DateRangePicker(state = pickerState, modifier = Modifier.weight(1f), showModeToggle = false)
     }
@@ -467,7 +469,7 @@ private fun SmartInsightsCard(state: DashboardUiState, insights: List<SmartInsig
 
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Smart insights", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.insights_smart_insights), style = MaterialTheme.typography.titleSmall)
             insights.forEach { insight ->
                 Row(verticalAlignment = Alignment.Top) {
                     val dotColor = when (insight.tone) {
@@ -572,7 +574,7 @@ private fun RewardsRow(onOpenRewards: () -> Unit) {
             Icon(Icons.Filled.Redeem, contentDescription = null, tint = MMTheme.colors.accent)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Cashback rewards", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.insights_cashback_rewards), style = MaterialTheme.typography.titleSmall)
                 Text(
                     "Earned cashback and category planner",
                     style = MaterialTheme.typography.bodySmall,
@@ -625,7 +627,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
-                TextButton(onClick = { editOpen = true }) { Text("Set a goal") }
+                TextButton(onClick = { editOpen = true }) { Text(stringResource(R.string.insights_set_a_goal)) }
             } else {
                 val saved = state.netWorthInBase
                 val progress = (saved / goal.targetAmount).toFloat().coerceIn(0f, 1f)
@@ -716,7 +718,7 @@ private fun GoalEditDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Savings goal") },
+        title = { Text(stringResource(R.string.insights_savings_goal)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -728,8 +730,8 @@ private fun GoalEditDialog(
                 OutlinedTextField(
                     value = monthly,
                     onValueChange = { monthly = it },
-                    label = { Text("Saving per month (optional)") },
-                    supportingText = { Text("Empty = estimate from your recent months.") },
+                    label = { Text(stringResource(R.string.insights_saving_per_month_optional)) },
+                    supportingText = { Text(stringResource(R.string.insights_empty_estimate_from_your_recent)) },
                     singleLine = true,
                 )
             }
@@ -738,9 +740,9 @@ private fun GoalEditDialog(
             TextButton(
                 enabled = target.toDoubleOrNull()?.let { it > 0.0 } == true || target.isBlank(),
                 onClick = { onSave(target.toDoubleOrNull() ?: 0.0, monthly.toDoubleOrNull() ?: 0.0) },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.preferences_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -761,8 +763,8 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Net worth", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text("12 months", style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
+                Text(stringResource(R.string.insights_net_worth), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.insights_12_months), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
             }
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -831,8 +833,8 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Cash flow — last 6 months", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text("See all ›") }
+                Text(stringResource(R.string.insights_cash_flow_last_6_months), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onSeeAll) { Text(stringResource(R.string.insights_see_all)) }
             }
             Spacer(Modifier.height(12.dp))
             Row(
@@ -864,7 +866,7 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
             val current = monthly.last()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 LegendDot(MMTheme.colors.moneyIn)
-                Text("In", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.insights_in), style = MaterialTheme.typography.labelSmall)
                 MoneyText(
                     amount = current.income,
                     currencyCode = state.baseCurrency,
@@ -874,7 +876,7 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 LegendDot(MMTheme.colors.moneyOut)
-                Text("Out", style = MaterialTheme.typography.labelSmall)
+                Text(stringResource(R.string.insights_out), style = MaterialTheme.typography.labelSmall)
                 MoneyText(
                     amount = current.spend,
                     currencyCode = state.baseCurrency,
@@ -932,7 +934,7 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${state.stats.periodLabel} by category", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text("See all ›") }
+                TextButton(onClick = onSeeAll) { Text(stringResource(R.string.insights_see_all)) }
             }
             CompositionLocalProvider(LocalHideBalances provides hidden) {
                 DonutChart(

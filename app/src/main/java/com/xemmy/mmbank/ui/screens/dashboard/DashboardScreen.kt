@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -348,7 +350,7 @@ fun DashboardScreen(
                 TextButton(
                     onClick = { showCustomize = true },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Customize Home") }
+                ) { Text(stringResource(R.string.dashboard_customize_home)) }
             }
         }
         SnackbarHost(snackbar)
@@ -389,7 +391,7 @@ private fun CardsDueCard(cards: List<CardPaymentReminders.CardReminder>, hidden:
             .padding(vertical = MMSpacing.xs),
         verticalArrangement = Arrangement.spacedBy(MMSpacing.xs),
     ) {
-        Text("Cards due", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.dashboard_cards_due), style = MaterialTheme.typography.titleSmall)
         cards.forEach { card ->
             val days = card.status.daysUntilDue ?: return@forEach
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -441,9 +443,9 @@ private fun CaptureHealthBanner(
         modifier = Modifier.fillMaxWidth(),
         actions = {
             if (health.state != CaptureHealthEvaluator.State.NO_ACCESS) {
-                TextButton(onClick = onSnooze) { Text("Snooze 24h") }
+                TextButton(onClick = onSnooze) { Text(stringResource(R.string.dashboard_snooze_24h)) }
             }
-            TextButton(onClick = onFix) { Text("Fix") }
+            TextButton(onClick = onFix) { Text(stringResource(R.string.dashboard_fix)) }
         },
     )
 }
@@ -481,9 +483,9 @@ private fun OnboardingCard(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) { Text("Dismiss") }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_dismiss)) }
                 checklist.next?.takeIf { it.id != OnboardingChecklist.StepId.FIRST_TRANSACTION }?.let { next ->
-                    TextButton(onClick = { onAct(next.id) }) { Text("Do this") }
+                    TextButton(onClick = { onAct(next.id) }) { Text(stringResource(R.string.dashboard_do_this)) }
                 }
             }
         }
@@ -589,7 +591,7 @@ private fun NetWorthCard(
     MMCard(Modifier.fillMaxWidth(), glow = colors.heroGlow()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Net worth", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+                Text(stringResource(R.string.insights_net_worth), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
                 Spacer(Modifier.height(MMSpacing.xs))
                 CountUpAmountText(
                     value = netWorth,
@@ -665,7 +667,7 @@ private fun WeeklyDigestCard(
             )
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("This week", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                Text(stringResource(R.string.dashboard_this_week), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                 Spacer(Modifier.height(MMSpacing.xs))
                 Text(wording.headline(digest), style = MaterialTheme.typography.bodyMedium)
                 digest.items.forEach { item ->
@@ -696,7 +698,7 @@ private fun FinancialHealthCard(
 ) {
     val colors = MMTheme.colors
     MMCard(Modifier.fillMaxWidth()) {
-        Text("Financial health", style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
+        Text(stringResource(R.string.dashboard_financial_health), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             HealthMetricTile(
@@ -762,7 +764,7 @@ private fun CryptoCard(state: DashboardUiState) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Total across wallets", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.dashboard_total_across_wallets), style = MaterialTheme.typography.titleSmall)
                 Text(
                     summary,
                     style = MaterialTheme.typography.bodySmall,
@@ -896,8 +898,8 @@ private fun MonthCard(state: DashboardUiState, hidden: Boolean, onOpen: () -> Un
     MMCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("This month", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-                Text("Cash flow ›", style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
+                Text(stringResource(R.string.dashboard_this_month), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.dashboard_cash_flow), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
             }
             CountUpText(
                 value = net,

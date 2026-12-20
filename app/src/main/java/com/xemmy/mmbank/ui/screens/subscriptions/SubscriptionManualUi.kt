@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,7 +85,7 @@ internal fun ChargeSearchBar(search: ChargeSearch) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         OutlinedTextField(
             value = search.query, onValueChange = { search.query = it },
-            label = { Text("Search name, amount or SMS text") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.subscription_manual_ui_search_name_amount_or_sms)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ChargeFilter.Preset.entries.forEach { preset ->
@@ -106,7 +108,7 @@ internal fun ChargeSearchBar(search: ChargeSearch) {
                     if (search.from == null) search.from = LocalDate.now().minusMonths(1)
                     if (search.to == null) search.to = LocalDate.now()
                 },
-                label = { Text("Custom") },
+                label = { Text(stringResource(R.string.subscription_manual_ui_custom)) },
             )
         }
         if (search.custom) {
@@ -181,7 +183,7 @@ fun SubscriptionPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add to subscription") },
+        title = { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
@@ -207,14 +209,14 @@ fun SubscriptionPickerDialog(
                         }
                     }
                 }
-                TextButton(onClick = { viewModel.attachAsNew(charge, onDismiss) }) { Text("New subscription from this charge") }
+                TextButton(onClick = { viewModel.attachAsNew(charge, onDismiss) }) { Text(stringResource(R.string.subscription_manual_ui_new_subscription_from_this_charge)) }
                 if (currentId != null) {
-                    TextButton(onClick = { viewModel.detach(charge, onDismiss) }) { Text("Remove link") }
+                    TextButton(onClick = { viewModel.detach(charge, onDismiss) }) { Text(stringResource(R.string.subscription_manual_ui_remove_link)) }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_close)) } },
     )
 }
 
@@ -248,23 +250,23 @@ fun SubscriptionEditorDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = merchant, onValueChange = { merchant = it },
-                    label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = amount, onValueChange = { amount = it },
-                        label = { Text("Amount") }, singleLine = true,
+                        label = { Text(stringResource(R.string.subscription_manual_ui_amount)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         isError = amount.isNotBlank() && SubscriptionForm.validate("x", amount, "AED") == null,
                         modifier = Modifier.weight(0.6f),
                     )
                     OutlinedTextField(
                         value = currency, onValueChange = { currency = it.uppercase().take(3) },
-                        label = { Text("Currency") }, singleLine = true, modifier = Modifier.weight(0.4f),
+                        label = { Text(stringResource(R.string.subscription_manual_ui_currency)) }, singleLine = true, modifier = Modifier.weight(0.4f),
                     )
                 }
                 Column {
-                    Text("Repeats", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.subscription_manual_ui_repeats), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) { Text(cadenceName(cadence)) }
                     DropdownMenu(expanded = cadenceOpen, onDismissRequest = { cadenceOpen = false }) {
                         SubscriptionCadence.entries.forEach { option ->
@@ -284,7 +286,7 @@ fun SubscriptionEditorDialog(
                 },
             ) { Text(if (initial == null) "Add" else "Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -338,11 +340,11 @@ fun SubscriptionChargesDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = onEdit) { Text("Edit") }
-                        TextButton(onClick = onOpenMerchant) { Text("Merchant page") }
-                        TextButton(onClick = onRename) { Text("Rename…") }
+                        TextButton(onClick = onEdit) { Text(stringResource(R.string.subscription_manual_ui_edit)) }
+                        TextButton(onClick = onOpenMerchant) { Text(stringResource(R.string.subscription_manual_ui_merchant_page)) }
+                        TextButton(onClick = onRename) { Text(stringResource(R.string.subscription_manual_ui_rename)) }
                     }
-                    if (onSplitTwin != null) TextButton(onClick = onSplitTwin) { Text("Split into 2") }
+                    if (onSplitTwin != null) TextButton(onClick = onSplitTwin) { Text(stringResource(R.string.subscription_manual_ui_split_into_2)) }
                 }
                 item { SectionLabel("Linked charges") }
                 if (state.similar.isNotEmpty()) {
@@ -378,12 +380,12 @@ fun SubscriptionChargesDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_done)) } },
         dismissButton = {
             Row {
-                onDismissRow?.let { TextButton(onClick = it) { Text("Dismiss") } }
-                onNever?.let { TextButton(onClick = it) { Text("Never") } }
-                onDeleteSubscription?.let { TextButton(onClick = it) { Text("Remove") } }
+                onDismissRow?.let { TextButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_dismiss)) } }
+                onNever?.let { TextButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_never)) } }
+                onDeleteSubscription?.let { TextButton(onClick = it) { Text(stringResource(R.string.categories_and_people_remove)) } }
             }
         },
     )
@@ -413,7 +415,7 @@ private fun ChargeRow(tx: Transaction, action: String, onAction: () -> Unit, onE
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
         }
-        TextButton(onClick = onEdit) { Text("Edit") }
+        TextButton(onClick = onEdit) { Text(stringResource(R.string.subscription_manual_ui_edit)) }
         TextButton(onClick = onAction) { Text(action) }
     }
 }
@@ -423,15 +425,15 @@ private fun ChargeRow(tx: Transaction, action: String, onAction: () -> Unit, onE
 fun AddSubscriptionChooser(onDismiss: () -> Unit, onFromTransaction: () -> Unit, onManual: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add subscription") },
+        title = { Text(stringResource(R.string.subscription_manual_ui_add_subscription)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onFromTransaction, modifier = Modifier.fillMaxWidth()) { Text("From an existing transaction") }
-                OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text("Add new") }
+                OutlinedButton(onClick = onFromTransaction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.subscription_manual_ui_from_an_existing_transaction)) }
+                OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.subscription_manual_ui_add_new)) }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -442,7 +444,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
     val shown = transactions.filter(search::matches).take(100)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choose a transaction") },
+        title = { Text(stringResource(R.string.subscription_manual_ui_choose_a_transaction)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChargeSearchBar(search)
@@ -471,6 +473,6 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

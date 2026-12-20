@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.bills
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -256,7 +258,7 @@ fun BillsScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MMTheme.colors.textSecondary,
                                 )
-                                TextButton(onClick = viewModel::mergeDuplicates) { Text("Merge") }
+                                TextButton(onClick = viewModel::mergeDuplicates) { Text(stringResource(R.string.bills_merge)) }
                             }
                         }
                     }
@@ -338,10 +340,10 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Delete bill?") },
-            text = { Text("This removes the bill permanently.") },
-            confirmButton = { TextButton(onClick = { confirming = false; onDelete() }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            title = { Text(stringResource(R.string.bills_delete_bill)) },
+            text = { Text(stringResource(R.string.bills_this_removes_the_bill_permanently)) },
+            confirmButton = { TextButton(onClick = { confirming = false; onDelete() }) { Text(stringResource(R.string.bills_delete)) } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
     // Re-read when the date changes (midnight, or back from the background), so "due today" moves on.
@@ -372,7 +374,7 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                         Icon(Icons.Filled.MoreVert, contentDescription = "More for ${bill.name}")
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        DropdownMenuItem(text = { Text("Delete bill") }, onClick = { menu = false; confirming = true })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.bills_delete_bill_2)) }, onClick = { menu = false; confirming = true })
                     }
                 }
             }
@@ -398,8 +400,8 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onLogPayment) { Text("Log payment") }
-                FilledTonalButton(onClick = onMarkPaid) { Text("Mark paid") }
+                OutlinedButton(onClick = onLogPayment) { Text(stringResource(R.string.bills_log_payment)) }
+                FilledTonalButton(onClick = onMarkPaid) { Text(stringResource(R.string.bills_mark_paid)) }
             }
         }
     }
@@ -422,10 +424,10 @@ private fun BillHistoryDialog(
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
-                    Text("Payments counted", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.bills_payments_counted), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }
                 if (payments.isEmpty()) {
-                    item { Text("None yet.", style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary) }
+                    item { Text(stringResource(R.string.bills_none_yet), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary) }
                 }
                 items(payments, key = { "p-${it.id}" }) { t ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -438,7 +440,7 @@ private fun BillHistoryDialog(
                 }
                 if (candidates.isNotEmpty()) {
                     item {
-                        Text("Earlier payments to add", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                        Text(stringResource(R.string.bills_earlier_payments_to_add), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 8.dp))
                         Text(
                             "Bank SMS with no line number. Tap Add to count one for this line. Your spending totals do not change.",
@@ -454,13 +456,13 @@ private fun BillHistoryDialog(
                                     style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary,
                                 )
                             }
-                            TextButton(onClick = { onAttach(t) }) { Text("Add") }
+                            TextButton(onClick = { onAttach(t) }) { Text(stringResource(R.string.categories_and_people_add)) }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_close)) } },
     )
 }
 
@@ -480,13 +482,13 @@ private fun AddBillDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New bill") },
+        title = { Text(stringResource(R.string.bills_new_bill)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.categories_and_people_name)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
@@ -498,7 +500,7 @@ private fun AddBillDialog(
                 OutlinedTextField(
                     value = dueInDays,
                     onValueChange = { dueInDays = it },
-                    label = { Text("Due in how many days") },
+                    label = { Text(stringResource(R.string.bills_due_in_how_many_days)) },
                     singleLine = true,
                 )
                 Box {
@@ -519,7 +521,7 @@ private fun AddBillDialog(
                     }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         DropdownMenuItem(
-                            text = { Text("One-off (doesn't repeat)") },
+                            text = { Text(stringResource(R.string.bills_one_off_doesn_t_repeat)) },
                             onClick = { recurrence = null; expanded = false },
                         )
                         BillRecurrence.entries.forEach { option ->
@@ -539,9 +541,9 @@ private fun AddBillDialog(
                 onClick = {
                     onAdd(name, BigDecimal.valueOf(amountValue ?: 0.0), dueInDaysValue ?: 0L, recurrence)
                 },
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.categories_and_people_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -567,8 +569,8 @@ private fun SuggestedBillRow(suggestion: BillDetector.DetectedBill, otherLine: B
                 color = MMTheme.colors.textSecondary,
             )
             Row {
-                TextButton(onClick = onTrack) { Text("Track") }
-                TextButton(onClick = onNotABill) { Text("Not a bill") }
+                TextButton(onClick = onTrack) { Text(stringResource(R.string.bills_track)) }
+                TextButton(onClick = onNotABill) { Text(stringResource(R.string.bills_not_a_bill)) }
             }
         }
     }

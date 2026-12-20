@@ -5710,3 +5710,14 @@ Tracker K11 (Part K). Second slice of the Arabic work (see 0.171.0).
 Tests: `StringResourcesTest` covers the new strings.
 
 Not covered by CI: how the Arabic reads and lays out on screen, long labels wrapping in RTL.
+
+## Arabic: most screens' plain texts (0.173.0)
+Tracker K12 (Part K). Third slice of the Arabic work.
+
+**What changed**
+- The plain, fixed texts of 15 more screens (Subscriptions and its dialogs, Bills, Goals, Labels, Splits, the transaction editor and its dialogs, Activity, Insights, the rule editor, Accounts, Quick split, Integrity check, Home) now come from string resources with an Arabic version each (about 160). English is unchanged. Arrows in the Arabic text point the other way (‹). `StringResourcesTest` keeps both languages in step.
+- Left in code on purpose: sentence fragments joined in code (" of ", " ≈", "Assign matches to: ") and every text built from values ("$n messages", amounts, dates), which need format strings with placeholders and plurals. Those, the remaining screens and the notification/widget wording come next.
+
+Tests: `StringResourcesTest` covers the new strings.
+
+Not covered by CI: how the Arabic reads on screen, wrapping of long labels, and the RTL layout.

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -889,7 +891,7 @@ private fun BulkModeBar(
                 }
                 DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Unassigned") },
+                        text = { Text(stringResource(R.string.transactions_unassigned)) },
                         onClick = { accountMenuOpen = false; onAssignAccount(null) },
                     )
                     accounts.forEach { account ->
@@ -906,7 +908,7 @@ private fun BulkModeBar(
                 }
                 DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Nobody") },
+                        text = { Text(stringResource(R.string.transactions_nobody)) },
                         onClick = { personMenuOpen = false; onAssignPerson(null) },
                     )
                     knownPersons.forEach { person ->
@@ -916,7 +918,7 @@ private fun BulkModeBar(
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text("New person…") },
+                        text = { Text(stringResource(R.string.transactions_new_person)) },
                         onClick = { personMenuOpen = false; newPersonOpen = true },
                     )
                 }
@@ -927,19 +929,19 @@ private fun BulkModeBar(
                 }
                 DropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Export selected…") },
+                        text = { Text(stringResource(R.string.transactions_export_selected)) },
                         onClick = { moreMenuOpen = false; onExport() },
                     )
                     DropdownMenuItem(
-                        text = { Text("Exclude from analytics") },
+                        text = { Text(stringResource(R.string.transaction_editor_exclude_from_analytics)) },
                         onClick = { moreMenuOpen = false; onExclude() },
                     )
                     DropdownMenuItem(
-                        text = { Text("Mark as history only") },
+                        text = { Text(stringResource(R.string.transactions_mark_as_history_only)) },
                         onClick = { moreMenuOpen = false; onHistoryOnly() },
                     )
                     DropdownMenuItem(
-                        text = { Text("Delete") },
+                        text = { Text(stringResource(R.string.bills_delete)) },
                         onClick = { moreMenuOpen = false; deleteConfirmOpen = true },
                     )
                 }
@@ -1078,8 +1080,8 @@ private fun ExportDialog(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(format) }) { Text("Choose where to save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { onConfirm(format) }) { Text(stringResource(R.string.transactions_choose_where_to_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -1311,9 +1313,9 @@ internal fun CustomDateRangeDialog(
                     val end = pickerState.selectedEndDateMillis
                     if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
                 },
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.transactions_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     ) {
         DateRangePicker(
             state = pickerState,
@@ -1340,7 +1342,7 @@ internal fun AmountRangeDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Filter by amount") },
+        title = { Text(stringResource(R.string.transactions_filter_by_amount)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -1352,7 +1354,7 @@ internal fun AmountRangeDialog(
                     OutlinedTextField(
                         value = minText,
                         onValueChange = { minText = it },
-                        label = { Text("Min") },
+                        label = { Text(stringResource(R.string.transactions_min)) },
                         singleLine = true,
                         isError = !minValid,
                         modifier = Modifier.weight(1f),
@@ -1360,7 +1362,7 @@ internal fun AmountRangeDialog(
                     OutlinedTextField(
                         value = maxText,
                         onValueChange = { maxText = it },
-                        label = { Text("Max") },
+                        label = { Text(stringResource(R.string.transactions_max)) },
                         singleLine = true,
                         isError = !maxValid,
                         modifier = Modifier.weight(1f),
@@ -1372,10 +1374,10 @@ internal fun AmountRangeDialog(
             TextButton(
                 enabled = minValid && maxValid,
                 onClick = { onApply(min, max) },
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.transactions_apply)) }
         },
         dismissButton = {
-            TextButton(onClick = { onApply(null, null) }) { Text("Clear") }
+            TextButton(onClick = { onApply(null, null) }) { Text(stringResource(R.string.backup_diagnostics_clear)) }
         },
     )
 }
@@ -1614,7 +1616,7 @@ private fun TransactionCard(
                             onClick = { accountMenuOpen = true },
                         )
                         DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
-                            DropdownMenuItem(text = { Text("Unassigned") }, onClick = { accountMenuOpen = false; onAssignAccount(null) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.transactions_unassigned)) }, onClick = { accountMenuOpen = false; onAssignAccount(null) })
                             accounts.forEach { account ->
                                 DropdownMenuItem(text = { Text(account.name) }, onClick = { accountMenuOpen = false; onAssignAccount(account.id) })
                             }
@@ -1628,11 +1630,11 @@ private fun TransactionCard(
                             onClick = { personMenuOpen = true },
                         )
                         DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
-                            DropdownMenuItem(text = { Text("Nobody") }, onClick = { personMenuOpen = false; onAssignPerson(null) })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.transactions_nobody)) }, onClick = { personMenuOpen = false; onAssignPerson(null) })
                             knownPersons.forEach { person ->
                                 DropdownMenuItem(text = { Text(person) }, onClick = { personMenuOpen = false; onAssignPerson(person) })
                             }
-                            DropdownMenuItem(text = { Text("New person…") }, onClick = { personMenuOpen = false; newPersonOpen = true })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.transactions_new_person)) }, onClick = { personMenuOpen = false; newPersonOpen = true })
                         }
                     }
                     val assignedCategory = remember(tx.categoryId, categories) {

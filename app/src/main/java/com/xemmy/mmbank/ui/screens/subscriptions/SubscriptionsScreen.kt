@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -562,13 +564,13 @@ fun SubscriptionsScreen(
                 }
                 if (neverKeys.isNotEmpty()) {
                     item(key = "never-header") {
-                        Text("Never a subscription", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
+                        Text(stringResource(R.string.subscriptions_never_a_subscription), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
                     }
                     items(neverKeys.sorted(), key = { "n$it" }) { key ->
                         Card(Modifier.fillMaxWidth()) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(key, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                                androidx.compose.material3.TextButton(onClick = { viewModel.allow(key) }) { Text("Allow again") }
+                                androidx.compose.material3.TextButton(onClick = { viewModel.allow(key) }) { Text(stringResource(R.string.subscriptions_allow_again)) }
                             }
                         }
                     }
@@ -605,7 +607,7 @@ private fun DismissedRow(subscription: Subscription, onRestore: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            androidx.compose.material3.TextButton(onClick = onRestore) { Text("Restore") }
+            androidx.compose.material3.TextButton(onClick = onRestore) { Text(stringResource(R.string.subscriptions_restore)) }
         }
     }
 }
@@ -696,9 +698,9 @@ private fun PossibleRow(subscription: Subscription, onTrack: () -> Unit, onRejec
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.TextButton(onClick = onTrack) { Text("Track") }
-                androidx.compose.material3.TextButton(onClick = onReject) { Text("Not this one") }
-                androidx.compose.material3.TextButton(onClick = onNever) { Text("Never") }
+                androidx.compose.material3.TextButton(onClick = onTrack) { Text(stringResource(R.string.bills_track)) }
+                androidx.compose.material3.TextButton(onClick = onReject) { Text(stringResource(R.string.subscriptions_not_this_one)) }
+                androidx.compose.material3.TextButton(onClick = onNever) { Text(stringResource(R.string.subscription_manual_ui_never)) }
             }
         }
     }
@@ -720,12 +722,12 @@ private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>
     }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Why isn't it detected?") },
+        title = { Text(stringResource(R.string.subscriptions_why_isn_t_it_detected)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 androidx.compose.material3.OutlinedTextField(
                     value = query, onValueChange = { query = it },
-                    label = { Text("Search merchant") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.subscriptions_search_merchant)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 if (blockedCount > 0) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -761,7 +763,7 @@ private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>
                 }
             }
         },
-        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_close)) } },
     )
 }
 

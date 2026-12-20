@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -189,19 +191,19 @@ internal fun NewPersonDialog(
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Assign person") },
+        title = { Text(stringResource(R.string.transaction_editor_dialogs_assign_person)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.categories_and_people_name)) },
                 singleLine = true,
             )
         },
         confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text("Assign") }
+            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text(stringResource(R.string.categories_and_people_assign)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -250,7 +252,7 @@ internal fun TransferAccountPicker(
         }
         DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }) {
             DropdownMenuItem(
-                text = { Text("Outside / not tracked") },
+                text = { Text(stringResource(R.string.transaction_editor_dialogs_outside_not_tracked)) },
                 onClick = { onOpenChange(false); onSelect(null) },
             )
             accounts.forEach { account ->
@@ -274,7 +276,7 @@ internal fun RenameSenderDialog(
     var label by remember { mutableStateOf(current) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename bank") },
+        title = { Text(stringResource(R.string.transaction_editor_dialogs_rename_bank)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -285,15 +287,15 @@ internal fun RenameSenderDialog(
                 OutlinedTextField(
                     value = label,
                     onValueChange = { label = it },
-                    label = { Text("Display name") },
+                    label = { Text(stringResource(R.string.transaction_editor_dialogs_display_name)) },
                     singleLine = true,
                 )
             }
         },
         confirmButton = {
-            TextButton(enabled = label.isNotBlank(), onClick = { onSave(label.trim()) }) { Text("Save") }
+            TextButton(enabled = label.isNotBlank(), onClick = { onSave(label.trim()) }) { Text(stringResource(R.string.preferences_save)) }
         },
-        dismissButton = { TextButton(onClick = onReset) { Text("Reset to default") } },
+        dismissButton = { TextButton(onClick = onReset) { Text(stringResource(R.string.transaction_editor_dialogs_reset_to_default)) } },
     )
 }
 
@@ -324,7 +326,7 @@ internal fun DeleteWithIgnoreDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("This can't be undone.")
+                Text(stringResource(R.string.transaction_editor_dialogs_this_can_t_be_undone))
                 if (canIgnore) {
                     Text(
                         "Captured wrongly? You can also stop similar messages from being captured again.",
@@ -335,8 +337,8 @@ internal fun DeleteWithIgnoreDialog(
                     OutlinedTextField(
                         value = keyword,
                         onValueChange = { keyword = it },
-                        label = { Text("Ignore messages containing") },
-                        supportingText = { Text("Must appear in this message (3+ characters)") },
+                        label = { Text(stringResource(R.string.transaction_editor_dialogs_ignore_messages_containing)) },
+                        supportingText = { Text(stringResource(R.string.transaction_editor_dialogs_must_appear_in_this_message)) },
                         singleLine = true,
                     )
                 }
@@ -351,15 +353,15 @@ internal fun DeleteWithIgnoreDialog(
                             onClick = { onDeleteIgnoreKeyword(keyword.trim()) },
                         ) { Text("Delete & ignore \"${keyword.trim()}\"") }
                     } else {
-                        TextButton(onClick = onDeleteIgnoreSimilar) { Text("Delete & ignore similar") }
+                        TextButton(onClick = onDeleteIgnoreSimilar) { Text(stringResource(R.string.transaction_editor_dialogs_delete_ignore_similar)) }
                         if (onDeleteIgnoreKeyword != null) {
-                            TextButton(onClick = { keywordMode = true }) { Text("Delete & ignore containing…") }
+                            TextButton(onClick = { keywordMode = true }) { Text(stringResource(R.string.transaction_editor_dialogs_delete_ignore_containing)) }
                         }
                     }
                 }
-                TextButton(onClick = onDelete) { Text("Delete only") }
+                TextButton(onClick = onDelete) { Text(stringResource(R.string.transaction_editor_dialogs_delete_only)) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
