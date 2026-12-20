@@ -5885,3 +5885,14 @@ Tracker K28 (Part K). Eighteenth slice of the Arabic work.
 - Still English: counted sentences built inside view models, and the goals status line.
 
 Not covered by CI: how they read on a device in Arabic.
+
+## Per-account foreign-charge tolerance (0.179.0)
+CI pending.
+Tracker K29 (Part K). Chosen by the user from the remaining blocked items.
+
+**What changed**
+- Schema v53 (`MIGRATION_52_53`): `accounts.fxTolerancePercent REAL`, additive and nullable (null = the standard 12%). In `Account`, `AccountEntity`, both mappers, `BackupAccount` (older backups restore as null; no format bump needed), `MigrationSqlTest` (added column, v53 test).
+- Subscription detection's "drifting amounts" pass (a regular rhythm whose price wanders, shown as *possible*, confidence 0.65) now reads the tolerance of the account each charge was paid from: `SubscriptionRadarEngine.scan(..., fxTolerance)` uses the loosest tolerance among a merchant group's charges; at or under the strict 5% the pass is off. `SubscriptionRescan.plan` passes it through; `SubscriptionRepositoryImpl` takes a `fxTolerances` loader (accounts that set one), wired in `AppContainer`.
+- Account editor: a "Foreign-charge price tolerance % (blank = 12)" field (0 to 30, comma or % accepted), tracked in the account change log.
+
+Not covered by CI: the migration on a real device upgrade, the editor field, and a real rescan on an account with a custom value. The upgrade path itself is exercised by `MigrationSqlTest` on SQLite.

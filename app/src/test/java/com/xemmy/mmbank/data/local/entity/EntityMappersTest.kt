@@ -891,6 +891,14 @@ class EntityMappersTest {
     }
 
     @Test
+    fun `account foreign-charge tolerance survives the round trip`() {
+        val a = Account(id = 3, name = "Card", type = AccountType.CREDIT_CARD, currencyCode = "AED", fxTolerancePercent = 8.0)
+        assertEquals(8.0, a.toEntity().fxTolerancePercent!!, 0.0)
+        assertEquals(a, a.toEntity().toDomain())
+        assertEquals(null, a.copy(fxTolerancePercent = null).toEntity().toDomain().fxTolerancePercent)
+    }
+
+    @Test
     fun `account order and the net worth switch survive the round trip`() {
         val a = Account(
             id = 3, name = "Savings", type = AccountType.SAVINGS, currencyCode = "AED",

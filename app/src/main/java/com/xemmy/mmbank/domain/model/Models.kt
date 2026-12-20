@@ -220,6 +220,12 @@ data class Account(
      * reminders, but its balance is left out of every net-worth figure (see NetWorthScope).
      */
     val excludeFromTotals: Boolean = false,
+    /**
+     * How far (in percent) a foreign-currency charge on this account may drift from the last one
+     * and still read as the same subscription (the exchange rate moves the price). Null = the
+     * standard 12%.
+     */
+    val fxTolerancePercent: Double? = null,
 ) {
     /**
      * Rough early-settlement guidance. Most UAE lenders cap the early-settlement

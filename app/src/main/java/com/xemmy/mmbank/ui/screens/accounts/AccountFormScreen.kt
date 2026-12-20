@@ -138,6 +138,7 @@ internal fun AccountDialog(
     var profitRate by remember { mutableStateOf(existing.profitRatePa?.toString().orEmpty()) }
     var maturity by remember { mutableStateOf(existing.maturityDateMillis?.let(::millisToIsoDate).orEmpty()) }
     var loanNotes by remember { mutableStateOf(existing.loanNotes.orEmpty()) }
+    var fxTolerance by remember { mutableStateOf(existing.fxTolerancePercent?.let { formatTolerance(it) }.orEmpty()) }
     var typeMenuOpen by remember { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var showCopy by remember { mutableStateOf(false) }
@@ -148,7 +149,7 @@ internal fun AccountDialog(
         accountTitle = accountTitle, iban = iban, swift = swift, notes = notes,
         creditLimit = creditLimit, statementDay = statementDay, dueDay = dueDay,
         outstanding = outstanding, nextInstallment = nextInstallment, profitRate = profitRate,
-        maturity = maturity, loanNotes = loanNotes,
+        maturity = maturity, loanNotes = loanNotes, fxTolerance = fxTolerance,
     )
     val errors = AccountFormValidator.errors(input)
     // Name/currency only nag once something's been typed, so a fresh form
@@ -351,6 +352,12 @@ internal fun AccountDialog(
                 }
                 CompactField(value = accountTitle, onValueChange = { accountTitle = it }, label = "Account title / holder")
                 CompactField(value = iban, onValueChange = { iban = it }, label = "IBAN")
+                CompactField(
+                    value = fxTolerance,
+                    onValueChange = { fxTolerance = it },
+                    label = "Foreign-charge price tolerance % (blank = 12)",
+                    error = errorFor(AccountField.FX_TOLERANCE, fxTolerance),
+                )
 
                 if (type.isLoan()) {
                     EditorSectionHeader("Loan / financing")
@@ -608,3 +615,7 @@ private fun CopyDetailsDialog(
 
 private fun millisToIsoDate(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+
+/** 12.0 -> "12", 7.5 -> "7.5". */
+private fun formatTolerance(value: Double): String =
+    if (value == Math.rint(value)) value.toLong().toString() else value.toString()

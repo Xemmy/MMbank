@@ -79,6 +79,8 @@ data class AccountEntity(
     @androidx.room.ColumnInfo(defaultValue = "0") val sortOrder: Int = 0,
     /** See [Account.excludeFromTotals]. */
     @androidx.room.ColumnInfo(defaultValue = "0") val excludeFromTotals: Boolean = false,
+    /** See [Account.fxTolerancePercent]. */
+    val fxTolerancePercent: Double? = null,
 )
 
 /**
@@ -611,7 +613,7 @@ fun AccountEntity.toDomain() = Account(
     bankName, accountTitle, iban, swift,
     outstandingBalance, nextInstallmentAmount, dueDayOfMonth, profitRatePa, maturityDateMillis, loanNotes,
     statementCycleDay, isDemo, hiddenFromDashboard, creditLimit, cardEndings, accentColor,
-    sortOrder, excludeFromTotals,
+    sortOrder, excludeFromTotals, fxTolerancePercent,
 )
 
 fun Account.toEntity() = AccountEntity(
@@ -619,7 +621,7 @@ fun Account.toEntity() = AccountEntity(
     bankName, accountTitle, iban, swift,
     outstandingBalance, nextInstallmentAmount, dueDayOfMonth, profitRatePa, maturityDateMillis, loanNotes,
     statementCycleDay, isDemo, hiddenFromDashboard, creditLimit, cardEndings, accentColor,
-    sortOrder, excludeFromTotals,
+    sortOrder, excludeFromTotals, fxTolerancePercent,
 )
 
 fun AccountChangeEntity.toDomain() = AccountChange(

@@ -630,7 +630,15 @@ class AppContainer(context: Context) {
         )
     }
     val subscriptionRepository: SubscriptionRepository by lazy {
-        SubscriptionRepositoryImpl(database.subscriptionDao()) { preferences.neverSubscriptionKeys }
+        SubscriptionRepositoryImpl(
+            database.subscriptionDao(),
+            neverKeys = { preferences.neverSubscriptionKeys },
+            fxTolerances = {
+                database.accountDao().getWithFxTolerance().associate {
+                    it.id to com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine.fxToleranceFraction(it.fxTolerancePercent)
+                }
+            },
+        )
     }
     val savingsGoalRepository: SavingsGoalRepository by lazy {
         SavingsGoalRepositoryImpl(database.savingsGoalDao())

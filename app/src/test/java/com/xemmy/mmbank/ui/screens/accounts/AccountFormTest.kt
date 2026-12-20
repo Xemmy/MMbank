@@ -17,6 +17,26 @@ class AccountFormTest {
         AccountFormInput(name = "ADCB", type = type, currency = "aed", openingBalance = "1,250.50")
 
     @Test
+    fun `the foreign-charge tolerance is 0 to 30 percent, blank means the standard`() {
+        fun errors(raw: String) = AccountFormValidator.errors(input().copy(fxTolerance = raw))
+        assertTrue(errors("").isEmpty())
+        assertTrue(errors("8").isEmpty())
+        assertTrue(errors("7,5%").isEmpty())
+        assertTrue(errors("0").isEmpty())
+        assertTrue(AccountField.FX_TOLERANCE in errors("31"))
+        assertTrue(AccountField.FX_TOLERANCE in errors("-1"))
+        assertTrue(AccountField.FX_TOLERANCE in errors("abc"))
+    }
+
+    @Test
+    fun `saving keeps, parses and clears the foreign-charge tolerance`() {
+        val base = Account(id = 1, name = "A", type = AccountType.CHECKING, currencyCode = "AED")
+        val set = AccountFormValidator.apply(base, input().copy(fxTolerance = "7,5%"), zone)
+        assertEquals(7.5, set.fxTolerancePercent!!, 0.0)
+        assertNull(AccountFormValidator.apply(set, input(), zone).fxTolerancePercent)
+    }
+
+    @Test
     fun `money input accepts commas, spaces and a minus sign`() {
         assertEquals(BigDecimal("1250.50"), parseMoneyInput(" 1,250.50 "))
         assertEquals(BigDecimal("-300"), parseMoneyInput("-300"))

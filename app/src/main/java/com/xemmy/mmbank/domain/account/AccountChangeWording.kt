@@ -46,6 +46,7 @@ object AccountChangeWording {
         "maturity" to "Maturity date",
         "notes" to "Notes",
         "loanNotes" to "Loan notes",
+        "fxTolerance" to "Foreign-charge price tolerance",
         "openingBalance" to "Opening balance",
     )
 

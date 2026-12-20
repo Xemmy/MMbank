@@ -120,6 +120,11 @@ object MigrationSql {
         "CREATE INDEX IF NOT EXISTS `index_pay_later_installments_planId` ON `pay_later_installments` (`planId`)",
     )
 
+    /** v53 (from v52): the per-account foreign-currency price tolerance for subscription detection (additive, nullable: empty = 12%). */
+    val MIGRATION_52_53_SQL: List<String> = listOf(
+        "ALTER TABLE `accounts` ADD COLUMN `fxTolerancePercent` REAL",
+    )
+
     /** v52 (from v51): whether a category counts as a need or a want (additive, nullable: empty = decided by name). */
     val MIGRATION_51_52_SQL: List<String> = listOf(
         "ALTER TABLE `categories` ADD COLUMN `spendKind` TEXT",

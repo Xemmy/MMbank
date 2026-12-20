@@ -51,6 +51,7 @@ object AccountChangeDiff {
         Tracked("maturity") { it.maturityDateMillis?.toString() },
         Tracked("notes") { text(it.notes) },
         Tracked("loanNotes") { text(it.loanNotes) },
+        Tracked("fxTolerance") { it.fxTolerancePercent?.toString() },
     )
 
     /** A brand-new account; the opening balance is where its balance starts. */

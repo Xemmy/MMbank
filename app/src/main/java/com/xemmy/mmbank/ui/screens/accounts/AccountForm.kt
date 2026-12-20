@@ -61,11 +61,17 @@ internal data class AccountFormInput(
     val profitRate: String = "",
     val maturity: String = "",
     val loanNotes: String = "",
+    /** Percent a foreign-currency charge may drift and still be one subscription; blank = the standard 12. */
+    val fxTolerance: String = "",
 )
 
 internal enum class AccountField {
-    NAME, CURRENCY, OPENING, CREDIT_LIMIT, STATEMENT_DAY, DUE_DAY, OUTSTANDING, INSTALLMENT, PROFIT_RATE, MATURITY,
+    NAME, CURRENCY, OPENING, CREDIT_LIMIT, STATEMENT_DAY, DUE_DAY, OUTSTANDING, INSTALLMENT, PROFIT_RATE, MATURITY, FX_TOLERANCE,
 }
+
+/** "8", "8%" or "7,5" -> 8.0 / 7.5; null when blank or not a number. */
+internal fun parseFxTolerance(raw: String): Double? =
+    raw.trim().removeSuffix("%").trim().replace(',', '.').toDoubleOrNull()?.takeIf { !it.isNaN() }
 
 internal object AccountFormValidator {
 
@@ -74,6 +80,10 @@ internal object AccountFormValidator {
         if (input.name.isBlank()) put(AccountField.NAME, "Give it a name")
         if (!input.currency.trim().matches(Regex("[A-Za-z]{3}"))) put(AccountField.CURRENCY, "3-letter code, e.g. AED")
         if (parseMoneyInput(input.openingBalance.ifBlank { "0" }) == null) put(AccountField.OPENING, "Not a number")
+        if (input.fxTolerance.isNotBlank()) {
+            val pct = parseFxTolerance(input.fxTolerance)
+            if (pct == null || pct < 0.0 || pct > 30.0) put(AccountField.FX_TOLERANCE, "0 to 30")
+        }
 
         if (input.type.isCreditCard()) {
             if (input.creditLimit.isNotBlank()) {
@@ -138,6 +148,7 @@ internal object AccountFormValidator {
                 null
             },
             loanNotes = if (loan) text(input.loanNotes) else null,
+            fxTolerancePercent = parseFxTolerance(input.fxTolerance)?.coerceIn(0.0, 30.0),
         )
     }
 

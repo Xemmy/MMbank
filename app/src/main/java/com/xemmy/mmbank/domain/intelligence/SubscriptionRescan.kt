@@ -60,6 +60,7 @@ object SubscriptionRescan {
         nowMillis: Long,
         zone: ZoneId = ZoneId.systemDefault(),
         never: Set<String> = emptySet(),
+        fxTolerance: (Transaction) -> Double = { SubscriptionRadarEngine.LOOSE_VARIANCE_THRESHOLD },
     ): Result {
         val real = ledger.filter {
             it.kind == TransactionKind.SPEND && !it.excludeFromStats && it.direction == TransactionDirection.DEBIT
@@ -84,7 +85,7 @@ object SubscriptionRescan {
 
         // Detection on what no user-owned row claims, minus anything a user-owned row already covers.
         val pool = real.filter { it.id !in linkedTxIds }
-        val scan = SubscriptionRadarEngine.scan(pool, zone, never)
+        val scan = SubscriptionRadarEngine.scan(pool, zone, never, fxTolerance)
         val found = (scan.active + scan.possible)
             .filterNot { SubscriptionRadarEngine.hasStopped(it.subscription, nowMillis, zone) }
         val detected = found.map { it.subscription }

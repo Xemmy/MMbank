@@ -16,10 +16,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Executes the v25 -> v52 migrations against real SQLite (sqlite-jdbc) and
+ * Executes the v25 -> v53 migrations against real SQLite (sqlite-jdbc) and
  * checks two things Room only finds out on a device:
  *
- *  1. **Schema**: an upgraded database must look exactly like a fresh v52
+ *  1. **Schema**: an upgraded database must look exactly like a fresh v53
  *     install, or Room refuses to open it ("Migration didn't properly
  *     handle..."). The fresh install is built from the schema JSON Room's
  *     compiler exports during this same build (`app/schemas/.../46.json`), so
@@ -40,10 +40,10 @@ class MigrationSqlTest {
 
     private val schema: JsonObject by lazy {
         val file = listOf(
-            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/52.json"),
-            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/52.json"),
+            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/53.json"),
+            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/53.json"),
         ).firstOrNull { it.exists() }
-            ?: error("Room schema 52.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
+            ?: error("Room schema 53.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
         Json.parseToJsonElement(file.readText()).jsonObject["database"]!!.jsonObject
     }
 
@@ -66,7 +66,7 @@ class MigrationSqlTest {
     private val addedColumns = mapOf(
         "transactions" to listOf("kind", "kindUserSet", "reportedBalance", "reportedBalanceKind", "categorySource", "personSource", "refundOfId", "historyOnly", "note", "billRef", "captureCopies", "loanAccountId"),
         "parsing_rules" to listOf("assignKind"),
-        "accounts" to listOf("creditLimit", "cardEndings", "accentColor", "sortOrder", "excludeFromTotals"),
+        "accounts" to listOf("creditLimit", "cardEndings", "accentColor", "sortOrder", "excludeFromTotals", "fxTolerancePercent"),
         "categories" to listOf("sortOrder", "flow", "spendKind"),
         "bills" to listOf("dueDayAnchor", "providerKey", "accountRef", "lastPaidMillis"),
         "subscriptions" to listOf("isManual", "merchantKey", "lines", "confidence", "anchorDay"),
@@ -114,6 +114,7 @@ class MigrationSqlTest {
         MigrationSql.MIGRATION_49_50_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_50_51_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_51_52_SQL.forEach { migrated.exec(it) }
+        MigrationSql.MIGRATION_52_53_SQL.forEach { migrated.exec(it) }
     }
 
     private fun migrateTo42() {
@@ -167,7 +168,7 @@ class MigrationSqlTest {
         }
 
     @Test
-    fun `an upgraded database matches a fresh v52 install table for table`() {
+    fun `an upgraded database matches a fresh v53 install table for table`() {
         migrate()
         val touched = addedColumns.keys + addedTables
         touched.forEach { table ->
@@ -628,6 +629,19 @@ class MigrationSqlTest {
         assertTrue(migrated.columns("categories").any { it.startsWith("spendKind:TEXT") })
         migrated.createStatement().use { st ->
             st.executeQuery("SELECT COUNT(*) FROM categories WHERE spendKind IS NOT NULL").use { rs ->
+                rs.next()
+                assertEquals(0, rs.getInt(1))
+            }
+        }
+    }
+
+    @Test
+    fun `v53 adds the foreign-charge tolerance to accounts, empty for every existing account`() {
+        migrate()
+        assertTrue(migrated.columns("accounts").any { it.startsWith("fxTolerancePercent:REAL") })
+        migrated.exec("INSERT INTO accounts (id, name, type, currencyCode, openingBalance, archived, createdAt, isDemo, hiddenFromDashboard) VALUES (9, 'Card', 'CREDIT_CARD', 'AED', '0', 0, 0, 0, 0)")
+        migrated.createStatement().use { st ->
+            st.executeQuery("SELECT COUNT(*) FROM accounts WHERE fxTolerancePercent IS NOT NULL").use { rs ->
                 rs.next()
                 assertEquals(0, rs.getInt(1))
             }

@@ -46,6 +46,7 @@ import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionLink
+import com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MessageSimilarity
 import com.xemmy.mmbank.domain.repository.AccountRepository
@@ -276,6 +277,8 @@ class RatesRepositoryImpl(
 class SubscriptionRepositoryImpl(
     private val dao: SubscriptionDao,
     private val neverKeys: () -> Set<String> = { emptySet() },
+    /** Account id -> its own foreign-currency price tolerance (a fraction); accounts without one are absent. */
+    private val fxTolerances: suspend () -> Map<Long, Double> = { emptyMap() },
 ) : SubscriptionRepository {
 
     /**
@@ -341,6 +344,11 @@ class SubscriptionRepositoryImpl(
             ledger = transactions,
             nowMillis = System.currentTimeMillis(),
             never = neverKeys(),
+            fxTolerance = fxTolerances().let { byAccount ->
+                { tx: Transaction ->
+                    tx.accountId?.let(byAccount::get) ?: SubscriptionRadarEngine.LOOSE_VARIANCE_THRESHOLD
+                }
+            },
         )
         plan.newLinks.forEach { dao.upsertLink(it.toEntity()) }
         plan.upserts.forEach { dao.upsert(it.toEntity()) }

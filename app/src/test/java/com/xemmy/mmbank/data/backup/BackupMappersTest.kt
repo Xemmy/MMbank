@@ -527,6 +527,16 @@ class BackupMappersTest {
     }
 
     @Test
+    fun `an account's foreign-charge tolerance survives a backup, older backups have none`() {
+        val entity = com.xemmy.mmbank.data.local.entity.AccountEntity(
+            id = 2, name = "Card", type = AccountType.CREDIT_CARD, currencyCode = "AED", openingBalance = BigDecimal.ZERO,
+            createdAt = 1, fxTolerancePercent = 7.5,
+        )
+        assertEquals(entity, entity.toBackup().toEntity())
+        assertEquals(null, entity.toBackup().copy(fxTolerancePercent = null).toEntity().fxTolerancePercent)
+    }
+
+    @Test
     fun `account order and the net worth switch survive a backup, older backups default`() {
         val entity = com.xemmy.mmbank.data.local.entity.AccountEntity(
             id = 2, name = "Savings", type = AccountType.SAVINGS, currencyCode = "AED", openingBalance = BigDecimal.ZERO,

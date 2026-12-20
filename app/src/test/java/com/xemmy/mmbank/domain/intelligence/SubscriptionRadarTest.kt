@@ -500,6 +500,25 @@ class SubscriptionRadarTest {
     }
 
     @Test
+    fun `an account that sets a strict foreign-charge tolerance turns the drifting-rhythm match off`() {
+        val usd = listOf("19.99" to 90L, "21.00" to 60L, "18.90" to 30L, "20.40" to 0L)
+            .map { (amount, d) -> tx("Spotify", amount, daysAgo = d) }
+        val strict = SubscriptionRadarEngine.scan(usd, fxTolerance = { SubscriptionRadarEngine.fxToleranceFraction(2.0) })
+        assertTrue(strict.possible.none { it.subscription.confidence == 0.65 })
+        val wide = SubscriptionRadarEngine.scan(usd, fxTolerance = { SubscriptionRadarEngine.fxToleranceFraction(20.0) })
+        assertEquals(0.65, wide.possible.single().subscription.confidence, 0.0001)
+    }
+
+    @Test
+    fun `an account tolerance is a percent, clamped to 0-30, and blank means the standard 12`() {
+        assertEquals(0.12, SubscriptionRadarEngine.fxToleranceFraction(null), 0.0)
+        assertEquals(0.08, SubscriptionRadarEngine.fxToleranceFraction(8.0), 0.0001)
+        assertEquals(0.30, SubscriptionRadarEngine.fxToleranceFraction(99.0), 0.0)
+        assertEquals(0.0, SubscriptionRadarEngine.fxToleranceFraction(-5.0), 0.0)
+        assertEquals(0.12, SubscriptionRadarEngine.fxToleranceFraction(Double.NaN), 0.0)
+    }
+
+    @Test
     fun `two monthly charges are possible, and become a subscription with subscription wording`() {
         val plain = listOf(tx("Hulu", "29.00", daysAgo = 30), tx("Hulu", "29.00", daysAgo = 0))
         assertTrue(SubscriptionRadarEngine.detect(plain).isEmpty())

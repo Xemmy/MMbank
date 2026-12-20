@@ -68,7 +68,11 @@ object SubscriptionRadarEngine {
     )
 
     /** Looser price tolerance for FX-billed charges, used only for "possible" matches. */
-    private const val LOOSE_VARIANCE_THRESHOLD = 0.12
+    internal const val LOOSE_VARIANCE_THRESHOLD = 0.12
+
+    /** An account's own tolerance (percent, 0-30) as a fraction; null = the standard [LOOSE_VARIANCE_THRESHOLD]. */
+    fun fxToleranceFraction(percent: Double?): Double =
+        if (percent == null || percent.isNaN()) LOOSE_VARIANCE_THRESHOLD else percent.coerceIn(0.0, 30.0) / 100.0
 
     /** A group with more charges than this is shopping, not a candidate for 2-charge "possible" matches. */
     private const val POSSIBLE_MAX_GROUP = 12
@@ -101,11 +105,17 @@ object SubscriptionRadarEngine {
         scan(transactions, zone).active.map { it.subscription }
 
     /** [never]: brand keys the user marked "never a subscription"; they and the built-in [NeverSubscription] list are skipped. */
-    fun scan(transactions: List<Transaction>, zone: ZoneId = ZoneId.systemDefault(), never: Set<String> = emptySet()): Scan {
+    fun scan(
+        transactions: List<Transaction>,
+        zone: ZoneId = ZoneId.systemDefault(),
+        never: Set<String> = emptySet(),
+        /** The foreign-currency price tolerance (a fraction) for a charge, by the account it was paid from. */
+        fxTolerance: (Transaction) -> Double = { LOOSE_VARIANCE_THRESHOLD },
+    ): Scan {
         val active = mutableListOf<Found>()
         val possible = mutableListOf<Found>()
         for (group in groups(transactions).filter { (key, rows) -> blockedReason(key.first, rows.first().merchant, never) == null }.values) {
-            scanGroup(group, zone, active, possible)
+            scanGroup(group, zone, active, possible, group.maxOf(fxTolerance))
         }
         return Scan(
             active.sortedBy { it.subscription.nextDueDateMillis },
@@ -131,6 +141,7 @@ object SubscriptionRadarEngine {
         zone: ZoneId,
         active: MutableList<Found>,
         possible: MutableList<Found>,
+        looseThreshold: Double,
     ) {
         val all = group.sortedBy { it.timestampMillis }
         // Identical twins first: their interleaved charges would otherwise read as one
@@ -147,10 +158,11 @@ object SubscriptionRadarEngine {
         }
         // A regular rhythm whose amounts wander up to 12% (FX-billed): possible, never confident.
         val loose = mutableListOf<Found>()
-        if (primary == null) {
-            for (cluster in amountClusters(sorted, LOOSE_VARIANCE_THRESHOLD)) {
+        // An account that sets its tolerance at or under the strict 5% turns this pass off.
+        if (primary == null && looseThreshold > AMOUNT_VARIANCE_THRESHOLD) {
+            for (cluster in amountClusters(sorted, looseThreshold)) {
                 if (cluster.size < MIN_OCCURRENCES) continue
-                detectFound(cluster, zone, LOOSE_VARIANCE_THRESHOLD)?.let {
+                detectFound(cluster, zone, looseThreshold)?.let {
                     loose += it.copy(subscription = it.subscription.copy(confidence = 0.65))
                 }
             }

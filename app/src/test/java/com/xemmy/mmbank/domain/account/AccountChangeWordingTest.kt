@@ -61,7 +61,7 @@ class AccountChangeWordingTest {
         listOf(
             "name", "type", "currency", "accountNumber", "cardEndings", "bankName", "accountTitle", "iban", "swift",
             "creditLimit", "statementDay", "dueDay", "outstandingBalance", "nextInstallment", "profitRate",
-            "maturity", "notes", "loanNotes", "openingBalance",
+            "maturity", "notes", "loanNotes", "fxTolerance", "openingBalance",
         ).forEach { assertFalse(it, AccountChangeWording.fieldLabel(it) == "Details") }
         assertEquals("Details", AccountChangeWording.fieldLabel(null))
     }

@@ -92,6 +92,8 @@ data class BackupAccount(
     /** Format 19. Absent on older backups: position 0, counted in net worth. */
     val sortOrder: Int = 0,
     val excludeFromTotals: Boolean = false,
+    /** Absent (null) on older backups: the standard foreign-currency tolerance. */
+    val fxTolerancePercent: Double? = null,
 )
 
 @Serializable
@@ -781,6 +783,7 @@ internal fun AccountEntity.toBackup() = BackupAccount(
     accentColor = accentColor,
     sortOrder = sortOrder,
     excludeFromTotals = excludeFromTotals,
+    fxTolerancePercent = fxTolerancePercent,
 )
 
 internal fun BackupAccount.toEntity() = AccountEntity(
@@ -810,6 +813,7 @@ internal fun BackupAccount.toEntity() = AccountEntity(
     accentColor = accentColor,
     sortOrder = sortOrder,
     excludeFromTotals = excludeFromTotals,
+    fxTolerancePercent = fxTolerancePercent,
 )
 
 internal fun TransactionEntity.toBackup() = BackupTransaction(

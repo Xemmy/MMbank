@@ -629,6 +629,10 @@ interface AccountDao {
     @Query("SELECT * FROM accounts WHERE archived = 0 AND isDemo = 0 ORDER BY sortOrder, name")
     suspend fun getActive(): List<AccountEntity>
 
+    /** The accounts that set their own foreign-currency price tolerance (subscription detection). */
+    @Query("SELECT * FROM accounts WHERE fxTolerancePercent IS NOT NULL")
+    suspend fun getWithFxTolerance(): List<AccountEntity>
+
     @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM accounts")
     suspend fun maxSortOrder(): Int
 
