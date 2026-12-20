@@ -5918,4 +5918,4 @@ CI run 50595901058 green.
 
 Not covered by CI: how each message reads on screen.
 
-CI pending.
+CI run 50596447262 green.
