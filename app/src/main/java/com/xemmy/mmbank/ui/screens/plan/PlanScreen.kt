@@ -15,12 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 
-/** Plan tab root: one card per planning tool. */
+/** Plan tab root: one card per planning tool, the upcoming summary first, then two headed sections. */
 @Composable
 fun PlanScreen(
     onOpen: (String) -> Unit,
@@ -35,21 +37,41 @@ fun PlanScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.plan_plan), style = MaterialTheme.typography.headlineSmall)
-        PlanEntry.entries.forEach { entry ->
-            Card(onClick = { onOpen(entry.route) }, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(entry.title, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        entry.subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    // Live status: what needs attention, when there is something to say.
-                    statuses[entry]?.let { status ->
-                        Text(status, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
+        PlanEntry.grouped().forEach { (group, entries) ->
+            group.headingRes()?.let { res ->
+                Text(
+                    stringResource(res),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                )
+            }
+            entries.forEach { entry -> PlanEntryCard(entry, statuses[entry], onOpen) }
+        }
+    }
+}
+
+@Composable
+private fun PlanEntryCard(entry: PlanEntry, status: String?, onOpen: (String) -> Unit) {
+    Card(onClick = { onOpen(entry.route) }, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(entry.title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                entry.subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            // Live status: what needs attention, when there is something to say.
+            status?.let {
+                Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
     }
+}
+
+/** The heading over a Plan hub section; the overview at the top has none. */
+private fun PlanGroup.headingRes(): Int? = when (this) {
+    PlanGroup.OVERVIEW -> null
+    PlanGroup.GOING_OUT -> R.string.plan_group_going_out
+    PlanGroup.SAVING -> R.string.plan_group_saving
 }

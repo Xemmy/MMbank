@@ -24,18 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material.icons.filled.Redeem
-import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DatePickerDialog
@@ -120,15 +115,12 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun InsightsScreen(
-    onOpenRewards: () -> Unit,
-    onOpenSubscriptions: () -> Unit = {},
+    /** The Plan tab, through the bar's own tab switch (budgets, bills, goals and the rest live there). */
+    onOpenPlan: () -> Unit,
     onOpenAnalytics: () -> Unit = {},
-    onOpenGoals: () -> Unit = {},
     onOpenBudgets: () -> Unit = {},
     onOpenReport: () -> Unit = {},
     onOpenCopilot: () -> Unit = {},
-    onOpenBills: () -> Unit = {},
-    onOpenSplits: () -> Unit = {},
     onOpenSpending: () -> Unit = {},
     onOpenCashFlow: () -> Unit = {},
     onOpenAdvice: () -> Unit = {},
@@ -300,56 +292,6 @@ fun InsightsScreen(
                         )
                     }
                 }
-                InsightsSections.SUBSCRIPTIONS -> {
-                    item(key = "subscriptions_row") {
-                        NavigationRow(
-                            icon = Icons.Filled.Repeat,
-                            title = "Subscriptions radar",
-                            subtitle = "Detected recurring charges and renewal dates",
-                            onClick = onOpenSubscriptions,
-                        )
-                    }
-                }
-                InsightsSections.BILLS -> {
-                    item(key = "bills_row") {
-                        NavigationRow(
-                            icon = Icons.Filled.Receipt,
-                            title = "Upcoming bills",
-                            subtitle = "Manually tracked bills, due dates and reminders",
-                            onClick = onOpenBills,
-                        )
-                    }
-                }
-                InsightsSections.GOALS -> {
-                    item(key = "goals_row") {
-                        NavigationRow(
-                            icon = Icons.Filled.Savings,
-                            title = "Savings goals",
-                            subtitle = "Progress bars, debt payoff and surplus allocation",
-                            onClick = onOpenGoals,
-                        )
-                    }
-                }
-                InsightsSections.SPLITS -> {
-                    item(key = "splits_row") {
-                        NavigationRow(
-                            icon = Icons.Filled.Groups,
-                            title = "Splits & groups",
-                            subtitle = "Shared expenses, balances and settle-up suggestions",
-                            onClick = onOpenSplits,
-                        )
-                    }
-                }
-                InsightsSections.BUDGETS -> {
-                    item(key = "budgets_row") {
-                        NavigationRow(
-                            icon = Icons.Outlined.PieChart,
-                            title = "Budgets",
-                            subtitle = "Set a monthly limit per category, with alerts at 80% and 100%",
-                            onClick = onOpenBudgets,
-                        )
-                    }
-                }
                 InsightsSections.REPORT -> {
                     item(key = "report_row") {
                         NavigationRow(
@@ -370,8 +312,15 @@ fun InsightsScreen(
                         )
                     }
                 }
-                InsightsSections.REWARDS -> {
-                    item(key = "rewards_row") { RewardsRow(onOpenRewards) }
+                InsightsSections.PLAN_TOOLS -> {
+                    item(key = "plan_tools_row") {
+                        NavigationRow(
+                            icon = Icons.Filled.Checklist,
+                            title = stringResource(R.string.insights_plan_tools_title),
+                            subtitle = stringResource(R.string.insights_plan_tools_subtitle),
+                            onClick = onOpenPlan,
+                        )
+                    }
                 }
             }
         }
@@ -396,7 +345,7 @@ fun InsightsScreen(
     }
 }
 
-/** Generic doorway row into a secondary screen, sharing [RewardsRow]'s layout with a swappable icon/label. */
+/** Generic doorway row into a secondary screen, with a swappable icon and label. */
 @Composable
 private fun NavigationRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -565,32 +514,6 @@ private fun PeriodStatTile(
 }
 
 /** Card row that opens the full cashback Rewards screen. */
-@Composable
-private fun RewardsRow(onOpenRewards: () -> Unit) {
-    MMCard(Modifier.fillMaxWidth(), onClick = onOpenRewards) {
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Filled.Redeem, contentDescription = null, tint = MMTheme.colors.accent)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.insights_cashback_rewards), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Earned cashback and category planner",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MMTheme.colors.textSecondary,
-                )
-            }
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MMTheme.colors.textSecondary,
-            )
-        }
-    }
-}
-
 /**
  * Savings goal: progress toward the target plus a months-to-go estimate. The
  * pace comes from the configured monthly saving, or — when that's zero — from

@@ -17,8 +17,35 @@ class PlanHubTest {
 
     @Test fun listsThePlannedTools() {
         assertEquals(
-            listOf("Upcoming payments", "Budgets", "Bills", "Subscriptions", "Pay Later", "Goals", "Debt payoff", "Splits", "Rewards"),
+            listOf("Upcoming payments", "Budgets", "Bills", "Subscriptions", "Pay Later", "Debt payoff", "Goals", "Splits", "Rewards"),
             PlanEntry.entries.map { it.title },
+        )
+    }
+
+    @Test fun upcomingIsTheOverviewOnItsOwn() {
+        assertEquals(listOf(PlanEntry.UPCOMING), PlanEntry.entries.filter { it.group == PlanGroup.OVERVIEW })
+        assertEquals(PlanEntry.UPCOMING, PlanEntry.entries.first())
+    }
+
+    @Test fun groupsAreContiguous() {
+        // Listing order is screen order: once a group ends, none of its tools turn up later.
+        val runs = PlanEntry.entries.map { it.group }.fold(emptyList<PlanGroup>()) { acc, g ->
+            if (acc.lastOrNull() == g) acc else acc + g
+        }
+        assertEquals(PlanGroup.entries.toList(), runs)
+    }
+
+    @Test fun groupedShowsEveryToolOnceUnderItsHeading() {
+        val grouped = PlanEntry.grouped()
+        assertEquals(PlanGroup.entries.toList(), grouped.map { it.first })
+        assertEquals(PlanEntry.entries.toList(), grouped.flatMap { it.second })
+        assertEquals(
+            listOf(PlanEntry.BUDGETS, PlanEntry.BILLS, PlanEntry.SUBSCRIPTIONS, PlanEntry.PAY_LATER, PlanEntry.DEBT),
+            grouped.single { it.first == PlanGroup.GOING_OUT }.second,
+        )
+        assertEquals(
+            listOf(PlanEntry.GOALS, PlanEntry.SPLITS, PlanEntry.REWARDS),
+            grouped.single { it.first == PlanGroup.SAVING }.second,
         )
     }
 }

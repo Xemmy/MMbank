@@ -661,15 +661,11 @@ private fun AppNavHost(
         }
         composable("insights") {
             InsightsScreen(
-                onOpenRewards = { navController.navigate("cashback") },
-                onOpenSubscriptions = { navController.navigate("subscriptions") },
+                onOpenPlan = { openTab(AppTab.PLAN) },
                 onOpenAnalytics = { navController.navigate("analytics") },
-                onOpenGoals = { navController.navigate("goals") },
                 onOpenBudgets = { navController.navigate(Routes.BUDGETS) },
                 onOpenReport = { navController.navigate("monthly_report") },
                 onOpenCopilot = { navController.navigate("copilot") },
-                onOpenBills = { navController.navigate("bills") },
-                onOpenSplits = { navController.navigate("splits") },
                 onOpenSpending = { navController.navigate(Routes.SPENDING_DETAIL) },
                 onOpenCashFlow = { navController.navigate(Routes.CASH_FLOW_DETAIL) },
                 onOpenAdvice = { navController.navigate(Routes.ADVICE) },

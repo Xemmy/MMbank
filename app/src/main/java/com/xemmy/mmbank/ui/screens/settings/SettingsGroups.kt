@@ -22,17 +22,17 @@ enum class SettingsEntry(val route: String) {
     DEMO("settings_demo"),
 }
 
-/** Named group on the Settings root, in display order. */
+/**
+ * Named group on the Settings root, in display order. Since 0.183.0 no group holds a single row:
+ * Notifications, Appearance and Security sit under [APP], Binance under [DATA].
+ */
 enum class SettingsGroup(val title: String, val entries: List<SettingsEntry>) {
     CAPTURE(
         "Capture",
         listOf(SettingsEntry.CAPTURE, SettingsEntry.IMPORT, SettingsEntry.RULES, SettingsEntry.AI),
     ),
     MONEY("Money", listOf(SettingsEntry.PREFERENCES, SettingsEntry.MONEY_PROFILE, SettingsEntry.CATEGORIES_PEOPLE, SettingsEntry.LABELS, SettingsEntry.MERCHANT_RENAMES)),
-    NOTIFICATIONS("Notifications", listOf(SettingsEntry.NOTIFICATIONS)),
-    APPEARANCE("Appearance", listOf(SettingsEntry.APPEARANCE)),
-    SECURITY("Security & privacy", listOf(SettingsEntry.SECURITY)),
-    DATA("Data", listOf(SettingsEntry.BACKUP, SettingsEntry.INTEGRITY, SettingsEntry.DATA_HEALTH)),
-    CONNECTIONS("Connections", listOf(SettingsEntry.BINANCE)),
+    APP("App", listOf(SettingsEntry.NOTIFICATIONS, SettingsEntry.APPEARANCE, SettingsEntry.SECURITY)),
+    DATA("Data & connections", listOf(SettingsEntry.BACKUP, SettingsEntry.INTEGRITY, SettingsEntry.DATA_HEALTH, SettingsEntry.BINANCE)),
     ABOUT("About", listOf(SettingsEntry.DIAGNOSTICS, SettingsEntry.DEMO)),
 }

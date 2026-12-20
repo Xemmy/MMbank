@@ -169,7 +169,8 @@
     <string name="transaction_editor_dialogs_delete_only">حذف فقط</string>
     <string name="insights_customize_insights">تخصيص الرؤى</string>
     <string name="insights_smart_insights">تحليلات ذكية</string>
-    <string name="insights_cashback_rewards">مكافآت الاسترداد النقدي</string>
+    <string name="insights_plan_tools_title">أدوات التخطيط</string>
+    <string name="insights_plan_tools_subtitle">الميزانيات والفواتير والاشتراكات والأهداف والتقسيمات والمكافآت</string>
     <string name="insights_set_a_goal">تحديد هدف</string>
     <string name="insights_savings_goal">هدف الادخار</string>
     <string name="insights_saving_per_month_optional">الادخار شهريًا (اختياري)</string>
@@ -258,6 +259,8 @@
     <string name="sort_backlog_change">تغيير</string>
     <string name="sort_backlog_accept">قبول</string>
     <string name="plan_plan">الخطة</string>
+    <string name="plan_group_going_out">الأموال الخارجة</string>
+    <string name="plan_group_saving">الادخار والمشاركة</string>
     <string name="pay_later_detail_paid">مدفوع</string>
     <string name="pay_later_detail_undo">تراجع</string>
     <string name="pay_later_detail_pay">دفع</string>
@@ -296,6 +299,11 @@
     <string name="binance_test_sync">اختبار ومزامنة</string>
     <string name="capture_open_this_app_s_settings">فتح صفحة إعدادات هذا التطبيق</string>
     <string name="settings_settings">الإعدادات</string>
+    <string name="settings_group_capture">الالتقاط</string>
+    <string name="settings_group_money">المال</string>
+    <string name="settings_group_app">التطبيق</string>
+    <string name="settings_group_data">البيانات والاتصالات</string>
+    <string name="settings_group_about">حول التطبيق</string>
     <string name="demo_demo_mode">الوضع التجريبي</string>
     <string name="smart_alerts_section_open_settings">فتح الإعدادات</string>
     <string name="rules_forget">نسيان</string>

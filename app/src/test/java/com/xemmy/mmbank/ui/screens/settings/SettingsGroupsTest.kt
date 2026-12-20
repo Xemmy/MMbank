@@ -26,15 +26,24 @@ class SettingsGroupsTest {
     @Test
     fun groupOrderMatchesPlan() {
         assertEquals(
-            listOf("Capture", "Money", "Notifications", "Appearance", "Security & privacy", "Data", "Connections", "About"),
+            listOf("Capture", "Money", "App", "Data & connections", "About"),
             SettingsGroup.entries.map { it.title },
         )
     }
 
     @Test
-    fun notificationsHaveTheirOwnGroupAndRoute() {
+    fun noGroupHoldsASingleRow() {
+        SettingsGroup.entries.forEach { assertTrue(it.title, it.entries.size >= 2) }
+    }
+
+    @Test
+    fun appGroupHoldsNotificationsAppearanceAndSecurity() {
         assertEquals("settings_notifications", SettingsEntry.NOTIFICATIONS.route)
-        assertEquals(listOf(SettingsEntry.NOTIFICATIONS), SettingsGroup.NOTIFICATIONS.entries)
+        assertEquals(
+            listOf(SettingsEntry.NOTIFICATIONS, SettingsEntry.APPEARANCE, SettingsEntry.SECURITY),
+            SettingsGroup.APP.entries,
+        )
+        assertEquals(SettingsEntry.BINANCE, SettingsGroup.DATA.entries.last())
     }
 
     @Test

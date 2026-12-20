@@ -86,14 +86,15 @@ object InsightsSections {
     const val CATEGORY = "category_card"
     const val PERSON = "person_card"
     const val ANALYTICS = "analytics_row"
-    const val SUBSCRIPTIONS = "subscriptions_row"
-    const val BILLS = "bills_row"
-    const val GOALS = "goals_row"
-    const val SPLITS = "splits_row"
-    const val BUDGETS = "budgets_row"
     const val REPORT = "report_row"
     const val COPILOT = "copilot_row"
-    const val REWARDS = "rewards_row"
+
+    /**
+     * One link to the Plan tab (0.183.0). Until then Insights also listed six Plan tools as rows
+     * (subscriptions, bills, goals, splits, budgets, rewards); their ids drop out of saved layouts
+     * through [ScreenLayoutCodec.decode]'s unknown-id handling.
+     */
+    const val PLAN_TOOLS = "plan_tools_row"
 
     val specs = listOf(
         SectionSpec(PERIOD_TILES, "Period totals"),
@@ -106,13 +107,8 @@ object InsightsSections {
         SectionSpec(CATEGORY, "Spending by category"),
         SectionSpec(PERSON, "Spending by person"),
         SectionSpec(ANALYTICS, "Spending analytics"),
-        SectionSpec(SUBSCRIPTIONS, "Subscriptions radar"),
-        SectionSpec(BILLS, "Upcoming bills"),
-        SectionSpec(GOALS, "Savings goals"),
-        SectionSpec(SPLITS, "Splits & groups"),
-        SectionSpec(BUDGETS, "Budgets"),
         SectionSpec(REPORT, "Monthly report"),
         SectionSpec(COPILOT, "Financial Copilot"),
-        SectionSpec(REWARDS, "Cashback rewards"),
+        SectionSpec(PLAN_TOOLS, "Plan tools"),
     )
 }

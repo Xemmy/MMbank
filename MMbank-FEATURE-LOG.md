@@ -5980,3 +5980,18 @@ Tracker L7 (Part L).
 Tests: `NewPaymentAlertTest`, a `fillWithRest = false` case in `CategorySuggestionEngineTest`, the route in `AlertRoutesTest`.
 
 Not covered by CI: the notification and its buttons as shown (including Arabic and the lock screen), the unlock prompt, the 3-second wait, the receiver writing the row and the rule, the alert going away after a tap, the Settings switch, and the notification permission prompt.
+
+CI: run 50664407030 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## Tidier screens (0.183.0)
+Tracker L8 (Part L).
+
+**What changed**
+- **Insights explains, Plan acts.** The six rows that opened Plan tools (Subscriptions radar, Upcoming bills, Savings goals, Splits & groups, Budgets, Cashback rewards) are gone from Insights; one "Plan tools" row (Plan tab icon) switches to the Plan tab through the bar's own tab switch, so the Plan tab lights up and opens on its root. The Category budgets card, Money coach, Analytics, Monthly report and Copilot stay. A layout saved before this version drops the six ids and gets the new row after Copilot, keeping the user's order and hidden sections (`ScreenLayoutCodec.decode`'s existing handling).
+- **Plan hub in sections.** Upcoming payments stays on top as the summary, then "Money going out" (Budgets, Bills, Subscriptions, Pay Later, Debt payoff) and "Saving and sharing" (Goals, Splits, Rewards). Debt payoff moved up next to the other outgoings. The headings are translated and marked as headings for TalkBack (`PlanGroup`, `PlanEntry.grouped`).
+- **Settings without one-row groups.** Five groups instead of eight: Capture, Money, App (Notifications, Appearance, Security & privacy), Data & connections (Backup, Integrity check, Data health, Binance), About. The group headings now come from string resources (English and Arabic).
+- **One place for categories:** already the case. Budgets → "Edit categories" and Settings → "Categories & people" both open the same `CategoriesAndPeopleScreen` on its Categories tab, so nothing changed.
+
+Tests: `ScreenLayoutTest` (an old Insights layout drops the six rows and gets the link after Copilot; a reordered layout keeps its order), `PlanHubTest` (new order, Upcoming alone at the top, groups contiguous, `grouped()` shows every tool once), `SettingsGroupsTest` (new group order, no one-row group, App and Data & connections contents).
+
+Not covered by CI: the screens as drawn (Insights without the rows, the Plan hub headings, the Settings groups, in English and Arabic), the "Plan tools" row landing on the Plan tab with the bar highlighted, and a real saved Insights layout after the update.

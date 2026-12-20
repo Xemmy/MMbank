@@ -93,7 +93,7 @@ fun SettingsScreen(
         Text(stringResource(R.string.settings_settings), style = MaterialTheme.typography.headlineSmall)
 
         SettingsGroup.entries.forEach { group ->
-            MenuSectionLabel(group.title)
+            MenuSectionLabel(stringResource(group.titleRes()))
             Card(Modifier.fillMaxWidth()) {
                 Column {
                     group.entries.forEachIndexed { index, entry ->
@@ -231,6 +231,15 @@ private class MenuRowSpec(
     val subtitle: String,
     val subtitleColor: Color? = null,
 )
+
+/** The group's heading on screen; [SettingsGroup.title] is its English name for tests. */
+private fun SettingsGroup.titleRes(): Int = when (this) {
+    SettingsGroup.CAPTURE -> R.string.settings_group_capture
+    SettingsGroup.MONEY -> R.string.settings_group_money
+    SettingsGroup.APP -> R.string.settings_group_app
+    SettingsGroup.DATA -> R.string.settings_group_data
+    SettingsGroup.ABOUT -> R.string.settings_group_about
+}
 
 @Composable
 private fun MenuSectionLabel(text: String) {
