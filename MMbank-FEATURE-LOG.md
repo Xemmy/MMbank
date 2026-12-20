@@ -5563,7 +5563,7 @@ Not covered by CI: the new section on the coverage screen as rendered, accepting
 ## Hide balances masks "Edit categories" and the Insights budget card (0.165.0)
 Tracker J7 (Part J). This is the open item left after 0.159.2.
 
-CI: pending.
+CI green: run 50558530549 (commit 17efd9f): unit tests, debug APK and publish.
 
 **What was wrong**
 - With Hide balances on, "Edit categories" still printed each capped category's spent, cap and "left" figures, the "Includes … carried over" line and the "Not counted toward caps" amounts. The bars filled to their real length and turned amber or red. The Insights "Category budgets" card did the same for its top three.
