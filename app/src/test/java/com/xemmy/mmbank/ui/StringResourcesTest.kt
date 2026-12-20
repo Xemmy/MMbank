@@ -46,4 +46,18 @@ class StringResourcesTest {
     @Test fun noStringIsBlank() {
         (load("values") + load("values-ar")).forEach { (k, v) -> assertTrue("$k is blank", v.isNotBlank()) }
     }
+
+    private fun pluralNames(dir: String): Set<String> {
+        val file = listOf("src/main/res/$dir/strings.xml", "app/src/main/res/$dir/strings.xml")
+            .map(::File).first { it.exists() }
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val nodes = doc.getElementsByTagName("plurals")
+        return (0 until nodes.length).map { nodes.item(it).attributes.getNamedItem("name").nodeValue }.toSet()
+    }
+
+    @Test fun pluralsExistInBothLanguages() {
+        val en = pluralNames("values")
+        assertTrue("No plurals found", en.isNotEmpty())
+        assertEquals(en, pluralNames("values-ar"))
+    }
 }

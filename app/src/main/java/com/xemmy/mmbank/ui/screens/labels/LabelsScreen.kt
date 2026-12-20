@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.labels
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -72,7 +73,7 @@ fun LabelsScreen(
                 MMCard(Modifier.fillMaxWidth(), onClick = { menuFor = row.label.id }) {
                     ListRow(
                         title = row.label.name,
-                        subtitle = "${row.uses} transaction${if (row.uses == 1) "" else "s"}",
+                        subtitle = pluralStringResource(R.plurals.transactions_count, row.uses, row.uses),
                         trailing = {
                             androidx.compose.foundation.layout.Box {
                                 TextButton(onClick = { menuFor = row.label.id }) { Text(stringResource(R.string.subscription_manual_ui_edit)) }
@@ -97,7 +98,7 @@ fun LabelsScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text(stringResource(R.string.labels_screen_delete, row.label.name)) },
-            text = { Text("It is removed from ${row.uses} transaction${if (row.uses == 1) "" else "s"}. The transactions stay.") },
+            text = { Text(pluralStringResource(R.plurals.label_removed_from, row.uses, row.uses)) },
             confirmButton = { TextButton(onClick = { viewModel.delete(row.label.id); deleting = null }) { Text(stringResource(R.string.bills_delete)) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )

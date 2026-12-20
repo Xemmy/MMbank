@@ -390,4 +390,60 @@
     <string name="insights_screen_by_category">%1$s حسب الفئة</string>
     <string name="insights_screen_by_person">%1$s حسب الشخص</string>
     <string name="group_detail_screen_amount">المبلغ (%1$s)</string>
+    <plurals name="needs_category_banner">
+        <item quantity="zero">لا معاملات تحتاج فئة</item>
+        <item quantity="one">معاملة واحدة تحتاج فئة</item>
+        <item quantity="two">معاملتان تحتاجان فئة</item>
+        <item quantity="few">%d معاملات تحتاج فئة</item>
+        <item quantity="many">%d معاملة تحتاج فئة</item>
+        <item quantity="other">%d معاملة تحتاج فئة</item>
+    </plurals>
+    <plurals name="export_transactions_title">
+        <item quantity="zero">تصدير لا معاملات</item>
+        <item quantity="one">تصدير معاملة واحدة</item>
+        <item quantity="two">تصدير معاملتين</item>
+        <item quantity="few">تصدير %d معاملات</item>
+        <item quantity="many">تصدير %d معاملة</item>
+        <item quantity="other">تصدير %d معاملة</item>
+    </plurals>
+    <plurals name="transactions_count">
+        <item quantity="zero">لا معاملات</item>
+        <item quantity="one">معاملة واحدة</item>
+        <item quantity="two">معاملتان</item>
+        <item quantity="few">%d معاملات</item>
+        <item quantity="many">%d معاملة</item>
+        <item quantity="other">%d معاملة</item>
+    </plurals>
+    <plurals name="label_removed_from">
+        <item quantity="zero">لا معاملات عليها هذه الوسمة. المعاملات تبقى.</item>
+        <item quantity="one">تُزال من معاملة واحدة. المعاملة تبقى.</item>
+        <item quantity="two">تُزال من معاملتين. المعاملتان تبقيان.</item>
+        <item quantity="few">تُزال من %d معاملات. المعاملات تبقى.</item>
+        <item quantity="many">تُزال من %d معاملة. المعاملات تبقى.</item>
+        <item quantity="other">تُزال من %d معاملة. المعاملات تبقى.</item>
+    </plurals>
+    <plurals name="payments_recorded_twice">
+        <item quantity="zero">لا دفعات سُجّلت مرتين</item>
+        <item quantity="one">دفعة واحدة سُجّلت مرتين</item>
+        <item quantity="two">دفعتان سُجّلتا مرتين</item>
+        <item quantity="few">%d دفعات سُجّلت مرتين</item>
+        <item quantity="many">%d دفعة سُجّلت مرتين</item>
+        <item quantity="other">%d دفعة سُجّلت مرتين</item>
+    </plurals>
+    <plurals name="ai_requests_made">
+        <item quantity="zero">لم يُرسل أي طلب ذكاء اصطناعي من هذا الجهاز حتى الآن.</item>
+        <item quantity="one">طلب ذكاء اصطناعي واحد من هذا الجهاز حتى الآن.</item>
+        <item quantity="two">طلبان للذكاء الاصطناعي من هذا الجهاز حتى الآن.</item>
+        <item quantity="few">%d طلبات للذكاء الاصطناعي من هذا الجهاز حتى الآن.</item>
+        <item quantity="many">%d طلباً للذكاء الاصطناعي من هذا الجهاز حتى الآن.</item>
+        <item quantity="other">%d طلب للذكاء الاصطناعي من هذا الجهاز حتى الآن.</item>
+    </plurals>
+    <plurals name="show_hidden_hints">
+        <item quantity="zero">لا تلميحات مخفية</item>
+        <item quantity="one">عرض تلميح مخفي واحد</item>
+        <item quantity="two">عرض تلميحين مخفيين</item>
+        <item quantity="few">عرض %d تلميحات مخفية</item>
+        <item quantity="many">عرض %d تلميحاً مخفياً</item>
+        <item quantity="other">عرض %d تلميح مخفي</item>
+    </plurals>
 </resources>

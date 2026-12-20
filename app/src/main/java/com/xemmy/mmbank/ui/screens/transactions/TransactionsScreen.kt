@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
@@ -204,7 +205,7 @@ private fun UncategorizedBanner(count: Int, onClick: () -> Unit) {
             Icon(Icons.Filled.CategoryIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
             Spacer(Modifier.width(10.dp))
             Text(
-                if (count == 1) "1 transaction needs a category" else "$count transactions need a category",
+                pluralStringResource(R.plurals.needs_category_banner, count, count),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f),
@@ -1046,7 +1047,7 @@ private fun ExportDialog(
     var format by remember { mutableStateOf(initialFormat) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Export $count transaction${if (count == 1) "" else "s"}") },
+        title = { Text(pluralStringResource(R.plurals.export_transactions_title, count, count)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

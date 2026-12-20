@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -241,7 +242,7 @@ fun AiSettingsScreen(
         HorizontalDivider(Modifier.padding(vertical = 4.dp))
         Text(stringResource(R.string.ai_request_log), style = MaterialTheme.typography.labelLarge)
         Text(
-            "$aiLogCount AI request${if (aiLogCount == 1) "" else "s"} made on this device so far.",
+            pluralStringResource(R.plurals.ai_requests_made, aiLogCount, aiLogCount),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

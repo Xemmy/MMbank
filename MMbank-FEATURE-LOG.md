@@ -5745,3 +5745,12 @@ Tracker K14 (Part K). Fifth slice of the Arabic work.
 - Still in code: plurals ("1 transaction"/"n transactions"), texts with function calls or conditions inside, amounts, dates, notification and widget wording.
 
 Not covered by CI: how the Arabic reads on screen and the RTL layout.
+
+## Arabic: plurals (0.176.0)
+Tracker K15 (Part K). Sixth slice of the Arabic work.
+
+**What changed**
+- Seven counted texts ("n transactions need a category", "Export n transactions", label usage, payments recorded twice, AI requests made, hidden hints) now use Android `plurals` through `pluralStringResource`, with English one/other and Arabic zero/one/two/few/many/other. `StringResourcesTest` checks the plural names exist in both languages.
+- Still joined in code: plural words inside long sentences in view models and the Pay Later/Review/Categories screens, chart descriptions, notification and widget wording.
+
+Not covered by CI: the Arabic forms on screen (each count shape), RTL layout.

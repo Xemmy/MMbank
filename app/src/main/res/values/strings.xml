@@ -390,4 +390,32 @@
     <string name="insights_screen_by_category">%1$s by category</string>
     <string name="insights_screen_by_person">%1$s by person</string>
     <string name="group_detail_screen_amount">Amount (%1$s)</string>
+    <plurals name="needs_category_banner">
+        <item quantity="one">%d transaction needs a category</item>
+        <item quantity="other">%d transactions need a category</item>
+    </plurals>
+    <plurals name="export_transactions_title">
+        <item quantity="one">Export %d transaction</item>
+        <item quantity="other">Export %d transactions</item>
+    </plurals>
+    <plurals name="transactions_count">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <plurals name="label_removed_from">
+        <item quantity="one">It is removed from %d transaction. The transactions stay.</item>
+        <item quantity="other">It is removed from %d transactions. The transactions stay.</item>
+    </plurals>
+    <plurals name="payments_recorded_twice">
+        <item quantity="one">%d payment recorded twice</item>
+        <item quantity="other">%d payments recorded twice</item>
+    </plurals>
+    <plurals name="ai_requests_made">
+        <item quantity="one">%d AI request made on this device so far.</item>
+        <item quantity="other">%d AI requests made on this device so far.</item>
+    </plurals>
+    <plurals name="show_hidden_hints">
+        <item quantity="one">Show %d hidden hint</item>
+        <item quantity="other">Show %d hidden hints</item>
+    </plurals>
 </resources>

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.integrity
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -233,7 +234,7 @@ fun IntegrityScreen(
             if (state.mutedCount > 0) {
                 item(key = "muted") {
                     TextButton(onClick = viewModel::unmuteAll) {
-                        Text("Show ${state.mutedCount} hidden ${if (state.mutedCount == 1) "hint" else "hints"}")
+                        Text(pluralStringResource(R.plurals.show_hidden_hints, state.mutedCount, state.mutedCount))
                     }
                 }
             }
