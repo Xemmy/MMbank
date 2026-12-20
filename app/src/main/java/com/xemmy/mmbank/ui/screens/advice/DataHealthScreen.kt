@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.util.adviceWording
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -157,7 +159,7 @@ private fun HealthRow(item: HealthItem, onOpen: (String) -> Unit) {
         }
         val route = AdviceRoutes.routeFor(item.action)
         if (!item.ok && route != null) {
-            TextButton(onClick = { onOpen(route) }) { Text(AdviceWording { "" }.actionLabel(item.action)) }
+            TextButton(onClick = { onOpen(route) }) { Text(LocalContext.current.adviceWording { "" }.actionLabel(item.action)) }
         }
     }
 }

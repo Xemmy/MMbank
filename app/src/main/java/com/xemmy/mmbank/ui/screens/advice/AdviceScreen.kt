@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.util.adviceWording
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +53,11 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 /** The wording for the current currency, masking amounts while balances are hidden. */
 @Composable
 internal fun rememberAdviceWording(currency: String, hidden: Boolean): AdviceWording =
-    remember(currency, hidden) { AdviceWording { amount -> moneyLabel(amount, currency, hidden) } }
+    LocalContext.current.let { context ->
+        remember(currency, hidden, LocalConfiguration.current) {
+            context.adviceWording { amount -> moneyLabel(amount, currency, hidden) }
+        }
+    }
 
 /** The Money coach: how reliable the numbers are, a four-pillar health check, and ranked cards with one action each. */
 @Composable

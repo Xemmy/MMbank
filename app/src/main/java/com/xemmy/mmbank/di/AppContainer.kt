@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.di
 
+import com.xemmy.mmbank.util.adviceWording
 import android.content.Context
 import androidx.room.withTransaction
 import androidx.work.Constraints
@@ -1388,7 +1389,7 @@ class AppContainer(context: Context) {
             adviceDismissals.value,
             System.currentTimeMillis(),
         ) ?: return@runCatching null
-        com.xemmy.mmbank.domain.advice.AdviceWording { it.asMoney(base) }.render(advice).title
+        appContext.adviceWording { it.asMoney(base) }.render(advice).title
     }.onFailure { recordError("AppContainer.digestTopAdvice", it) }.getOrNull()
 
     /**

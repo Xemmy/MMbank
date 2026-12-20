@@ -984,6 +984,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K23 | Arabic: the ten icon descriptions that carry a name (rename/remove a person, edit/delete an expense, archive a goal) as format strings | 0.177.7 | ✅ 0.177.7 (CI run 50589171179 green) |
 | K24 | Arabic: the four screen-reader labels set in semantics blocks (Delete digit, Period, Loading, Account colour) | 0.177.8 | ✅ 0.177.8 (CI run 50589624662 green) |
 | K25 | Arabic: spoken chart descriptions (bar, donut, sparkline, heatmap, pacing) and the pacing labels, via `ChartWords` | 0.177.9 | ✅ 0.177.9 (CI run 50590456399 green) |
+| K26 | Arabic: the Money coach advice cards (titles, reasons, "how we worked this out", action labels) and the digest tip, via `advice_*` resources behind `AdviceWording` | 0.178.0 | ⏳ 0.178.0 (CI pending) |
 
 ## Where things stand after 0.99.0
 

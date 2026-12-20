@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.util.adviceWording
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +119,7 @@ fun MonthlyCloseScreen(
     val colors = MMTheme.colors
     val celebration = LocalCelebration.current
     LaunchedEffect(viewModel) { viewModel.closedNow.collect { celebration.celebrate() } }
-    val wording = AdviceWording { "" }
+    val wording = androidx.compose.ui.platform.LocalContext.current.adviceWording { "" }
     MMScaffold(title = "Close ${monthLabel(state.month)}", onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),

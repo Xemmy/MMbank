@@ -60,4 +60,17 @@ class StringResourcesTest {
         assertTrue("No plurals found", en.isNotEmpty())
         assertEquals(en, pluralNames("values-ar"))
     }
+
+    @Test fun everyAdviceSentenceHasAStringResource() {
+        val src = listOf(
+            "src/main/java/com/xemmy/mmbank/domain/advice/AdviceWording.kt",
+            "app/src/main/java/com/xemmy/mmbank/domain/advice/AdviceWording.kt",
+        ).map(::File).first { it.exists() }.readText()
+        val keys = Regex("""\bt\("([a-z0-9_]+)",""").findAll(src).map { "advice_" + it.groupValues[1] }.toSet()
+        assertTrue("Advice wording keys not found in the source", keys.size > 50)
+        val en = load("values").keys
+        val ar = load("values-ar").keys
+        assertTrue("Missing English advice strings: ${keys - en}", en.containsAll(keys))
+        assertTrue("Missing Arabic advice strings: ${keys - ar}", ar.containsAll(keys))
+    }
 }

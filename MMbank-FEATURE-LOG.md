@@ -5854,3 +5854,14 @@ Tracker K25 (Part K). Fifteenth slice of the Arabic work.
 - Still English: the Money coach advice title, plurals inside longer sentences elsewhere.
 
 Not covered by CI: TalkBack reading the Arabic chart descriptions.
+
+## Arabic: Money coach wording (0.178.0)
+CI pending.
+Tracker K26 (Part K). Sixteenth slice of the Arabic work.
+
+**What changed**
+- `AdviceWording` builds every sentence through `t(key, english, args)`: the English text and format arguments stay in the pure class (so `AdviceWordingTest` still reads plain English), and an optional `lookup` supplies the app's `advice_<key>` string instead. Day and month names follow the app locale. `util/AdviceStrings.kt` (`adviceWording`) builds it from resources; the Money coach screen, Monthly close, Data health and the weekly digest's tip use it. 113 strings, with Arabic.
+- `StringResourcesTest.everyAdviceSentenceHasAStringResource` fails if a `t("key", …)` in the wording has no English or Arabic string.
+- Still English: plural words inside longer sentences in a few screens.
+
+Not covered by CI: the cards on a device in Arabic (sentence flow, numbers inside right-to-left text), and a native read of the machine-drafted Arabic.
