@@ -5887,7 +5887,7 @@ Tracker K28 (Part K). Eighteenth slice of the Arabic work.
 Not covered by CI: how they read on a device in Arabic.
 
 ## Per-account foreign-charge tolerance (0.179.0)
-CI pending.
+CI run 50594400648 green (after two fixes: the diagnose call and three DAO fakes).
 Tracker K29 (Part K). Chosen by the user from the remaining blocked items.
 
 **What changed**
