@@ -686,14 +686,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.preferences.aiModelName = aiModelName.trim()
         aiEndpointUrl = container.preferences.aiEndpointUrl
         aiModelName = container.preferences.aiModelName
-        aiTestStatus = if (corrected) "Saved — endpoint completed to $normalized" else "Saved"
+        aiTestStatus = if (corrected) container.say("vm_saved_endpoint_completed_to", "Saved — endpoint completed to %1\$s", normalized) else container.say("vm_saved", "Saved")
     }
 
     /** Persists the online-provider API key, encrypted (SecureCredentialStore), never in plain prefs. */
     fun saveAiApiKey() {
         container.credentialStore.aiApiKey = aiApiKeyInput.trim()
         aiApiKeyInput = container.credentialStore.aiApiKey.orEmpty()
-        aiTestStatus = "Saved"
+        aiTestStatus = container.say("vm_saved", "Saved")
     }
 
     fun clearAiApiKey() {
@@ -720,10 +720,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (aiProviderMode == AiProviderMode.ONLINE) saveAiApiKey()
         viewModelScope.launch {
             aiTesting = true
-            aiTestStatus = "Testing…"
+            aiTestStatus = container.say("vm_testing", "Testing…")
             aiTestStatus = container.localAiManager.testConnection().fold(
-                onSuccess = { "Connected — AI server is reachable" },
-                onFailure = { "Failed: ${it.message ?: "unreachable"}" },
+                onSuccess = { container.say("vm_connected_ai_server_is_reachable", "Connected — AI server is reachable") },
+                onFailure = { container.say("vm_failed", "Failed: %1\$s", it.message ?: container.say("vm_unreachable", "unreachable")) },
             )
             aiTesting = false
         }
@@ -745,19 +745,18 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (aiProviderMode == AiProviderMode.ONLINE) saveAiApiKey()
         viewModelScope.launch {
             sendingTestAiMessage = true
-            aiTestMessageStatus = "Sending…"
+            aiTestMessageStatus = container.say("vm_sending", "Sending…")
             val prompt = AiTransactionPrompt.build(TEST_AI_MESSAGE)
             aiTestMessageStatus = container.localAiManager.testGenerate(prompt).fold(
                 onSuccess = { raw ->
                     val parsed = AiResponseParser.parse(raw, container.preferences.defaultCurrency)
                     if (parsed?.transactionIntent == true) {
-                        "Test sent — parsed ${parsed.currency ?: ""} ${parsed.amount ?: ""} at " +
-                            "${parsed.merchant ?: "?"}. See the log below."
+                        container.say("vm_test_sent_parsed", "Test sent — parsed %1\$s %2\$s at %3\$s. See the log below.", parsed.currency ?: "", parsed.amount ?: "", parsed.merchant ?: "?")
                     } else {
-                        "Test sent — response logged below, but it didn't parse as a transaction."
+                        container.say("vm_test_sent_unparsed", "Test sent — response logged below, but it didn't parse as a transaction.")
                     }
                 },
-                onFailure = { "Test failed: ${it.message ?: "unknown error"}" },
+                onFailure = { container.say("vm_test_failed", "Test failed: %1\$s", it.message ?: container.say("vm_unknown_error", "unknown error")) },
             )
             sendingTestAiMessage = false
         }

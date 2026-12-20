@@ -194,7 +194,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             ),
         )
     }.recoverAndRetry("AccountsViewModel", container) { e ->
-        lastError.value = "Couldn't load accounts: ${e.message}"
+        lastError.value = container.say("vm_couldn_t_load_accounts", "Couldn't load accounts: %1\$s", e.message)
         AccountsUiState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountsUiState())
 
@@ -251,7 +251,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                 }
             }.onFailure {
                 container.recordError("AccountsViewModel.applyUpdate", it)
-                lastError.value = "Couldn't update account: ${it.message}"
+                lastError.value = container.say("vm_couldn_t_update_account", "Couldn't update account: %1\$s", it.message)
             }
         }
     }
@@ -284,7 +284,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                 container.transactionRepository.bulkAssignAccountCounted(rows.map { it.id }, id)
             }.onFailure {
                 container.recordError("AccountsViewModel.addFromSuggestion", it)
-                lastError.value = "Couldn't add account: ${it.message}"
+                lastError.value = container.say("vm_couldn_t_add_account", "Couldn't add account: %1\$s", it.message)
             }
         }
     }
@@ -298,7 +298,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                 container.transactionRepository.bulkAssignAccount(rows.map { it.id }, existing.id)
             }.onFailure {
                 container.recordError("AccountsViewModel.linkSuggestion", it)
-                lastError.value = "Couldn't link account: ${it.message}"
+                lastError.value = container.say("vm_couldn_t_link_account", "Couldn't link account: %1\$s", it.message)
             }
         }
     }
@@ -310,7 +310,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             runCatching { container.transactionRepository.setHistoryOnly(ids, true) }
                 .onFailure {
                     container.recordError("AccountsViewModel.markHistoryOnly", it)
-                    lastError.value = "Couldn't mark them as history: ${it.message}"
+                    lastError.value = container.say("vm_couldn_t_mark_them_as_history", "Couldn't mark them as history: %1\$s", it.message)
                 }
         }
     }
@@ -327,7 +327,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             runCatching { container.accountRepository.unarchive(account) }
                 .onFailure {
                     container.recordError("AccountsViewModel.unarchive", it)
-                    lastError.value = "Couldn't restore account: ${it.message}"
+                    lastError.value = container.say("vm_couldn_t_restore_account", "Couldn't restore account: %1\$s", it.message)
                 }
         }
     }
@@ -337,7 +337,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             runCatching { container.accountRepository.save(account) }
                 .onFailure {
                     container.recordError("AccountsViewModel.save", it)
-                    lastError.value = "Couldn't save account: ${it.message}"
+                    lastError.value = container.say("vm_couldn_t_save_account", "Couldn't save account: %1\$s", it.message)
                 }
         }
     }
@@ -347,7 +347,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             runCatching { container.accountRepository.archive(account) }
                 .onFailure {
                     container.recordError("AccountsViewModel.archive", it)
-                    lastError.value = "Couldn't archive account: ${it.message}"
+                    lastError.value = container.say("vm_couldn_t_archive_account", "Couldn't archive account: %1\$s", it.message)
                 }
         }
     }
@@ -357,7 +357,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             runCatching { container.accountRepository.delete(account) }
                 .onFailure {
                     container.recordError("AccountsViewModel.delete", it)
-                    lastError.value = "Couldn't delete account: ${it.message}"
+                    lastError.value = container.say("vm_couldn_t_delete_account", "Couldn't delete account: %1\$s", it.message)
                 }
         }
     }
@@ -383,7 +383,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                 container.transactionRepository.recordAdjustment(adjustment, reason?.name, note)
             }.onFailure {
                 container.recordError("AccountsViewModel.adjustBalance", it)
-                lastError.value = "Couldn't adjust balance: ${it.message}"
+                lastError.value = container.say("vm_couldn_t_adjust_balance", "Couldn't adjust balance: %1\$s", it.message)
             }
         }
     }

@@ -950,4 +950,27 @@
     <string name="vm_keywords_need_at_least_3_characters">تحتاج الكلمات المفتاحية إلى 3 أحرف على الأقل</string>
     <string name="vm_messages_like_this_one_will_be_skipped_f">ستُتجاهل الرسائل المشابهة لهذه من الآن فصاعدًا</string>
     <string name="vm_that_sample_has_no_words_to_match_on_pas">لا توجد كلمات في هذه العينة للمطابقة — الصق نص الرسالة نفسه</string>
+    <string name="vm_enter_a_name">أدخل اسمًا</string>
+    <string name="vm_that_name_is_empty_or_already_used">الاسم فارغ أو مستخدم بالفعل</string>
+    <string name="vm_couldn_t_load_accounts">تعذّر تحميل الحسابات: %1$s</string>
+    <string name="vm_couldn_t_update_account">تعذّر تحديث الحساب: %1$s</string>
+    <string name="vm_couldn_t_add_account">تعذّرت إضافة الحساب: %1$s</string>
+    <string name="vm_couldn_t_link_account">تعذّر ربط الحساب: %1$s</string>
+    <string name="vm_couldn_t_mark_them_as_history">تعذّر وضعها كسجل: %1$s</string>
+    <string name="vm_couldn_t_restore_account">تعذّرت استعادة الحساب: %1$s</string>
+    <string name="vm_couldn_t_save_account">تعذّر حفظ الحساب: %1$s</string>
+    <string name="vm_couldn_t_archive_account">تعذّرت أرشفة الحساب: %1$s</string>
+    <string name="vm_couldn_t_delete_account">تعذّر حذف الحساب: %1$s</string>
+    <string name="vm_couldn_t_adjust_balance">تعذّر تعديل الرصيد: %1$s</string>
+    <string name="vm_saved_endpoint_completed_to">تم الحفظ — اكتمل العنوان إلى %1$s</string>
+    <string name="vm_saved">تم الحفظ</string>
+    <string name="vm_testing">جارٍ الاختبار…</string>
+    <string name="vm_sending">جارٍ الإرسال…</string>
+    <string name="vm_dashboard_couldn_t_load">تعذّر تحميل الرئيسية: %1$s</string>
+    <string name="vm_connected_ai_server_is_reachable">تم الاتصال — خادم الذكاء الاصطناعي متاح</string>
+    <string name="vm_unreachable">غير متاح</string>
+    <string name="vm_test_sent_parsed">تم إرسال الاختبار — حُلّل %1$s %2$s لدى %3$s. راجع السجل أدناه.</string>
+    <string name="vm_test_sent_unparsed">تم إرسال الاختبار — سُجّلت الاستجابة أدناه، لكنها لم تُحلَّل كمعاملة.</string>
+    <string name="vm_test_failed">فشل الاختبار: %1$s</string>
+    <string name="vm_unknown_error">خطأ غير معروف</string>
 </resources>

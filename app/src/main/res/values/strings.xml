@@ -854,4 +854,27 @@
     <string name="vm_keywords_need_at_least_3_characters">Keywords need at least 3 characters</string>
     <string name="vm_messages_like_this_one_will_be_skipped_f">Messages like this one will be skipped from now on</string>
     <string name="vm_that_sample_has_no_words_to_match_on_pas">That sample has no words to match on — paste the message text itself</string>
+    <string name="vm_enter_a_name">Enter a name</string>
+    <string name="vm_that_name_is_empty_or_already_used">That name is empty or already used</string>
+    <string name="vm_couldn_t_load_accounts">Couldn\'t load accounts: %1$s</string>
+    <string name="vm_couldn_t_update_account">Couldn\'t update account: %1$s</string>
+    <string name="vm_couldn_t_add_account">Couldn\'t add account: %1$s</string>
+    <string name="vm_couldn_t_link_account">Couldn\'t link account: %1$s</string>
+    <string name="vm_couldn_t_mark_them_as_history">Couldn\'t mark them as history: %1$s</string>
+    <string name="vm_couldn_t_restore_account">Couldn\'t restore account: %1$s</string>
+    <string name="vm_couldn_t_save_account">Couldn\'t save account: %1$s</string>
+    <string name="vm_couldn_t_archive_account">Couldn\'t archive account: %1$s</string>
+    <string name="vm_couldn_t_delete_account">Couldn\'t delete account: %1$s</string>
+    <string name="vm_couldn_t_adjust_balance">Couldn\'t adjust balance: %1$s</string>
+    <string name="vm_saved_endpoint_completed_to">Saved — endpoint completed to %1$s</string>
+    <string name="vm_saved">Saved</string>
+    <string name="vm_testing">Testing…</string>
+    <string name="vm_sending">Sending…</string>
+    <string name="vm_dashboard_couldn_t_load">Dashboard couldn\'t load: %1$s</string>
+    <string name="vm_connected_ai_server_is_reachable">Connected — AI server is reachable</string>
+    <string name="vm_unreachable">unreachable</string>
+    <string name="vm_test_sent_parsed">Test sent — parsed %1$s %2$s at %3$s. See the log below.</string>
+    <string name="vm_test_sent_unparsed">Test sent — response logged below, but it didn\'t parse as a transaction.</string>
+    <string name="vm_test_failed">Test failed: %1$s</string>
+    <string name="vm_unknown_error">unknown error</string>
 </resources>

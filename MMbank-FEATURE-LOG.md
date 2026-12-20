@@ -5919,3 +5919,10 @@ CI run 50595901058 green.
 Not covered by CI: how each message reads on screen.
 
 CI run 50596447262 green.
+
+## Remaining view-model messages (0.179.4)
+- Labels, Accounts and Dashboard view models and the AI test statuses use `AppContainer.say` too (23 more `vm_*` strings, en and ar). A grep over every `*ViewModel.kt` for message, status and error assignments finds nothing else except the two "Rates:" / "Binance:" prefixes in the dashboard refresh report, left as they are. The key test now scans all six files.
+
+Not covered by CI: how the messages read on screen; Arabic is a machine draft.
+
+CI pending.

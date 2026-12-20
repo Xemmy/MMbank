@@ -368,7 +368,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         .recoverAndRetry("DashboardViewModel", container) { e ->
         // Never let a bad row (or a rates/DB hiccup) take the whole app down —
         // show a dismissible message, then resubscribe so balances stay live.
-        DashboardUiState(message = "Dashboard couldn't load: ${e.message}")
+        DashboardUiState(message = container.say("vm_dashboard_couldn_t_load", "Dashboard couldn't load: %1\$s", e.message))
     }
 
     private val senderLabels = container.senderLabelRepository.observeLabels()

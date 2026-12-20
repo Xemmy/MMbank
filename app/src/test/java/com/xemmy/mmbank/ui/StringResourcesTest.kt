@@ -90,6 +90,9 @@ class StringResourcesTest {
             "ui/screens/settings/SettingsViewModel.kt",
             "ui/screens/settings/ImportMessagesViewModel.kt",
             "ui/screens/transactions/TransactionsViewModel.kt",
+            "ui/screens/labels/LabelsViewModel.kt",
+            "ui/screens/accounts/AccountsViewModel.kt",
+            "ui/screens/dashboard/DashboardViewModel.kt",
         )
         val keys = files.flatMap { f ->
             val src = listOf(
