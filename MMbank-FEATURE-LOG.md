@@ -5806,6 +5806,7 @@ Tracker K20 (Part K). Tenth slice of the Arabic work.
 Not covered by CI: the text on a device.
 
 ## Arabic: weekly digest (0.177.5)
+CI green: run 50588267565.
 Tracker K21 (Part K). Eleventh slice of the Arabic work.
 
 **What changed**
