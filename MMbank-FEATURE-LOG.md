@@ -6040,3 +6040,5 @@ Not covered by CI:
 - Home, Insights, Cash flow / Spending detail and Activity (filters, payment sheet, editor) as drawn in Arabic.
 - The right-to-left order of insight sentences that mix Arabic words and amounts.
 - The editor's kind and account dropdown labels in Arabic.
+
+CI: run 50669110270 green. The first APK attempt hit the KSP "plugin not found" infrastructure error, and a re-run of the failed jobs passed; the unit tests were green on the first attempt.
