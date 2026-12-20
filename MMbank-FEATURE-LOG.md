@@ -5617,6 +5617,8 @@ Tests: `MerchantTypeRulesTest` additions (offer shown with its wording, hidden f
 Not covered by CI: the button on the real sheet (placement, closing after the tap, hiding once the rule exists), the shop lookup on real merchant names, the card wording on a phone.
 
 ## "Matched to" line and the installment switch (0.167.0)
+CI green: run 50576744180 (commit 14b1122): unit tests, debug APK and publish.
+
 Tracker K6 (Part K). Two small gaps from `MMbank-WHATS-LEFT.md` section 4.
 
 **What changed**

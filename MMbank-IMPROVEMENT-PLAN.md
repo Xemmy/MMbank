@@ -964,7 +964,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K3 | AI fallback for what the shop list can't place | 0.163.0 | ✅ 0.163.0 (CI run 50529188819 green) |
 | K4 | Shop-type rules ("always file cafés under Coffee") and learning from corrections | 0.164.0 | ✅ 0.164.0 (CI run 50547061121 green) |
 | K5 | "Always file cafés under Coffee" button on a payment's detail sheet, and the Data health card says how many payments the shop list filed | 0.166.0 | ✅ 0.166.0 (CI run 50573646866 green) |
-| K6 | "Matched to …" line on the payment detail sheet, and a Pay Later editor switch for "each payment when paid" (`sourceIsInstallment`) | 0.167.0 | ✅ 0.167.0 (CI run pending) |
+| K6 | "Matched to …" line on the payment detail sheet, and a Pay Later editor switch for "each payment when paid" (`sourceIsInstallment`) | 0.167.0 | ✅ 0.167.0 (CI run 50576744180 green) |
 
 ## Where things stand after 0.99.0
 
