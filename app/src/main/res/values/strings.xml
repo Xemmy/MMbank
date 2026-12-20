@@ -430,4 +430,22 @@
     <string name="channel_unusual_charges_about">Alerts when a new charge is far above what that merchant usually costs you.</string>
     <string name="channel_subscription_renewals_name">Subscription renewals</string>
     <string name="channel_subscription_renewals_about">Reminders shortly before a detected subscription renews.</string>
+    <string name="widget_locked">Locked. Open MMbank to unlock.</string>
+    <string name="widget_hidden">Balances are hidden.</string>
+    <string name="widget_title_net_worth">Net worth</string>
+    <string name="widget_title_spent_month">Spent this month</string>
+    <string name="widget_title_budgets">Budgets</string>
+    <string name="widget_title_daily">Daily budget</string>
+    <string name="widget_empty_net_worth">Add an account to see your net worth.</string>
+    <string name="widget_empty_spending">Nothing spent yet this month.</string>
+    <string name="widget_empty_budgets">Set a budget in MMbank to see it here.</string>
+    <string name="widget_empty_daily">Set a monthly budget in Settings to see today\'s allowance.</string>
+    <string name="widget_change_30d">%1$s in 30 days</string>
+    <string name="widget_left_today">%1$s left today</string>
+    <string name="widget_spent_of">%1$s of %2$s spent</string>
+    <string name="widget_review_uncategorized">Review uncategorized ›</string>
+    <string name="channel_spend_day_name">Big spending days</string>
+    <string name="channel_spend_day_about">When a day\'s spending passes twice your usual daily spending.</string>
+    <string name="channel_payday_name">Payday reminders</string>
+    <string name="channel_payday_about">On payday: a reminder to move your savings first.</string>
 </resources>

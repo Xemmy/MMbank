@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.widgets
 
 import android.content.Context
 import android.content.Intent
+import com.xemmy.mmbank.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -108,21 +109,21 @@ internal suspend fun <T> GlanceAppWidget.provideGated(
 /** Net worth and its 30-day change. */
 class BalanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideGated(context, ::loadBalanceWidget) { state -> WidgetFrame(title = "Net worth") { BalanceBody(state) } }
+        provideGated(context, ::loadBalanceWidget) { state -> WidgetFrame(title = wstr(R.string.widget_title_net_worth)) { BalanceBody(state) } }
     }
 }
 
 /** This month's spending and its biggest categories. */
 class SpendingWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideGated(context, ::loadSpendingWidget) { state -> WidgetFrame(title = "Spent this month") { SpendingBody(state) } }
+        provideGated(context, ::loadSpendingWidget) { state -> WidgetFrame(title = wstr(R.string.widget_title_spent_month)) { SpendingBody(state) } }
     }
 }
 
 /** Up to four capped categories with bars. */
 class BudgetsWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideGated(context, ::loadBudgetsWidget) { state -> WidgetFrame(title = "Budgets") { BudgetsBody(state) } }
+        provideGated(context, ::loadBudgetsWidget) { state -> WidgetFrame(title = wstr(R.string.widget_title_budgets)) { BudgetsBody(state) } }
     }
 }
 
@@ -137,6 +138,10 @@ class SpendingWidgetReceiver : GlanceAppWidgetReceiver() {
 class BudgetsWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = BudgetsWidget()
 }
+
+@Composable
+internal fun wstr(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
+    LocalContext.current.getString(id, *args)
 
 @Composable
 private fun WidgetFrame(title: String, content: @Composable () -> Unit) {
@@ -164,25 +169,25 @@ private fun Message(text: String) {
 @Composable
 internal fun <T> StateBody(state: WidgetState<T>, empty: String, normal: @Composable (T) -> Unit) {
     when (state) {
-        WidgetState.Locked -> Message("Locked. Open MMbank to unlock.")
-        WidgetState.Hidden -> Message("Balances are hidden.")
+        WidgetState.Locked -> Message(wstr(R.string.widget_locked))
+        WidgetState.Hidden -> Message(wstr(R.string.widget_hidden))
         WidgetState.Empty -> Message(empty)
         is WidgetState.Normal -> normal(state.data)
     }
 }
 
 @Composable
-private fun BalanceBody(state: WidgetState<BalanceWidgetData>) = StateBody(state, "Add an account to see your net worth.") { d ->
+private fun BalanceBody(state: WidgetState<BalanceWidgetData>) = StateBody(state, wstr(R.string.widget_empty_net_worth)) { d ->
     val c = widgetColors(LocalContext.current)
     Text(d.netWorth.asMoney(d.currency), style = TextStyle(color = c.text, fontWeight = FontWeight.Bold))
     d.change30d?.let { change ->
         val sign = when (WidgetData.changeSign(change)) { 1 -> "+"; -1 -> "−"; else -> "" }
-        Text("$sign${abs(change).asMoney(d.currency)} in 30 days", style = TextStyle(color = c.muted))
+        Text(wstr(R.string.widget_change_30d, "$sign${abs(change).asMoney(d.currency)}"), style = TextStyle(color = c.muted))
     }
 }
 
 @Composable
-private fun SpendingBody(state: WidgetState<SpendingWidgetData>) = StateBody(state, "Nothing spent yet this month.") { d ->
+private fun SpendingBody(state: WidgetState<SpendingWidgetData>) = StateBody(state, wstr(R.string.widget_empty_spending)) { d ->
     val c = widgetColors(LocalContext.current)
     Text(d.spentThisMonth.asMoney(d.currency), style = TextStyle(color = c.text, fontWeight = FontWeight.Bold))
     d.top.forEach { line ->
@@ -194,7 +199,7 @@ private fun SpendingBody(state: WidgetState<SpendingWidgetData>) = StateBody(sta
 }
 
 @Composable
-private fun BudgetsBody(state: WidgetState<BudgetsWidgetData>) = StateBody(state, "Set a budget in MMbank to see it here.") { d ->
+private fun BudgetsBody(state: WidgetState<BudgetsWidgetData>) = StateBody(state, wstr(R.string.widget_empty_budgets)) { d ->
     val c = widgetColors(LocalContext.current)
     d.lines.forEach { line ->
         Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {

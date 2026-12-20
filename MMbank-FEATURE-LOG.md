@@ -5774,3 +5774,12 @@ Tracker K17 (Part K). First step of the right-to-left pass.
 - The month switcher in the monthly report and the row arrows in Settings and Insights now use the auto-mirrored icons, so they point the right way in Arabic. A scan found no other fixed left/right icons or `TextAlign.Left/Right` in the app; back arrows and the period bar already mirror.
 
 Not covered by CI: the rest of the RTL pass needs a device: charts (should stay left-to-right in time), amount alignment, widgets.
+
+## Arabic: widgets and nudge channels (0.177.2)
+Tracker K18 (Part K). Eighth slice of the Arabic work.
+
+**What changed**
+- The four home-screen widgets (Net worth, Spent this month, Budgets, Daily budget) take their titles, "locked / hidden / empty" messages, "in 30 days", "left today", "x of y spent" and "Review uncategorized" from string resources with Arabic versions (`wstr` in `GlanceWidgets.kt`). Amounts, category names and the widget picker labels are unchanged.
+- The "Big spending days" and "Payday reminders" channels' names and descriptions are translated (same caveat as 0.177.0: existing installs keep the old channel text until it is recreated).
+
+Not covered by CI: widget rendering in Arabic on a launcher, line wrapping in small widgets.

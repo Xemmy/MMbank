@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.util
 
 import android.app.NotificationChannel
+import com.xemmy.mmbank.R
 import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
@@ -27,8 +28,8 @@ object NudgeNotificationHelper {
     fun postSpendDay(context: Context, day: SpendAlert.Day, currencyCode: String) {
         val (title, text) = SpendAlert.message(day) { it.asMoney(currencyCode) }
         ensureChannel(
-            context, SPEND_DAY_CHANNEL, "Big spending days",
-            "When a day's spending passes twice your usual daily spending.",
+            context, SPEND_DAY_CHANNEL, context.getString(R.string.channel_spend_day_name),
+            context.getString(R.string.channel_spend_day_about),
         )
         post(context, SPEND_DAY_CHANNEL, SPEND_DAY_ID, AlertKind.SPEND_DAY, title, text)
     }
@@ -36,8 +37,8 @@ object NudgeNotificationHelper {
     fun postPayday(context: Context, amount: Double?, currencyCode: String) {
         val (title, text) = PaydayReminder.message(amount) { it.asMoney(currencyCode) }
         ensureChannel(
-            context, PAYDAY_CHANNEL, "Payday reminders",
-            "On payday: a reminder to move your savings first.",
+            context, PAYDAY_CHANNEL, context.getString(R.string.channel_payday_name),
+            context.getString(R.string.channel_payday_about),
         )
         post(context, PAYDAY_CHANNEL, PAYDAY_ID, AlertKind.PAYDAY, title, text)
     }

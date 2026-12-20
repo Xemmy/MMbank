@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.widgets
 
 import android.content.Context
 import android.content.Intent
+import com.xemmy.mmbank.R
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
@@ -111,20 +112,23 @@ private fun DailyBudgetWidgetContent(state: WidgetState<WidgetPacing>) {
             .padding(12.dp)
             .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
     ) {
-        Text("Daily budget", style = TextStyle(color = WIDGET_TEXT, fontWeight = FontWeight.Medium))
-        StateBody(state, "Set a monthly budget in Settings to see today's allowance.") { pacing ->
+        Text(wstr(R.string.widget_title_daily), style = TextStyle(color = WIDGET_TEXT, fontWeight = FontWeight.Medium))
+        StateBody(state, wstr(R.string.widget_empty_daily)) { pacing ->
             Text(
-                pacing.remaining.asMoney(pacing.currencyCode) + " left today",
+                wstr(R.string.widget_left_today, pacing.remaining.asMoney(pacing.currencyCode)),
                 style = TextStyle(color = WIDGET_TEXT, fontWeight = FontWeight.Bold),
             )
             Text(
-                pacing.spentToday.asMoney(pacing.currencyCode) + " of " +
-                    pacing.allowance.asMoney(pacing.currencyCode) + " spent",
+                wstr(
+                    R.string.widget_spent_of,
+                    pacing.spentToday.asMoney(pacing.currencyCode),
+                    pacing.allowance.asMoney(pacing.currencyCode),
+                ),
                 style = TextStyle(color = WIDGET_TEXT_MUTED),
             )
         }
         Text(
-            "Review uncategorized ›",
+            wstr(R.string.widget_review_uncategorized),
             style = TextStyle(color = WIDGET_ACCENT, fontWeight = FontWeight.Medium),
             modifier = GlanceModifier.clickable(
                 actionStartActivity(
