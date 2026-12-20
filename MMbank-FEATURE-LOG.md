@@ -5725,6 +5725,7 @@ Tests: `StringResourcesTest` covers the new strings.
 Not covered by CI: how the Arabic reads on screen, wrapping of long labels, and the RTL layout.
 
 ## Arabic: remaining screens' plain texts (0.174.0)
+CI green: run 50583361470 (commit 6f777b0): unit tests, debug APK and publish.
 Tracker K13 (Part K). Fourth slice of the Arabic work.
 
 **What changed**
