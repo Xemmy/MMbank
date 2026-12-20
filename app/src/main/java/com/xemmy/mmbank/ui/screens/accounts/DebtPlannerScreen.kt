@@ -241,6 +241,7 @@ fun DebtPlannerScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val base = state.baseCurrency
     val money = { v: BigDecimal -> moneyLabel(v, base, hidden) }
+    val say = rememberSay()
 
     MMScaffold(
         title = stringResource(R.string.accounts_pay_off_debts),
@@ -293,7 +294,7 @@ fun DebtPlannerScreen(
             val avalanche = state.avalanche
             val snowball = state.snowball
             if (avalanche != null && snowball != null) {
-                compareStrategies(avalanche, snowball, rememberSay(), money)?.let { line ->
+                compareStrategies(avalanche, snowball, say, money)?.let { line ->
                     item(key = "compare") {
                         Text(line, style = MaterialTheme.typography.titleSmall, color = MMTheme.colors.moneyIn)
                     }
