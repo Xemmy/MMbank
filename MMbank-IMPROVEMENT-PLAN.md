@@ -991,7 +991,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K30 | Plan card status lines localised (`PlanStatus` takes an injected `PlanSay`, `plan_status_*` strings in en and ar) | 0.179.1 | ✅ 0.179.1 (CI run 50595202610 green) |
 | K31 | Counted status sentences in view models (export done, assign person) as plurals via `AppContainer.counted`, en and ar | 0.179.2 | ✅ 0.179.2 (CI run 50595901058 green) |
 | K32 | Every status message in Settings, Import messages and Activity export view models through `AppContainer.say` (`vm_*` strings, en and ar) | 0.179.3 | ✅ 0.179.3 (CI run 50596447262 green) |
-| K33 | Same for Labels, Accounts and Dashboard view models, plus the AI test statuses (23 more `vm_*` strings); a sweep of every ViewModel for message/error assignments leaves only the two "Rates:"/"Binance:" refresh prefixes | 0.179.4 | ⏳ 0.179.4 (CI pending) |
+| K33 | Same for Labels, Accounts and Dashboard view models, plus the AI test statuses (23 more `vm_*` strings); a sweep of every ViewModel for message/error assignments leaves only the two "Rates:"/"Binance:" refresh prefixes | 0.179.4 | ✅ 0.179.4 (CI run 50597138920 green) |
 
 ## Where things stand after 0.99.0
 

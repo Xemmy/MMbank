@@ -5925,4 +5925,4 @@ CI run 50596447262 green.
 
 Not covered by CI: how the messages read on screen; Arabic is a machine draft.
 
-CI pending.
+CI run 50597138920 green.
