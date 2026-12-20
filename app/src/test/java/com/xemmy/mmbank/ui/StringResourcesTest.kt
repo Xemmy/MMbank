@@ -121,4 +121,57 @@ class StringResourcesTest {
         assertTrue("Missing English status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
         assertTrue("Missing Arabic status strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
     }
+
+    private fun screenSources(): List<File> {
+        val root = listOf("src/main/java/com/xemmy/mmbank/ui/screens", "app/src/main/java/com/xemmy/mmbank/ui/screens")
+            .map(::File).first { it.isDirectory }
+        return root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    }
+
+    /** `say("key", "English", …)` from ui/util/Say.kt: the key must exist in both languages. */
+    @Test fun everyScreenSaySentenceHasAStringResource() {
+        val keys = screenSources()
+            .filterNot { it.path.replace('\\', '/').endsWith("plan/PlanStatus.kt") } // its keys carry a plan_status_ prefix, checked above
+            .flatMap { f -> Regex("""(?<![.\w])say\("([a-z0-9_]+)",""").findAll(f.readText()).map { it.groupValues[1] }.toList() }
+            .toSet()
+        assertTrue("Screen say() keys not found in the source", keys.size >= 20)
+        assertTrue("Missing English say strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
+        assertTrue("Missing Arabic say strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
+    }
+
+    /**
+     * Ratchet on English text written straight into screens (`Text("…")`, `title = "…"`, `DetailRow("…"` …)
+     * instead of a string resource. Lower [MAX_SCREEN_LITERALS] as screens move to strings.xml; never raise it.
+     */
+    @Test fun englishLiteralsInScreensOnlyGoDown() {
+        val count = screenSources().sumOf { englishUiLiterals(it.readText()).size }
+        assertTrue("English UI literals in screens rose to $count (cap $MAX_SCREEN_LITERALS): use stringResource/say", count <= MAX_SCREEN_LITERALS)
+    }
+
+    @Test fun literalCounterSeesOnlyEnglishText() {
+        val src = """
+            Text("Recent activity")
+            Text(
+                "Plan paying off ${'$'}{n} debts",
+            )
+            title = "Edit"
+            Text(stringResource(R.string.x))
+            Text("${'$'}name · ${'$'}{amount}")
+            label = "12"
+        """
+        assertEquals(listOf("Recent activity", "Plan paying off ${'$'}{n} debts", "Edit"), englishUiLiterals(src))
+    }
+
+    companion object {
+        const val MAX_SCREEN_LITERALS = 317
+
+        private val UI_LITERAL = Regex(
+            """(?:\bText\(\s*|\b(?:title|label|subtitle|text|placeholder|message|supportingText|actionLabel|confirmLabel|description)\s*=\s*|\bDetailRow\(\s*)"((?:[^"\\\n]|\\.)*)""""
+        )
+
+        fun englishUiLiterals(src: String): List<String> = UI_LITERAL.findAll(src).map { it.groupValues[1] }.filter { literal ->
+            val text = literal.replace(Regex("""\$\{[^}]*\}"""), "").replace(Regex("""\$[A-Za-z_]\w*"""), "")
+            Regex("[A-Za-z]{2,}").containsMatchIn(text)
+        }.toList()
+    }
 }

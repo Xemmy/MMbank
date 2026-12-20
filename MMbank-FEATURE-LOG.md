@@ -5995,3 +5995,18 @@ Tracker L8 (Part L).
 Tests: `ScreenLayoutTest` (an old Insights layout drops the six rows and gets the link after Copilot; a reordered layout keeps its order), `PlanHubTest` (new order, Upcoming alone at the top, groups contiguous, `grouped()` shows every tool once), `SettingsGroupsTest` (new group order, no one-row group, App and Data & connections contents).
 
 Not covered by CI: the screens as drawn (Insights without the rows, the Plan hub headings, the Settings groups, in English and Arabic), the "Plan tools" row landing on the Plan tab with the bar highlighted, and a real saved Insights layout after the update.
+
+CI: run 50665065068 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## Accounts in Arabic (0.184.0)
+Tracker L9 (Part L).
+
+**What changed**
+- Every text on the Accounts screens now comes from string resources in English and Arabic: the account list (cards, loan lines, the "differs from your bank" line, archived toggle, the history-only and archive dialogs, the debt-planner card), the account form (fields, sections, validation messages, the duplicate warning and the paste example's caption), account history (filters, empty states), the debt planner, the quick-add sheet and the "messages from an unknown account" card. 166 new strings in each language.
+- Helpers that are unit-tested (`AccountFormValidator.errors`, `accountTypeLabel`, `QuickAddPlanner.primaryLabel`/`summary`, `compareStrategies`, `emptyMessage`) take a `Say` (`ui/util/Say.kt`): `Say.English` by default, so the tests keep their English, and `rememberSay()` on screens, which reads the string by key in the app language.
+- Left in English on purpose: the paste example's field lines (`Bank Name:`, `IBAN:` …, the paste reader looks for those words), the notes the app stores on a row ("Balance adjustment"), and the field names reported by the matcher.
+
+Tests: `StringResourcesTest.everyScreenSaySentenceHasAStringResource` (every `say("key", …)` on a screen has an English and an Arabic string), `englishLiteralsInScreensOnlyGoDown` (English text written into screens, `Text("…")`, `title = "…"`, `DetailRow("…"` and the like, is capped at 317 and may only fall) with `literalCounterSeesOnlyEnglishText`; the existing parity and placeholder checks cover the new strings.
+
+Not covered by CI: the Accounts screens as drawn in Arabic (lengths, line breaks, right-to-left order of mixed text such as "AED 120 of AED 5,000 · 2% used"), and that every `say` key resolves on a device (the fallback is the English text).
+

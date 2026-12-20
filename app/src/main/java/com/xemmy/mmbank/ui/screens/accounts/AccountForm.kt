@@ -15,14 +15,14 @@ internal fun parseMoneyInput(raw: String): BigDecimal? =
     com.xemmy.mmbank.util.AmountInput.parse(raw)
 
 /** Human name for an account type, for pickers and labels. */
-internal fun accountTypeLabel(type: AccountType): String = when (type) {
-    AccountType.CHECKING -> "Current / checking"
-    AccountType.SAVINGS -> "Savings"
-    AccountType.CASH -> "Cash wallet"
-    AccountType.CREDIT_CARD -> "Credit card"
-    AccountType.LOAN -> "Loan"
-    AccountType.CRYPTO_SPOT -> "Crypto"
-    AccountType.INVESTMENT -> "Investment"
+internal fun accountTypeLabel(type: AccountType, say: Say = Say.English): String = when (type) {
+    AccountType.CHECKING -> say("accounts_type_checking", "Current / checking")
+    AccountType.SAVINGS -> say("accounts_type_savings", "Savings")
+    AccountType.CASH -> say("accounts_type_cash", "Cash wallet")
+    AccountType.CREDIT_CARD -> say("accounts_type_credit_card", "Credit card")
+    AccountType.LOAN -> say("accounts_type_loan", "Loan")
+    AccountType.CRYPTO_SPOT -> say("accounts_type_crypto", "Crypto")
+    AccountType.INVESTMENT -> say("accounts_type_investment", "Investment")
 }
 
 /** Which optional sections the account form shows for a type. */
@@ -76,38 +76,40 @@ internal fun parseFxTolerance(raw: String): Double? =
 internal object AccountFormValidator {
 
     /** Field -> problem, for every field that's filled in wrong. Empty = savable. */
-    fun errors(input: AccountFormInput): Map<AccountField, String> = buildMap {
-        if (input.name.isBlank()) put(AccountField.NAME, "Give it a name")
-        if (!input.currency.trim().matches(Regex("[A-Za-z]{3}"))) put(AccountField.CURRENCY, "3-letter code, e.g. AED")
-        if (parseMoneyInput(input.openingBalance.ifBlank { "0" }) == null) put(AccountField.OPENING, "Not a number")
+    fun errors(input: AccountFormInput, say: Say = Say.English): Map<AccountField, String> = buildMap {
+        val notANumber = say("accounts_error_not_a_number", "Not a number")
+        val day = say("accounts_error_day", "Day 1-31")
+        if (input.name.isBlank()) put(AccountField.NAME, say("accounts_error_name", "Give it a name"))
+        if (!input.currency.trim().matches(Regex("[A-Za-z]{3}"))) put(AccountField.CURRENCY, say("accounts_error_currency", "3-letter code, e.g. AED"))
+        if (parseMoneyInput(input.openingBalance.ifBlank { "0" }) == null) put(AccountField.OPENING, notANumber)
         if (input.fxTolerance.isNotBlank()) {
             val pct = parseFxTolerance(input.fxTolerance)
-            if (pct == null || pct < 0.0 || pct > 30.0) put(AccountField.FX_TOLERANCE, "0 to 30")
+            if (pct == null || pct < 0.0 || pct > 30.0) put(AccountField.FX_TOLERANCE, say("accounts_error_fx_tolerance", "0 to 30"))
         }
 
         if (input.type.isCreditCard()) {
             if (input.creditLimit.isNotBlank()) {
                 val limit = parseMoneyInput(input.creditLimit)
-                if (limit == null || limit.signum() <= 0) put(AccountField.CREDIT_LIMIT, "A positive amount")
+                if (limit == null || limit.signum() <= 0) put(AccountField.CREDIT_LIMIT, say("accounts_error_positive", "A positive amount"))
             }
-            if (!isDayOrBlank(input.statementDay)) put(AccountField.STATEMENT_DAY, "Day 1-31")
+            if (!isDayOrBlank(input.statementDay)) put(AccountField.STATEMENT_DAY, day)
         }
         if (input.type.isCreditCard() || input.type.isLoan()) {
-            if (!isDayOrBlank(input.dueDay)) put(AccountField.DUE_DAY, "Day 1-31")
+            if (!isDayOrBlank(input.dueDay)) put(AccountField.DUE_DAY, day)
         }
         if (input.type.isLoan()) {
             if (input.outstanding.isNotBlank() && parseMoneyInput(input.outstanding) == null) {
-                put(AccountField.OUTSTANDING, "Not a number")
+                put(AccountField.OUTSTANDING, notANumber)
             }
             if (input.nextInstallment.isNotBlank() && parseMoneyInput(input.nextInstallment) == null) {
-                put(AccountField.INSTALLMENT, "Not a number")
+                put(AccountField.INSTALLMENT, notANumber)
             }
             if (input.profitRate.isNotBlank()) {
                 val rate = input.profitRate.trim().removeSuffix("%").trim().toDoubleOrNull()
-                if (rate == null || rate < 0) put(AccountField.PROFIT_RATE, "A rate like 5.49")
+                if (rate == null || rate < 0) put(AccountField.PROFIT_RATE, say("accounts_error_rate", "A rate like 5.49"))
             }
             if (input.maturity.isNotBlank() && parseIsoDate(input.maturity) == null) {
-                put(AccountField.MATURITY, "Use YYYY-MM-DD")
+                put(AccountField.MATURITY, say("accounts_error_date", "Use YYYY-MM-DD"))
             }
         }
     }

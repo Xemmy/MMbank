@@ -151,7 +151,7 @@ fun AccountHistoryScreen(
         if (account == null || result == null) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
                 Text(
-                    if (state.loaded) "This account no longer exists." else "Loading…",
+                    if (state.loaded) stringResource(R.string.accounts_this_account_no_longer_exists) else stringResource(R.string.cash_flow_detail_loading),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -168,7 +168,7 @@ fun AccountHistoryScreen(
 
         if (result.items.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
-                Text(emptyMessage(state.filter, result.changeCount), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
+                Text(emptyMessage(state.filter, result.changeCount, rememberSay()), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
             }
         } else {
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,32 +183,32 @@ fun AccountHistoryScreen(
     }
 }
 
-internal fun emptyMessage(filter: AccountTimeline.Filter, changeCount: Int): String = when {
+internal fun emptyMessage(filter: AccountTimeline.Filter, changeCount: Int, say: Say = Say.English): String = when {
     filter == AccountTimeline.Filter.ALL ->
-        "Nothing here yet. Transactions on this account, and every change to it, appear in this list."
+        say("accounts_history_empty_all", "Nothing here yet. Transactions on this account, and every change to it, appear in this list.")
     changeCount == 0 ->
-        "No changes recorded yet. From now on, anything that moves this balance (edits, moves, deletions, adjustments) is logged here. Earlier changes weren't recorded."
-    else -> "Nothing under this filter."
+        say("accounts_history_empty_changes", "No changes recorded yet. From now on, anything that moves this balance (edits, moves, deletions, adjustments) is logged here. Earlier changes weren't recorded.")
+    else -> say("accounts_history_empty_filter", "Nothing under this filter.")
 }
 
 @Composable
 private fun SummaryCard(result: AccountTimeline.Result, hidden: Boolean) {
     MMCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            MetaLabel("Balance")
+            MetaLabel(stringResource(R.string.accounts_balance))
             Text(
                 (if (result.mixedCurrency) "≈ " else "") + moneyLabel(result.currentBalance, result.currencyCode, hidden),
                 style = MaterialTheme.typography.titleLarge,
                 color = MMTheme.colors.textPrimary,
             )
             Text(
-                "Opening balance ${moneyLabel(result.openingBalance, result.currencyCode, hidden)}, then every transaction below.",
+                stringResource(R.string.accounts_opening_balance_then_every_transaction_b, moneyLabel(result.openingBalance, result.currencyCode, hidden)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
             if (result.mixedCurrency) {
                 Text(
-                    "Some transactions are in another currency and are added at face value here.",
+                    stringResource(R.string.accounts_some_transactions_are_in_another_currenc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -222,10 +222,10 @@ private fun SummaryCard(result: AccountTimeline.Result, hidden: Boolean) {
 private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summary?, hidden: Boolean) {
     MMCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            MetaLabel("What changed")
+            MetaLabel(stringResource(R.string.accounts_what_changed))
             Text(
                 if (window == null || summary == null) {
-                    "No difference to explain right now: the books match the bank's last balance, or there isn't a bank balance to compare."
+                    stringResource(R.string.accounts_no_difference_to_explain_right_now_the_b)
                 } else {
                     DriftWindow.describe(
                         window = window,
@@ -240,7 +240,7 @@ private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summar
             )
             if (window != null) {
                 Text(
-                    "Showing only what could explain it. Edits made before the last matching balance can't have caused it.",
+                    stringResource(R.string.accounts_showing_only_what_could_explain_it_edits),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -276,7 +276,7 @@ private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hi
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
                 }
                 Text(
-                    "${item.timestampMillis.asDateTime()} · by ${line.by}",
+                    stringResource(R.string.accounts_by, item.timestampMillis.asDateTime(), line.by),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -317,7 +317,7 @@ private fun TransactionRow(item: AccountTimeline.TransactionItem, currencyCode: 
                     color = if (hidden || tx.direction == TransactionDirection.DEBIT) MMTheme.colors.textPrimary else MMTheme.colors.moneyIn,
                 )
                 Text(
-                    "Balance ${moneyLabel(item.balanceAfter, currencyCode, hidden)}",
+                    stringResource(R.string.accounts_balance_2, moneyLabel(item.balanceAfter, currencyCode, hidden)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )

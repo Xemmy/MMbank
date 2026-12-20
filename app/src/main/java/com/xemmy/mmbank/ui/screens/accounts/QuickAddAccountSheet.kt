@@ -58,7 +58,8 @@ internal fun QuickAddAccountSheet(
     var showErrors by remember { mutableStateOf(false) }
     var showPaste by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<QuickAddPlan?>(null) }
-    val errors = AccountFormValidator.errors(AccountFormInput(input.name, input.type, input.currency, input.balance))
+    val say = rememberSay()
+    val errors = AccountFormValidator.errors(AccountFormInput(input.name, input.type, input.currency, input.balance), say)
     val owed = input.type.isCreditCard() || input.type.isLoan()
 
     MMBottomSheet(onDismiss = onDismiss, skipPartiallyExpanded = true) {
@@ -72,13 +73,13 @@ internal fun QuickAddAccountSheet(
         ) {
             Text(stringResource(R.string.quick_add_account_sheet_add_an_account), style = MaterialTheme.typography.titleLarge, color = MMTheme.colors.textPrimary)
             Text(
-                "Add it again later and it updates what you have instead of making a copy.",
+                stringResource(R.string.accounts_add_it_again_later_and_it_updates_what_y),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 com.xemmy.mmbank.domain.model.AccountType.entries.forEach { type ->
-                    MMFilterChip(label = accountTypeLabel(type), selected = type == input.type, onClick = { input = input.copy(type = type) })
+                    MMFilterChip(label = accountTypeLabel(type, say), selected = type == input.type, onClick = { input = input.copy(type = type) })
                 }
             }
             OutlinedTextField(
@@ -104,7 +105,7 @@ internal fun QuickAddAccountSheet(
                     onValueChange = { input = input.copy(balance = it) },
                     label = { Text(stringResource(R.string.quick_add_account_sheet_current_balance)) },
                     isError = showErrors && errors.containsKey(AccountField.OPENING),
-                    supportingText = { Text(if (owed) "Negative = what you owe." else "What it shows right now.") },
+                    supportingText = { Text(if (owed) stringResource(R.string.accounts_negative_what_you_owe) else stringResource(R.string.accounts_what_it_shows_right_now)) },
                     singleLine = true,
                     modifier = Modifier.weight(0.6f),
                 )
@@ -175,16 +176,16 @@ internal fun QuickAddAccountSheet(
             onCancel = { pending = null },
         )
         is QuickAddPlan.Choose -> DuplicateAccountDialog(
-            title = "Which one is it?",
-            lines = listOf("Several accounts match the ${p.matchedOn.label} you typed."),
+            title = stringResource(R.string.accounts_which_one_is_it),
+            lines = listOf(stringResource(R.string.accounts_several_accounts_match_the_you_typed, p.matchedOn.label)),
             actions = p.accounts.map { account ->
-                DuplicateAction("Update ${account.name}", primary = true) {
+                DuplicateAction(stringResource(R.string.accounts_update, account.name), primary = true) {
                     val entered = if (input.balance.isBlank()) null else parseMoneyInput(input.balance)
                     onUpdate(planUpdateOf(p, account, entered), true)
                     pending = null
                     onDismiss()
                 }
-            } + DuplicateAction("None of these, create new") {
+            } + DuplicateAction(stringResource(R.string.accounts_none_of_these_create_new)) {
                 onCreate(p.draft)
                 pending = null
                 onDismiss()
@@ -206,11 +207,11 @@ private fun UpdatePrompt(
     val account = plan.existing
     val weak = plan.strength == AccountUpsertResolver.Strength.WEAK
     DuplicateAccountDialog(
-        title = if (weak) "Same as “${account.name}”?" else "You already have “${account.name}”",
-        lines = QuickAddPlanner.summary(plan) { moneyLabel(it, account.currencyCode, hidden) },
+        title = if (weak) stringResource(R.string.accounts_same_as, account.name) else stringResource(R.string.accounts_you_already_have, account.name),
+        lines = QuickAddPlanner.summary(plan, rememberSay()) { moneyLabel(it, account.currencyCode, hidden) },
         actions = buildList {
-            add(DuplicateAction(QuickAddPlanner.primaryLabel(plan), primary = true, onClick = onUpdate))
-            if (weak) add(DuplicateAction("No, create a separate one", onClick = onCreateSeparate))
+            add(DuplicateAction(QuickAddPlanner.primaryLabel(plan, rememberSay()), primary = true, onClick = onUpdate))
+            if (weak) add(DuplicateAction(stringResource(R.string.accounts_no_create_a_separate_one), onClick = onCreateSeparate))
         },
         onCancel = onCancel,
     )

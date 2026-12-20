@@ -151,7 +151,8 @@ internal fun AccountDialog(
         outstanding = outstanding, nextInstallment = nextInstallment, profitRate = profitRate,
         maturity = maturity, loanNotes = loanNotes, fxTolerance = fxTolerance,
     )
-    val errors = AccountFormValidator.errors(input)
+    val say = rememberSay()
+    val errors = AccountFormValidator.errors(input, say)
     // Name/currency only nag once something's been typed, so a fresh form
     // doesn't open covered in red.
     fun errorFor(field: AccountField, typed: String): String? = errors[field]?.takeIf { typed.isNotBlank() || field !in setOf(AccountField.NAME, AccountField.CURRENCY) }
@@ -160,28 +161,28 @@ internal fun AccountDialog(
     // Live field list for "Copy details" — reflects whatever is currently
     // typed/pasted in this dialog, not just the last-saved account.
     val copyFields: List<Pair<String, String>> = buildList {
-        if (name.isNotBlank()) add("Name" to name)
-        add("Type" to accountTypeLabel(type))
-        if (currency.isNotBlank()) add("Currency" to currency)
-        if (openingBalance.isNotBlank()) add("Opening balance" to openingBalance)
-        if (accountNumber.isNotBlank()) add("Account/card number" to accountNumber)
-        if (type.hasCards() && cardEndings.isNotBlank()) add("Other card numbers" to cardEndings)
-        if (bankName.isNotBlank()) add("Bank name" to bankName)
-        if (accountTitle.isNotBlank()) add("Account title" to accountTitle)
-        if (iban.isNotBlank()) add("IBAN" to iban)
+        if (name.isNotBlank()) add(stringResource(R.string.categories_and_people_name) to name)
+        add(stringResource(R.string.accounts_type) to accountTypeLabel(type, say))
+        if (currency.isNotBlank()) add(stringResource(R.string.subscription_manual_ui_currency) to currency)
+        if (openingBalance.isNotBlank()) add(stringResource(R.string.accounts_opening_balance) to openingBalance)
+        if (accountNumber.isNotBlank()) add(stringResource(R.string.accounts_account_card_number) to accountNumber)
+        if (type.hasCards() && cardEndings.isNotBlank()) add(stringResource(R.string.accounts_other_card_numbers) to cardEndings)
+        if (bankName.isNotBlank()) add(stringResource(R.string.accounts_bank_name) to bankName)
+        if (accountTitle.isNotBlank()) add(stringResource(R.string.accounts_account_title) to accountTitle)
+        if (iban.isNotBlank()) add(stringResource(R.string.accounts_iban) to iban)
         if (swift.isNotBlank()) add("SWIFT/BIC" to swift)
         if (type.isCreditCard()) {
-            if (creditLimit.isNotBlank()) add("Credit limit" to creditLimit)
-            if (statementDay.isNotBlank()) add("Statement day" to statementDay)
-            if (dueDay.isNotBlank()) add("Payment due day" to dueDay)
+            if (creditLimit.isNotBlank()) add(stringResource(R.string.accounts_credit_limit) to creditLimit)
+            if (statementDay.isNotBlank()) add(stringResource(R.string.accounts_statement_day) to statementDay)
+            if (dueDay.isNotBlank()) add(stringResource(R.string.accounts_payment_due_day) to dueDay)
         }
         if (type.isLoan()) {
-            if (outstanding.isNotBlank()) add("Outstanding balance" to outstanding)
-            if (nextInstallment.isNotBlank()) add("Next installment amount" to nextInstallment)
-            if (dueDay.isNotBlank()) add("Installment due day" to dueDay)
+            if (outstanding.isNotBlank()) add(stringResource(R.string.accounts_outstanding_balance) to outstanding)
+            if (nextInstallment.isNotBlank()) add(stringResource(R.string.accounts_next_installment_amount) to nextInstallment)
+            if (dueDay.isNotBlank()) add(stringResource(R.string.accounts_installment_due_day) to dueDay)
             if (profitRate.isNotBlank()) add("Profit rate % p.a." to profitRate)
-            if (maturity.isNotBlank()) add("Maturity date" to maturity)
-            if (loanNotes.isNotBlank()) add("Loan notes" to loanNotes)
+            if (maturity.isNotBlank()) add(stringResource(R.string.accounts_maturity_date) to maturity)
+            if (loanNotes.isNotBlank()) add(stringResource(R.string.accounts_loan_notes) to loanNotes)
         }
     }
 
@@ -189,7 +190,7 @@ internal fun AccountDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                if (isNew) "New account" else "Edit account",
+                if (isNew) stringResource(R.string.accounts_new_account) else stringResource(R.string.integrity_edit_account),
                 style = MaterialTheme.typography.titleLarge,
             )
         },
@@ -202,31 +203,31 @@ internal fun AccountDialog(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     CompactActionButton(
-                        label = "Paste",
+                        label = stringResource(R.string.accounts_paste),
                         icon = { Icon(Icons.Filled.ContentPaste, contentDescription = null, Modifier.size(16.dp)) },
                         onClick = { showPaste = true },
                         modifier = Modifier.weight(1f),
                     )
                     CompactActionButton(
-                        label = "Copy details",
+                        label = stringResource(R.string.account_form_copy_details),
                         icon = { Icon(Icons.Filled.ContentCopy, contentDescription = null, Modifier.size(16.dp)) },
                         onClick = { showCopy = true },
                         modifier = Modifier.weight(1f),
                     )
                 }
 
-                EditorSectionHeader("Essentials")
+                EditorSectionHeader(stringResource(R.string.accounts_essentials))
                 CompactField(
                     value = name,
                     onValueChange = { name = it },
-                    label = "Name",
+                    label = stringResource(R.string.categories_and_people_name),
                     error = errorFor(AccountField.NAME, name),
                 )
                 ExposedDropdownMenuBox(expanded = typeMenuOpen, onExpandedChange = { typeMenuOpen = it }) {
                     CompactField(
-                        value = accountTypeLabel(type),
+                        value = accountTypeLabel(type, say),
                         onValueChange = {},
-                        label = "Type",
+                        label = stringResource(R.string.accounts_type),
                         readOnly = true,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeMenuOpen) },
                         modifier = Modifier.menuAnchor(),
@@ -234,7 +235,7 @@ internal fun AccountDialog(
                     ExposedDropdownMenu(expanded = typeMenuOpen, onDismissRequest = { typeMenuOpen = false }) {
                         AccountType.entries.forEach { entry ->
                             DropdownMenuItem(
-                                text = { Text(accountTypeLabel(entry), style = MaterialTheme.typography.bodyMedium) },
+                                text = { Text(accountTypeLabel(entry, say), style = MaterialTheme.typography.bodyMedium) },
                                 onClick = {
                                     type = entry
                                     typeMenuOpen = false
@@ -247,64 +248,64 @@ internal fun AccountDialog(
                     CompactField(
                         value = currency,
                         onValueChange = { currency = it.uppercase().take(3) },
-                        label = "Currency",
+                        label = stringResource(R.string.subscription_manual_ui_currency),
                         error = errorFor(AccountField.CURRENCY, currency),
                         modifier = Modifier.weight(0.42f),
                     )
                     CompactField(
                         value = openingBalance,
                         onValueChange = { openingBalance = it },
-                        label = "Opening balance",
-                        supporting = if (type.isCreditCard() || type.isLoan()) "Negative = what you owe." else null,
+                        label = stringResource(R.string.accounts_opening_balance),
+                        supporting = if (type.isCreditCard() || type.isLoan()) stringResource(R.string.accounts_negative_what_you_owe) else null,
                         error = errorFor(AccountField.OPENING, openingBalance),
                         modifier = Modifier.weight(0.58f),
                     )
                 }
 
                 if (type.isCreditCard()) {
-                    EditorSectionHeader("Card")
+                    EditorSectionHeader(stringResource(R.string.accounts_card))
                     CompactField(
                         value = creditLimit,
                         onValueChange = { creditLimit = it },
-                        label = "Credit limit",
-                        supporting = "Shows available credit and how much you've used.",
+                        label = stringResource(R.string.accounts_credit_limit),
+                        supporting = stringResource(R.string.accounts_shows_available_credit_and_how_much_you),
                         error = errorFor(AccountField.CREDIT_LIMIT, creditLimit),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         CompactField(
                             value = statementDay,
                             onValueChange = { statementDay = it.filter(Char::isDigit).take(2) },
-                            label = "Statement day",
+                            label = stringResource(R.string.accounts_statement_day),
                             error = errorFor(AccountField.STATEMENT_DAY, statementDay),
                             modifier = Modifier.weight(1f),
                         )
                         CompactField(
                             value = dueDay,
                             onValueChange = { dueDay = it.filter(Char::isDigit).take(2) },
-                            label = "Payment due day",
+                            label = stringResource(R.string.accounts_payment_due_day),
                             error = errorFor(AccountField.DUE_DAY, dueDay),
                             modifier = Modifier.weight(1f),
                         )
                     }
                 }
 
-                EditorSectionHeader("Matching")
+                EditorSectionHeader(stringResource(R.string.accounts_matching))
                 CompactField(
                     value = accountNumber,
                     onValueChange = { accountNumber = it },
-                    label = if (type.isCreditCard()) "Card number (last digits)" else "Account number",
-                    supporting = "Bank messages quoting it are filed here automatically.",
+                    label = if (type.isCreditCard()) stringResource(R.string.accounts_card_number_last_digits) else stringResource(R.string.accounts_account_number),
+                    supporting = stringResource(R.string.accounts_bank_messages_quoting_it_are_filed_here),
                 )
                 if (type.hasCards()) {
                     CompactField(
                         value = cardEndings,
                         onValueChange = { cardEndings = it },
-                        label = if (type.isCreditCard()) "Supplementary card numbers" else "Debit card numbers",
-                        supporting = "Last 4 digits, comma-separated, e.g. 4321, 8765",
+                        label = if (type.isCreditCard()) stringResource(R.string.accounts_supplementary_card_numbers) else stringResource(R.string.accounts_debit_card_numbers),
+                        supporting = stringResource(R.string.accounts_last_4_digits_comma_separated_e_g_4321_8),
                     )
                 }
 
-                EditorSectionHeader("Colour")
+                EditorSectionHeader(stringResource(R.string.accounts_colour))
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -335,44 +336,44 @@ internal fun AccountDialog(
                     }
                 }
 
-                EditorSectionHeader("Bank details")
+                EditorSectionHeader(stringResource(R.string.accounts_bank_details))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     CompactField(
                         value = bankName,
                         onValueChange = { bankName = it },
-                        label = "Bank name",
+                        label = stringResource(R.string.accounts_bank_name),
                         modifier = Modifier.weight(0.58f),
                     )
                     CompactField(
                         value = swift,
                         onValueChange = { swift = it },
-                        label = "SWIFT / BIC",
+                        label = stringResource(R.string.accounts_swift_bic),
                         modifier = Modifier.weight(0.42f),
                     )
                 }
-                CompactField(value = accountTitle, onValueChange = { accountTitle = it }, label = "Account title / holder")
-                CompactField(value = iban, onValueChange = { iban = it }, label = "IBAN")
+                CompactField(value = accountTitle, onValueChange = { accountTitle = it }, label = stringResource(R.string.accounts_account_title_holder))
+                CompactField(value = iban, onValueChange = { iban = it }, label = stringResource(R.string.accounts_iban))
                 CompactField(
                     value = fxTolerance,
                     onValueChange = { fxTolerance = it },
-                    label = "Foreign-charge price tolerance % (blank = 12)",
+                    label = stringResource(R.string.accounts_fx_tolerance_label, "%", 12),
                     error = errorFor(AccountField.FX_TOLERANCE, fxTolerance),
                 )
 
                 if (type.isLoan()) {
-                    EditorSectionHeader("Loan / financing")
+                    EditorSectionHeader(stringResource(R.string.accounts_loan_financing))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         CompactField(
                             value = outstanding,
                             onValueChange = { outstanding = it },
-                            label = "Outstanding",
+                            label = stringResource(R.string.accounts_outstanding),
                             error = errorFor(AccountField.OUTSTANDING, outstanding),
                             modifier = Modifier.weight(1f),
                         )
                         CompactField(
                             value = nextInstallment,
                             onValueChange = { nextInstallment = it },
-                            label = "Next installment",
+                            label = stringResource(R.string.accounts_next_installment),
                             error = errorFor(AccountField.INSTALLMENT, nextInstallment),
                             modifier = Modifier.weight(1f),
                         )
@@ -381,14 +382,14 @@ internal fun AccountDialog(
                         CompactField(
                             value = dueDay,
                             onValueChange = { dueDay = it.filter(Char::isDigit).take(2) },
-                            label = "Due day (1-31)",
+                            label = stringResource(R.string.accounts_due_day_1_31),
                             error = errorFor(AccountField.DUE_DAY, dueDay),
                             modifier = Modifier.weight(1f),
                         )
                         CompactField(
                             value = profitRate,
                             onValueChange = { profitRate = it },
-                            label = "Profit rate % p.a.",
+                            label = stringResource(R.string.accounts_profit_rate_pa_label, "%"),
                             error = errorFor(AccountField.PROFIT_RATE, profitRate),
                             modifier = Modifier.weight(1f),
                         )
@@ -396,18 +397,18 @@ internal fun AccountDialog(
                     CompactField(
                         value = maturity,
                         onValueChange = { maturity = it },
-                        label = "Maturity date (YYYY-MM-DD)",
+                        label = stringResource(R.string.accounts_maturity_date_yyyy_mm_dd),
                         error = errorFor(AccountField.MATURITY, maturity),
                     )
                     CompactField(
                         value = loanNotes,
                         onValueChange = { loanNotes = it },
-                        label = "Add-ons / early-settlement notes",
+                        label = stringResource(R.string.accounts_add_ons_early_settlement_notes),
                         singleLine = false,
                     )
                 }
 
-                CompactField(value = notes, onValueChange = { notes = it }, label = "Notes", singleLine = false)
+                CompactField(value = notes, onValueChange = { notes = it }, label = stringResource(R.string.accounts_notes), singleLine = false)
             }
         },
         confirmButton = {
@@ -520,8 +521,7 @@ internal fun PasteDetailsDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     // Fictional example values — never real account details.
-                    "Paste a block like:\nBank Name: ADIB\nAccount Title: FATIMA SALEM ALSUWAIDI\n" +
-                        "Account Number: 12345678\nIBAN: AE35...\nSWIFT: ABDIAEADXXX\nCurrency: AED",
+                    stringResource(R.string.accounts_paste_a_block_like_nbank_name_adib_nacco),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

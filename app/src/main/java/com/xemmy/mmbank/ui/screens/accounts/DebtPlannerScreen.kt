@@ -148,6 +148,7 @@ internal fun suggestedBudget(minimumBudget: BigDecimal): BigDecimal {
 internal fun compareStrategies(
     avalanche: DebtPayoffSimulator.Plan,
     snowball: DebtPayoffSimulator.Plan,
+    say: Say = Say.English,
     money: (BigDecimal) -> String,
 ): String? {
     if (avalanche.outcome != DebtPayoffSimulator.Outcome.PAID_OFF || snowball.outcome != DebtPayoffSimulator.Outcome.PAID_OFF) return null
@@ -157,15 +158,16 @@ internal fun compareStrategies(
     val quickWin = if (firstSnow != null && firstAval != null && firstSnow.id != firstAval.id &&
         (firstSnow.payoffMonth ?: Int.MAX_VALUE) < (firstAval.payoffMonth ?: Int.MAX_VALUE)
     ) {
-        " Snowball clears ${firstSnow.name} first, in month ${firstSnow.payoffMonth}."
+        say("accounts_debt_snowball_first", "Snowball clears %1\$s first, in month %2\$s.", firstSnow.name, firstSnow.payoffMonth)
     } else {
-        ""
+        null
     }
-    return if (saving.signum() > 0) {
-        "Avalanche saves ${money(saving)} in interest.$quickWin"
+    val main = if (saving.signum() > 0) {
+        say("accounts_debt_avalanche_saves", "Avalanche saves %1\$s in interest.", money(saving))
     } else {
-        "Both cost the same here.$quickWin"
+        say("accounts_debt_same_cost", "Both cost the same here.")
     }
+    return listOfNotNull(main, quickWin).joinToString(" ")
 }
 
 private fun plainNumber(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
@@ -237,7 +239,7 @@ fun DebtPlannerScreen(
     val money = { v: BigDecimal -> moneyLabel(v, base, hidden) }
 
     MMScaffold(
-        title = "Pay off debts",
+        title = stringResource(R.string.accounts_pay_off_debts),
         onBack = onBack,
     ) { padding ->
         LazyColumn(
@@ -248,7 +250,7 @@ fun DebtPlannerScreen(
             if (state.loaded && state.rows.isEmpty()) {
                 item {
                     Text(
-                        "No card or loan owes anything right now. Nothing to plan.",
+                        stringResource(R.string.accounts_no_card_or_loan_owes_anything_right_now),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -258,9 +260,7 @@ fun DebtPlannerScreen(
 
             item {
                 Text(
-                    "Every card and loan that owes money, with its yearly rate and monthly minimum. " +
-                        "Fix anything that's off, set what you can put towards debt each month, and " +
-                        "compare the two classic ways to pay it down.",
+                    stringResource(R.string.accounts_every_card_and_loan_that_owes_money_with),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -279,7 +279,7 @@ fun DebtPlannerScreen(
                     value = state.budgetInput,
                     onValueChange = viewModel::setBudget,
                     label = { Text(stringResource(R.string.debt_planner_screen_monthly_budget_for_debts, base)) },
-                    supportingText = { Text("Minimums add up to ${money(state.minimumBudget)}.") },
+                    supportingText = { Text(stringResource(R.string.accounts_minimums_add_up_to, money(state.minimumBudget))) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
@@ -289,23 +289,23 @@ fun DebtPlannerScreen(
             val avalanche = state.avalanche
             val snowball = state.snowball
             if (avalanche != null && snowball != null) {
-                compareStrategies(avalanche, snowball, money)?.let { line ->
+                compareStrategies(avalanche, snowball, rememberSay(), money)?.let { line ->
                     item(key = "compare") {
                         Text(line, style = MaterialTheme.typography.titleSmall, color = MMTheme.colors.moneyIn)
                     }
                 }
                 item(key = "avalanche") {
-                    PlanCard("Avalanche: highest rate first", avalanche, money, best = avalanche.totalInterest <= snowball.totalInterest)
+                    PlanCard(stringResource(R.string.accounts_avalanche_highest_rate_first), avalanche, money, best = avalanche.totalInterest <= snowball.totalInterest)
                 }
                 item(key = "snowball") {
-                    PlanCard("Snowball: smallest balance first", snowball, money, best = false)
+                    PlanCard(stringResource(R.string.accounts_snowball_smallest_balance_first), snowball, money, best = false)
                 }
             }
 
             if (state.unknownRate.isNotEmpty()) {
                 item {
                     Text(
-                        "No rate known for ${state.unknownRate.joinToString()}: treated as 0%. Type the yearly rate above for a real plan.",
+                        stringResource(R.string.accounts_debt_no_rate_known, state.unknownRate.joinToString(), "0%"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MMTheme.colors.textSecondary,
                     )
@@ -314,7 +314,7 @@ fun DebtPlannerScreen(
             if (state.unconverted.isNotEmpty()) {
                 item {
                     Text(
-                        "Left out (no exchange rate to $base yet): ${state.unconverted.joinToString()}.",
+                        stringResource(R.string.accounts_left_out_no_exchange_rate_to_yet, base, state.unconverted.joinToString()),
                         style = MaterialTheme.typography.labelSmall,
                         color = MMTheme.colors.textSecondary,
                     )
@@ -332,7 +332,7 @@ private fun DebtRowCard(row: PlannerDebtRow, onApr: (String) -> Unit, onMinimum:
         Column {
             Text(c.name, style = MaterialTheme.typography.titleSmall)
             Text(
-                "Owes ${moneyLabel(c.owed, c.currencyCode, hidden)}",
+                stringResource(R.string.accounts_owes, moneyLabel(c.owed, c.currencyCode, hidden)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.danger,
             )
@@ -372,20 +372,20 @@ private fun PlanCard(title: String, plan: DebtPayoffSimulator.Plan, money: (BigD
             Spacer(Modifier.height(4.dp))
             val headline = when (plan.outcome) {
                 DebtPayoffSimulator.Outcome.PAID_OFF ->
-                    "Debt-free in ${DebtCandidates.durationLabel(plan.months)} · ${money(plan.totalInterest)} interest"
+                    stringResource(R.string.accounts_debt_free_in_interest, DebtCandidates.durationLabel(plan.months), money(plan.totalInterest))
                 DebtPayoffSimulator.Outcome.BUDGET_BELOW_MINIMUMS ->
-                    "The budget doesn't cover the minimum payments."
+                    stringResource(R.string.accounts_the_budget_doesn_t_cover_the_minimum_pay)
                 DebtPayoffSimulator.Outcome.NEVER_PAYS_OFF ->
-                    "The budget doesn't cover the interest, so the debt would keep growing."
+                    stringResource(R.string.accounts_the_budget_doesn_t_cover_the_interest_so)
                 DebtPayoffSimulator.Outcome.HIT_CAP ->
-                    "Not paid off within ${DebtCandidates.durationLabel(plan.months)}. Try a bigger budget."
+                    stringResource(R.string.accounts_not_paid_off_within_try_a_bigger_budget, DebtCandidates.durationLabel(plan.months))
             }
             Text(headline, style = MaterialTheme.typography.bodyMedium)
             if (plan.outcome == DebtPayoffSimulator.Outcome.PAID_OFF) {
                 Spacer(Modifier.height(6.dp))
                 plan.debts.forEachIndexed { i, d ->
                     Text(
-                        "${i + 1}. ${d.name}: paid off in month ${d.payoffMonth} (${money(d.interestPaid)} interest)",
+                        stringResource(R.string.accounts_paid_off_in_month_interest, i + 1, d.name, d.payoffMonth, money(d.interestPaid)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MMTheme.colors.textSecondary,
                     )

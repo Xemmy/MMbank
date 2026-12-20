@@ -157,29 +157,34 @@ internal object QuickAddPlanner {
     }
 
     /** Label of the main button on the "already exists" prompt. */
-    fun primaryLabel(plan: QuickAddPlan.Update): String = when {
-        plan.archived -> "Restore and update"
-        plan.balanceDiffers -> "Update balance"
-        plan.merge.changed -> "Add details"
-        else -> "Got it"
+    fun primaryLabel(plan: QuickAddPlan.Update, say: Say = Say.English): String = when {
+        plan.archived -> say("accounts_quick_restore_and_update", "Restore and update")
+        plan.balanceDiffers -> say("accounts_quick_update_balance", "Update balance")
+        plan.merge.changed -> say("accounts_quick_add_details", "Add details")
+        else -> say("accounts_quick_got_it", "Got it")
     }
 
     /** The lines of the "already exists" prompt; [money] renders an amount (masked when balances are hidden). */
-    fun summary(plan: QuickAddPlan.Update, money: (BigDecimal) -> String): List<String> = buildList {
-        add("Matched on ${plan.matchedOn.label}.")
-        if (plan.archived) add("It is archived; updating it brings it back.")
+    fun summary(plan: QuickAddPlan.Update, say: Say = Say.English, money: (BigDecimal) -> String): List<String> = buildList {
+        add(say("accounts_matched_on", "Matched on %1\$s.", plan.matchedOn.label))
+        if (plan.archived) add(say("accounts_quick_archived", "It is archived; updating it brings it back."))
         if (plan.enteredBalance != null) {
             add(
                 if (plan.balanceDiffers) {
-                    "Balance now ${money(plan.currentBalance)}; you entered ${money(plan.enteredBalance)}. Updating records the difference, with a reason, in its history."
+                    say(
+                        "accounts_quick_balance_differs",
+                        "Balance now %1\$s; you entered %2\$s. Updating records the difference, with a reason, in its history.",
+                        money(plan.currentBalance),
+                        money(plan.enteredBalance),
+                    )
                 } else {
-                    "Balance already ${money(plan.currentBalance)}, as you entered."
+                    say("accounts_quick_balance_same", "Balance already %1\$s, as you entered.", money(plan.currentBalance))
                 },
             )
         }
-        if (plan.merge.filled.isNotEmpty()) add("Adds: ${plan.merge.filled.joinToString(", ")}.")
+        if (plan.merge.filled.isNotEmpty()) add(say("accounts_quick_adds", "Adds: %1\$s.", plan.merge.filled.joinToString(", ")))
         if (plan.merge.conflicts.isNotEmpty()) {
-            add("Kept as they were (different from what you typed): ${plan.merge.conflicts.joinToString(", ") { it.field }}.")
+            add(say("accounts_quick_kept", "Kept as they were (different from what you typed): %1\$s.", plan.merge.conflicts.joinToString(", ") { it.field }))
         }
     }
 }

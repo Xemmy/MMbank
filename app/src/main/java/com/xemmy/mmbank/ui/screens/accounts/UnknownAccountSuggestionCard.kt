@@ -45,20 +45,20 @@ internal fun UnknownAccountSuggestionCard(
     MMCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                (if (suggestion.count == 1) "1 message" else "${suggestion.count} messages") + " from ${suggestion.label}",
+                if (suggestion.count == 1) stringResource(R.string.accounts_1_message_from, suggestion.label) else stringResource(R.string.accounts_messages_from, suggestion.count, suggestion.label),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MMTheme.colors.textPrimary,
             )
             val sender = suggestion.senders.firstOrNull()
             Text(
-                "Not matched to any of your accounts" + (sender?.let { " · $it" } ?: "") + " · ${suggestion.currencyCode}",
+                stringResource(R.string.accounts_not_matched_to_any) + (sender?.let { " · $it" } ?: "") + " · ${suggestion.currencyCode}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
             suggestion.latestReportedBalance?.let { printed ->
-                val what = if (suggestion.latestReportedKind == ReportedBalanceKind.AVAILABLE_CREDIT) "Available credit" else "Balance"
+                val what = if (suggestion.latestReportedKind == ReportedBalanceKind.AVAILABLE_CREDIT) stringResource(R.string.accounts_available_credit) else stringResource(R.string.accounts_balance)
                 Text(
-                    "$what the bank last printed: " + moneyLabel(printed, suggestion.currencyCode, hidden),
+                    stringResource(R.string.accounts_bank_last_printed, what, moneyLabel(printed, suggestion.currencyCode, hidden)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -113,8 +113,8 @@ internal fun AddFromSuggestionDialog(
                     )
                 }
                 Text(
-                    "The ${suggestion.count} message" + (if (suggestion.count == 1) "" else "s") +
-                        " will be filed here, and the opening balance set so it matches what the bank printed.",
+                    if (suggestion.count == 1) stringResource(R.string.accounts_the_message_will_be_filed)
+                    else stringResource(R.string.accounts_the_messages_will_be_filed, suggestion.count),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -146,13 +146,12 @@ internal fun LinkToExistingDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (candidates.isEmpty()) {
                     Text(
-                        "You have no ${suggestion.currencyCode} account to add it to. Add it as a new account instead.",
+                        stringResource(R.string.accounts_you_have_no_account_to_add_it_to_add_it, suggestion.currencyCode),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 } else {
                     Text(
-                        "The ending ${suggestion.digits} is remembered on it, so future messages file themselves. " +
-                            "Messages from before its last balance update are filed without changing its balance.",
+                        stringResource(R.string.accounts_the_ending_is_remembered_on_it_so_future, suggestion.digits),
                         style = MaterialTheme.typography.bodySmall,
                         color = MMTheme.colors.textSecondary,
                     )
@@ -169,9 +168,10 @@ internal fun LinkToExistingDialog(
     )
 }
 
+@Composable
 private fun typeLabel(type: AccountType): String = when (type) {
-    AccountType.CHECKING -> "Current"
-    AccountType.SAVINGS -> "Savings"
-    AccountType.CREDIT_CARD -> "Credit card"
+    AccountType.CHECKING -> stringResource(R.string.accounts_type_current)
+    AccountType.SAVINGS -> stringResource(R.string.accounts_type_savings)
+    AccountType.CREDIT_CARD -> stringResource(R.string.accounts_type_credit_card)
     else -> type.name.lowercase().replaceFirstChar { it.uppercase() }
 }

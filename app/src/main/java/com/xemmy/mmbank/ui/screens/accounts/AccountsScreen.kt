@@ -205,9 +205,7 @@ fun AccountsScreen(
             if (rows.isEmpty()) {
                 item {
                     Text(
-                        "No accounts yet. Add your checking accounts, credit cards and loans, " +
-                            "then assign captured transactions to them. Tap “+” to add one with just a name and today's balance; adding something " +
-                            "you already have updates it instead of duplicating it.",
+                        stringResource(R.string.accounts_no_accounts_yet_add_your_checking_accoun),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -261,7 +259,7 @@ fun AccountsScreen(
                 item(key = "archived_header") {
                     TextButton(onClick = { showArchived = !showArchived }) {
                         Text(
-                            (if (showArchived) "Hide" else "Show") + " archived (${state.archived.size})",
+                            if (showArchived) stringResource(R.string.accounts_hide_archived, state.archived.size) else stringResource(R.string.accounts_show_archived, state.archived.size),
                             color = MMTheme.colors.textSecondary,
                         )
                     }
@@ -309,13 +307,15 @@ fun AccountsScreen(
 
     duplicate?.let { (saved, result) ->
         val isNew = saved.id == 0L
-        val saveAnyway = DuplicateAction(if (isNew) "Create a separate account" else "Save anyway") {
+        val saveAnyway = DuplicateAction(if (isNew) stringResource(R.string.accounts_create_a_separate_account) else stringResource(R.string.accounts_save_anyway)) {
             viewModel.save(saved)
             duplicate = null
             editing = null
         }
+        val say = rememberSay()
         fun updateIt(existing: Account, matchedOn: AccountUpsertResolver.MatchedOn) = DuplicateAction(
-            (if (existing.archived) "Restore and update " else "Update ") + existing.name,
+            if (existing.archived) say("accounts_restore_and_update", "Restore and update %1\$s", existing.name)
+            else say("accounts_update", "Update %1\$s", existing.name),
             primary = true,
         ) {
             viewModel.mergeInto(existing, matchedOn, saved)
@@ -324,17 +324,17 @@ fun AccountsScreen(
         }
         when (result) {
             is AccountUpsertResolver.Result.Existing -> DuplicateAccountDialog(
-                title = "You already have “${result.account.name}”",
+                title = stringResource(R.string.accounts_you_already_have, result.account.name),
                 lines = listOf(
-                    "Matched on ${result.matchedOn.label}.",
-                    if (isNew) "Updating fills in its missing details; its balance is left as it is (use Adjust balance for that)." else "Saving would leave two accounts with the same details.",
+                    stringResource(R.string.accounts_matched_on, result.matchedOn.label),
+                    if (isNew) stringResource(R.string.accounts_updating_fills_in_its_missing_details_it) else stringResource(R.string.accounts_saving_would_leave_two_accounts_with_the),
                 ),
                 actions = listOfNotNull(if (isNew) updateIt(result.account, result.matchedOn) else null, saveAnyway),
                 onCancel = { duplicate = null },
             )
             is AccountUpsertResolver.Result.Ambiguous -> DuplicateAccountDialog(
-                title = "Which one is it?",
-                lines = listOf("Several accounts match the ${result.matchedOn.label}."),
+                title = stringResource(R.string.accounts_which_one_is_it),
+                lines = listOf(stringResource(R.string.accounts_several_accounts_match_the, result.matchedOn.label)),
                 actions = (if (isNew) result.accounts.map { updateIt(it, result.matchedOn) } else emptyList()) + saveAnyway,
                 onCancel = { duplicate = null },
             )
@@ -441,7 +441,7 @@ private fun AccountCard(
             }
 
             if (row.approximate && !hidden) {
-                MetaLabel("≈ Includes foreign-currency charges, converted at today's exchange rate where one is stored", maxLines = 2)
+                MetaLabel(stringResource(R.string.accounts_includes_foreign_currency_charges_conver), maxLines = 2)
             }
 
             reconciliation?.let { BankCheckLine(it, a.currencyCode, hidden) }
@@ -451,17 +451,17 @@ private fun AccountCard(
             if (a.outstandingBalance != null || a.nextInstallmentAmount != null) {
                 Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     a.outstandingBalance?.let {
-                        LoanLine("Outstanding", moneyLabel(it, a.currencyCode, hidden))
+                        LoanLine(stringResource(R.string.accounts_outstanding), moneyLabel(it, a.currencyCode, hidden))
                     }
                     a.nextInstallmentAmount?.let {
-                        val due = a.dueDayOfMonth?.let { d -> " · due day $d" }.orEmpty()
-                        LoanLine("Next installment", moneyLabel(it, a.currencyCode, hidden) + (if (hidden) "" else due))
+                        val due = a.dueDayOfMonth?.let { d -> " · " + stringResource(R.string.accounts_due_day_n, d) }.orEmpty()
+                        LoanLine(stringResource(R.string.accounts_next_installment), moneyLabel(it, a.currencyCode, hidden) + (if (hidden) "" else due))
                     }
-                    a.profitRatePa?.let { LoanLine("Profit rate", String.format(java.util.Locale.US, "%.2f%% p.a.", it)) }
-                    a.maturityDateMillis?.let { LoanLine("Maturity", it.asDate()) }
+                    a.profitRatePa?.let { LoanLine(stringResource(R.string.accounts_profit_rate), String.format(java.util.Locale.US, "%.2f%% p.a.", it)) }
+                    a.maturityDateMillis?.let { LoanLine(stringResource(R.string.accounts_maturity), it.asDate()) }
                     a.earlySettlementFeeEstimate?.let {
                         LoanLine(
-                            "Est. early-settlement fee",
+                            stringResource(R.string.accounts_est_early_settlement_fee),
                             if (hidden) moneyLabel(it, a.currencyCode, true) else "≈ " + moneyLabel(it, a.currencyCode, hidden) + " (1% of outstanding)",
                         )
                     }
@@ -484,11 +484,9 @@ private fun AccountCard(
             text = {
                 Text(
                     if (row.balance.signum() == 0) {
-                        "“${a.name}” moves to Archived: out of your lists and pickers, history kept. You can restore it any time."
+                        stringResource(R.string.accounts_moves_to_archived_out_of_your_lists_and, a.name)
                     } else {
-                        "“${a.name}” still shows ${moneyLabel(row.balance, a.currencyCode, hidden)}. Archiving keeps that " +
-                            "in your history but hides the account from lists and totals. If it's closed, " +
-                            "adjust the balance to 0 first."
+                        stringResource(R.string.accounts_still_shows_archiving_keeps_that_in_your, a.name, moneyLabel(row.balance, a.currencyCode, hidden))
                     },
                 )
             },
@@ -533,25 +531,29 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
                 modifier = Modifier.fillMaxWidth(),
             )
             LoanLine(
-                "Available",
-                "${money(card.available ?: BigDecimal.ZERO)} of ${money(card.creditLimit ?: BigDecimal.ZERO)} · " +
-                    String.format(java.util.Locale.US, "%.0f%% used", used * 100),
+                stringResource(R.string.accounts_available),
+                stringResource(
+                    R.string.accounts_available_of_limit,
+                    money(card.available ?: BigDecimal.ZERO),
+                    money(card.creditLimit ?: BigDecimal.ZERO),
+                    String.format(java.util.Locale.US, "%.0f", used * 100),
+                ),
             )
         }
-        card.statementBalance?.let { LoanLine("Last statement", money(it)) }
-        LoanLine("Spent this cycle", money(card.spentThisCycle))
+        card.statementBalance?.let { LoanLine(stringResource(R.string.accounts_last_statement), money(it)) }
+        LoanLine(stringResource(R.string.accounts_spent_this_cycle), money(card.spentThisCycle))
         val dueText = when (card.status) {
-            CreditCardStatusCalculator.Status.NOTHING_OWED -> "Nothing owed"
-            CreditCardStatusCalculator.Status.PAID -> "Statement paid ✓"
+            CreditCardStatusCalculator.Status.NOTHING_OWED -> stringResource(R.string.accounts_nothing_owed)
+            CreditCardStatusCalculator.Status.PAID -> stringResource(R.string.accounts_statement_paid)
             CreditCardStatusCalculator.Status.NO_DUE_DATE ->
-                money(card.amountDue) + " owed · set a payment due day to get reminders"
+                stringResource(R.string.accounts_owed_set_due_day, money(card.amountDue))
             else -> {
                 val days = card.daysUntilDue ?: 0L
-                money(card.amountDue) + (if (card.estimated) " (all owed)" else "") + " · " +
+                (if (card.estimated) stringResource(R.string.accounts_all_owed, money(card.amountDue)) else money(card.amountDue)) + " · " +
                     when {
-                        days < 0 -> "overdue by ${-days}d"
-                        days == 0L -> "due today"
-                        else -> "due ${card.dueDate?.asShortDate()} (${days}d)"
+                        days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
+                        days == 0L -> stringResource(R.string.due_when_today)
+                        else -> stringResource(R.string.accounts_due_d, card.dueDate?.asShortDate(), days)
                     }
             }
         }
@@ -579,15 +581,16 @@ private fun BankCheckLine(rec: IntegrityChecker.Reconciliation, currency: String
     val asOf = rec.asOfMillis?.asDate()
     when (rec.status) {
         IntegrityChecker.Status.MATCHES -> Text(
-            "Matches your bank ✓ (${asOf.orEmpty()})",
+            stringResource(R.string.accounts_matches_your_bank, asOf.orEmpty()),
             style = MaterialTheme.typography.labelSmall,
             color = MMTheme.colors.textSecondary,
             modifier = Modifier.padding(top = 4.dp),
         )
         IntegrityChecker.Status.DIFFERS -> Text(
-            "Differs from your bank by " +
-                (rec.drift?.abs()?.let { moneyLabel(it, currency, hidden) } ?: "") +
-                (asOf?.let { " (as of $it)" }.orEmpty()),
+            (rec.drift?.abs()?.let { moneyLabel(it, currency, hidden) } ?: "").let { drift ->
+                if (asOf != null) stringResource(R.string.accounts_differs_from_bank_as_of, drift, asOf)
+                else stringResource(R.string.accounts_differs_from_bank, drift)
+            },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(top = 4.dp),
@@ -602,12 +605,12 @@ private fun IntegritySummaryCard(count: Int, onClick: () -> Unit) {
     MMCard(modifier = Modifier.fillMaxWidth(), onClick = onClick, tone = MMTone.DANGER) {
         Column {
             Text(
-                if (count == 1) "1 thing to check against your bank" else "$count things to check against your bank",
+                if (count == 1) stringResource(R.string.accounts_1_thing_to_check_against_your_bank) else stringResource(R.string.accounts_things_to_check_against_your_bank, count),
                 style = MaterialTheme.typography.titleSmall,
                 color = MMTheme.colors.textPrimary,
             )
             Text(
-                "Tap to see what doesn't add up",
+                stringResource(R.string.accounts_tap_to_see_what_doesn_t_add_up),
                 style = MaterialTheme.typography.labelSmall,
                 color = MMTheme.colors.textSecondary,
             )
@@ -621,12 +624,12 @@ private fun DebtPlannerEntryCard(debts: Int, onClick: () -> Unit) {
     MMCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column {
             Text(
-                "Plan paying off ${if (debts == 1) "your debt" else "your $debts debts"}",
+                if (debts == 1) stringResource(R.string.accounts_plan_paying_off_one) else stringResource(R.string.accounts_plan_paying_off_n, debts),
                 style = MaterialTheme.typography.titleSmall,
                 color = MMTheme.colors.textPrimary,
             )
             Text(
-                "See when you'd be debt-free, and how much interest each strategy costs",
+                stringResource(R.string.accounts_see_when_you_d_be_debt_free_and_how_much),
                 style = MaterialTheme.typography.labelSmall,
                 color = MMTheme.colors.textSecondary,
             )
@@ -670,9 +673,9 @@ private fun UnassignedCard(
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 if (unassigned.entryCount == 1) {
-                    "1 transaction isn't in any account"
+                    stringResource(R.string.accounts_1_transaction_isn_t_in_any_account)
                 } else {
-                    "${unassigned.entryCount} transactions aren't in any account"
+                    stringResource(R.string.accounts_transactions_aren_t_in_any_account, unassigned.entryCount)
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MMTheme.colors.textPrimary,
@@ -685,7 +688,7 @@ private fun UnassignedCard(
                 )
             }
             Text(
-                "They're counted in analytics but in no balance. Tap to assign them.",
+                stringResource(R.string.accounts_they_re_counted_in_analytics_but_in_no_b),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
@@ -713,8 +716,7 @@ private fun HistoryOnlyDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Transactions you mark stay in Activity and in spending reports, in no account. " +
-                        "The app stops asking you to assign them. You can undo it from the transaction.",
+                    stringResource(R.string.accounts_transactions_you_mark_stay_in_activity_a),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -744,12 +746,13 @@ private fun HistoryOnlyDialog(
     )
 }
 
+@Composable
 private fun historyOptionLabel(option: HistoryOnlyPlanner.Option): String {
     val which = when (option.scope) {
         HistoryOnlyPlanner.Scope.BEFORE_TRACKING ->
-            "Before ${option.beforeMillis?.asDate().orEmpty()}, your earliest balance update"
-        HistoryOnlyPlanner.Scope.OLDER_THAN_30_DAYS -> "Older than 30 days"
-        HistoryOnlyPlanner.Scope.ALL -> "All of them"
+            stringResource(R.string.accounts_history_before_tracking, option.beforeMillis?.asDate().orEmpty())
+        HistoryOnlyPlanner.Scope.OLDER_THAN_30_DAYS -> stringResource(R.string.accounts_history_older_than_30_days)
+        HistoryOnlyPlanner.Scope.ALL -> stringResource(R.string.accounts_history_all_of_them)
     }
     return "$which (${option.count})"
 }
@@ -787,16 +790,14 @@ private fun AdjustBalanceDialog(
             GlassDialogBackdrop()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "“${account.name}” currently computes to ${moneyLabel(row.balance, account.currencyCode, hidden)} " +
-                        "from its opening balance and transactions. Enter the real balance and a matching " +
-                        "“Balance adjustment” entry is added so they line up.",
+                    stringResource(R.string.accounts_currently_computes_to_from_its_opening_b, account.name, moneyLabel(row.balance, account.currencyCode, hidden)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { MetaLabel("Actual balance (${account.currencyCode})") },
+                    label = { MetaLabel(stringResource(R.string.accounts_actual_balance, account.currencyCode)) },
                     supportingText = { Text(stringResource(R.string.accounts_use_a_negative_number_for)) },
                     singleLine = true,
                     isError = target == null,
@@ -808,7 +809,7 @@ private fun AdjustBalanceDialog(
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                MetaLabel("Why is it different?")
+                MetaLabel(stringResource(R.string.accounts_why_is_it_different))
                 androidx.compose.foundation.layout.FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -820,7 +821,7 @@ private fun AdjustBalanceDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { MetaLabel("Note (optional)") },
+                    label = { MetaLabel(stringResource(R.string.transaction_editor_note_optional)) },
                     singleLine = true,
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         unfocusedContainerColor = MMTheme.colors.surface,
@@ -833,14 +834,14 @@ private fun AdjustBalanceDialog(
                 when {
                     delta == null -> Unit
                     delta.signum() == 0 -> Text(
-                        "Already matches — no adjustment needed.",
+                        stringResource(R.string.accounts_already_matches_no_adjustment_needed),
                         style = MaterialTheme.typography.bodySmall,
                         color = MMTheme.colors.textSecondary,
                     )
                     else -> {
                         val credit = delta.signum() > 0
                         Text(
-                            (if (credit) "Adds a credit of +" else "Adds a debit of −") +
+                            (if (credit) stringResource(R.string.accounts_adds_a_credit_of) else stringResource(R.string.accounts_adds_a_debit_of)) +
                                 moneyLabel(delta.abs(), account.currencyCode, hidden) + ".",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (credit) MMTheme.colors.moneyIn else MMTheme.colors.danger,
@@ -873,14 +874,15 @@ private fun LoanLine(label: String, value: String) {
 }
 
 /** Light, non-advisory heuristic to prompt the user to review an early settlement. */
+@Composable
 private fun settlementRecommendation(a: Account): String? {
     val rate = a.profitRatePa ?: return null
     val outstanding = a.outstandingBalance ?: return null
     if (outstanding.signum() <= 0) return null
     return if (rate >= 5.0) {
-        "High profit rate — review early settlement; it may beat the ~1% fee."
+        stringResource(R.string.accounts_settlement_high_rate, "1%")
     } else {
-        "Low profit rate — early settlement rarely worth the fee."
+        stringResource(R.string.accounts_settlement_low_rate)
     }
 }
 
@@ -902,7 +904,7 @@ private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewM
             wealth.change?.let { change ->
                 val sign = if (change > 0.005) "+" else if (change < -0.005) "\u2212" else ""
                 Text(
-                    "$sign${com.xemmy.mmbank.ui.designsystem.moneyLabel(kotlin.math.abs(change), wealth.currency, hidden)} over ${wealth.range.label}",
+                    stringResource(R.string.accounts_over, sign, com.xemmy.mmbank.ui.designsystem.moneyLabel(kotlin.math.abs(change), wealth.currency, hidden), wealth.range.label),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -912,7 +914,7 @@ private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewM
             ) {
                 com.xemmy.mmbank.ui.designsystem.Sparkline(
                     values = wealth.values,
-                    title = "Net worth over ${wealth.range.label}",
+                    title = stringResource(R.string.accounts_net_worth_over, wealth.range.label),
                     valueLabel = { com.xemmy.mmbank.ui.designsystem.moneyLabel(it, wealth.currency, hidden) },
                 )
             }
