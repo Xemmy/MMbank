@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.cashback
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,7 @@ import com.xemmy.mmbank.domain.model.BankNames
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionCategory
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.LedgerColors
 import com.xemmy.mmbank.ui.util.asDate
@@ -95,15 +97,18 @@ class CashbackViewModel(private val container: AppContainer) : ViewModel() {
 
 @Composable
 fun CashbackScreen(
+    onBack: () -> Unit,
     viewModel: CashbackViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val hidden = LocalHideBalances.current
     val spendText = remember { mutableStateMapOf<String, String>().apply { putAll(viewModel.loadSpendText()) } }
     val spendMap = spendText.entries.mapNotNull { (k, v) -> v.toBigDecimalOrNull()?.let { k to it } }.toMap()
     val plan = CashbackEngine.compute(CashbackCatalog.cards, CashbackCatalog.categories, spendMap)
     val real by viewModel.realCashback.collectAsStateWithLifecycle()
 
+    MMScaffold(title = stringResource(R.string.cashback_title), onBack = onBack) { padding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -117,7 +122,7 @@ fun CashbackScreen(
                     )
                     Row(verticalAlignment = Alignment.Bottom) {
                         Text(
-                            moneyLabel(plan.netMonthly, "AED"),
+                            moneyLabel(plan.netMonthly, "AED", hidden),
                             style = MaterialTheme.typography.titleMedium,
                             color = if (plan.netMonthly.signum() < 0) LedgerColors.debit else MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -128,7 +133,7 @@ fun CashbackScreen(
                         )
                     }
                     Text(
-                        "${moneyLabel(plan.netAnnual, "AED")} /year · gross ${moneyLabel(plan.grossMonthly, "AED")} − fees ${moneyLabel(plan.monthlyFees, "AED")}",
+                        "${moneyLabel(plan.netAnnual, "AED", hidden)} /year · gross ${moneyLabel(plan.grossMonthly, "AED", hidden)} − fees ${moneyLabel(plan.monthlyFees, "AED", hidden)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                     )
@@ -142,11 +147,11 @@ fun CashbackScreen(
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(R.string.cashback_real_cashback_earned), style = MaterialTheme.typography.bodySmall)
                         real.totalsByCurrencyAllTime.forEach { (cur, total) ->
-                            Text("All-time: ${moneyLabel(total, cur)}", style = MaterialTheme.typography.labelSmall)
+                            Text("All-time: ${moneyLabel(total, cur, hidden)}", style = MaterialTheme.typography.labelSmall)
                         }
                         real.totalsByCurrencyThisMonth.forEach { (cur, total) ->
                             Text(
-                                "This month: ${moneyLabel(total, cur)}",
+                                "This month: ${moneyLabel(total, cur, hidden)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -171,7 +176,7 @@ fun CashbackScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Text(moneyLabel(tx.amount, tx.currencyCode), style = MaterialTheme.typography.bodySmall)
+                        Text(moneyLabel(tx.amount, tx.currencyCode, hidden), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -227,7 +232,7 @@ fun CashbackScreen(
                     }
                     if (routing.card != null && routing.spend.signum() > 0) {
                         Text(
-                            "→ ${routing.card.name} · ${formatRate(routing.rate)} · ${moneyLabel(routing.cashback, "AED")}/mo",
+                            "→ ${routing.card.name} · ${formatRate(routing.rate)} · ${moneyLabel(routing.cashback, "AED", hidden)}/mo",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 4.dp),
@@ -251,8 +256,8 @@ fun CashbackScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                                 Text(
-                                    moneyLabel(s.cappedCashback, "AED") +
-                                        (if (s.monthlyFee.signum() > 0) " − fee ${moneyLabel(s.monthlyFee, "AED")}" else ""),
+                                    moneyLabel(s.cappedCashback, "AED", hidden) +
+                                        (if (s.monthlyFee.signum() > 0) " − fee ${moneyLabel(s.monthlyFee, "AED", hidden)}" else ""),
                                     style = MaterialTheme.typography.labelSmall,
                                 )
                             }
@@ -271,6 +276,7 @@ fun CashbackScreen(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+    }
     }
 }
 

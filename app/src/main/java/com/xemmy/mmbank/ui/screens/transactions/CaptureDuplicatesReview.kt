@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -164,9 +165,10 @@ private fun MatchRow(
     onMerge: () -> Unit,
     onNot: () -> Unit,
 ) {
+    val hidden = LocalHideBalances.current
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Text(
-            moneyLabel(match.keep.amount, match.keep.currencyCode) +
+            moneyLabel(match.keep.amount, match.keep.currencyCode, hidden) +
                 if (match.tier == CaptureDuplicateFinder.Tier.POSSIBLE) " · possible" else "",
             style = MaterialTheme.typography.bodyMedium,
         )

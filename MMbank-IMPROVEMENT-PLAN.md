@@ -993,6 +993,22 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K32 | Every status message in Settings, Import messages and Activity export view models through `AppContainer.say` (`vm_*` strings, en and ar) | 0.179.3 | ✅ 0.179.3 (CI run 50596447262 green) |
 | K33 | Same for Labels, Accounts and Dashboard view models, plus the AI test statuses (23 more `vm_*` strings); a sweep of every ViewModel for message/error assignments leaves only the two "Rates:"/"Binance:" refresh prefixes | 0.179.4 | ✅ 0.179.4 (CI run 50597138920 green) |
 
+## Part L — Fewer taps, tidier screens, bug fixes (Dec 2026)
+
+Plan: four releases, bugs first, then fewer taps (0.181.0), tidier screens (0.182.0) and the rest of the Arabic text (0.183.0).
+
+| # | Item | Release | Status |
+|---|---|---|---|
+| L1 | Hide balances reaches every screen: `LocalHideBalances` provided at the app root (MainActivity), every `moneyLabel` on a screen passes the flag (Activity rows, the detail sheet, Goals, Merchant, Debt planner, Rewards, Pay Later, Subscriptions, Review card, Rule editor, Monthly report and more), masked amounts drop their +/- sign; `HideBalancesLintTest` ratchet (only Copilot answers and the Settings "saved" echo are allowed) | 0.180.0 | pushed |
+| L2 | Rewards gets a top bar with its title and a back arrow | 0.180.0 | pushed |
+| L3 | Tab names in the app language (bottom bar, rail, header; `tab_*` strings in en and ar, `StringResourcesTest.everyTabHasATranslatedName`) | 0.180.0 | pushed |
+| L4 | Edit category, account and person in place on the detail sheet with Undo; the sheet opens from Home recent rows, Merchant detail and Search | 0.181.0 | planned |
+| L5 | A new manual payment (editor and Quick add) starts on the last account used (`DefaultAccount.pick`) | 0.181.0 | planned |
+| L6 | Cards due rows open the card's history; onboarding "first transaction" opens the editor; an account card tap opens its history | 0.181.0 | planned |
+| L7 | Opt-in new-payment alert with category buttons (off by default, not in backups) | 0.181.0 | planned |
+| L8 | Insights without the Plan tools (one "Plan tools" link), Plan hub groups, Settings one-row groups folded, one place for categories | 0.182.0 | planned |
+| L9 | The remaining English literals on screens moved to en/ar resources, with a ratchet | 0.183.0 | planned |
+
 ## Where things stand after 0.99.0
 
 Every batch above is verified by a green CI run (unit tests, the design-lint ratchet, and a built APK). The latest feature run is 43335508720 for 0.99.0. CI proves logic and that the APK builds; it does **not** prove how anything looks or feels on a device.

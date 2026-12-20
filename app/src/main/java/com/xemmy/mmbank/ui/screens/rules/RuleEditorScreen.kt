@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -166,6 +167,7 @@ fun RuleEditorScreen(
     onDone: () -> Unit,
     viewModel: RuleEditorViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val hidden = LocalHideBalances.current
     if (!viewModel.loaded) return
 
     val mono = TextStyle(fontFamily = FontFamily.Monospace)
@@ -328,7 +330,7 @@ fun RuleEditorScreen(
                         Text(stringResource(R.string.rule_editor_no_match), color = MaterialTheme.colorScheme.error)
                     } else {
                         Text(stringResource(R.string.rule_editor_match), color = LedgerColors.credit, style = MaterialTheme.typography.titleSmall)
-                        Text("Amount: ${moneyLabel(result.amount, result.currencyCode)}")
+                        Text("Amount: ${moneyLabel(result.amount, result.currencyCode, hidden)}")
                         Text(stringResource(R.string.rule_editor_screen_direction, result.direction.name))
                         Text("Merchant: ${result.merchant ?: "—"}")
                         Text("Account: ${viewModel.assignedAccountName ?: "detected from message"}")

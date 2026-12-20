@@ -61,6 +61,22 @@ class StringResourcesTest {
         assertEquals(en, pluralNames("values-ar"))
     }
 
+    @Test fun everyTabHasATranslatedName() {
+        val activity = listOf(
+            "src/main/java/com/xemmy/mmbank/ui/MainActivity.kt",
+            "app/src/main/java/com/xemmy/mmbank/ui/MainActivity.kt",
+        ).map(::File).first { it.exists() }.readText()
+        val en = load("values")
+        val ar = load("values-ar")
+        com.xemmy.mmbank.ui.navigation.AppTab.values().forEach { tab ->
+            val key = "tab_" + tab.name.lowercase()
+            assertTrue("$key missing in English", key in en)
+            assertTrue("$key missing in Arabic", key in ar)
+            assertEquals("English $key drifted from AppTab.label", tab.label, en[key])
+            assertTrue("MainActivity doesn't map ${tab.name} to $key", "AppTab.${tab.name} -> R.string.$key" in activity)
+        }
+    }
+
     @Test fun everyAdviceSentenceHasAStringResource() {
         val src = listOf(
             "src/main/java/com/xemmy/mmbank/domain/advice/AdviceWording.kt",

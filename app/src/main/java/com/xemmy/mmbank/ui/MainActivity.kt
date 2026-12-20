@@ -87,6 +87,7 @@ import com.xemmy.mmbank.ui.theme.LocalMotion
 import com.xemmy.mmbank.ui.motion.CelebrationState
 import com.xemmy.mmbank.ui.motion.ConfettiOverlay
 import com.xemmy.mmbank.ui.motion.LocalCelebration
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.motion.rememberSelectionPop
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -226,7 +227,13 @@ class MainActivity : FragmentActivity() {
                 // because a dialog it restores would open above the lock window.
                 val appShown = remember { mutableStateOf(!locked) }
                 if (!locked) appShown.value = true
-                CompositionLocalProvider(LocalCelebration provides celebration) {
+                // Hide balances reaches every screen, sheet and dialog, not just the cards that
+                // provided it themselves (screens still pass it to plain moneyLabel text).
+                val hideBalances by container.hideBalances.collectAsStateWithLifecycle()
+                CompositionLocalProvider(
+                    LocalCelebration provides celebration,
+                    LocalHideBalances provides hideBalances,
+                ) {
                 Box {
                     // While locked, hide the ledger from TalkBack as well as from touch.
                     Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
@@ -303,6 +310,15 @@ private fun AppTab.visual(): TabVisual = when (this) {
     AppTab.INSIGHTS -> TabVisual(Icons.Filled.Insights, Icons.Outlined.Insights)
     AppTab.ACCOUNTS -> TabVisual(Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet)
     AppTab.PLAN -> TabVisual(Icons.Filled.Checklist, Icons.Outlined.Checklist)
+}
+
+/** The tab's name in the app's language (AppTab.label stays the stable English key). */
+private fun AppTab.labelRes(): Int = when (this) {
+    AppTab.HOME -> R.string.tab_home
+    AppTab.ACTIVITY -> R.string.tab_activity
+    AppTab.INSIGHTS -> R.string.tab_insights
+    AppTab.PLAN -> R.string.tab_plan
+    AppTab.ACCOUNTS -> R.string.tab_accounts
 }
 
 // Five destinations, Material 3's sweet spot. Route ownership (which tab stays
@@ -387,6 +403,7 @@ fun MMbankApp(
                     AppTab.values().forEach { dest ->
                         val visual = dest.visual()
                         val selected = currentTab == dest
+                        val label = stringResource(dest.labelRes())
                         NavigationBarItem(
                             selected = selected,
                             onClick = { onTabClick(dest) },
@@ -394,7 +411,7 @@ fun MMbankApp(
                                 val pop = rememberSelectionPop(selected)
                                 Icon(
                                     if (selected) visual.selectedIcon else visual.unselectedIcon,
-                                    contentDescription = dest.label,
+                                    contentDescription = label,
                                     modifier = Modifier.size(22.dp).graphicsLayer {
                                         scaleX = pop.value
                                         scaleY = pop.value
@@ -402,7 +419,7 @@ fun MMbankApp(
                                 )
                             },
                             label = {
-                                Text(dest.label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                                Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
                             },
                             // Pinned explicitly (Material3 1.4 changed the selected-label
                             // default to secondary) so the bottom bar's look is unaffected
@@ -429,6 +446,7 @@ fun MMbankApp(
                 AppTab.values().forEach { dest ->
                     val visual = dest.visual()
                     val selected = currentTab == dest
+                    val label = stringResource(dest.labelRes())
                     NavigationRailItem(
                         selected = selected,
                         onClick = { onTabClick(dest) },
@@ -436,14 +454,14 @@ fun MMbankApp(
                             val pop = rememberSelectionPop(selected)
                             Icon(
                                 if (selected) visual.selectedIcon else visual.unselectedIcon,
-                                contentDescription = dest.label,
+                                contentDescription = label,
                                 modifier = Modifier.size(22.dp).graphicsLayer {
                                     scaleX = pop.value
                                     scaleY = pop.value
                                 },
                             )
                         },
-                        label = { Text(dest.label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                        label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
                     )
                 }
             }
@@ -476,7 +494,7 @@ fun MMbankApp(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        currentTab?.label.orEmpty(),
+                        currentTab?.let { stringResource(it.labelRes()) }.orEmpty(),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
@@ -682,7 +700,7 @@ private fun AppNavHost(
             AccountHistoryScreen(onBack = { navController.goBack() })
         }
         composable("debt_planner") { DebtPlannerScreen(onBack = { navController.goBack() }) }
-        composable("cashback") { CashbackScreen() }
+        composable("cashback") { CashbackScreen(onBack = { navController.goBack() }) }
         composable("subscriptions") {
             SubscriptionsScreen(
                 onBack = { navController.goBack() },

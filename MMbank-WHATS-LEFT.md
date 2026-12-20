@@ -1,14 +1,17 @@
-# MMbank — what is left (after 0.179.0, 20 Dec 2026)
+# MMbank — what is left (after 0.180.0, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
 ## 1. In flight
 
+- Part L (fewer taps, tidier screens, bug fixes): 0.180.0 (Hide balances on every screen, Rewards top bar, translated tab names) is pushed; its CI result is recorded in the feature log once it finishes. Next: 0.181.0 fewer taps, 0.182.0 tidier screens, 0.183.0 the rest of the Arabic text.
 - 0.166.0 ("Always file cafés here" on the detail sheet and the shop-list count on Data health) is pushed; its CI result is recorded in the feature log once it finishes. 0.165.1 (monthly close counts this month's own unpaid bill after a late payment of last month's) and 0.165.0 (Hide balances masks "Edit categories" and the Insights budget card) are pushed; CI results are recorded in the feature log once they finish. 0.164.0 (shop-type rules and correction feedback) is green (CI run 50547061121), dev APK published. 0.163.0 (AI fallback for categories, 150 more shops, and the sorting coverage report) is green (CI run 50529188819), dev APK published. 0.162.0 (sort the backlog by shop) is green (CI run 50512287450). 0.161.0 (shop list and automatic categories, section 7 steps 1–4 and 5) is green (CI run 50510338870), dev APK published. 0.160.0 (the coverage report) was skipped for now.
 
 ## 2. Small known gaps
 
-None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categories" and the Insights budget card, and the late-payment case in `MonthlyClose.billsOpen`) are fixed in 0.165.0 and 0.165.1.
+- The payment detail sheet's "Message" row shows the original SMS, which can include the bank's printed balance, even with Hide balances on.
+
+Otherwise none known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categories" and the Insights budget card, and the late-payment case in `MonthlyClose.billsOpen`) are fixed in 0.165.0 and 0.165.1.
 
 ## 3. Larger items, not taken up
 
@@ -27,6 +30,7 @@ None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categ
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions. Check these on the dev APK:
 
+- **0.180.0**: with Hide balances on, no figures on Activity, a payment's sheet, Goals, Splits, Rewards, Merchant, Debt planner and Pay Later; Rewards has a back arrow; tab names in Arabic.
 - **0.159.2**: the masked Budgets screen, the switch updating it live, the empty bars, TalkBack skipping the bars, the hint button filling the field.
 - **0.159.1**: tapping the Uncategorized share and the "Category: Uncategorized" chip; Copilot's "See transactions"; clearing the chip; that Activity's list adds up to the Spending page figure.
 - **0.159.0**: the "No category" line on Budgets (placement, tap to the Uncategorized queue, masking) and the Labels caption.

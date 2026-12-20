@@ -31,7 +31,7 @@ internal fun categoryBudgetText(status: CategoryBudgetStatus, currency: String, 
         status = when {
             hidden -> AMOUNT_MASK
             status.state == BudgetState.OVER -> "over budget"
-            else -> "${moneyLabel(status.remaining, currency)} left"
+            else -> "${moneyLabel(status.remaining, currency, hidden)} left"
         },
         carriedOver = status.carriedOver.takeIf { it.signum() > 0 }?.let {
             "Includes ${moneyLabel(it, currency, hidden)} carried over from earlier months"

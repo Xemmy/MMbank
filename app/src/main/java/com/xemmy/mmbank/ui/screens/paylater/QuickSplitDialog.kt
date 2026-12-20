@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -78,6 +79,7 @@ fun QuickSplitDialog(
     onMoreOptions: () -> Unit,
     viewModel: QuickSplitViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val hidden = LocalHideBalances.current
     val looksLikeTabby = charge.matchedRuleName?.contains("tabby", ignoreCase = true) == true
     var provider by remember { mutableStateOf("Tabby") }
     var count by remember { mutableStateOf(4) }
@@ -138,8 +140,8 @@ fun QuickSplitDialog(
                     val each = split.installments.getOrNull(1)?.amount ?: split.installments.first().amount
                     val next = split.installments.firstOrNull { !it.isPaid }
                     Text(
-                        "Total ${moneyLabel(split.plan.totalAmount, split.plan.currencyCode)} · " +
-                            "$count × ${moneyLabel(each, split.plan.currencyCode)}" +
+                        "Total ${moneyLabel(split.plan.totalAmount, split.plan.currencyCode, hidden)} · " +
+                            "$count × ${moneyLabel(each, split.plan.currencyCode, hidden)}" +
                             (next?.let { " · next due " + Instant.ofEpochMilli(it.dueDateMillis).atZone(zone).toLocalDate().format(DUE_FORMAT) } ?: ""),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 4.dp),

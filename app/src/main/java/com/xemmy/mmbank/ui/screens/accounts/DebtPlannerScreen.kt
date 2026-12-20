@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -230,9 +231,10 @@ fun DebtPlannerScreen(
     onBack: () -> Unit,
     viewModel: DebtPlannerViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val hidden = LocalHideBalances.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val base = state.baseCurrency
-    val money = { v: BigDecimal -> moneyLabel(v, base) }
+    val money = { v: BigDecimal -> moneyLabel(v, base, hidden) }
 
     MMScaffold(
         title = "Pay off debts",
@@ -324,12 +326,13 @@ fun DebtPlannerScreen(
 
 @Composable
 private fun DebtRowCard(row: PlannerDebtRow, onApr: (String) -> Unit, onMinimum: (String) -> Unit) {
+    val hidden = LocalHideBalances.current
     val c = row.candidate
     MMCard(Modifier.fillMaxWidth()) {
         Column {
             Text(c.name, style = MaterialTheme.typography.titleSmall)
             Text(
-                "Owes ${moneyLabel(c.owed, c.currencyCode)}",
+                "Owes ${moneyLabel(c.owed, c.currencyCode, hidden)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.danger,
             )

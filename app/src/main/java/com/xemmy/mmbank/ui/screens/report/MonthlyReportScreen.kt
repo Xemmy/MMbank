@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.report
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -419,6 +420,7 @@ private fun AmountRow(
     delta: BigDecimal? = null,
     higherIsBetter: Boolean = true,
 ) {
+    val hidden = LocalHideBalances.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -435,14 +437,14 @@ private fun AmountRow(
                 val up = change.signum() > 0
                 val good = up == higherIsBetter
                 Text(
-                    (if (up) "▲ " else "▼ ") + moneyLabel(change.abs(), currency) + " vs last month",
+                    (if (up) "▲ " else "▼ ") + moneyLabel(change.abs(), currency, hidden) + " vs last month",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (good) MMTheme.colors.moneyIn else MMTheme.colors.danger,
                 )
             }
         }
         Text(
-            moneyLabel(amount, currency),
+            moneyLabel(amount, currency, hidden),
             style = MaterialTheme.typography.bodySmall,
             fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal,
             color = MMTheme.colors.textPrimary,

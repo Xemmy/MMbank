@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ internal fun HeroSpendSummaryCard(
     state: SpendSummaryState,
     modifier: Modifier = Modifier,
 ) {
+    val hidden = LocalHideBalances.current
     val colors = MMTheme.colors
     val overBudget = state.hasBudget && state.budgetConsumedPercent > 100.0
     val progress = (state.budgetConsumedPercent / 100.0).toFloat().coerceIn(0f, 1f)
@@ -96,7 +98,7 @@ internal fun HeroSpendSummaryCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "Budget ${moneyLabel(state.budgetAmount, state.currencyCode)}",
+                        "Budget ${moneyLabel(state.budgetAmount, state.currencyCode, hidden)}",
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )

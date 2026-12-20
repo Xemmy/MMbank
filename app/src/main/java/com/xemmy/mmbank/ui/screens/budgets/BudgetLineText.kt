@@ -28,8 +28,8 @@ internal fun budgetLineText(spent: Double, cap: Double?, currency: String, hidde
         statusLabel = when {
             barCap == null -> null
             hidden -> AMOUNT_MASK
-            spent > barCap -> "${moneyLabel(spent - barCap, currency)} over"
-            else -> "${moneyLabel(barCap - spent, currency)} left"
+            spent > barCap -> "${moneyLabel(spent - barCap, currency, hidden)} over"
+            else -> "${moneyLabel(barCap - spent, currency, hidden)} left"
         },
         barFraction = when {
             barCap == null -> null

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import kotlinx.coroutines.flow.collectLatest
@@ -594,6 +595,7 @@ fun SubscriptionsScreen(
 
 @Composable
 private fun DismissedRow(subscription: Subscription, onRestore: () -> Unit) {
+    val hidden = LocalHideBalances.current
     Card(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
@@ -602,7 +604,7 @@ private fun DismissedRow(subscription: Subscription, onRestore: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(subscription.merchant, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "${cadenceLabel(subscription.cadence)} · ${moneyLabel(subscription.averageAmount, subscription.currencyCode)}",
+                    "${cadenceLabel(subscription.cadence)} · ${moneyLabel(subscription.averageAmount, subscription.currencyCode, hidden)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -680,6 +682,7 @@ private fun renewalLabel(nextDueDateMillis: Long, zone: ZoneId = ZoneId.systemDe
 
 @Composable
 private fun PossibleRow(subscription: Subscription, onTrack: () -> Unit, onReject: () -> Unit, onNever: () -> Unit) {
+    val hidden = LocalHideBalances.current
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -692,7 +695,7 @@ private fun PossibleRow(subscription: Subscription, onTrack: () -> Unit, onRejec
                     )
                 }
                 Text(
-                    moneyLabel(subscription.averageAmount, subscription.currencyCode),
+                    moneyLabel(subscription.averageAmount, subscription.currencyCode, hidden),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -709,6 +712,7 @@ private fun PossibleRow(subscription: Subscription, onTrack: () -> Unit, onRejec
 /** The radar's verdict per merchant: detected, possible, or the reason it was not. */
 @Composable
 private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>, onDismiss: () -> Unit) {
+    val hidden = LocalHideBalances.current
     var query by remember { mutableStateOf("") }
     var showBlocked by remember { mutableStateOf(false) }
     val isBlocked = { v: SubscriptionRadarEngine.Verdict ->
@@ -750,7 +754,7 @@ private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>
                     items(shown, key = { "${it.merchant}|${it.currencyCode}|${it.amount}" }) { v ->
                         Column {
                             Text(
-                                "${v.merchant} · ${moneyLabel(v.amount, v.currencyCode)} × ${v.charges}",
+                                "${v.merchant} · ${moneyLabel(v.amount, v.currencyCode, hidden)} × ${v.charges}",
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             Text(
@@ -782,7 +786,7 @@ internal fun verdictLabel(outcome: SubscriptionRadarEngine.Outcome): String = wh
 }
 
 private fun maskedMoney(amount: java.math.BigDecimal, currency: String, hidden: Boolean): String =
-    if (hidden) "••••" else moneyLabel(amount, currency)
+    if (hidden) "••••" else moneyLabel(amount, currency, hidden)
 
 /** "Found 2 new · 1 updated · 1 removed", or "Nothing changed". */
 internal fun scanMessage(counts: com.xemmy.mmbank.domain.repository.RescanCounts): String {

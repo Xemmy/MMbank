@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.core.Animatable
@@ -99,6 +100,7 @@ fun TransactionDetailSheet(
     /** "Matched to Tabby payment 2 of 4 for Noon"; null hides it. */
     payLaterLine: String? = null,
 ) {
+    val hidden = LocalHideBalances.current
     AlertDialog(
         onDismissRequest = onDismiss,
         // Glass overlay: translucent container + hairline border, with a real
@@ -123,8 +125,12 @@ fun TransactionDetailSheet(
                 )
                 Spacer(Modifier.width(12.dp))
                 AmountText(
-                    display = (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
-                        moneyLabel(transaction.amount.toDouble(), transaction.currencyCode),
+                    display = if (hidden) {
+                        moneyLabel(0.0, transaction.currencyCode, true)
+                    } else {
+                        (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
+                            moneyLabel(transaction.amount.toDouble(), transaction.currencyCode, hidden)
+                    },
                     color = moneyColor(amountTone(transaction.amount, transaction.direction).toMoneyTone()),
                     style = MaterialTheme.typography.titleMedium,
                 )
@@ -161,7 +167,7 @@ fun TransactionDetailSheet(
                 anomaly?.let { a ->
                     Text(
                         "⚠ ${String.format(java.util.Locale.US, "%.1f", a.ratio)}× your usual at ${a.merchant} " +
-                            "(usually about ${moneyLabel(a.usual, a.currencyCode)})",
+                            "(usually about ${moneyLabel(a.usual, a.currencyCode, hidden)})",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MMTheme.colors.warning,
                         modifier = Modifier.padding(bottom = 8.dp),

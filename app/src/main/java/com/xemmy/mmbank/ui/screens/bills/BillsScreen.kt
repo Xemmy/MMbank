@@ -549,7 +549,8 @@ private fun AddBillDialog(
 
 @Composable
 private fun SuggestedBillRow(suggestion: BillDetector.DetectedBill, otherLine: Boolean, onTrack: () -> Unit, onNotABill: () -> Unit) {
-    val money = { a: BigDecimal -> com.xemmy.mmbank.ui.designsystem.moneyLabel(a, suggestion.currencyCode) }
+    val hidden = com.xemmy.mmbank.ui.designsystem.LocalHideBalances.current
+    val money = { a: BigDecimal -> com.xemmy.mmbank.ui.designsystem.moneyLabel(a, suggestion.currencyCode, hidden) }
     val range = if (suggestion.minAmount.compareTo(suggestion.maxAmount) == 0) {
         money(suggestion.typicalAmount)
     } else {

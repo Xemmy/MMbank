@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.merchant
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
@@ -176,6 +177,7 @@ fun MerchantDetailScreen(
     onBack: () -> Unit,
     viewModel: MerchantDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val hidden = LocalHideBalances.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var pickerOpen by remember { mutableStateOf(false) }
 
@@ -207,15 +209,15 @@ fun MerchantDetailScreen(
             MMCard(Modifier.fillMaxWidth()) {
                 Column {
                     Row {
-                        StatColumn("Total spent", moneyLabel(profile.totalSpent, profile.currencyCode), Modifier.weight(1f))
+                        StatColumn("Total spent", moneyLabel(profile.totalSpent, profile.currencyCode, hidden), Modifier.weight(1f))
                         StatColumn("Transactions", profile.transactionCount.toString(), Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(12.dp))
                     Row {
-                        StatColumn("Average", moneyLabel(profile.averageAmount, profile.currencyCode), Modifier.weight(1f))
+                        StatColumn("Average", moneyLabel(profile.averageAmount, profile.currencyCode, hidden), Modifier.weight(1f))
                         StatColumn(
                             "Range",
-                            "${moneyLabel(profile.minAmount, profile.currencyCode)} – ${moneyLabel(profile.maxAmount, profile.currencyCode)}",
+                            "${moneyLabel(profile.minAmount, profile.currencyCode, hidden)} – ${moneyLabel(profile.maxAmount, profile.currencyCode, hidden)}",
                             Modifier.weight(1f),
                         )
                     }

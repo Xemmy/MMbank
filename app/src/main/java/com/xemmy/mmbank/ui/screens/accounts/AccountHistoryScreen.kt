@@ -283,7 +283,7 @@ private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hi
             }
             item.delta?.let { d ->
                 Text(
-                    signedMoney(d, hidden) { moneyLabel(it, currencyCode) },
+                    signedMoney(d, hidden) { moneyLabel(it, currencyCode, hidden) },
                     style = MaterialTheme.typography.titleSmall,
                     color = if (hidden || d.signum() <= 0) MMTheme.colors.textPrimary else MMTheme.colors.moneyIn,
                     modifier = Modifier.padding(start = 8.dp),
@@ -312,7 +312,7 @@ private fun TransactionRow(item: AccountTimeline.TransactionItem, currencyCode: 
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    signedMoney(item.delta, hidden) { moneyLabel(it, tx.currencyCode) },
+                    signedMoney(item.delta, hidden) { moneyLabel(it, tx.currencyCode, hidden) },
                     style = MaterialTheme.typography.titleSmall,
                     color = if (hidden || tx.direction == TransactionDirection.DEBIT) MMTheme.colors.textPrimary else MMTheme.colors.moneyIn,
                 )

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -1433,6 +1434,7 @@ private fun TransactionCard(
     /** Names of the labels on this row; shown after the time as "#Holiday #Tax +1". */
     labelNames: List<String> = emptyList(),
 ) {
+    val hidden = LocalHideBalances.current
     val isCredit = tx.direction == TransactionDirection.CREDIT
     var accountMenuOpen by remember { mutableStateOf(false) }
     var personMenuOpen by remember { mutableStateOf(false) }
@@ -1534,7 +1536,7 @@ private fun TransactionCard(
                         .dottedLeader(),
                 )
                 AmountText(
-                    display = (if (isCredit) "+" else "-") + moneyLabel(tx.amount.toDouble(), tx.currencyCode),
+                    display = if (hidden) moneyLabel(0.0, tx.currencyCode, true) else (if (isCredit) "+" else "-") + moneyLabel(tx.amount.toDouble(), tx.currencyCode, hidden),
                     // A transfer, card payment or correction is neither money
                     // spent nor received: shown neutral, not as in/out.
                     color = moneyColor(

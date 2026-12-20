@@ -5929,3 +5929,17 @@ CI run 50597138920 green.
 
 ## Right-to-left static audit (no release)
 - Code-level check for Arabic layout: `supportsRtl="true"` is set; no hard-coded `TextAlign.Left/Right`, `Alignment.*Left/Right`, `padding(left/right =)`, `absolutePadding` or `Arrangement.Left/Right` in the sources; directional icons use the `AutoMirrored` variants (25 uses, no plain ArrowBack/ArrowForward/Chevron/Send/List left). What remains is looking at the real screens on a device in Arabic, plus native-speaker review of the machine-drafted strings.
+
+## Hide balances everywhere, Rewards top bar, tab names (0.180.0)
+Tracker L1–L3 (Part L).
+
+**What changed**
+- Hide balances was only provided inside a few Home, Insights, Accounts and Analytics cards, so most screens still printed figures with it on: the Activity list rows and the payment detail sheet, Goals, Merchant detail, Debt planner, Rewards, Pay Later and the Tabby review, Subscriptions dialogs, the Review card, Rule editor, Monthly report, Capture duplicates and others. MainActivity now provides `LocalHideBalances` at the root from `container.hideBalances`, and every `moneyLabel` call on a screen passes the flag. A masked amount shows the dots without a + or - sign.
+- `HideBalancesLintTest` counts `moneyLabel(amount, currency)` calls without the flag under `ui/screens/` and fails on any new one. Allowed on purpose: the Copilot's answers to a typed question (4) and the Settings "saved" message echoing the budget just typed (1).
+- Rewards (Cashback) has a top bar with its title and a back arrow, like the other child screens.
+- The tab names (bottom bar, side rail, header) come from `tab_*` string resources in English and Arabic. `AppTab.label` stays as the stable English key; `StringResourcesTest.everyTabHasATranslatedName` keeps the tabs, the strings and MainActivity's mapping in step.
+
+Known limitation: the detail sheet's "Message" row shows the original SMS text, which can include the bank's printed balance, even with Hide balances on.
+
+Not covered by CI: what each screen shows with Hide balances on, the Rewards top bar, the tab names in Arabic, and the switch updating open screens live.
+

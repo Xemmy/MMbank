@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -291,6 +292,7 @@ internal fun PayDialog(
     onDismiss: () -> Unit,
     onConfirm: (accountId: Long, paidAtMillis: Long) -> Unit,
 ) {
+    val hidden = LocalHideBalances.current
     val zone = remember { ZoneId.systemDefault() }
     var accountId by remember { mutableStateOf(row.plan.payFromAccountId?.takeIf { id -> accounts.any { it.id == id } }) }
     var date by remember { mutableStateOf(LocalDate.now(zone)) }
@@ -300,7 +302,7 @@ internal fun PayDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "${row.label} · ${moneyLabel(row.installment.amount, row.plan.currencyCode)}",
+                    "${row.label} · ${moneyLabel(row.installment.amount, row.plan.currencyCode, hidden)}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 AccountPickField("Pay from", accounts, accountId, allowNone = false, onPick = { accountId = it })

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
@@ -112,9 +113,10 @@ fun TransactionDetailReviewCard(
     /** Clears a pending AI suggestion without assigning a category; shown only while one is pending. */
     onDismissSuggestion: (() -> Unit)? = null,
 ) {
+    val hidden = LocalHideBalances.current
     var smsExpanded by remember { mutableStateOf(false) }
     val amountDisplay = (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
-        moneyLabel(transaction.amount, transaction.currencyCode)
+        moneyLabel(transaction.amount, transaction.currencyCode, hidden)
 
     Card(modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp)) {

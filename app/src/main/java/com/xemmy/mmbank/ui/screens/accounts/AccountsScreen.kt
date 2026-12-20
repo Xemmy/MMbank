@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
@@ -460,7 +461,7 @@ private fun AccountCard(
                     a.earlySettlementFeeEstimate?.let {
                         LoanLine(
                             "Est. early-settlement fee",
-                            if (hidden) moneyLabel(it, a.currencyCode, true) else "≈ " + moneyLabel(it, a.currencyCode) + " (1% of outstanding)",
+                            if (hidden) moneyLabel(it, a.currencyCode, true) else "≈ " + moneyLabel(it, a.currencyCode, hidden) + " (1% of outstanding)",
                         )
                     }
                     settlementRecommendation(a)?.let {
@@ -484,7 +485,7 @@ private fun AccountCard(
                     if (row.balance.signum() == 0) {
                         "“${a.name}” moves to Archived: out of your lists and pickers, history kept. You can restore it any time."
                     } else {
-                        "“${a.name}” still shows ${moneyLabel(row.balance, a.currencyCode)}. Archiving keeps that " +
+                        "“${a.name}” still shows ${moneyLabel(row.balance, a.currencyCode, hidden)}. Archiving keeps that " +
                             "in your history but hides the account from lists and totals. If it's closed, " +
                             "adjust the balance to 0 first."
                     },
@@ -764,6 +765,7 @@ private fun AdjustBalanceDialog(
     onDismiss: () -> Unit,
     onConfirm: (BigDecimal, BalanceChangeReason, String?) -> Unit,
 ) {
+    val hidden = LocalHideBalances.current
     val account = row.account
     var text by remember { mutableStateOf(row.balance.setScale(2, RoundingMode.HALF_UP).toPlainString()) }
     // The reason is required: it is what the account's history says about this correction.
@@ -784,7 +786,7 @@ private fun AdjustBalanceDialog(
             GlassDialogBackdrop()
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "“${account.name}” currently computes to ${moneyLabel(row.balance, account.currencyCode)} " +
+                    "“${account.name}” currently computes to ${moneyLabel(row.balance, account.currencyCode, hidden)} " +
                         "from its opening balance and transactions. Enter the real balance and a matching " +
                         "“Balance adjustment” entry is added so they line up.",
                     style = MaterialTheme.typography.bodySmall,
@@ -838,7 +840,7 @@ private fun AdjustBalanceDialog(
                         val credit = delta.signum() > 0
                         Text(
                             (if (credit) "Adds a credit of +" else "Adds a debit of −") +
-                                moneyLabel(delta.abs(), account.currencyCode) + ".",
+                                moneyLabel(delta.abs(), account.currencyCode, hidden) + ".",
                             style = MaterialTheme.typography.bodySmall,
                             color = if (credit) MMTheme.colors.moneyIn else MMTheme.colors.danger,
                         )

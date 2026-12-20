@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -146,6 +147,7 @@ private fun day(millis: Long, zone: ZoneId, format: DateTimeFormatter = DAY_FORM
 /** Activity's entry point; shown only while a split is waiting for review. */
 @Composable
 fun TabbySplitBanner(candidates: List<TabbySplitDetector.Candidate>, onClick: () -> Unit) {
+    val hidden = LocalHideBalances.current
     if (candidates.isEmpty()) return
     val single = candidates.singleOrNull()
     Card(
@@ -166,7 +168,7 @@ fun TabbySplitBanner(candidates: List<TabbySplitDetector.Candidate>, onClick: ()
             Text(
                 if (single != null) {
                     "${single.provider} split found · ${single.merchant} " +
-                        moneyLabel(single.purchase.amount, single.purchase.currencyCode)
+                        moneyLabel(single.purchase.amount, single.purchase.currencyCode, hidden)
                 } else {
                     "${candidates.size} Tabby splits found"
                 },
@@ -215,6 +217,7 @@ fun TabbySplitListDialog(
     onCreateAll: (TabbySplitPlan.Mode) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val hidden = LocalHideBalances.current
     val zone = ZoneId.systemDefault()
     var mode by remember { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
     AlertDialog(
@@ -235,7 +238,7 @@ fun TabbySplitListDialog(
                             .padding(vertical = 6.dp),
                     ) {
                         Text(
-                            "${candidate.merchant} · ${moneyLabel(candidate.purchase.amount, candidate.purchase.currencyCode)}",
+                            "${candidate.merchant} · ${moneyLabel(candidate.purchase.amount, candidate.purchase.currencyCode, hidden)}",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
@@ -270,6 +273,7 @@ fun TabbySplitReviewDialog(
     onNotASplit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val hidden = LocalHideBalances.current
     val zone = ZoneId.systemDefault()
     val now = System.currentTimeMillis()
     val purchase = candidate.purchase
@@ -296,7 +300,7 @@ fun TabbySplitReviewDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "${moneyLabel(purchase.amount, currency)} on ${day(purchase.timestampMillis, zone, DATE_FORMAT)} · " +
+                    "${moneyLabel(purchase.amount, currency, hidden)} on ${day(purchase.timestampMillis, zone, DATE_FORMAT)} · " +
                         "every month on day ${firstDay.dayOfMonth}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -315,7 +319,7 @@ fun TabbySplitReviewDialog(
                         else -> "upcoming"
                     }
                     Text(
-                        "${i + 1}. ${day(inst.dueDateMillis, zone)} · ${moneyLabel(inst.amount, currency)} · $status",
+                        "${i + 1}. ${day(inst.dueDateMillis, zone)} · ${moneyLabel(inst.amount, currency, hidden)} · $status",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -353,9 +357,9 @@ fun TabbySplitReviewDialog(
                 ModeChoice(
                     mode = mode,
                     onMode = { mode = it },
-                    perPaymentHint = "${moneyLabel(each, currency)} counts each month it's paid; " +
-                        "the ${moneyLabel(purchase.amount, currency)} purchase is hidden from spending.",
-                    fullPriceHint = "${moneyLabel(purchase.amount, currency)} counts on ${day(purchase.timestampMillis, zone)}; " +
+                    perPaymentHint = "${moneyLabel(each, currency, hidden)} counts each month it's paid; " +
+                        "the ${moneyLabel(purchase.amount, currency, hidden)} purchase is hidden from spending.",
+                    fullPriceHint = "${moneyLabel(purchase.amount, currency, hidden)} counts on ${day(purchase.timestampMillis, zone)}; " +
                         "the monthly card payments are hidden from spending.",
                 )
                 val notes = buildList {

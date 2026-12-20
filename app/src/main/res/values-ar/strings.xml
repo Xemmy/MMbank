@@ -167,7 +167,7 @@
     <string name="transaction_editor_dialogs_delete_ignore_similar">حذف وتجاهل المشابه</string>
     <string name="transaction_editor_dialogs_delete_ignore_containing">حذف وتجاهل ما يحتوي على…</string>
     <string name="transaction_editor_dialogs_delete_only">حذف فقط</string>
-    <string name="insights_customize_insights">تخصيص التحليلات</string>
+    <string name="insights_customize_insights">تخصيص الرؤى</string>
     <string name="insights_smart_insights">تحليلات ذكية</string>
     <string name="insights_cashback_rewards">مكافآت الاسترداد النقدي</string>
     <string name="insights_set_a_goal">تحديد هدف</string>
@@ -973,4 +973,10 @@
     <string name="vm_test_sent_unparsed">تم إرسال الاختبار — سُجّلت الاستجابة أدناه، لكنها لم تُحلَّل كمعاملة.</string>
     <string name="vm_test_failed">فشل الاختبار: %1$s</string>
     <string name="vm_unknown_error">خطأ غير معروف</string>
+    <string name="tab_home">الرئيسية</string>
+    <string name="tab_activity">النشاط</string>
+    <string name="tab_insights">الرؤى</string>
+    <string name="tab_plan">الخطة</string>
+    <string name="tab_accounts">الحسابات</string>
+    <string name="cashback_title">المكافآت</string>
 </resources>

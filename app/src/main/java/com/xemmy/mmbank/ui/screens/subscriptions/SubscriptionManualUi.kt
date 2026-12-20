@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -176,10 +177,11 @@ fun SubscriptionPickerDialog(
     onDismiss: () -> Unit,
     viewModel: SubscriptionLinkViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val hidden = LocalHideBalances.current
     val subscriptions by viewModel.subscriptions.collectAsStateWithLifecycle()
     var currentId by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(charge.id) { currentId = viewModel.linkedSubscriptionId(charge.id) }
-    val current = subscriptions.firstOrNull { it.id == currentId }?.let { "${it.merchant} · ${moneyLabel(it.averageAmount, it.currencyCode)}" }
+    val current = subscriptions.firstOrNull { it.id == currentId }?.let { "${it.merchant} · ${moneyLabel(it.averageAmount, it.currencyCode, hidden)}" }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -202,7 +204,7 @@ fun SubscriptionPickerDialog(
                         ) {
                             Text(sub.merchant, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
-                                "${cadenceName(sub.cadence)} · ${moneyLabel(sub.averageAmount, sub.currencyCode)}",
+                                "${cadenceName(sub.cadence)} · ${moneyLabel(sub.averageAmount, sub.currencyCode, hidden)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -319,6 +321,7 @@ fun SubscriptionChargesDialog(
     onNever: (() -> Unit)?,
     onDeleteSubscription: (() -> Unit)?,
 ) {
+    val hidden = LocalHideBalances.current
     val sub = state.subscription
     val search = remember { ChargeSearch() }
     val shownCandidates = state.candidates.filter(search::matches).take(40)
@@ -329,7 +332,7 @@ fun SubscriptionChargesDialog(
             LazyColumn(Modifier.heightIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item {
                     Text(
-                        "${moneyLabel(sub.averageAmount, sub.currencyCode)} · ${cadenceName(sub.cadence)}" +
+                        "${moneyLabel(sub.averageAmount, sub.currencyCode, hidden)} · ${cadenceName(sub.cadence)}" +
                             (if (sub.lines > 1) " · ${sub.lines} per cycle" else ""),
                         style = MaterialTheme.typography.titleSmall,
                     )
@@ -403,11 +406,12 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun ChargeRow(tx: Transaction, action: String, onAction: () -> Unit, onEdit: () -> Unit) {
+    val hidden = LocalHideBalances.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(chargeLabel(tx), style = MaterialTheme.typography.bodyMedium)
             Text(
-                moneyLabel(tx.amount, tx.currencyCode),
+                moneyLabel(tx.amount, tx.currencyCode, hidden),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -440,6 +444,7 @@ fun AddSubscriptionChooser(onDismiss: () -> Unit, onFromTransaction: () -> Unit,
 /** A searchable list of purchases (name, amount, SMS text, date); tapping one starts a subscription from it. */
 @Composable
 fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit, onPick: (Transaction) -> Unit) {
+    val hidden = LocalHideBalances.current
     val search = remember { ChargeSearch() }
     val shown = transactions.filter(search::matches).take(100)
     AlertDialog(
@@ -460,7 +465,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
                         Column(Modifier.fillMaxWidth().clickable { onPick(tx) }.padding(vertical = 8.dp)) {
                             Text(chargeLabel(tx), style = MaterialTheme.typography.bodyMedium)
                             Text(
-                                moneyLabel(tx.amount, tx.currencyCode),
+                                moneyLabel(tx.amount, tx.currencyCode, hidden),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

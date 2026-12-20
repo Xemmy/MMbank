@@ -8,7 +8,7 @@ import java.math.BigDecimal
 
 /** Net worth headline: the mask when hidden, otherwise the amount, prefixed "≈ " when some balances lack a rate. */
 internal fun netWorthDisplay(netWorth: Double, currency: String, approximate: Boolean, hidden: Boolean): String =
-    if (hidden) AMOUNT_MASK else (if (approximate) "≈ " else "") + moneyLabel(netWorth, currency)
+    if (hidden) AMOUNT_MASK else (if (approximate) "≈ " else "") + moneyLabel(netWorth, currency, hidden)
 
 /** One short line under the net worth saying what the total leaves out; null when nothing is excluded. */
 internal fun netWorthExclusionNote(cryptoExcluded: Boolean, creditCardExcluded: Boolean): String? = when {
@@ -24,7 +24,7 @@ internal fun homeRowKind(direction: TransactionDirection): TransactionKind =
 
 /** A Binance USD value: the mask when hidden, an em dash when the asset has no USD price. */
 internal fun usdValueLabel(valueUsd: BigDecimal?, hidden: Boolean): String =
-    if (hidden) AMOUNT_MASK else valueUsd?.toDouble()?.let { moneyLabel(it, "USD") } ?: "—"
+    if (hidden) AMOUNT_MASK else valueUsd?.toDouble()?.let { moneyLabel(it, "USD", hidden) } ?: "—"
 
 /** One entry per currency of money that sits in no account, e.g. "10.00 AED  5.00 USD". */
 internal fun unassignedTotalsLabel(totals: Map<String, BigDecimal>, hidden: Boolean): String =
