@@ -5646,6 +5646,8 @@ Tests: `SubscriptionTwinSplitTest` (single row refuses, twins become two singles
 Not covered by CI: the button on the real dialog, and whether a rescan leaves the two rows' line counts as split.
 
 ## Automatic weekly backup (0.169.0)
+CI green: run 50578075222 (commit 8f3cedf): unit tests, debug APK and publish.
+
 Tracker K8 (Part K). Parked item #67.
 
 **What changed**
