@@ -73,4 +73,15 @@ class StringResourcesTest {
         assertTrue("Missing English advice strings: ${keys - en}", en.containsAll(keys))
         assertTrue("Missing Arabic advice strings: ${keys - ar}", ar.containsAll(keys))
     }
+
+    @Test fun everyPlanStatusSentenceHasAStringResource() {
+        val src = listOf(
+            "src/main/java/com/xemmy/mmbank/ui/screens/plan/PlanStatus.kt",
+            "app/src/main/java/com/xemmy/mmbank/ui/screens/plan/PlanStatus.kt",
+        ).map(::File).first { it.exists() }.readText()
+        val keys = Regex("""say\("([a-z0-9_]+)",""").findAll(src).map { "plan_status_" + it.groupValues[1] }.toSet()
+        assertTrue("Plan status keys not found in the source", keys.size >= 15)
+        assertTrue("Missing English plan status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
+        assertTrue("Missing Arabic plan status strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
+    }
 }

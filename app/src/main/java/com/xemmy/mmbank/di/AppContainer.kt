@@ -144,6 +144,13 @@ class AppContainer(context: Context) {
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val preferences by lazy { AppPreferences(appContext) }
+
+    /** Plan card status sentences in the app language (`plan_status_<key>`), English when a key is missing. */
+    fun planStatusSay(): com.xemmy.mmbank.ui.screens.plan.PlanSay = { key, english, args ->
+        val res = appContext.resources
+        val id = res.getIdentifier("plan_status_$key", "string", appContext.packageName)
+        if (id == 0) String.format(java.util.Locale.US, english, *args) else res.getString(id, *args)
+    }
     val credentialStore by lazy { SecureCredentialStore(appContext) }
 
     // Single reactive source of truth for the hide-balances toggle. The eye

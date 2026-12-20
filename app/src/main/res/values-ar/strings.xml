@@ -846,4 +846,22 @@
         <item quantity="other">كل شيء متطابق. %d حساب يطابق الرصيد الذي أبلغ عنه بنكك آخر مرة.</item>
     </plurals>
     <string name="category_move_rules_prompt">لا شيء مسجّل مباشرةً تحت هذه الفئة. اختر إلى أين تشير قواعد المتاجر المتعلَّمة منذ الآن:</string>
+    <string name="plan_status_budgets_over_near">%1$d تجاوزت الميزانية · %2$d قريبة من الحد</string>
+    <string name="plan_status_budgets_over">%1$d تجاوزت الميزانية</string>
+    <string name="plan_status_budgets_near">%1$d قريبة من الحد</string>
+    <string name="plan_status_budgets_on_track">كل الـ %1$d على المسار</string>
+    <string name="plan_status_bills_overdue_soon">%1$d متأخرة · %2$d مستحقة هذا الأسبوع</string>
+    <string name="plan_status_bills_overdue">%1$d متأخرة</string>
+    <string name="plan_status_bills_soon">%1$d مستحقة هذا الأسبوع</string>
+    <string name="plan_status_bills_next">التالية: %1$s خلال %2$d يوم</string>
+    <string name="plan_status_subs_active">%1$d نشط</string>
+    <string name="plan_status_subs_active_month">%1$s · %2$s/شهر</string>
+    <string name="plan_status_paylater_overdue">%1$d متأخرة</string>
+    <string name="plan_status_paylater_today">اليوم</string>
+    <string name="plan_status_paylater_tomorrow">غدًا</string>
+    <string name="plan_status_paylater_in_days">خلال %1$d يوم</string>
+    <string name="plan_status_paylater_due">%1$s مستحق %2$s</string>
+    <string name="plan_status_goals_all_reached">تحققت كل الأهداف (%1$d)</string>
+    <string name="plan_status_goals_one">هدف واحد · الأقرب: %1$s %2$d%%</string>
+    <string name="plan_status_goals_many">%1$d أهداف · الأقرب: %2$s %3$d%%</string>
 </resources>

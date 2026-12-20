@@ -5896,3 +5896,11 @@ Tracker K29 (Part K). Chosen by the user from the remaining blocked items.
 - Account editor: a "Foreign-charge price tolerance % (blank = 12)" field (0 to 30, comma or % accepted), tracked in the account change log.
 
 Not covered by CI: the migration on a real device upgrade, the editor field, and a real rescan on an account with a custom value. The upgrade path itself is exercised by `MigrationSqlTest` on SQLite.
+
+## Plan status lines in the app language (0.179.1)
+- The one-line status under each Plan card (budgets, bills, subscriptions, Pay Later, goals) is built through an injected `PlanSay` (key, English template, args); English stays in code as the tested default. The app side (`AppContainer.planStatusSay`) looks up `plan_status_<key>` and falls back to English. 18 strings in en and ar (Arabic is a machine draft), plus `StringResourcesTest.everyPlanStatusSentenceHasAStringResource`.
+- Counted sentences built inside other view models remain English.
+
+Not covered by CI: how the lines read on the Plan tab in Arabic.
+
+CI pending.

@@ -68,6 +68,7 @@ class PlanViewModel(private val container: AppContainer) : ViewModel() {
             nowMillis = System.currentTimeMillis(),
             money = { amount, currency -> moneyLabel(amount, currency, hidden) },
             payLater = payRows,
+            say = container.planStatusSay(),
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

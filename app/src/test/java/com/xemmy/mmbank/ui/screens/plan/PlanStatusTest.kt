@@ -127,4 +127,12 @@ class PlanStatusTest {
         val without = PlanStatus.forEntries(emptyList(), emptyList(), emptyList(), emptyList(), now, money)
         assertTrue(without.isEmpty())
     }
+
+    @Test fun injectedWordsReplaceTheEnglishSentence() {
+        val say: PlanSay = { key, _, args -> "$key:" + args.joinToString(",") }
+        assertEquals("goals_one:Trip,50", PlanStatus.goals(listOf(goal("Trip", "50")), say))
+        assertEquals("goals_one:Trip,50", PlanStatus.goals(listOf(goal("Trip", "50")), say))
+        assertEquals("1 goal · closest: Trip 50%", PlanStatus.goals(listOf(goal("Trip", "50"))))
+        assertEquals("2 goals · closest: B 60%", PlanStatus.goals(listOf(goal("A", "10"), goal("B", "60"))))
+    }
 }
