@@ -539,7 +539,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
                 }
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeText(text) }
             }.onSuccess {
-                _exportStatus.value = "Exported ${source.size} transaction${if (source.size == 1) "" else "s"} as ${format.label}"
+                _exportStatus.value = container.counted("exported_as", source.size, "Exported %1\$d transaction as %2\$s", "Exported %1\$d transactions as %2\$s", source.size, format.label)
             }.onFailure {
                 container.recordError("TransactionsViewModel.exportTransactions", it)
                 _exportStatus.value = "Export failed: ${it.message}"

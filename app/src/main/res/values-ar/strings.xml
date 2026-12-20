@@ -864,4 +864,20 @@
     <string name="plan_status_goals_all_reached">تحققت كل الأهداف (%1$d)</string>
     <string name="plan_status_goals_one">هدف واحد · الأقرب: %1$s %2$d%%</string>
     <string name="plan_status_goals_many">%1$d أهداف · الأقرب: %2$s %3$d%%</string>
+    <plurals name="counted_exported_as">
+        <item quantity="zero">تم تصدير %1$d معاملة بصيغة %2$s</item>
+        <item quantity="one">تم تصدير %1$d معاملة بصيغة %2$s</item>
+        <item quantity="two">تم تصدير %1$d معاملة بصيغة %2$s</item>
+        <item quantity="few">تم تصدير %1$d معاملة بصيغة %2$s</item>
+        <item quantity="many">تم تصدير %1$d معاملة بصيغة %2$s</item>
+        <item quantity="other">تم تصدير %1$d معاملة بصيغة %2$s</item>
+    </plurals>
+    <plurals name="counted_assigned_person">
+        <item quantity="zero">تم تعيين %1$s إلى %2$d معاملة</item>
+        <item quantity="one">تم تعيين %1$s إلى %2$d معاملة</item>
+        <item quantity="two">تم تعيين %1$s إلى %2$d معاملة</item>
+        <item quantity="few">تم تعيين %1$s إلى %2$d معاملة</item>
+        <item quantity="many">تم تعيين %1$s إلى %2$d معاملة</item>
+        <item quantity="other">تم تعيين %1$s إلى %2$d معاملة</item>
+    </plurals>
 </resources>

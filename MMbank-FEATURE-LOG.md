@@ -5904,3 +5904,10 @@ Not covered by CI: the migration on a real device upgrade, the editor field, and
 Not covered by CI: how the lines read on the Plan tab in Arabic.
 
 CI run 50595202610 green (after fixing unescaped `$d` markers in the templates).
+
+## Counted view-model sentences (0.179.2)
+- "Exported N transactions as X" and "Assigned P to N transactions" now use plurals (`counted_exported_as`, `counted_assigned_person`, en and ar) through `AppContainer.counted`, which falls back to the English templates. The export file's own "Selected N transactions" summary line stays English on purpose (it is file content). Other uncounted status messages in the view models stay English.
+
+Not covered by CI: how the messages read on screen, and the Arabic wording (machine draft).
+
+CI pending.

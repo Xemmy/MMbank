@@ -319,7 +319,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 ids.chunked(500).sumOf { container.transactionRepository.bulkSetPerson(it, clean) }
             }.onSuccess { changed ->
                 persons = container.preferences.persons
-                statusMessage = "Assigned $clean to $changed transaction${if (changed == 1) "" else "s"}"
+                statusMessage = container.counted("assigned_person", changed, "Assigned %1\$s to %2\$d transaction", "Assigned %1\$s to %2\$d transactions", clean, changed)
             }.onFailure {
                 container.recordError("SettingsViewModel.fillMissingPerson", it)
                 statusMessage = "Failed: ${it.message}"
