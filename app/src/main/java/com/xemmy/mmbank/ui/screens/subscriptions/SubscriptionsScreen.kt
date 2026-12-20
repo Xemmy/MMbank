@@ -351,6 +351,19 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         }
     }
 
+    /** Moves one identical twin line into a row of its own (see SubscriptionTwinSplit). */
+    fun splitTwin(subscription: Subscription) {
+        val plan = com.xemmy.mmbank.domain.intelligence.SubscriptionTwinSplit.plan(subscription) ?: return
+        viewModelScope.launch {
+            runCatching {
+                val repository = container.subscriptionRepository
+                repository.saveManual(plan.keep)
+                repository.saveManual(plan.added)
+                _charges.value = loadCharges(plan.keep)
+            }.onFailure { container.recordError("SubscriptionsViewModel.splitTwin", it) }
+        }
+    }
+
     /** Saves an edit (keeping the row's id), rescans so its figures follow, and refreshes the open dialog. */
     fun saveEdit(subscription: Subscription) {
         viewModelScope.launch {
@@ -423,6 +436,7 @@ fun SubscriptionsScreen(
             onLinkSimilar = viewModel::linkSimilar,
             onEdit = { editing = open.subscription },
             onRename = { viewModel.startRename(open.subscription.merchant) },
+            onSplitTwin = if (open.subscription.lines > 1) { { viewModel.splitTwin(open.subscription) } } else null,
             // The dialog closes so it never shows stale charges after the edit; reopen the row to see the change.
             onEditTransaction = { tx -> viewModel.closeCharges(); onEditTransaction(tx.id) },
             onOpenMerchant = { viewModel.closeCharges(); onOpenMerchant(open.subscription.merchant) },

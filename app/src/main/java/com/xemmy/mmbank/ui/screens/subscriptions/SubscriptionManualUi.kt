@@ -311,6 +311,7 @@ fun SubscriptionChargesDialog(
     onEdit: () -> Unit,
     onOpenMerchant: () -> Unit,
     onRename: () -> Unit,
+    onSplitTwin: (() -> Unit)? = null,
     onEditTransaction: (Transaction) -> Unit,
     onDismissRow: (() -> Unit)?,
     onNever: (() -> Unit)?,
@@ -341,6 +342,7 @@ fun SubscriptionChargesDialog(
                         TextButton(onClick = onOpenMerchant) { Text("Merchant page") }
                         TextButton(onClick = onRename) { Text("Rename…") }
                     }
+                    if (onSplitTwin != null) TextButton(onClick = onSplitTwin) { Text("Split into 2") }
                 }
                 item { SectionLabel("Linked charges") }
                 if (state.similar.isNotEmpty()) {

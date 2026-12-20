@@ -5628,3 +5628,17 @@ Tracker K6 (Part K). Two small gaps from `MMbank-WHATS-LEFT.md` section 4.
 Tests: `PayLaterMatchLineTest` (matched installment, plan source, unrelated row / id 0 / missing plan).
 
 Not covered by CI: the line on a real sheet, the switch on the editor and what a plan edited with it records next.
+
+## "Split into 2" for twin subscriptions (0.168.0)
+Tracker K7 (Part K).
+
+**What changed**
+- A subscription row that holds identical twins (shown "×2" / "2 per cycle") has a "Split into 2" button in its detail. One line leaves as a row of its own: the original keeps the other lines, the new row has one line; both are yours (a rescan keeps them), price and cadence stay and the cost per cycle is unchanged. Link charges to each row afterwards to tell them apart. Pure rule in `SubscriptionTwinSplit`.
+
+**Decided not to do**
+- Per-account FX tolerance: it needs a schema column and no miss has been reported; the current shared tolerance stays.
+- Scan after a bulk SMS import: the app has no bulk SMS import yet (parked item #11); scan then.
+
+Tests: `SubscriptionTwinSplitTest` (single row refuses, twins become two singles, three lines split 2 + 1).
+
+Not covered by CI: the button on the real dialog, and whether a rescan leaves the two rows' line counts as split.

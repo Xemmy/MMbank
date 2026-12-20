@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.167.0, 20 Dec 2026)
+# MMbank — what is left (after 0.168.0, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -19,9 +19,8 @@ None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categ
 
 ## 4. Subscriptions, bills and Pay Later: not done
 
-- "Split into 2" for a twins row.
-- Per-account FX tolerance.
-- Scan after a bulk SMS import.
+- Per-account FX tolerance: decided against until a miss is reported (needs a schema column).
+- Scan after a bulk SMS import: wait for the import itself (section 3).
 - To verify with real SMS: that du's receipt SMS parses to a merchant `BillDetector` recognises.
 
 ## 5. Device checks CI cannot do
