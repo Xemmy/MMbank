@@ -16,6 +16,7 @@ class AlertRoutesTest {
         assertEquals(Routes.BUDGETS, AlertRoutes.routeFor(AlertKind.CATEGORY_CAP))
         assertEquals(Routes.SUBSCRIPTIONS, AlertRoutes.routeFor(AlertKind.SUBSCRIPTION))
         assertEquals(Routes.ADVICE, AlertRoutes.routeFor(AlertKind.PAYDAY))
+        assertEquals(Routes.REVIEW_TRANSACTIONS, AlertRoutes.routeFor(AlertKind.NEW_PAYMENT))
     }
 
     @Test fun dayAndWeekAlertsStayOnHome() {

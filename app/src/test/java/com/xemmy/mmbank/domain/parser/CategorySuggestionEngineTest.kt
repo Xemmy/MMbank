@@ -104,4 +104,15 @@ class CategorySuggestionEngineTest {
         val result = CategorySuggestionEngine.suggest(transaction, starterCategories)
         assertTrue(result.any { it.name == "Transport" })
     }
+
+    @Test
+    fun `without fillWithRest only picks with a reason behind them come back`() {
+        val categories = starterCategories + Category(id = 7, name = "Garden", icon = "🌱", colorHex = "#8BC34A")
+        val plain = tx(merchant = "Qwerty Xyz")
+        assertTrue(CategorySuggestionEngine.suggest(plain, categories, fillWithRest = false).isEmpty())
+        assertEquals(3, CategorySuggestionEngine.suggest(plain, categories).size)
+
+        val named = tx(merchant = "Garden Centre")
+        assertEquals(listOf(7L), CategorySuggestionEngine.suggest(named, categories, fillWithRest = false).map { it.categoryId })
+    }
 }

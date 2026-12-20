@@ -95,6 +95,12 @@
             </intent-filter>
         </receiver>
 
+        <!-- The new-payment alert's category buttons (NewPaymentNotificationHelper). Not exported:
+             only the alert's own explicit PendingIntents reach it. -->
+        <receiver
+            android:name=".service.CategorizeActionReceiver"
+            android:exported="false" />
+
         <!-- Home screen widget: today's safe-to-spend allowance (see ui/widgets/DailyBudgetWidget.kt). -->
         <receiver
             android:name=".ui.widgets.DailyBudgetWidgetReceiver"

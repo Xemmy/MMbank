@@ -29,11 +29,18 @@ data class CategorySuggestion(
  *    same-named dynamic category (the starter set is seeded with matching
  *    names -- "Dining", "Groceries", …).
  * 3. Other categories whose name appears in the merchant/message text.
- * 4. Whatever's left, in list order, skipping "Uncategorized".
+ * 4. Whatever's left, in list order, skipping "Uncategorized" -- unless
+ *    `fillWithRest` is false, for callers that want only picks with a reason
+ *    behind them (the new-payment alert's buttons).
  */
 object CategorySuggestionEngine {
 
-    fun suggest(transaction: Transaction, categories: List<Category>, limit: Int = 3): List<CategorySuggestion> {
+    fun suggest(
+        transaction: Transaction,
+        categories: List<Category>,
+        limit: Int = 3,
+        fillWithRest: Boolean = true,
+    ): List<CategorySuggestion> {
         val picks = mutableListOf<CategorySuggestion>()
         val usedNames = mutableSetOf<String>()
 
@@ -78,7 +85,7 @@ object CategorySuggestionEngine {
             val keywordMatches = remaining.filter { haystack.contains(it.name.lowercase()) }
             val rest = remaining.filterNot { it in keywordMatches }
 
-            for (category in keywordMatches + rest) {
+            for (category in if (fillWithRest) keywordMatches + rest else keywordMatches) {
                 if (picks.size >= limit) break
                 if (usedNames.add(category.name.lowercase())) picks += category.toSuggestion()
             }

@@ -3,7 +3,9 @@ package com.xemmy.mmbank.ui.screens.settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.AppViewModelProvider
 
 /**
@@ -47,6 +49,13 @@ fun NotificationsSettingsScreen(
                 "this only adds a phone notification.",
             checked = viewModel.unusualChargeAlertsEnabled,
             onCheckedChange = viewModel::updateUnusualChargeAlerts,
+        )
+
+        AlertToggleRow(
+            title = stringResource(R.string.settings_new_payment_alerts_title),
+            description = stringResource(R.string.settings_new_payment_alerts_about),
+            checked = viewModel.newPaymentAlertsEnabled,
+            onCheckedChange = viewModel::updateNewPaymentAlerts,
         )
 
         AlertToggleRow(

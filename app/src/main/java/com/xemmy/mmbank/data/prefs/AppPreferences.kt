@@ -470,6 +470,15 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_UNUSUAL_CHARGE_ALERTS, value).apply()
 
     /**
+     * Opt-in new-payment alert with category buttons (see
+     * [com.xemmy.mmbank.domain.notify.NewPaymentAlert]). Off by default, not in backups. Plain
+     * boolean: only Settings writes it and only the capture-path hook reads it.
+     */
+    var newPaymentAlertsEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NEW_PAYMENT_ALERTS, false)
+        set(value) = prefs.edit().putBoolean(KEY_NEW_PAYMENT_ALERTS, value).apply()
+
+    /**
      * Opt-in "big spending day" notification (see [com.xemmy.mmbank.domain.advice.SpendAlert]). Off by
      * default, not in backups. Plain boolean: only Settings writes it and only the capture-path hook reads it.
      */
@@ -668,6 +677,7 @@ class AppPreferences(context: Context) {
         const val KEY_BILL_REMINDERS = "bill_reminders_enabled"
         const val KEY_UNUSUAL_CHARGE_ALERTS = "unusual_charge_alerts_enabled"
         const val KEY_SPEND_DAY_ALERTS = "spend_day_alerts_enabled"
+        const val KEY_NEW_PAYMENT_ALERTS = "new_payment_alerts_enabled"
         const val KEY_SPEND_DAY_ALERT_LAST_DAY = "spend_day_alert_last_day"
         const val KEY_AUTO_BACKUP = "auto_backup_enabled"
         const val KEY_AUTO_BACKUP_FOLDER = "auto_backup_folder"

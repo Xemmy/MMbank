@@ -891,4 +891,15 @@
     <string name="transaction_detail_change">Change %1$s</string>
     <string name="accounts_edit_details">Edit details</string>
     <string name="transaction_delete_title">Delete this transaction?</string>
+    <string name="alert_new_payment_title">%1$s at %2$s</string>
+    <string name="alert_new_payment_title_hidden">Payment at %1$s</string>
+    <string name="alert_new_payment_text">No category yet. Pick one below, or tap to sort it.</string>
+    <string name="alert_new_payment_text_open">No category yet. Tap to pick one.</string>
+    <string name="alert_new_payment_more">More…</string>
+    <string name="channel_new_payment_name">New payments</string>
+    <string name="channel_new_payment_about">A captured payment with no category, with buttons to file it.</string>
+    <string name="settings_new_payment_alerts_title">New payment alerts</string>
+    <string name="settings_new_payment_alerts_about">When a payment arrives with no category, a notification offers up to two likely categories as buttons. One tap files it and teaches the app that shop.</string>
+    <string name="vm_new_payment_alerts_on">New payment alerts on.</string>
+    <string name="vm_new_payment_alerts_off">New payment alerts off.</string>
 </resources>

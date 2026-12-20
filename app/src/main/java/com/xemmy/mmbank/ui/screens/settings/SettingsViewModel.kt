@@ -148,6 +148,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         private set
     var spendDayAlertsEnabled by mutableStateOf(container.preferences.spendDayAlertsEnabled)
         private set
+    var newPaymentAlertsEnabled by mutableStateOf(container.preferences.newPaymentAlertsEnabled)
+        private set
     var paydayRemindersEnabled by mutableStateOf(container.preferences.paydayRemindersEnabled)
         private set
     var hasAppPin by mutableStateOf(container.hasAppPin)
@@ -503,6 +505,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.preferences.unusualChargeAlertsEnabled = enabled
         unusualChargeAlertsEnabled = enabled
         statusMessage = if (enabled) container.say("vm_unusual_charge_alerts_on", "Unusual charge alerts on.") else container.say("vm_unusual_charge_alerts_off", "Unusual charge alerts off.")
+    }
+
+    /**
+     * Opt-in new-payment alert with category buttons (see
+     * [com.xemmy.mmbank.domain.notify.NewPaymentAlert]). Checked on the capture path, so nothing is
+     * scheduled.
+     */
+    fun updateNewPaymentAlerts(enabled: Boolean) {
+        container.preferences.newPaymentAlertsEnabled = enabled
+        newPaymentAlertsEnabled = enabled
+        statusMessage = if (enabled) container.say("vm_new_payment_alerts_on", "New payment alerts on.") else container.say("vm_new_payment_alerts_off", "New payment alerts off.")
     }
 
     /** Sets (or changes) the app PIN; hashing runs off the main thread. */

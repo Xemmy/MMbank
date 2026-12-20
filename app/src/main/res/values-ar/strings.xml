@@ -987,4 +987,15 @@
     <string name="transaction_detail_change">تغيير %1$s</string>
     <string name="accounts_edit_details">تعديل التفاصيل</string>
     <string name="transaction_delete_title">حذف هذه المعاملة؟</string>
+    <string name="alert_new_payment_title">%1$s لدى %2$s</string>
+    <string name="alert_new_payment_title_hidden">دفعة لدى %1$s</string>
+    <string name="alert_new_payment_text">بلا فئة بعد. اختر واحدة أدناه أو اضغط لتصنيفها.</string>
+    <string name="alert_new_payment_text_open">بلا فئة بعد. اضغط لاختيار فئة.</string>
+    <string name="alert_new_payment_more">المزيد…</string>
+    <string name="channel_new_payment_name">دفعات جديدة</string>
+    <string name="channel_new_payment_about">دفعة ملتقطة بلا فئة، مع أزرار لتصنيفها.</string>
+    <string name="settings_new_payment_alerts_title">تنبيهات الدفعات الجديدة</string>
+    <string name="settings_new_payment_alerts_about">عندما تصل دفعة بلا فئة، يعرض إشعار حتى فئتين محتملتين كأزرار. ضغطة واحدة تصنّفها وتعلّم التطبيق هذا المتجر.</string>
+    <string name="vm_new_payment_alerts_on">تنبيهات الدفعات الجديدة مفعّلة.</string>
+    <string name="vm_new_payment_alerts_off">تنبيهات الدفعات الجديدة متوقفة.</string>
 </resources>

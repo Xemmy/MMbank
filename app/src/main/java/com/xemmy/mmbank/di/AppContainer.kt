@@ -592,6 +592,7 @@ class AppContainer(context: Context) {
                 checkUnusualCharge(transaction)
                 checkSpendDay(transaction)
                 askAiAboutUnplaced(transaction)
+                checkNewPayment(transaction)
             },
             onBillRefLearned = { transaction -> reassignProviderBill(transaction) },
         )
@@ -1101,6 +1102,49 @@ class AppContainer(context: Context) {
                 com.xemmy.mmbank.util.NudgeNotificationHelper.postSpendDay(appContext, day, base)
             }.onFailure { recordError("AppContainer.checkSpendDay", it) }
         }
+    }
+
+    /**
+     * The opt-in new-payment alert (L7, 0.182.0): a live purchase captured with no category gets a
+     * notification with up to two category buttons ([com.xemmy.mmbank.domain.notify.NewPaymentAlert]).
+     * Waits a moment first, then re-reads the row: capture's own matching (a Pay Later payment taking
+     * its purchase's category) may have filed it already. Real rows only.
+     */
+    private fun checkNewPayment(transaction: Transaction) {
+        val alert = com.xemmy.mmbank.domain.notify.NewPaymentAlert
+        if (!alert.shouldSend(transaction, System.currentTimeMillis(), preferences.newPaymentAlertsEnabled)) return
+        applicationScope.launch {
+            runCatching {
+                kotlinx.coroutines.delay(alert.SETTLE_MILLIS)
+                val history = transactionRepository.getAllReal()
+                val fresh = history.firstOrNull { it.id == transaction.id } ?: return@runCatching
+                val now = System.currentTimeMillis()
+                if (!alert.shouldSend(fresh, now, preferences.newPaymentAlertsEnabled)) return@runCatching
+                if (!com.xemmy.mmbank.util.NotificationPermission.granted(appContext)) return@runCatching
+                val choices = alert.choices(fresh, categoryRepository.observeAll().first(), history, now)
+                com.xemmy.mmbank.util.NewPaymentNotificationHelper.post(appContext, fresh, choices, preferences.hideBalances)
+            }.onFailure { recordError("AppContainer.checkNewPayment", it) }
+        }
+    }
+
+    /**
+     * Files a real payment under [categoryId] from a pick outside the app (the new-payment alert's
+     * buttons), the same way a pick in the app does: the row, its whole Pay Later split, and, unless
+     * it is a row of a split or a payment to a provider like Tabby, the shop's category rule (which
+     * back-fills that shop's other unsorted payments). False when the row or category is gone.
+     */
+    suspend fun fileCategoryChoice(transactionId: Long, categoryId: Long): Boolean {
+        val transaction = transactionRepository.getAllReal().firstOrNull { it.id == transactionId } ?: return false
+        if (categoryRepository.getById(categoryId) == null) return false
+        transactionRepository.setCategory(transaction.id, categoryId)
+        val inSplit = payLaterRepository.refileSplitOf(transaction.id, categoryChanged = true, personChanged = false)
+        if (com.xemmy.mmbank.domain.paylater.PayLaterAttribution.learnsMerchantRule(transaction, inSplit)) {
+            transaction.merchant?.takeIf { it.isNotBlank() }?.let { merchant ->
+                recordCategoryCorrection(transaction, categoryId)
+                categoryRepository.learnMapping(merchant, categoryId)
+            }
+        }
+        return true
     }
 
     /**

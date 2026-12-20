@@ -35,6 +35,10 @@ object AlertNotifications {
         /** What the alert is about, when its screen needs it (the flagged charge's id). */
         targetId: Long? = null,
         priority: Int = NotificationCompat.PRIORITY_DEFAULT,
+        /** Buttons that act without opening the app (the new-payment alert's categories). */
+        actions: List<NotificationCompat.Action> = emptyList(),
+        /** When set, a last button with this label that opens the same screen as a tap. */
+        openLabel: String? = null,
     ): Notification {
         val intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -56,6 +60,8 @@ object AlertNotifications {
             .setPriority(priority)
             .setContentIntent(open)
             .setAutoCancel(true)
+        actions.forEach { builder.addAction(it) }
+        if (openLabel != null) builder.addAction(0, openLabel, open)
         if (isPrivate(context)) builder.setVisibility(NotificationCompat.VISIBILITY_SECRET)
         return builder.build()
     }

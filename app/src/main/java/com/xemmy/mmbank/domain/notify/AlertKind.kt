@@ -15,6 +15,7 @@ enum class AlertKind {
     WEEKLY_DIGEST,
     SPEND_DAY,
     PAYDAY,
+    NEW_PAYMENT,
     ;
 
     companion object {

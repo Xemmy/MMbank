@@ -23,6 +23,8 @@ object AlertRoutes {
         // The flagged charge itself; the editor closes on its own if the row was deleted since.
         AlertKind.UNUSUAL_CHARGE -> id?.takeIf { it > 0 }?.let { Routes.transactionEditor(it) }
         AlertKind.PAYDAY -> Routes.ADVICE
+        // A payment still without a category: the Review list, where it sits with its suggestions.
+        AlertKind.NEW_PAYMENT -> Routes.REVIEW_TRANSACTIONS
         AlertKind.WEEKLY_DIGEST, AlertKind.SPEND_DAY -> null
     }
 

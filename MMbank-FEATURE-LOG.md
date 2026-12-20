@@ -5959,3 +5959,24 @@ Tracker L4–L6 (Part L).
 Tests: `QuickEditsTest`, `DefaultAccountTest`, new cases in `QuickAddTest`, `TransactionEditorFormTest` and `GlobalSearchTest`.
 
 Not covered by CI: the sheet's tappable rows, picker, menus and Undo as rendered and in Arabic; the sheet opening from Home and Search and closing after a delete; the rule being learned only after the sheet closes; the remembered account in the editor and Quick add; Cards due, the onboarding button and the account card tap leading to the right screens.
+
+CI: run 50662890440 failed to compile (a bare `field` inside the `QuickEdit.before` getter is the backing field; fixed with `this.field`); run 50663792845 green (unit tests and APK), dev APK published.
+
+## New-payment alert with category buttons (0.182.0)
+Tracker L7 (Part L).
+
+**What changed**
+- New opt-in switch, Settings → Notifications → "New payment alerts" (off by default; the switch is not in backups). When a live purchase (bank SMS or bank-app notification) is captured with no category, the app waits 3 seconds and checks the row again, because capture's own matching (a Pay Later payment taking its purchase's category) may have filed it. If the row is still unfiled, a notification shows "AED 42.00 at Shop" with up to two category buttons and "More…".
+- Which buttons (pure `NewPaymentAlert.choices`), best first, each with a reason behind it:
+  1. what the user filed this shop's earlier payments under;
+  2. the suggestion engine's evidence (an AI pick that matches an existing category, the keyword guess, a category named in the text). `CategorySuggestionEngine.suggest(fillWithRest = false)` leaves out the "whatever's left" filler the Review card uses;
+  3. the expense categories used most in the last 90 days.
+  Only existing expense categories are offered, never "Uncategorized" or an AI name that is not a category yet. With nothing to offer, the alert shows only "More…".
+- Never for a Demo row, a typed, pasted or imported message, a transfer, a card payment, a refund, a row hidden from stats, a payment without a shop name, or one more than 48 hours old (`NewPaymentAlert.shouldSend`).
+- A button files the payment the way a pick in the app does (`AppContainer.fileCategoryChoice`): the row, its whole Pay Later split, and the shop's category rule with correction feedback, which back-fills that shop's other unfiled payments. A split row or a payment to a Pay Later provider never teaches a rule. The alert then goes away.
+- The buttons go to an unexported `CategorizeActionReceiver` through explicit, immutable PendingIntents and ask for the phone to be unlocked first (Android 12+). A tap on the alert or on "More…" opens the Review list (`AlertKind.NEW_PAYMENT` → `review_transactions`). With Hide balances on, the title leaves out the amount ("Payment at Shop"), and the lock-screen privacy of every alert applies.
+- Notification channel "New payments"; IDs 9800–9899 (one per payment, by row id).
+
+Tests: `NewPaymentAlertTest`, a `fillWithRest = false` case in `CategorySuggestionEngineTest`, the route in `AlertRoutesTest`.
+
+Not covered by CI: the notification and its buttons as shown (including Arabic and the lock screen), the unlock prompt, the 3-second wait, the receiver writing the row and the rule, the alert going away after a tap, the Settings switch, and the notification permission prompt.
