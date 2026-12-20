@@ -5834,3 +5834,12 @@ Tracker K23 (Part K). Thirteenth slice of the Arabic work.
 - Still English: the three labels inside `semantics { }` blocks (PinPad "Delete digit", "Period: …", "Account colour …", "Loading"), the Money coach advice title, plurals inside longer sentences, chart descriptions.
 
 Not covered by CI: TalkBack reading them.
+
+## Arabic: semantics labels (0.177.8)
+Tracker K24 (Part K). Fourteenth slice of the Arabic work.
+
+**What changed**
+- The four labels set inside `semantics { }` blocks (PinPad "Delete digit", the period bar's "Period: …", the loading state, the account colour swatches) are read into a local in composition and then used, so they come from string resources with Arabic.
+- Still English: the Money coach advice title, plurals inside longer sentences, chart descriptions.
+
+Not covered by CI: TalkBack reading them.

@@ -317,13 +317,14 @@ internal fun AccountDialog(
                     )
                     com.xemmy.mmbank.ui.components.PRESET_COLORS.forEach { hex ->
                         val argb = com.xemmy.mmbank.ui.components.categoryColor(hex).toArgb()
+                        val colourDesc = stringResource(R.string.cd_account_colour, hex)
                         androidx.compose.foundation.layout.Box(
                             Modifier
                                 .size(40.dp)
                                 .clip(androidx.compose.foundation.shape.CircleShape)
                                 .background(androidx.compose.ui.graphics.Color(argb))
                                 .clickable { accentColor = argb }
-                                .semantics { contentDescription = "Account colour $hex" },
+                                .semantics { contentDescription = colourDesc },
                             contentAlignment = Alignment.Center,
                         ) {
                             if (accentColor == argb) {

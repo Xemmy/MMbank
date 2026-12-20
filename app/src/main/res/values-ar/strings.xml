@@ -590,4 +590,8 @@
     <string name="cd_delete_rename_of">حذف إعادة تسمية %1$s</string>
     <string name="cd_edit_named">تعديل %1$s</string>
     <string name="cd_delete_named">حذف %1$s</string>
+    <string name="cd_period_label">الفترة: %1$s</string>
+    <string name="cd_delete_digit">حذف رقم</string>
+    <string name="cd_loading">جارٍ التحميل</string>
+    <string name="cd_account_colour">لون الحساب %1$s</string>
 </resources>

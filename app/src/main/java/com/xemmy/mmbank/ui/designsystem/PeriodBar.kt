@@ -66,13 +66,14 @@ fun PeriodBar(
                 IconButton(onClick = { onWindow(window.previous()) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_period))
                 }
+                val periodDesc = stringResource(R.string.cd_period_label, window.label(today))
                 Text(
                     window.label(today),
                     style = MaterialTheme.typography.titleSmall,
                     color = MMTheme.colors.textPrimary,
                     modifier = Modifier
                         .weight(1f)
-                        .semantics { contentDescription = "Period: ${window.label(today)}" },
+                        .semantics { contentDescription = periodDesc },
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
                 IconButton(onClick = { onWindow(window.next()) }, enabled = window.canGoNext(today)) {

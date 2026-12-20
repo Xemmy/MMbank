@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.auth
 
 import androidx.compose.foundation.background
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +48,7 @@ fun PinPad(
     messageIsError: Boolean = false,
 ) {
     var digits by remember { mutableStateOf("") }
+    val deleteDigitDesc = stringResource(R.string.cd_delete_digit)
     val haptic = LocalHapticFeedback.current
     // Reject buzz whenever a new error message appears.
     LaunchedEffect(message, messageIsError) {
@@ -99,7 +102,7 @@ fun PinPad(
                         enabled = keyEnabled,
                         modifier = Modifier
                             .size(width = 76.dp, height = 56.dp)
-                            .semantics { if (key == "⌫") contentDescription = "Delete digit" },
+                            .semantics { if (key == "⌫") contentDescription = deleteDigitDesc },
                     ) {
                         Text(key, style = MaterialTheme.typography.titleLarge)
                     }

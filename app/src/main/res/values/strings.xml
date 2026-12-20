@@ -562,4 +562,8 @@
     <string name="cd_delete_rename_of">Delete rename of %1$s</string>
     <string name="cd_edit_named">Edit %1$s</string>
     <string name="cd_delete_named">Delete %1$s</string>
+    <string name="cd_period_label">Period: %1$s</string>
+    <string name="cd_delete_digit">Delete digit</string>
+    <string name="cd_loading">Loading</string>
+    <string name="cd_account_colour">Account colour %1$s</string>
 </resources>

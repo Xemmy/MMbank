@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.animation.core.RepeatMode
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -103,6 +105,7 @@ fun LoadingState(
     rows: Int = 6,
 ) {
     val reduceMotion = !MMTheme.motion.ambient
+    val loadingDesc = stringResource(R.string.cd_loading)
     val transition = rememberInfiniteTransition(label = "loading")
     val pulse by transition.animateFloat(
         initialValue = 0.55f,
@@ -116,7 +119,7 @@ fun LoadingState(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = MMSpacing.gutter)
-            .semantics { contentDescription = "Loading" },
+            .semantics { contentDescription = loadingDesc },
         verticalArrangement = Arrangement.spacedBy(MMSpacing.md),
     ) {
         repeat(rows) {
