@@ -35,7 +35,8 @@ data class QuickEdit(
     val inSplit: Boolean = false,
 ) {
     val transactionId: Long get() = original.id
-    val before: QuickValue get() = QuickValue.of(original, field)
+    // `this.field`: a bare `field` inside a getter is the backing field.
+    val before: QuickValue get() = QuickValue.of(original, this.field)
     val changed: Boolean get() = before != after
 }
 
