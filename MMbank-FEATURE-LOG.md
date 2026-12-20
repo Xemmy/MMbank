@@ -5877,7 +5877,7 @@ Tracker K27 (Part K). Seventeenth slice of the Arabic work.
 Not covered by CI: how they read on a device in Arabic.
 
 ## Arabic: multi-part sentences (0.178.2)
-CI pending.
+CI green: run 50592512964.
 Tracker K28 (Part K). Eighteenth slice of the Arabic work.
 
 **What changed**

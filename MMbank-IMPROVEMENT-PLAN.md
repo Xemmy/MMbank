@@ -986,7 +986,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K25 | Arabic: spoken chart descriptions (bar, donut, sparkline, heatmap, pacing) and the pacing labels, via `ChartWords` | 0.177.9 | ✅ 0.177.9 (CI run 50590456399 green) |
 | K26 | Arabic: the Money coach advice cards (titles, reasons, "how we worked this out", action labels) and the digest tip, via `advice_*` resources behind `AdviceWording` | 0.178.0 | ✅ 0.178.0 (CI run 50591211660 green) |
 | K27 | Arabic: counted sentences on screens as plurals (account count, delete confirmation, review banners, rule match, rename, import, spending detail) | 0.178.1 | ✅ 0.178.1 (CI run 50591917662 green) |
-| K28 | Arabic: the multi-part "move it/them" prompts (Categories, People), the people backfill prompt and Integrity "all match" as plurals | 0.178.2 | ⏳ 0.178.2 (CI pending) |
+| K28 | Arabic: the multi-part "move it/them" prompts (Categories, People), the people backfill prompt and Integrity "all match" as plurals | 0.178.2 | ✅ 0.178.2 (CI run 50592512964 green) |
 
 ## Where things stand after 0.99.0
 
