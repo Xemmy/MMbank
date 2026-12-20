@@ -5856,7 +5856,7 @@ Tracker K25 (Part K). Fifteenth slice of the Arabic work.
 Not covered by CI: TalkBack reading the Arabic chart descriptions.
 
 ## Arabic: Money coach wording (0.178.0)
-CI pending.
+CI green: run 50591211660.
 Tracker K26 (Part K). Sixteenth slice of the Arabic work.
 
 **What changed**
