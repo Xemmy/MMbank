@@ -5867,7 +5867,7 @@ Tracker K26 (Part K). Sixteenth slice of the Arabic work.
 Not covered by CI: the cards on a device in Arabic (sentence flow, numbers inside right-to-left text), and a native read of the machine-drafted Arabic.
 
 ## Arabic: counted sentences (0.178.1)
-CI pending.
+CI green: run 50591917662.
 Tracker K27 (Part K). Seventeenth slice of the Arabic work.
 
 **What changed**
