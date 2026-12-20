@@ -5826,6 +5826,7 @@ Tracker K22 (Part K). Twelfth slice of the Arabic work.
 Not covered by CI: TalkBack reading the Arabic labels.
 
 ## Arabic: named screen-reader labels (0.177.7)
+CI green: run 50589171179.
 Tracker K23 (Part K). Thirteenth slice of the Arabic work.
 
 **What changed**

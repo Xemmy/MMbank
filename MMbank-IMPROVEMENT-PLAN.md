@@ -981,7 +981,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K20 | Arabic: card-due, big-spending-day and payday alert wording, and the Home cards-due line, as format strings with Arabic | 0.177.4 | ✅ 0.177.4 (CI run 50587727591 green) |
 | K21 | Arabic: the weekly digest (Home card and notification) worded from string resources via `WhatChangedText` | 0.177.5 | ✅ 0.177.5 (CI run 50588267565 green) |
 | K22 | Arabic: the fixed icon descriptions read by TalkBack (50 labels such as Back, Search, Add transaction) from string resources with Arabic | 0.177.6 | ✅ 0.177.6 (CI run 50588681002 green) |
-| K23 | Arabic: the ten icon descriptions that carry a name (rename/remove a person, edit/delete an expense, archive a goal) as format strings | 0.177.7 | pending CI |
+| K23 | Arabic: the ten icon descriptions that carry a name (rename/remove a person, edit/delete an expense, archive a goal) as format strings | 0.177.7 | ✅ 0.177.7 (CI run 50589171179 green) |
 
 ## Where things stand after 0.99.0
 
