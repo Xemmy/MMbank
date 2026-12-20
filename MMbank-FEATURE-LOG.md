@@ -5846,7 +5846,7 @@ Tracker K24 (Part K). Fourteenth slice of the Arabic work.
 Not covered by CI: TalkBack reading them.
 
 ## Arabic: chart descriptions (0.177.9)
-CI pending.
+CI green: run 50590456399.
 Tracker K25 (Part K). Fifteenth slice of the Arabic work.
 
 **What changed**
