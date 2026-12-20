@@ -1,5 +1,13 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.Say
+
+import com.xemmy.mmbank.ui.util.rememberSay
+
+import com.xemmy.mmbank.ui.util.sourceLabelRes
+
+import com.xemmy.mmbank.ui.util.kindLabel
+
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -210,7 +218,7 @@ private fun UncategorizedBanner(count: Int, onClick: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "Review",
+                stringResource(R.string.capture_duplicates_review_review),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -496,7 +504,7 @@ fun TransactionsScreen(
                     // is always shown here while active, with a way out.
                     state.filters.categoryIds?.let { ids ->
                         CategoryFilterRow(
-                            label = categoryFilterLabel(ids, state.categories),
+                            label = categoryFilterLabel(ids, state.categories, rememberSay()),
                             onClear = { viewModel.setCategoryFilter(null) },
                         )
                     }
@@ -508,10 +516,9 @@ fun TransactionsScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         if (state.hasAnyTransactions) {
-                            "No transactions match your filters."
+                            stringResource(R.string.activity_no_transactions_match_your_filters)
                         } else {
-                            "No transactions yet.\nCaptured bank messages appear here automatically — " +
-                                "or tap + to add one the app missed."
+                            stringResource(R.string.activity_no_transactions_yet_ncaptured_bank_messa)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -827,7 +834,7 @@ private fun BulkModeBar(
                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_exit_bulk_mode))
             }
             Text(
-                "$selectedCount selected",
+                stringResource(R.string.activity_selected, selectedCount),
                 style = MaterialTheme.typography.labelLarge,
                 color = MMTheme.colors.textPrimary,
                 maxLines = 1,
@@ -967,8 +974,8 @@ private fun CompactFilterBar(
             Text(
                 when {
                     query.isNotBlank() -> "“$query”"
-                    filtersActive -> "Filters active"
-                    else -> "Search & filters"
+                    filtersActive -> stringResource(R.string.activity_filters_active)
+                    else -> stringResource(R.string.activity_search_filters)
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1005,7 +1012,7 @@ private fun ExportDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    if (selectedOnly) "Only the rows you ticked." else "Exactly what Activity shows now, with your filters applied.",
+                    if (selectedOnly) stringResource(R.string.activity_only_the_rows_you_ticked) else stringResource(R.string.activity_exactly_what_activity_shows_now_with_you),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1029,7 +1036,7 @@ private fun ExportDialog(
                     }
                 }
                 Text(
-                    "The file is NOT encrypted or password-protected. It holds your merchants, notes and amounts.",
+                    stringResource(R.string.activity_the_file_is_not_encrypted_or_password_pr),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1050,14 +1057,16 @@ private fun ExportDialog(
  * "Dining" / "Food + 1 more" -- the parent first when a sub-category tree was selected. The "no
  * category" id reads as "Uncategorized", and adds nothing when a category of that name is in the set.
  */
-internal fun categoryFilterLabel(ids: Set<Long>, categories: List<com.xemmy.mmbank.domain.model.Category>): String {
+internal fun categoryFilterLabel(ids: Set<Long>, categories: List<com.xemmy.mmbank.domain.model.Category>, say: Say = Say.English): String {
     val chosen = categories.filter { it.id in ids }
     val noCategory = ActivityFilters.NO_CATEGORY_ID in ids
-    if (chosen.isEmpty()) return if (noCategory) "Uncategorized" else "Selected categories"
+    if (chosen.isEmpty()) {
+        return if (noCategory) say("transaction_detail_uncategorized", "Uncategorized") else say("activity_selected_categories", "Selected categories")
+    }
     val root = chosen.firstOrNull { c -> c.parentCategoryId == null || c.parentCategoryId !in ids } ?: chosen.first()
     val noCategoryIsCovered = chosen.any { it.name.equals("Uncategorized", ignoreCase = true) }
     val others = chosen.size - 1 + if (noCategory && !noCategoryIsCovered) 1 else 0
-    return if (others == 0) root.name else "${root.name} + $others more"
+    return if (others == 0) root.name else say("activity_category_and_more", "%1\$s + %2\$s more", root.name, others)
 }
 
 @Composable
@@ -1069,7 +1078,7 @@ private fun CategoryFilterRow(label: String, onClear: () -> Unit) {
         FilterBarChip(
             selected = true,
             onClick = onClear,
-            label = "Category: $label  ✕",
+            label = stringResource(R.string.activity_category, label),
             icon = Icons.Filled.CategoryIcon,
         )
     }
@@ -1195,7 +1204,7 @@ internal fun CompactSearchField(
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            "Search merchant, bank, amount…",
+                            stringResource(R.string.activity_search_merchant_bank_amount),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.textSecondary,
                             maxLines = 1,
@@ -1229,13 +1238,8 @@ internal fun glassFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 /** Short human label for a capture source in the filter UI. */
-internal fun sourceLabel(source: TransactionSource): String = when (source) {
-    TransactionSource.MANUAL -> "Manual"
-    TransactionSource.SMS -> "SMS"
-    TransactionSource.PUSH_NOTIFICATION -> "Notification"
-    TransactionSource.BINANCE_SYNC -> "Binance sync"
-    TransactionSource.PASTED -> "Pasted"
-}
+@Composable
+internal fun sourceLabel(source: TransactionSource): String = stringResource(sourceLabelRes(source))
 
 internal val chipDateFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM")
 
@@ -1301,7 +1305,7 @@ internal fun AmountRangeDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Leave a field blank for an open bound (e.g. only “Min” = everything above it).",
+                    stringResource(R.string.activity_leave_a_field_blank_for_an_open_bound_e),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1435,7 +1439,7 @@ private fun TransactionCard(
                 if (isInBulkMode) {
                     Icon(
                         if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                        contentDescription = if (isSelected) "Selected" else "Not selected",
+                        contentDescription = if (isSelected) stringResource(R.string.cd_selected) else stringResource(R.string.activity_not_selected),
                         tint = if (isSelected) MaterialTheme.colorScheme.primary else colors.textSecondary,
                         modifier = Modifier.size(34.dp).padding(4.dp),
                     )
@@ -1469,7 +1473,7 @@ private fun TransactionCard(
                         // so a card payment or refund reads as one at a glance.
                         if (tx.kind != TransactionKind.defaultFor(tx.direction)) {
                             append(" · ")
-                            append(tx.kind.label)
+                            append(kindLabel(tx.kind))
                         }
                     }
                     Text(
@@ -1566,7 +1570,7 @@ private fun TransactionCard(
                 ) {
                     Box {
                         MetaChip(
-                            text = accountName ?: "Account",
+                            text = accountName ?: stringResource(R.string.transaction_detail_account),
                             active = tx.accountId != null,
                             icon = Icons.Filled.AccountBalanceWallet,
                             onClick = { accountMenuOpen = true },
@@ -1580,7 +1584,7 @@ private fun TransactionCard(
                     }
                     Box {
                         MetaChip(
-                            text = tx.person ?: "Person",
+                            text = tx.person ?: stringResource(R.string.transaction_detail_person),
                             active = tx.person != null,
                             icon = Icons.Filled.Person,
                             onClick = { personMenuOpen = true },
@@ -1597,7 +1601,7 @@ private fun TransactionCard(
                         categories.firstOrNull { it.id == tx.categoryId }
                     }
                     MetaChip(
-                        text = assignedCategory?.name ?: "Category",
+                        text = assignedCategory?.name ?: stringResource(R.string.transaction_detail_category),
                         active = assignedCategory != null,
                         emoji = assignedCategory?.icon ?: "🏷️",
                         onClick = onOpenCategoryPicker,

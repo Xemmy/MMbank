@@ -5,7 +5,10 @@ import com.xemmy.mmbank.ui.screens.dashboard.SmartInsight
 import com.xemmy.mmbank.ui.screens.insights.deltaSegments
 import com.xemmy.mmbank.ui.screens.insights.insightSegments
 import com.xemmy.mmbank.ui.screens.insights.joinSegments
+import com.xemmy.mmbank.ui.screens.insights.moneySlot
+import com.xemmy.mmbank.ui.screens.insights.withMoney
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
+import com.xemmy.mmbank.ui.util.Say
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -52,5 +55,23 @@ class MoneySentenceTest {
             listOf(deltaSegments(-8249.13, "AED", "vs 6 months ago"), deltaSegments(100.0, "AED", "vs a year ago")),
         )
         assertEquals("▼ 8,249.13 AED vs 6 months ago  ·  ▲ 100.00 AED vs a year ago", plainText(line, false))
+    }
+
+    @Test
+    fun `money slots put each amount where the worded sentence puts it`() {
+        val segs = withMoney("x ${moneySlot(1)} y ${moneySlot(0)}", money(10.0, "AED"), money(20.0, "AED"))
+        assertEquals(2, segs.count { it is MoneySegment.Money })
+        assertEquals("x 20.00 AED y 10.00 AED", plainText(segs, hidden = false))
+    }
+
+    @Test
+    fun `a translation that moves the amount first keeps it as money`() {
+        val moved = object : Say {
+            override fun invoke(key: String, english: String, vararg args: Any?): String =
+                if (key == "insights_no_income_spend") "%1\$s out, no income".format(*args) else Say.English(key, english, *args)
+        }
+        val segs = insightSegments(SmartInsight.NoIncomeSpend(655.05), "AED", moved)
+        assertEquals(1, segs.count { it is MoneySegment.Money })
+        assertEquals("655.05 AED out, no income", plainText(segs, hidden = false))
     }
 }

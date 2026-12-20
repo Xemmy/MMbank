@@ -140,8 +140,7 @@ fun CaptureDuplicatesDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "One payment reached the app through two apps (for example Messages and your bank's app). " +
-                        "Merging keeps one row and moves the account balance back by the extra amount.",
+                    stringResource(R.string.activity_one_payment_reached_the_app_through_two),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -172,8 +171,8 @@ private fun MatchRow(
                 if (match.tier == CaptureDuplicateFinder.Tier.POSSIBLE) " · possible" else "",
             style = MaterialTheme.typography.bodyMedium,
         )
-        CopyLine("Keeps", match.keep, bankName)
-        CopyLine("Removes", match.remove, bankName)
+        CopyLine(stringResource(R.string.activity_keeps), match.keep, bankName)
+        CopyLine(stringResource(R.string.activity_removes), match.remove, bankName)
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
             TextButton(onClick = onNot) { Text(stringResource(R.string.capture_duplicates_review_not_a_duplicate)) }
             TextButton(onClick = onMerge) { Text(stringResource(R.string.bills_merge)) }

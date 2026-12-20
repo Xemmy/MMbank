@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import com.xemmy.mmbank.ui.util.Say
+
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -11,10 +13,10 @@ internal fun netWorthDisplay(netWorth: Double, currency: String, approximate: Bo
     if (hidden) AMOUNT_MASK else (if (approximate) "≈ " else "") + moneyLabel(netWorth, currency, hidden)
 
 /** One short line under the net worth saying what the total leaves out; null when nothing is excluded. */
-internal fun netWorthExclusionNote(cryptoExcluded: Boolean, creditCardExcluded: Boolean): String? = when {
-    cryptoExcluded && creditCardExcluded -> "Crypto and credit cards excluded · change in Settings"
-    cryptoExcluded -> "Crypto excluded · change in Settings"
-    creditCardExcluded -> "Credit cards excluded · change in Settings"
+internal fun netWorthExclusionNote(cryptoExcluded: Boolean, creditCardExcluded: Boolean, say: Say = Say.English): String? = when {
+    cryptoExcluded && creditCardExcluded -> say("home_net_worth_excludes_both", "Crypto and credit cards excluded · change in Settings")
+    cryptoExcluded -> say("home_net_worth_excludes_crypto", "Crypto excluded · change in Settings")
+    creditCardExcluded -> say("home_net_worth_excludes_cards", "Credit cards excluded · change in Settings")
     else -> null
 }
 

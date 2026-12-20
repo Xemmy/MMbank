@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import com.xemmy.mmbank.ui.util.Say
+
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -603,6 +605,11 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         .recoverAndRetry("DashboardViewModel.financialHealth", container) { FinancialHealthState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinancialHealthState())
 
+    /** Words the stats' period names in the app language (see [Say]). */
+    private val vmSay = object : Say {
+        override fun invoke(key: String, english: String, vararg args: Any?): String = container.say(key, english, *args)
+    }
+
     private val statsFlow = combine(
         transactions,
         container.ratesRepository.observeRates(),
@@ -617,6 +624,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             categories,
             showAll,
             dateRange = range,
+            say = vmSay,
         )
     }.flowOn(Dispatchers.Default)
         .recoverAndRetry("DashboardViewModel.stats", container) { DashboardStats() }
@@ -1058,13 +1066,13 @@ internal fun PeriodWindow.toDashboardRange(today: LocalDate): DashboardDateRange
 private val PERIOD_LABEL_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
 
 /** Human label for a [DashboardDateRange], e.g. "Last 3 months" or a formatted custom span. */
-internal fun dashboardPeriodLabel(range: DashboardDateRange): String = when (range) {
-    DashboardDateRange.ThisMonth -> "This month"
-    DashboardDateRange.Last3Months -> "Last 3 months"
-    DashboardDateRange.Last6Months -> "Last 6 months"
-    DashboardDateRange.Last12Months -> "Last 12 months"
-    DashboardDateRange.YearToDate -> "Year to date"
-    DashboardDateRange.AllTime -> "All time"
+internal fun dashboardPeriodLabel(range: DashboardDateRange, say: Say = Say.English): String = when (range) {
+    DashboardDateRange.ThisMonth -> say("period_this_month", "This month")
+    DashboardDateRange.Last3Months -> say("period_last_3_months", "Last 3 months")
+    DashboardDateRange.Last6Months -> say("period_last_6_months", "Last 6 months")
+    DashboardDateRange.Last12Months -> say("period_last_12_months", "Last 12 months")
+    DashboardDateRange.YearToDate -> say("period_year_to_date", "Year to date")
+    DashboardDateRange.AllTime -> say("period_all_time", "All time")
     is DashboardDateRange.Custom ->
         "${range.start.format(PERIOD_LABEL_DATE_FORMAT)} – ${range.end.format(PERIOD_LABEL_DATE_FORMAT)}"
 }
@@ -1175,6 +1183,7 @@ internal fun computeDashboardStats(
     thisMonth: YearMonth = YearMonth.now(zone),
     dateRange: DashboardDateRange = DashboardDateRange.ThisMonth,
     today: LocalDate = LocalDate.now(zone),
+    say: Say = Say.English,
 ): DashboardStats {
     // includeExcluded is the "show the whole ledger" view: plain debits vs
     // credits, kinds and the exclusion flag ignored (see LedgerMath.raw).
@@ -1299,12 +1308,12 @@ internal fun computeDashboardStats(
         categorySpends = categorySpends,
         categorySlices = categorySlicesFrom(categorySpends),
         avgMonthlyNet = avgNet,
-        periodLabel = dashboardPeriodLabel(dateRange),
+        periodLabel = dashboardPeriodLabel(dateRange, say),
         periodIncome = periodIncome,
         periodSpend = periodSpend,
         insights = insights,
         spendChangePercent = previousPeriodSpend?.takeIf { it > 0.0 }?.let { (periodSpend - it) / it * 100.0 },
-        previousLabel = previousPeriodLabel(window, previousWindow != null, monthToDate, today),
+        previousLabel = previousPeriodLabel(window, previousWindow != null, monthToDate, today, say),
     )
 }
 
@@ -1317,10 +1326,11 @@ internal fun previousPeriodLabel(
     hasPrevious: Boolean,
     monthToDate: Boolean,
     today: LocalDate? = null,
+    say: Say = Say.English,
 ): String? {
     if (!hasPrevious) return null
-    if (monthToDate) return "this point last month"
-    if (window == null) return "the previous period"
+    if (monthToDate) return say("prev_this_point_last_month", "this point last month")
+    if (window == null) return say("prev_the_previous_period", "the previous period")
     val days = ChronoUnit.DAYS.between(window.start, window.end) + 1
     val wholeMonth = window.start.dayOfMonth == 1 &&
         window.end == YearMonth.from(window.start).atEndOfMonth() &&
@@ -1330,11 +1340,11 @@ internal fun previousPeriodLabel(
     // Still in progress: compared with the same elapsed days (PeriodComparison.previousWindow).
     val running = today != null && PeriodComparison.inProgress(window, today)
     return when {
-        days == 7L -> if (running) "this point last week" else "last week"
-        wholeMonth -> if (running) "this point last month" else "last month"
-        wholeYear -> if (running) "this point last year" else "last year"
-        running -> "the same days before"
-        else -> "the previous period"
+        days == 7L -> if (running) say("prev_this_point_last_week", "this point last week") else say("prev_last_week", "last week")
+        wholeMonth -> if (running) say("prev_this_point_last_month", "this point last month") else say("prev_last_month", "last month")
+        wholeYear -> if (running) say("prev_this_point_last_year", "this point last year") else say("prev_last_year", "last year")
+        running -> say("prev_the_same_days_before", "the same days before")
+        else -> say("prev_the_previous_period", "the previous period")
     }
 }
 

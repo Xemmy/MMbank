@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.kindLabel
+
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -192,8 +194,12 @@ fun TransactionDetailSheet(
             ) {
                 anomaly?.let { a ->
                     Text(
-                        "⚠ ${String.format(java.util.Locale.US, "%.1f", a.ratio)}× your usual at ${a.merchant} " +
-                            "(usually about ${moneyLabel(a.usual, a.currencyCode, hidden)})",
+                        stringResource(
+                            R.string.activity_anomaly_usual,
+                            String.format(java.util.Locale.US, "%.1f", a.ratio),
+                            a.merchant,
+                            moneyLabel(a.usual, a.currencyCode, hidden),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MMTheme.colors.warning,
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -300,25 +306,26 @@ fun TransactionDetailSheet(
                 if (onHistoryOnlyChange != null && transaction.accountId == null) {
                     TextButton(onClick = { onHistoryOnlyChange(!transaction.historyOnly) }) {
                         Text(
-                            if (transaction.historyOnly) "Undo history only" else "Before I started tracking: mark as history only",
+                            if (transaction.historyOnly) stringResource(R.string.activity_undo_history_only) else stringResource(R.string.activity_before_i_started_tracking_mark_as_histor),
                         )
                     }
                 }
                 DetailRow(
-                    "Type",
-                    transaction.kind.label + if (transaction.linkedTransactionId != null) " · linked" else "",
+                    stringResource(R.string.activity_type),
+                    kindLabel(transaction.kind) +
+                        if (transaction.linkedTransactionId != null) " · " + stringResource(R.string.activity_linked) else "",
                 )
                 if (onKindChange != null) {
                     KindPicker(transaction, onKindChange)
                 }
-                DetailRow("Date & time", transaction.timestampMillis.asDateTime())
-                (bankName ?: transaction.sender)?.let { DetailRow("Sender", it) }
-                DetailRow("Source", sourceLabel(transaction.source))
+                DetailRow(stringResource(R.string.activity_date_time), transaction.timestampMillis.asDateTime())
+                (bankName ?: transaction.sender)?.let { DetailRow(stringResource(R.string.activity_sender), it) }
+                DetailRow(stringResource(R.string.activity_source), sourceLabel(transaction.source))
 
                 transaction.rawMessage?.takeIf { it.isNotBlank() }?.let { message ->
                     HorizontalDivider(color = MMTheme.colors.borderSubtle, modifier = Modifier.padding(vertical = 10.dp))
                     Text(
-                        "Message",
+                        stringResource(R.string.activity_message),
                         style = MaterialTheme.typography.labelMedium,
                         color = MMTheme.colors.textSecondary,
                         modifier = Modifier.padding(bottom = 4.dp),
@@ -332,7 +339,7 @@ fun TransactionDetailSheet(
 
                 if (transaction.excludeFromStats) {
                     Text(
-                        "⚠ Excluded from analytics",
+                        stringResource(R.string.activity_excluded_from_analytics),
                         style = MaterialTheme.typography.labelMedium,
                         color = MMTheme.colors.textSecondary,
                         modifier = Modifier.padding(top = 8.dp),
@@ -377,7 +384,7 @@ private fun KindPicker(transaction: Transaction, onKindChange: (TransactionKind,
                     MMFilterChip(
                         selected = transaction.kind == kind,
                         onClick = { if (kind != transaction.kind) onKindChange(kind, rememberForMerchant && merchant != null) },
-                        label = kind.label,
+                        label = kindLabel(kind),
                     )
                 }
         }
@@ -385,7 +392,7 @@ private fun KindPicker(transaction: Transaction, onKindChange: (TransactionKind,
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = rememberForMerchant, onCheckedChange = { rememberForMerchant = it })
                 Text(
-                    "Remember for $merchant",
+                    stringResource(R.string.activity_remember_for, merchant),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                     maxLines = 1,

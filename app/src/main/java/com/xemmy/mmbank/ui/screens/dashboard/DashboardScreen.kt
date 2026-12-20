@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import com.xemmy.mmbank.ui.util.rememberSay
+
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.util.cardDueWhen
@@ -262,7 +264,7 @@ fun DashboardScreen(
                     HomeSections.NEXT_STEP -> {
                         if (advice.loaded && advice.advice.isNotEmpty()) {
                             revealItem("next_step", reveal) {
-                                AdviceSummaryCard(advice, hidden, maxCards = 1, heading = "Next best step", onOpenAdvice = onOpenAdvice)
+                                AdviceSummaryCard(advice, hidden, maxCards = 1, heading = stringResource(R.string.home_next_best_step), onOpenAdvice = onOpenAdvice)
                             }
                         }
                     }
@@ -304,7 +306,7 @@ fun DashboardScreen(
                     }
                     HomeSections.CRYPTO -> {
                         if (state.cryptoBalances.isNotEmpty() || state.cryptoWallets.isNotEmpty()) {
-                            revealItem("crypto_header", reveal) { SectionHeader("Crypto (Binance)") }
+                            revealItem("crypto_header", reveal) { SectionHeader(stringResource(R.string.home_crypto_binance)) }
                             revealItem("crypto_group", reveal) {
                                 CryptoCard(state)
                             }
@@ -315,18 +317,17 @@ fun DashboardScreen(
                             val accountName = state.accounts.firstOrNull { it.account.id == accountId }?.account?.name
                             revealItem("account_filter_chip", reveal) {
                                 AccountFilterChip(
-                                    label = accountName ?: "Account",
+                                    label = accountName ?: stringResource(R.string.transaction_detail_account),
                                     onClear = { viewModel.selectAccount(null) },
                                 )
                             }
                         }
 
-                        revealItem("recent_header", reveal) { SectionHeader("Recent activity") }
+                        revealItem("recent_header", reveal) { SectionHeader(stringResource(R.string.home_recent_activity)) }
                         if (state.recent.isEmpty()) {
                             revealItem("recent_empty", reveal) {
                                 Text(
-                                    "No transactions captured yet. Enable notification access and SMS " +
-                                        "permission in Settings, then wait for a bank message.",
+                                    stringResource(R.string.home_no_transactions_yet),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MMTheme.colors.textSecondary,
                                 )
@@ -380,7 +381,7 @@ fun DashboardScreen(
 
     if (showCustomize) {
         CustomizeLayoutSheet(
-            title = "Customize Home",
+            title = stringResource(R.string.dashboard_customize_home),
             layout = layout,
             specs = HomeSections.specs,
             onMove = viewModel::moveHomeSection,
@@ -448,7 +449,7 @@ private fun CardsDueCard(
 @Composable
 private fun AccountFilterChip(label: String, onClear: () -> Unit) {
     MMAssistChip(
-        label = "Filtered: $label",
+        label = stringResource(R.string.home_filtered, label),
         onClick = onClear,
         leadingIcon = {
             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_filter), modifier = Modifier.size(16.dp))
@@ -469,9 +470,9 @@ private fun CaptureHealthBanner(
     Banner(
         tone = MMTone.DANGER,
         title = when (health.state) {
-            CaptureHealthEvaluator.State.NO_ACCESS -> "Capture is off"
-            CaptureHealthEvaluator.State.DISCONNECTED -> "Capture may have stopped"
-            else -> "Unusually quiet"
+            CaptureHealthEvaluator.State.NO_ACCESS -> stringResource(R.string.home_capture_is_off)
+            CaptureHealthEvaluator.State.DISCONNECTED -> stringResource(R.string.home_capture_may_have_stopped)
+            else -> stringResource(R.string.home_unusually_quiet)
         },
         body = health.message,
         modifier = Modifier.fillMaxWidth(),
@@ -498,7 +499,7 @@ private fun OnboardingCard(
     MMCard(Modifier.fillMaxWidth(), tone = MMTone.INFO) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                "Finish setting up · ${checklist.doneCount} of ${checklist.steps.size}",
+                stringResource(R.string.home_finish_setting_up_of, checklist.doneCount, checklist.steps.size),
                 style = MaterialTheme.typography.titleSmall,
             )
             checklist.steps.forEach { step ->
@@ -587,9 +588,9 @@ private fun UnassignedRow(
             ) {
                 Text(
                     if (unassigned.entryCount == 1) {
-                        "1 transaction isn't in any account"
+                        stringResource(R.string.accounts_1_transaction_isn_t_in_any_account)
                     } else {
-                        "${unassigned.entryCount} transactions aren't in any account"
+                        stringResource(R.string.accounts_transactions_aren_t_in_any_account, unassigned.entryCount)
                     },
                     style = MaterialTheme.typography.titleSmall,
                     color = MMTheme.colors.textPrimary,
@@ -638,12 +639,12 @@ private fun NetWorthCard(
                 )
                 if (approximate && !hidden) {
                     Text(
-                        "Some balances lack an exchange rate — refresh rates in Settings.",
+                        stringResource(R.string.home_some_balances_lack_an_exchange_rate_refr),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 }
-                netWorthExclusionNote(cryptoExcluded, creditCardExcluded)?.takeIf { !hidden }?.let { note ->
+                netWorthExclusionNote(cryptoExcluded, creditCardExcluded, rememberSay())?.takeIf { !hidden }?.let { note ->
                     Text(
                         note,
                         style = MaterialTheme.typography.bodySmall,
@@ -655,7 +656,7 @@ private fun NetWorthCard(
             IconButton(onClick = onToggleHide) {
                 Icon(
                     if (hidden) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                    contentDescription = if (hidden) "Show balances" else "Hide balances",
+                    contentDescription = if (hidden) stringResource(R.string.home_show_balances) else stringResource(R.string.home_hide_balances),
                     tint = colors.textSecondary,
                 )
             }
@@ -738,17 +739,17 @@ private fun FinancialHealthCard(
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             HealthMetricTile(
-                label = "Savings rate",
+                label = stringResource(R.string.home_savings_rate),
                 value = "${metrics.savingsRatePercent.roundToInt()}%",
                 valueColor = if (metrics.savingsRatePercent >= 0) colors.moneyIn else colors.moneyOut,
             )
             HealthMetricTile(
-                label = "Cash runway",
-                value = metrics.cashRunwayMonths?.let { "${it.roundToInt()} mo" } ?: "—",
+                label = stringResource(R.string.home_cash_runway),
+                value = metrics.cashRunwayMonths?.let { stringResource(R.string.home_mo, it.roundToInt()) } ?: "—",
                 valueColor = colors.textPrimary,
             )
             HealthMetricTile(
-                label = "Net cash flow",
+                label = stringResource(R.string.home_net_cash_flow),
                 value = moneyLabelWhole(metrics.netCashFlow, currency, hidden),
                 valueColor = if (metrics.netCashFlow >= 0) colors.moneyIn else colors.moneyOut,
             )
@@ -760,9 +761,7 @@ private fun FinancialHealthCard(
             val paydayLabel = Instant.ofEpochMilli(cashFlow.nextPaydayMillis).atZone(ZoneId.systemDefault())
                 .toLocalDate().format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
             Text(
-                "Safe to spend until payday ($paydayLabel, ${cashFlow.daysUntilPayday}d): " +
-                    "${moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden)} " +
-                    "(${moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden)}/day)",
+                stringResource(R.string.home_safe_to_spend_until_payday_d_day, paydayLabel, cashFlow.daysUntilPayday, moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden), moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
@@ -790,8 +789,8 @@ private fun CryptoCard(state: DashboardUiState) {
     val hidden = state.hideBalances
     val colors = MMTheme.colors
     val summary = buildList {
-        if (state.cryptoWallets.isNotEmpty()) add("${state.cryptoWallets.size} wallets")
-        if (state.cryptoBalances.isNotEmpty()) add("${state.cryptoBalances.size} spot assets")
+        if (state.cryptoWallets.isNotEmpty()) add(stringResource(R.string.home_wallets, state.cryptoWallets.size))
+        if (state.cryptoBalances.isNotEmpty()) add(stringResource(R.string.home_spot_assets, state.cryptoBalances.size))
     }.joinToString(" · ")
 
     MMCard(Modifier.fillMaxWidth(), onClick = { expanded = !expanded }) {
@@ -814,7 +813,7 @@ private fun CryptoCard(state: DashboardUiState) {
             )
             Icon(
                 if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                contentDescription = if (expanded) "Collapse" else "Expand",
+                contentDescription = if (expanded) stringResource(R.string.home_collapse) else stringResource(R.string.home_expand),
                 tint = colors.textSecondary,
             )
         }
@@ -830,7 +829,7 @@ private fun CryptoCard(state: DashboardUiState) {
                         Column(Modifier.weight(1f)) {
                             Text(wallet.walletName, style = MaterialTheme.typography.titleSmall)
                             Text(
-                                if (hidden) AMOUNT_MASK else "≈ ${wallet.balanceBtc.asQuantity()} BTC",
+                                if (hidden) AMOUNT_MASK else stringResource(R.string.home_btc, wallet.balanceBtc.asQuantity()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = colors.textSecondary,
                             )
@@ -845,7 +844,7 @@ private fun CryptoCard(state: DashboardUiState) {
                 if (state.cryptoBalances.isNotEmpty()) {
                     HorizontalDivider(Modifier.padding(top = MMSpacing.md), color = colors.borderSubtle)
                     Text(
-                        "HOLDINGS (SPOT · FUNDING · EARN)",
+                        stringResource(R.string.home_holdings_spot_funding_earn),
                         style = MaterialTheme.typography.labelSmall,
                         color = colors.accent,
                         modifier = Modifier.padding(top = MMSpacing.md),
@@ -953,15 +952,15 @@ private fun MonthCard(state: DashboardUiState, hidden: Boolean, onOpen: () -> Un
                 fractionDigits = fractionDigitsFor(currency),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text("In ${moneyLabel(current.income, currency, hidden)}", style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.moneyIn)
-                Text("Out ${moneyLabel(current.spend, currency, hidden)}", style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.moneyOut)
+                Text(stringResource(R.string.home_in, moneyLabel(current.income, currency, hidden)), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.moneyIn)
+                Text(stringResource(R.string.home_out, moneyLabel(current.spend, currency, hidden)), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.moneyOut)
             }
             androidx.compose.runtime.CompositionLocalProvider(
                 com.xemmy.mmbank.ui.designsystem.LocalHideBalances provides hidden,
             ) {
                 com.xemmy.mmbank.ui.designsystem.Sparkline(
                     values = monthly.map { it.income - it.spend },
-                    title = "Net per month, last six months",
+                    title = stringResource(R.string.home_net_per_month_last_six_months),
                     valueLabel = { moneyLabel(it, currency, hidden) },
                 )
             }

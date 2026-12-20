@@ -46,7 +46,7 @@ fun CashFlowDetailScreen(
     var chart by remember { mutableStateOf(DetailChart.BARS) }
     val currency = viewModel.baseCurrency
 
-    MMScaffold(title = "Cash flow", onBack = onBack) { padding ->
+    MMScaffold(title = stringResource(R.string.insights_cash_flow), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -62,7 +62,7 @@ fun CashFlowDetailScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Net in ${period.label(viewModel.today).lowercase(Locale.US)}", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.insights_net_in, period.label(viewModel.today).lowercase(Locale.US)), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     MoneySentenceText(
                         listOf(money(b.net, currency)),
                         hidden = hidden,
@@ -73,28 +73,28 @@ fun CashFlowDetailScreen(
             }
             item { ChartToggle(listOf(DetailChart.BARS, DetailChart.LINE), chart) { chart = it } }
             item {
-                val unit = if (b.buckets.firstOrNull()?.window?.let { it.start == it.end } == true) "day" else "month"
+                val unit = if (b.buckets.firstOrNull()?.window?.let { it.start == it.end } == true) stringResource(R.string.insights_unit_day) else stringResource(R.string.insights_unit_month)
                 MMCard(Modifier.fillMaxWidth()) {
                     CompositionLocalProvider(LocalHideBalances provides hidden) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             when (chart) {
                                 DetailChart.LINE -> Sparkline(
                                     values = b.buckets.runningNet(),
-                                    title = "Net cash flow so far in the period",
+                                    title = stringResource(R.string.insights_net_cash_flow_so_far_in_the_period),
                                     valueLabel = { moneyLabel(it, currency, hidden) },
                                 )
                                 else -> {
                                     Text(stringResource(R.string.cash_flow_detail_money_in), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
                                         entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.income.coerceAtLeast(0.0)) },
-                                        title = "Money in per $unit",
+                                        title = stringResource(R.string.insights_money_in_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Text(stringResource(R.string.cash_flow_detail_money_out), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
                                         entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.spend.coerceAtLeast(0.0)) },
-                                        title = "Money out per $unit",
+                                        title = stringResource(R.string.insights_money_out_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
@@ -106,8 +106,8 @@ fun CashFlowDetailScreen(
             }
             item {
                 MMCard(Modifier.fillMaxWidth()) {
-                    ListRow(title = "Money in", trailing = { MoneySentenceText(listOf(money(b.incomeTotal, currency)), hidden = hidden, color = MMTheme.colors.moneyIn) })
-                    ListRow(title = "Money out", trailing = { MoneySentenceText(listOf(money(b.spendTotal, currency)), hidden = hidden, color = MMTheme.colors.moneyOut) })
+                    ListRow(title = stringResource(R.string.cash_flow_detail_money_in), trailing = { MoneySentenceText(listOf(money(b.incomeTotal, currency)), hidden = hidden, color = MMTheme.colors.moneyIn) })
+                    ListRow(title = stringResource(R.string.cash_flow_detail_money_out), trailing = { MoneySentenceText(listOf(money(b.spendTotal, currency)), hidden = hidden, color = MMTheme.colors.moneyOut) })
                 }
             }
             if (b.income.isNotEmpty()) {

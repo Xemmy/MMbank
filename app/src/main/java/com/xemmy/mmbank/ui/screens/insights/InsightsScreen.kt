@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import com.xemmy.mmbank.ui.util.rememberSay
+
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
@@ -163,9 +165,8 @@ fun InsightsScreen(
                         // "Clean" analytics (excluded rows filtered out) is the default;
                         // raw ledger counts every transaction.
                         ListRow(
-                            title = "Raw ledger",
-                            subtitle = "Includes all transactions, like balance adjustments and cashback, " +
-                                "which are normally hidden from spending totals.",
+                            title = stringResource(R.string.insights_raw_ledger),
+                            subtitle = stringResource(R.string.insights_raw_ledger_hint),
                             trailing = {
                                 Switch(
                                     checked = state.showAllLedgerTransactions,
@@ -178,7 +179,7 @@ fun InsightsScreen(
                 )
                 if (state.showAllLedgerTransactions) {
                     MMAssistChip(
-                        label = "Raw ledger · on",
+                        label = stringResource(R.string.insights_raw_ledger_on),
                         onClick = viewModel::toggleShowAllLedgerTransactions,
                         leadingIcon = {
                             Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_turn_raw_ledger_off), modifier = Modifier.size(16.dp))
@@ -214,15 +215,15 @@ fun InsightsScreen(
                 InsightsSections.ADVICE -> {
                     if (advice.loaded && advice.advice.isNotEmpty()) {
                         item(key = "advice_card") {
-                            AdviceSummaryCard(advice, state.hideBalances, maxCards = 3, heading = "Money coach", onOpenAdvice = onOpenAdvice)
+                            AdviceSummaryCard(advice, state.hideBalances, maxCards = 3, heading = stringResource(R.string.insights_money_coach), onOpenAdvice = onOpenAdvice)
                         }
                     } else {
                         // Nothing to act on (or still working it out): the coach stays one tap away.
                         item(key = "advice_row") {
                             NavigationRow(
                                 icon = Icons.Filled.Savings,
-                                title = "Money coach",
-                                subtitle = "Your health check and next best steps",
+                                title = stringResource(R.string.insights_money_coach),
+                                subtitle = stringResource(R.string.insights_your_health_check_and_next_best_steps),
                                 onClick = onOpenAdvice,
                             )
                         }
@@ -247,7 +248,7 @@ fun InsightsScreen(
                     if (!hasData && sectionId == firstChart) {
                         item(key = "charts_placeholder") {
                             Text(
-                                "Charts appear here once transactions are captured.",
+                                stringResource(R.string.insights_charts_appear_here_once_transactions_are),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MMTheme.colors.textSecondary,
                             )
@@ -261,7 +262,7 @@ fun InsightsScreen(
                     if (!hasData && sectionId == firstChart) {
                         item(key = "charts_placeholder") {
                             Text(
-                                "Charts appear here once transactions are captured.",
+                                stringResource(R.string.insights_charts_appear_here_once_transactions_are),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MMTheme.colors.textSecondary,
                             )
@@ -275,7 +276,7 @@ fun InsightsScreen(
                     if (!hasData && sectionId == firstChart) {
                         item(key = "charts_placeholder") {
                             Text(
-                                "Charts appear here once transactions are captured.",
+                                stringResource(R.string.insights_charts_appear_here_once_transactions_are),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MMTheme.colors.textSecondary,
                             )
@@ -286,8 +287,8 @@ fun InsightsScreen(
                     item(key = "analytics_row") {
                         NavigationRow(
                             icon = Icons.Outlined.Insights,
-                            title = "Spending analytics",
-                            subtitle = "Heatmap, category donut and pacing gauge",
+                            title = stringResource(R.string.insights_spending_analytics),
+                            subtitle = stringResource(R.string.insights_heatmap_category_donut_and_pacing_gauge),
                             onClick = onOpenAnalytics,
                         )
                     }
@@ -296,8 +297,8 @@ fun InsightsScreen(
                     item(key = "report_row") {
                         NavigationRow(
                             icon = Icons.Outlined.Description,
-                            title = "Monthly report",
-                            subtitle = "A month's statement, shareable as a file",
+                            title = stringResource(R.string.insights_monthly_report),
+                            subtitle = stringResource(R.string.insights_a_month_s_statement_shareable_as_a_file),
                             onClick = onOpenReport,
                         )
                     }
@@ -306,8 +307,8 @@ fun InsightsScreen(
                     item(key = "copilot_row") {
                         NavigationRow(
                             icon = Icons.Filled.SmartToy,
-                            title = "Financial Copilot",
-                            subtitle = "Ask questions about your spending in plain English",
+                            title = stringResource(R.string.insights_financial_copilot),
+                            subtitle = stringResource(R.string.insights_ask_questions_about_your_spending_in_pla),
                             onClick = onOpenCopilot,
                         )
                     }
@@ -334,7 +335,7 @@ fun InsightsScreen(
 
     if (showCustomize) {
         CustomizeLayoutSheet(
-            title = "Customize Insights",
+            title = stringResource(R.string.insights_customize_insights),
             layout = layout,
             specs = InsightsSections.specs,
             onMove = viewModel::moveInsightsSection,
@@ -435,7 +436,7 @@ private fun SmartInsightsCard(state: DashboardUiState, insights: List<SmartInsig
                     )
                     Spacer(Modifier.width(10.dp))
                     MoneySentenceText(
-                        insightSegments(insight, currency),
+                        insightSegments(insight, currency, rememberSay()),
                         style = MaterialTheme.typography.bodyMedium,
                         hidden = hidden,
                         modifier = Modifier.weight(1f),
@@ -459,11 +460,11 @@ private fun PeriodTiles(state: DashboardUiState) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
         ) {
-            PeriodStatTile("Income", income, TransactionKind.INCOME, state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
-            PeriodStatTile("Spent", spend, TransactionKind.SPEND, state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
-            PeriodStatTile("Net", abs(net), netTileKind(net), state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
+            PeriodStatTile(stringResource(R.string.insights_income), income, TransactionKind.INCOME, state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
+            PeriodStatTile(stringResource(R.string.year_in_review_spent), spend, TransactionKind.SPEND, state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
+            PeriodStatTile(stringResource(R.string.insights_net), abs(net), netTileKind(net), state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
         }
-        spendChangeLine(state.stats.spendChangePercent, state.stats.previousLabel)?.let { (line, tone) ->
+        spendChangeLine(state.stats.spendChangePercent, state.stats.previousLabel, rememberSay())?.let { (line, tone) ->
             Text(
                 line,
                 style = MaterialTheme.typography.bodySmall,
@@ -530,7 +531,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Savings goal",
+                    stringResource(R.string.insights_savings_goal),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.weight(1f),
                 )
@@ -546,8 +547,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
 
             if (!goal.isSet) {
                 Text(
-                    "Set a target amount and how much you plan to save each month — " +
-                        "progress and the estimated finish date will show here.",
+                    stringResource(R.string.insights_set_a_target_amount_and_how_much_you_pla),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -577,7 +577,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                             style = MaterialTheme.typography.bodySmall,
                             hidden = hidden,
                         )
-                        Text(" of ", style = MaterialTheme.typography.bodySmall)
+                        Text(" ${stringResource(R.string.insights_amount_of)} ", style = MaterialTheme.typography.bodySmall)
                         MoneyText(
                             amount = goal.targetAmount,
                             currencyCode = currency,
@@ -594,16 +594,20 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                 }
                 Spacer(Modifier.height(4.dp))
                 val etaLine = when {
-                    remaining <= 0.0 -> "Goal reached 🎉"
+                    remaining <= 0.0 -> stringResource(R.string.insights_goal_reached)
                     pace > 0.0 -> {
                         val months = ceil(remaining / pace).toInt()
                         val eta = LocalDate.now().plusMonths(months.toLong())
                             .format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.US))
-                        val paceLabel = if (goal.monthlySaving > 0.0) "planned" else "recent average"
-                        "≈ $months month${if (months == 1) "" else "s"} to go (by $eta, " +
-                            "saving ${moneyLabel(pace, currency, hidden)}/month $paceLabel)"
+                        val paceLabel = if (goal.monthlySaving > 0.0) stringResource(R.string.insights_planned) else stringResource(R.string.insights_recent_average)
+                        val paceMoney = moneyLabel(pace, currency, hidden)
+                        if (months == 1) {
+                            stringResource(R.string.insights_goal_eta_one, eta, paceMoney, paceLabel)
+                        } else {
+                            stringResource(R.string.insights_goal_eta, months.toString(), eta, paceMoney, paceLabel)
+                        }
                     }
-                    else -> "Set a monthly saving (or build up history) to estimate the finish date."
+                    else -> stringResource(R.string.insights_set_a_monthly_saving_or_build_up_history)
                 }
                 Text(
                     etaLine,
@@ -704,14 +708,14 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
                 }
             }
             val lines = buildList {
-                sixMonths?.let { add(deltaSegments(it, currency, "vs 6 months ago")) }
-                twelveMonths?.let { add(deltaSegments(it, currency, "vs a year ago")) }
+                sixMonths?.let { add(deltaSegments(it, currency, stringResource(R.string.insights_vs_6_months_ago))) }
+                twelveMonths?.let { add(deltaSegments(it, currency, stringResource(R.string.insights_vs_a_year_ago))) }
                 if (sixMonths == null && twelveMonths == null && sinceStart != null) {
                     add(
                         deltaSegments(
                             sinceStart,
                             currency,
-                            "since ${trend.months[firstKnownIndex].month.getDisplayName(TextStyle.SHORT, Locale.US)}",
+                            stringResource(R.string.insights_since, trend.months[firstKnownIndex].month.getDisplayName(TextStyle.SHORT, Locale.US)),
                         ),
                     )
                 }
@@ -728,14 +732,14 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
             CompositionLocalProvider(LocalHideBalances provides hidden) {
                 Sparkline(
                     values = trend.values.filterNotNull(),
-                    title = "Net worth, 12 months",
+                    title = stringResource(R.string.insights_net_worth_12_months),
                     valueLabel = { moneyLabel(it, currency, hidden) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Rebuilt from your ledger at today's exchange rates. Excludes Binance crypto.",
+                stringResource(R.string.insights_rebuilt_from_your_ledger_at_today_s_exch),
                 style = MaterialTheme.typography.labelSmall,
                 color = MMTheme.colors.textSecondary,
             )
@@ -810,7 +814,7 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "this month",
+                    stringResource(R.string.insights_this_month),
                     style = MaterialTheme.typography.labelSmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -863,7 +867,7 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
             CompositionLocalProvider(LocalHideBalances provides hidden) {
                 DonutChart(
                     slices = slices.map { it.toDonutSlice() },
-                    title = "${state.stats.periodLabel} by category",
+                    title = stringResource(R.string.insights_screen_by_category, state.stats.periodLabel),
                     centerLabel = moneyLabel(total, state.baseCurrency, hidden),
                     valueLabel = { moneyLabel(it, state.baseCurrency, hidden) },
                     modifier = Modifier.fillMaxWidth(),

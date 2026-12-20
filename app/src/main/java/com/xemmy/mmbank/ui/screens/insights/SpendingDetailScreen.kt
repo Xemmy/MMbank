@@ -56,7 +56,7 @@ fun SpendingDetailScreen(
     var chart by remember { mutableStateOf(DetailChart.DONUT) }
     val currency = viewModel.baseCurrency
 
-    MMScaffold(title = "Spending", onBack = onBack) { padding ->
+    MMScaffold(title = stringResource(R.string.insights_spending), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
@@ -74,7 +74,7 @@ fun SpendingDetailScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Spent in ${period.label(viewModel.today).lowercase(Locale.US)}", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.insights_spent_in, period.label(viewModel.today).lowercase(Locale.US)), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     MoneySentenceText(listOf(money(b.spendTotal, currency)), hidden = hidden, style = MaterialTheme.typography.headlineMedium, color = MMTheme.colors.textPrimary)
                 }
             }
@@ -88,7 +88,7 @@ fun SpendingDetailScreen(
                             when (chart) {
                                 DetailChart.DONUT -> DonutChart(
                                     slices = b.spending.map { DonutSlice(it.category.name, it.amount, color = colorFromHexOrNull(it.category.colorHex)) },
-                                    title = "Spending by category",
+                                    title = stringResource(R.string.insights_spending_by_category),
                                     centerLabel = moneyLabel(b.spendTotal, currency, hidden),
                                     valueLabel = { moneyLabel(it, currency, hidden) },
                                     modifier = Modifier.fillMaxWidth(),
@@ -102,7 +102,7 @@ fun SpendingDetailScreen(
                                 )
                                 DetailChart.LINE -> Sparkline(
                                     values = b.buckets.map { it.spend }.runningTotal(),
-                                    title = "Spending so far in the period",
+                                    title = stringResource(R.string.insights_spending_so_far_in_the_period),
                                     valueLabel = { moneyLabel(it, currency, hidden) },
                                 )
                             }
@@ -124,7 +124,7 @@ fun SpendingDetailScreen(
                 item { Text(stringResource(R.string.transaction_editor_labels), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
                 item {
                     Text(
-                        "A transaction counts under every label it carries, so these can add up to more than the total.",
+                        stringResource(R.string.insights_a_transaction_counts_under_every_label_i),
                         style = MaterialTheme.typography.labelSmall,
                         color = MMTheme.colors.textSecondary,
                     )
@@ -142,7 +142,7 @@ fun SpendingDetailScreen(
             if (b.notCounted.total > 0) {
                 item {
                     Text(
-                        "Not counted: ${b.notCounted.total} transfers, card payments and adjustments.",
+                        stringResource(R.string.insights_not_counted_transfers_card_payments_and, b.notCounted.total),
                         style = MaterialTheme.typography.bodySmall,
                         color = MMTheme.colors.textSecondary,
                         modifier = Modifier.padding(top = 4.dp),

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.rememberSay
+
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +73,7 @@ internal fun TransactionFilterBar(
     val cycleDay = remember(f.account, state.accounts) {
         TransactionFilterEngine.activeAccount(f.account, state.accounts)?.statementCycleDay
     }
+    val say = rememberSay()
 
     Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         CompactSearchField(
@@ -89,7 +92,7 @@ internal fun TransactionFilterBar(
                     FilterBarChip(
                         selected = f.dateRange != DateRangeFilter.All,
                         onClick = { timeMenuOpen = true },
-                        label = dateRangeChipLabel(f.dateRange, cycleDay),
+                        label = dateRangeChipLabel(f.dateRange, cycleDay, say),
                         icon = Icons.Filled.DateRange,
                     )
                     DropdownMenu(expanded = timeMenuOpen, onDismissRequest = { timeMenuOpen = false }) {
@@ -99,7 +102,7 @@ internal fun TransactionFilterBar(
                         )
                         presets.forEach { range ->
                             DropdownMenuItem(
-                                text = { Text(dateRangeChipLabel(range, cycleDay)) },
+                                text = { Text(dateRangeChipLabel(range, cycleDay, say)) },
                                 onClick = { timeMenuOpen = false; onDateRange(range) },
                             )
                         }
@@ -107,7 +110,7 @@ internal fun TransactionFilterBar(
                             text = {
                                 Text(
                                     (f.dateRange as? DateRangeFilter.Custom)
-                                        ?.let { dateRangeChipLabel(it, cycleDay) } ?: "Custom…"
+                                        ?.let { dateRangeChipLabel(it, cycleDay, say) } ?: stringResource(R.string.activity_custom)
                                 )
                             },
                             onClick = { timeMenuOpen = false; customRangeOpen = true },
@@ -122,14 +125,14 @@ internal fun TransactionFilterBar(
                     FilterBarChip(
                         selected = f.direction != null,
                         onClick = { typeMenuOpen = true },
-                        label = directionChipLabel(f.direction),
+                        label = directionChipLabel(f.direction, say),
                         icon = Icons.Filled.SwapVert,
                     )
                     DropdownMenu(expanded = typeMenuOpen, onDismissRequest = { typeMenuOpen = false }) {
                         val options = listOf(null, TransactionDirection.DEBIT, TransactionDirection.CREDIT)
                         options.forEach { direction ->
                             DropdownMenuItem(
-                                text = { Text(directionChipLabel(direction)) },
+                                text = { Text(directionChipLabel(direction, say)) },
                                 onClick = { typeMenuOpen = false; onDirectionFilter(direction) },
                             )
                         }
@@ -141,11 +144,11 @@ internal fun TransactionFilterBar(
             item {
                 Box {
                     val accountLabel = when (val a = f.account) {
-                        AccountFilter.Any -> "Account"
-                        AccountFilter.Unassigned -> "Unassigned"
-                        AccountFilter.HistoryOnly -> "History only"
+                        AccountFilter.Any -> stringResource(R.string.transaction_detail_account)
+                        AccountFilter.Unassigned -> stringResource(R.string.transactions_unassigned)
+                        AccountFilter.HistoryOnly -> stringResource(R.string.transaction_filter_bar_history_only)
                         is AccountFilter.Specific ->
-                            state.accounts.firstOrNull { it.id == a.id }?.name ?: "Account"
+                            state.accounts.firstOrNull { it.id == a.id }?.name ?: stringResource(R.string.transaction_detail_account)
                     }
                     FilterBarChip(
                         selected = f.account != AccountFilter.Any,
@@ -184,7 +187,7 @@ internal fun TransactionFilterBar(
                 FilterBarChip(
                     selected = secondaryCount > 0,
                     onClick = { moreFiltersOpen = true },
-                    label = if (secondaryCount > 0) "More filters ($secondaryCount)" else "More filters",
+                    label = if (secondaryCount > 0) stringResource(R.string.activity_more_filters, secondaryCount) else stringResource(R.string.more_filters_dialog_more_filters),
                     icon = Icons.Filled.FilterList,
                 )
             }
@@ -195,7 +198,7 @@ internal fun TransactionFilterBar(
                     FilterBarChip(
                         selected = false,
                         onClick = onExport,
-                        label = "Export",
+                        label = stringResource(R.string.backup_diagnostics_export),
                         icon = Icons.Filled.Share,
                     )
                 }
@@ -207,7 +210,7 @@ internal fun TransactionFilterBar(
                     FilterBarChip(
                         selected = false,
                         onClick = onClear,
-                        label = "Clear",
+                        label = stringResource(R.string.backup_diagnostics_clear),
                         icon = Icons.Filled.Close,
                     )
                 }

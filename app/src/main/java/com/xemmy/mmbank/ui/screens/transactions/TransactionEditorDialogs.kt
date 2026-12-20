@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.Say
+
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
@@ -221,19 +223,19 @@ internal fun editorKindsFor(current: TransactionKind?): List<TransactionKind> {
 }
 
 /** One line under the kind chips saying how the choice counts. */
-internal fun kindHint(kind: TransactionKind, transferMode: Boolean): String = when (kind) {
-    TransactionKind.SPEND -> "Counts as spending"
-    TransactionKind.ATM -> "Cash taken out — counts as spending"
-    TransactionKind.INCOME -> "Counts as money received"
-    TransactionKind.REFUND -> "Money back — lowers spending, not income"
+internal fun kindHint(kind: TransactionKind, transferMode: Boolean, say: Say = Say.English): String = when (kind) {
+    TransactionKind.SPEND -> say("activity_kind_hint_spend", "Counts as spending")
+    TransactionKind.ATM -> say("activity_kind_hint_atm", "Cash taken out — counts as spending")
+    TransactionKind.INCOME -> say("activity_kind_hint_income", "Counts as money received")
+    TransactionKind.REFUND -> say("activity_kind_hint_refund", "Money back — lowers spending, not income")
     TransactionKind.TRANSFER ->
-        if (transferMode) "Between your accounts — saved as two linked sides, not spending"
-        else "Between your accounts — not spending or income"
+        if (transferMode) say("activity_kind_hint_transfer_pair", "Between your accounts — saved as two linked sides, not spending")
+        else say("activity_kind_hint_transfer", "Between your accounts — not spending or income")
     TransactionKind.CARD_PAYMENT ->
-        if (transferMode) "Paying a card off — saved as two linked sides; purchases already counted"
-        else "Paying a card off — purchases on the card already counted"
-    TransactionKind.CASHBACK -> "Rewards — shown on Cashback, not in totals"
-    TransactionKind.ADJUSTMENT -> "Balance correction — not in totals"
+        if (transferMode) say("activity_kind_hint_card_payment_pair", "Paying a card off — saved as two linked sides; purchases already counted")
+        else say("activity_kind_hint_card_payment", "Paying a card off — purchases on the card already counted")
+    TransactionKind.CASHBACK -> say("activity_kind_hint_cashback", "Rewards — shown on Cashback, not in totals")
+    TransactionKind.ADJUSTMENT -> say("activity_kind_hint_adjustment", "Balance correction — not in totals")
 }
 
 @Composable
@@ -248,7 +250,7 @@ internal fun TransferAccountPicker(
     val selected = accounts.firstOrNull { it.id == selectedId }
     Box {
         OutlinedButton(onClick = { onOpenChange(true) }, modifier = Modifier.fillMaxWidth()) {
-            Text("$label: " + (selected?.let { "${it.name} · ${it.currencyCode}" } ?: "Outside / not tracked"))
+            Text("$label: " + (selected?.let { "${it.name} · ${it.currencyCode}" } ?: stringResource(R.string.transaction_editor_dialogs_outside_not_tracked)))
         }
         DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }) {
             DropdownMenuItem(
@@ -280,7 +282,7 @@ internal fun RenameSenderDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Show a friendly name for “$sender” everywhere it appears.",
+                    stringResource(R.string.activity_show_a_friendly_name_for_everywhere_it_a, sender),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -329,7 +331,7 @@ internal fun DeleteWithIgnoreDialog(
                 Text(stringResource(R.string.transaction_editor_dialogs_this_can_t_be_undone))
                 if (canIgnore) {
                     Text(
-                        "Captured wrongly? You can also stop similar messages from being captured again.",
+                        stringResource(R.string.activity_captured_wrongly_you_can_also_stop_simil),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -351,7 +353,7 @@ internal fun DeleteWithIgnoreDialog(
                         TextButton(
                             enabled = IgnoreKeywordSuggester.isValid(keyword, rawMessage),
                             onClick = { onDeleteIgnoreKeyword(keyword.trim()) },
-                        ) { Text("Delete & ignore \"${keyword.trim()}\"") }
+                        ) { Text(stringResource(R.string.activity_delete_ignore, keyword.trim())) }
                     } else {
                         TextButton(onClick = onDeleteIgnoreSimilar) { Text(stringResource(R.string.transaction_editor_dialogs_delete_ignore_similar)) }
                         if (onDeleteIgnoreKeyword != null) {

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.rememberSay
+
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.activity.compose.BackHandler
@@ -105,7 +107,7 @@ fun TransactionEditorScreen(
         }
     }
     when (val l = loaded) {
-        LoadState.Loading -> MMScaffold(title = "Transaction", onBack = onClose) { }
+        LoadState.Loading -> MMScaffold(title = stringResource(R.string.activity_transaction), onBack = onClose) { }
         LoadState.Missing -> LaunchedEffect(Unit) { onClose() }
         is LoadState.Ready -> EditorBody(l.transaction, l.labelIds, l.bill, l.defaultAccountId, state, viewModel, onClose, onSplitWithPayLater)
     }
@@ -228,7 +230,7 @@ private fun EditorBody(
     }
 
     MMScaffold(
-        title = if (isEdit) "Edit transaction" else "Add transaction",
+        title = if (isEdit) stringResource(R.string.cd_edit_transaction) else stringResource(R.string.cd_add_transaction),
         onBack = { close() },
         actions = { TextButton(enabled = valid && !saving, onClick = ::save) { Text(stringResource(R.string.preferences_save)) } },
     ) { padding ->
@@ -262,7 +264,7 @@ private fun EditorBody(
                     MMFilterChip(label = entry.label, selected = form.kind == entry, onClick = { form = form.copy(kind = entry) })
                 }
             }
-            Text(kindHint(form.kind, transferMode), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
+            Text(kindHint(form.kind, transferMode, rememberSay()), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
@@ -288,7 +290,7 @@ private fun EditorBody(
             OutlinedTextField(
                 value = form.merchant,
                 onValueChange = { form = form.copy(merchant = it) },
-                label = { Text(if (transferMode) "Description (optional)" else "Merchant / description (optional)") },
+                label = { Text(if (transferMode) stringResource(R.string.activity_description_optional) else stringResource(R.string.activity_merchant_description_optional)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -318,34 +320,34 @@ private fun EditorBody(
             MMCard(Modifier.fillMaxWidth()) {
                 if (!transferMode) {
                     PickerRow(
-                        title = "Account",
-                        value = accounts.firstOrNull { it.id == form.accountId }?.name ?: "Unassigned",
+                        title = stringResource(R.string.transaction_detail_account),
+                        value = accounts.firstOrNull { it.id == form.accountId }?.name ?: stringResource(R.string.transactions_unassigned),
                         options = listOf<Account?>(null) + accounts,
-                        label = { it?.name ?: "Unassigned" },
+                        label = { it?.name ?: stringResource(R.string.transactions_unassigned) },
                         onPick = { form = form.copy(accountId = it?.id) },
                     )
                     ListRow(
-                        title = "Category",
-                        subtitle = effectiveCategory?.let { "${it.icon} ${it.name}" + if (form.categoryOverride == null) " · auto" else "" } ?: "Uncategorized",
+                        title = stringResource(R.string.transaction_detail_category),
+                        subtitle = effectiveCategory?.let { "${it.icon} ${it.name}" + if (form.categoryOverride == null) " · " + stringResource(R.string.activity_auto) else "" } ?: stringResource(R.string.transaction_detail_uncategorized),
                         onClick = { categorySheetOpen = true },
                     )
                 }
                 if (!isEdit && !transferMode) {
                     PickerRow(
-                        title = "Repeat",
+                        title = stringResource(R.string.activity_repeat),
                         value = form.repeat.label,
                         options = com.xemmy.mmbank.domain.bills.Repeat.entries,
                         label = { it.label },
                         onPick = { form = form.copy(repeat = it) },
                     )
                 }
-                ListRow(title = "Date", subtitle = form.date.format(DATE_LABEL), onClick = { datePickerOpen = true })
-                ListRow(title = "Time", subtitle = form.time.format(TIME_LABEL), onClick = { timePickerOpen = true })
+                ListRow(title = stringResource(R.string.activity_date), subtitle = form.date.format(DATE_LABEL), onClick = { datePickerOpen = true })
+                ListRow(title = stringResource(R.string.activity_time), subtitle = form.time.format(TIME_LABEL), onClick = { timePickerOpen = true })
                 PickerRow(
-                    title = "Person",
-                    value = form.person ?: "Nobody",
+                    title = stringResource(R.string.transaction_detail_person),
+                    value = form.person ?: stringResource(R.string.transactions_nobody),
                     options = listOf<String?>(null) + persons,
-                    label = { it ?: "Nobody" },
+                    label = { it ?: stringResource(R.string.transactions_nobody) },
                     onPick = { form = form.copy(person = it) },
                 )
             }
@@ -361,7 +363,7 @@ private fun EditorBody(
             if (existing != null && existing.refundOfId != null && existing.kind == TransactionKind.REFUND) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Matched to an earlier purchase from this merchant",
+                        stringResource(R.string.activity_matched_to_an_earlier_purchase_from_this),
                         style = MaterialTheme.typography.labelSmall,
                         color = MMTheme.colors.textSecondary,
                         modifier = Modifier.weight(1f),
@@ -483,7 +485,7 @@ private fun LabelPicker(
             allLabels.forEach { label ->
                 MMFilterChip(label = label.name, selected = label.id in selected, onClick = { onToggle(label.id) })
             }
-            MMFilterChip(label = "+ New label", selected = false, onClick = { creating = true })
+            MMFilterChip(label = stringResource(R.string.activity_new_label), selected = false, onClick = { creating = true })
         }
     }
     if (creating) {
@@ -503,7 +505,7 @@ private fun LabelPicker(
 
 /** A list row whose value is picked from a dropdown. */
 @Composable
-private fun <T> PickerRow(title: String, value: String, options: List<T>, label: (T) -> String, onPick: (T) -> Unit) {
+private fun <T> PickerRow(title: String, value: String, options: List<T>, label: @Composable (T) -> String, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         ListRow(title = title, subtitle = value, onClick = { open = true })
@@ -527,17 +529,17 @@ private fun TransferSection(
     val to = accounts.firstOrNull { it.id == form.toAccountId }
     MMCard(Modifier.fillMaxWidth()) {
         PickerRow(
-            title = "From",
-            value = from?.let { "${it.name} · ${it.currencyCode}" } ?: "Outside / not tracked",
+            title = stringResource(R.string.activity_from),
+            value = from?.let { "${it.name} · ${it.currencyCode}" } ?: stringResource(R.string.transaction_editor_dialogs_outside_not_tracked),
             options = listOf<Account?>(null) + accounts,
-            label = { it?.let { a -> "${a.name} · ${a.currencyCode}" } ?: "Outside / not tracked" },
+            label = { it?.let { a -> "${a.name} · ${a.currencyCode}" } ?: stringResource(R.string.transaction_editor_dialogs_outside_not_tracked) },
             onPick = { onChange(form.copy(fromAccountId = it?.id, currency = it?.currencyCode ?: form.currency)) },
         )
         PickerRow(
-            title = "To",
-            value = to?.let { "${it.name} · ${it.currencyCode}" } ?: "Outside / not tracked",
+            title = stringResource(R.string.activity_to),
+            value = to?.let { "${it.name} · ${it.currencyCode}" } ?: stringResource(R.string.transaction_editor_dialogs_outside_not_tracked),
             options = listOf<Account?>(null) + accounts,
-            label = { it?.let { a -> "${a.name} · ${a.currencyCode}" } ?: "Outside / not tracked" },
+            label = { it?.let { a -> "${a.name} · ${a.currencyCode}" } ?: stringResource(R.string.transaction_editor_dialogs_outside_not_tracked) },
             onPick = { picked ->
                 var next = form.copy(toAccountId = picked?.id)
                 // Paying onto a card reads as a card payment.
@@ -551,7 +553,7 @@ private fun TransferSection(
         OutlinedTextField(
             value = form.toAmount,
             onValueChange = { onChange(form.copy(toAmount = it)) },
-            label = { Text("Amount received (${to?.currencyCode})") },
+            label = { Text(stringResource(R.string.activity_amount_received, to?.currencyCode.orEmpty())) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             isError = form.toAmount.isNotBlank() && form.toAmountValue == null,
@@ -562,21 +564,21 @@ private fun TransferSection(
         Text(stringResource(R.string.transaction_editor_whose_account_is_the_other), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MMFilterChip(
-                label = "Mine, not tracked",
+                label = stringResource(R.string.activity_mine_not_tracked),
                 selected = form.outside == TransferLegs.OutsideParty.MY_OTHER_ACCOUNT,
                 onClick = { onChange(form.copy(outside = TransferLegs.OutsideParty.MY_OTHER_ACCOUNT)) },
             )
             MMFilterChip(
-                label = "Someone else's",
+                label = stringResource(R.string.activity_someone_else_s),
                 selected = form.outside == TransferLegs.OutsideParty.SOMEONE_ELSE,
                 onClick = { onChange(form.copy(outside = TransferLegs.OutsideParty.SOMEONE_ELSE)) },
             )
         }
         Text(
             if (form.outside == TransferLegs.OutsideParty.SOMEONE_ELSE) {
-                "Counted as Spent or Received, so it shows in your totals."
+                stringResource(R.string.activity_counted_as_spent_or_received_so_it_shows)
             } else {
-                "A move of your own money: not counted as spent or received."
+                stringResource(R.string.activity_a_move_of_your_own_money_not_counted_as)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MMTheme.colors.textSecondary,
@@ -598,6 +600,7 @@ private fun AiPasteSection(
     var parsing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val parseFailed = stringResource(R.string.activity_ai_parse_failed)
     if (!open) {
         TextButton(onClick = { open = true }) { Text(stringResource(R.string.transaction_editor_paste_a_bank_message)) }
         return
@@ -617,12 +620,12 @@ private fun AiPasteSection(
                     if (fill != null) {
                         onFill(fill.amount.stripTrailingZeros().toPlainString(), fill.currency, fill.merchant.orEmpty(), TransactionKind.defaultFor(fill.direction))
                     } else {
-                        error = "Couldn't read a transaction. Check the AI server in Settings."
+                        error = parseFailed
                     }
                     parsing = false
                 }
             },
-        ) { Text(if (parsing) "Parsing…" else "Parse with AI") }
+        ) { Text(if (parsing) stringResource(R.string.activity_ai_parsing) else stringResource(R.string.activity_ai_parse)) }
         if (parsing) AiParsingIndicator(modifier = Modifier.size(18.dp))
     }
     error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }

@@ -6010,3 +6010,33 @@ Tests: `StringResourcesTest.everyScreenSaySentenceHasAStringResource` (every `sa
 
 Not covered by CI: the Accounts screens as drawn in Arabic (lengths, line breaks, right-to-left order of mixed text such as "AED 120 of AED 5,000 · 2% used"), and that every `say` key resolves on a device (the fallback is the English text).
 
+CI: run 50668504048 green, after build fixes abc86b5 and 788ea5d. Runs 50666797013 and 50667671252 failed on compile errors: missing `Say` imports, and `rememberSay()` called inside the debt planner's list builder.
+
+
+## Home, Insights and Activity in Arabic (0.184.1)
+Tracker L10 (Part L).
+
+**What changed**
+- Home, Insights and Activity now take their text from string resources in English and Arabic. 202 new strings in each language cover:
+  - Home: the net-worth card and its "excludes crypto/cards" note, period labels ("This month", "vs last month"), setup and capture cards, the recent and cards-due headings.
+  - Insights: row titles, the goal ETA, the raw-ledger card, the cash-flow and spending detail screens and their chart names.
+  - Activity: filter chips and the "more filters" dialog, the hero spend card, the payment detail sheet (Category, Account, Type, Date… rows), the editor and its dialogs, and the capture-duplicates review.
+- Insight sentences that hold amounts are worded whole, so a translation can put the amount anywhere in the sentence. The sentence carries a marker for each amount (`moneySlot`), and `withMoney` splits it back into words and amounts, so amounts still mask with Hide balances on. The goal ETA is one sentence ("≈ 3 months to go (by Mar 2027, saving 500 AED/month planned)") rather than pieces glued together.
+- Transaction kinds and sources have translated names: `ui/util/EnumText` (`kindLabel`, `sourceLabel`). The Type row, the kind filter and the editor's kind picker read them.
+- Helpers that are unit-tested (`insightSegments`, `spendChangeLine`, `computeDashboardStats`, `dashboardPeriodLabel`/`previousPeriodLabel`, `netWorthExclusionNote`, `heroComparisonCaption`, `dateRangeChipLabel`, `directionChipLabel`, `amountRangeSummary`, `categoryFilterLabel`, `kindHint`) take a `Say`. It defaults to English and is `rememberSay()` on screens; Home's ViewModel words through the container.
+- Left in English on purpose:
+  - The kind name the editor stores on a row.
+  - Transfer validation messages.
+  - Currency codes.
+  - Month names inside "since …" and "Spent in …".
+
+Tests:
+- `StringResourcesTest.everyKindAndSourceHasATranslatedName`: every `TransactionKind` and `TransactionSource` has `kind_*`/`source_*` in both languages, the English kind name matches `kind.label`, and EnumText maps each one.
+- The English-literal ratchet in screens drops from 317 to 226.
+- In `MoneySentenceTest`, `withMoney` places each amount where its slot sits, and a translation that moves the amount first still keeps it as money.
+- The existing helper tests (SpendChangeLine, HeroComparison, FilterBarLabels, EditorKinds, CategoryFilterLabel, DashboardViewModel, DashboardFormat) still read the English.
+
+Not covered by CI:
+- Home, Insights, Cash flow / Spending detail and Activity (filters, payment sheet, editor) as drawn in Arabic.
+- The right-to-left order of insight sentences that mix Arabic words and amounts.
+- The editor's kind and account dropdown labels in Arabic.

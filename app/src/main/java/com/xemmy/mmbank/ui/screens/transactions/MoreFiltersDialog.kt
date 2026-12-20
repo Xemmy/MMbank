@@ -1,5 +1,11 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.Say
+
+import com.xemmy.mmbank.ui.util.rememberSay
+
+import com.xemmy.mmbank.ui.util.kindLabel
+
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -78,17 +84,17 @@ internal fun MoreFiltersDialog(
                     .verticalScroll(rememberScrollState()),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Person")
+                    SectionLabel(stringResource(R.string.transaction_detail_person))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterBarChip(
                             selected = f.person == PersonFilter.Any,
                             onClick = { onPersonFilter(PersonFilter.Any) },
-                            label = "Any person",
+                            label = stringResource(R.string.activity_any_person),
                         )
                         FilterBarChip(
                             selected = f.person == PersonFilter.Unassigned,
                             onClick = { onPersonFilter(PersonFilter.Unassigned) },
-                            label = "Unassigned",
+                            label = stringResource(R.string.transactions_unassigned),
                         )
                         state.knownPersons.forEach { name ->
                             FilterBarChip(
@@ -110,7 +116,7 @@ internal fun MoreFiltersDialog(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.more_filters_dialog_inbox_zero), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Only rows still needing review.",
+                            stringResource(R.string.activity_only_rows_still_needing_review),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -121,17 +127,17 @@ internal fun MoreFiltersDialog(
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Amount range")
+                    SectionLabel(stringResource(R.string.activity_amount_range))
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(amountRangeSummary(f.minAmount, f.maxAmount), style = MaterialTheme.typography.bodyMedium)
+                        Text(amountRangeSummary(f.minAmount, f.maxAmount, rememberSay()), style = MaterialTheme.typography.bodyMedium)
                         FilterBarChip(
                             selected = f.minAmount != null || f.maxAmount != null,
                             onClick = { amountDialogOpen = true },
-                            label = "Edit",
+                            label = stringResource(R.string.subscription_manual_ui_edit),
                         )
                     }
                 }
@@ -139,12 +145,12 @@ internal fun MoreFiltersDialog(
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Source")
+                    SectionLabel(stringResource(R.string.activity_source))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterBarChip(
                             selected = f.source == null,
                             onClick = { onSourceFilter(null) },
-                            label = "Any source",
+                            label = stringResource(R.string.activity_any_source),
                         )
                         TransactionSource.entries.forEach { source ->
                             FilterBarChip(
@@ -159,18 +165,18 @@ internal fun MoreFiltersDialog(
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("What it is")
+                    SectionLabel(stringResource(R.string.activity_what_it_is))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterBarChip(
                             selected = f.kind == null,
                             onClick = { onKindFilter(null) },
-                            label = "Any",
+                            label = stringResource(R.string.activity_any),
                         )
                         com.xemmy.mmbank.domain.model.TransactionKind.entries.forEach { kind ->
                             FilterBarChip(
                                 selected = f.kind == kind,
                                 onClick = { onKindFilter(kind) },
-                                label = kind.label,
+                                label = kindLabel(kind),
                             )
                         }
                     }
@@ -180,7 +186,7 @@ internal fun MoreFiltersDialog(
                     HorizontalDivider(color = MMTheme.colors.borderSubtle)
 
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SectionLabel("Labels")
+                        SectionLabel(stringResource(R.string.transaction_editor_labels))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             labels.forEach { label ->
                                 FilterBarChip(
@@ -196,12 +202,12 @@ internal fun MoreFiltersDialog(
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Analytics")
+                    SectionLabel(stringResource(R.string.analytics_analytics))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterBarChip(
                             selected = f.analyticsStatus == null,
                             onClick = { onAnalyticsStatus(null) },
-                            label = "All rows",
+                            label = stringResource(R.string.activity_all_rows),
                         )
                         AnalyticsStatusFilter.entries.forEach { status ->
                             FilterBarChip(
@@ -241,9 +247,9 @@ private fun SectionLabel(text: String) {
 }
 
 /** Same open/closed-bound summary text used by the classic bar's amount chip. */
-private fun amountRangeSummary(min: BigDecimal?, max: BigDecimal?): String = when {
+private fun amountRangeSummary(min: BigDecimal?, max: BigDecimal?, say: Say): String = when {
     min != null && max != null -> "$min–$max"
     min != null -> "≥ $min"
     max != null -> "≤ $max"
-    else -> "No limit"
+    else -> say("activity_no_limit", "No limit")
 }

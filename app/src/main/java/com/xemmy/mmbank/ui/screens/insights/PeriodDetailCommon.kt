@@ -1,5 +1,11 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import com.xemmy.mmbank.R
+
+import androidx.compose.ui.res.stringResource
+
+import androidx.annotation.StringRes
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
@@ -19,12 +25,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** How a detail page draws its numbers. */
-enum class DetailChart(val label: String) { DONUT("Donut"), BARS("Bars"), LINE("Line") }
+enum class DetailChart(@StringRes val label: Int) {
+    DONUT(R.string.insights_chart_donut),
+    BARS(R.string.insights_chart_bars),
+    LINE(R.string.insights_chart_line),
+}
 
 @Composable
 internal fun ChartToggle(options: List<DetailChart>, selected: DetailChart, onSelect: (DetailChart) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { MMFilterChip(label = it.label, selected = it == selected, onClick = { onSelect(it) }) }
+        options.forEach { MMFilterChip(label = stringResource(it.label), selected = it == selected, onClick = { onSelect(it) }) }
     }
 }
 

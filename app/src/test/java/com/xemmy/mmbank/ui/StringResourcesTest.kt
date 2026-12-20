@@ -77,6 +77,28 @@ class StringResourcesTest {
         }
     }
 
+    @Test fun everyKindAndSourceHasATranslatedName() {
+        val mapping = listOf(
+            "src/main/java/com/xemmy/mmbank/ui/util/EnumText.kt",
+            "app/src/main/java/com/xemmy/mmbank/ui/util/EnumText.kt",
+        ).map(::File).first { it.exists() }.readText()
+        val en = load("values")
+        val ar = load("values-ar")
+        com.xemmy.mmbank.domain.model.TransactionKind.values().forEach { kind ->
+            val key = "kind_" + kind.name.lowercase()
+            assertTrue("$key missing in English", key in en)
+            assertTrue("$key missing in Arabic", key in ar)
+            assertEquals("English $key drifted from TransactionKind.label", kind.label, en[key])
+            assertTrue("EnumText doesn't map ${kind.name} to $key", "TransactionKind.${kind.name} -> R.string.$key" in mapping)
+        }
+        com.xemmy.mmbank.domain.model.TransactionSource.values().forEach { source ->
+            val key = "source_" + source.name.lowercase()
+            assertTrue("$key missing in English", key in en)
+            assertTrue("$key missing in Arabic", key in ar)
+            assertTrue("EnumText doesn't map ${source.name} to $key", "TransactionSource.${source.name} -> R.string.$key" in mapping)
+        }
+    }
+
     @Test fun everyAdviceSentenceHasAStringResource() {
         val src = listOf(
             "src/main/java/com/xemmy/mmbank/domain/advice/AdviceWording.kt",
@@ -163,7 +185,7 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 317
+        const val MAX_SCREEN_LITERALS = 226
 
         private val UI_LITERAL = Regex(
             """(?:\bText\(\s*|\b(?:title|label|subtitle|text|placeholder|message|supportingText|actionLabel|confirmLabel|description)\s*=\s*|\bDetailRow\(\s*)"((?:[^"\\\n]|\\.)*)""""

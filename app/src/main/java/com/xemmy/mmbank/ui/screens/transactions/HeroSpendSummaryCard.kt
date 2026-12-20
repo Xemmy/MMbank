@@ -1,5 +1,13 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.util.Say
+
+import com.xemmy.mmbank.ui.util.rememberSay
+
+import com.xemmy.mmbank.R
+
+import androidx.compose.ui.res.stringResource
+
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,7 +57,7 @@ internal fun HeroSpendSummaryCard(
             .padding(horizontal = MMSpacing.md, vertical = MMSpacing.xs),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            MetaLabel("Spent this view")
+            MetaLabel(stringResource(R.string.activity_spent_this_view))
             MoneyText(
                 amount = state.totalSpent,
                 currencyCode = state.currencyCode,
@@ -57,13 +65,13 @@ internal fun HeroSpendSummaryCard(
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.textPrimary,
             )
-            heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparisonDays)?.let { caption ->
+            heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparisonDays, rememberSay())?.let { caption ->
                 Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(MMSpacing.xxs))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
-                    MetaLabel("Received")
+                    MetaLabel(stringResource(R.string.activity_received))
                     MoneyText(
                         amount = state.totalReceived,
                         currencyCode = state.currencyCode,
@@ -73,7 +81,7 @@ internal fun HeroSpendSummaryCard(
                     )
                 }
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
-                    MetaLabel("Remaining")
+                    MetaLabel(stringResource(R.string.activity_remaining))
                     // ADJUSTMENT takes its sign from the amount: "+" when net >= 0, "−" otherwise.
                     MoneyText(
                         amount = state.netAmount,
@@ -98,14 +106,14 @@ internal fun HeroSpendSummaryCard(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Text(
-                        "Budget ${moneyLabel(state.budgetAmount, state.currencyCode, hidden)}",
+                        stringResource(R.string.activity_budget, moneyLabel(state.budgetAmount, state.currencyCode, hidden)),
                         color = colors.textSecondary,
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             } else {
                 Text(
-                    "Set a monthly budget in Settings > Preferences to track it here.",
+                    stringResource(R.string.activity_set_a_monthly_budget_in_settings_prefere),
                     color = colors.textSecondary,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -118,13 +126,17 @@ internal fun HeroSpendSummaryCard(
  * "↑12% vs the 7 days before" under the hero card's Spent figure; null when
  * there's nothing to compare with (unbounded filter, or no spend before).
  */
-internal fun heroComparisonCaption(current: Double, previous: Double?, days: Int?): String? {
+internal fun heroComparisonCaption(current: Double, previous: Double?, days: Int?, say: Say = Say.English): String? {
     if (previous == null || days == null || previous <= 0.0) return null
     val change = (current - previous) / previous * 100.0
     val period = when (days) {
-        1 -> "the day before"
-        else -> "the $days days before"
+        1 -> say("activity_hero_the_day_before", "the day before")
+        else -> say("activity_hero_the_days_before", "the %1\$s days before", days)
     }
     val rounded = kotlin.math.abs(change).let { Math.round(it) }
-    return if (rounded == 0L) "≈ same as $period" else "${if (change > 0) "↑" else "↓"}$rounded% vs $period"
+    return when {
+        rounded == 0L -> say("activity_hero_same_as", "≈ same as %1\$s", period)
+        change > 0 -> say("activity_hero_up_vs", "↑%1\$s%% vs %2\$s", rounded, period)
+        else -> say("activity_hero_down_vs", "↓%1\$s%% vs %2\$s", rounded, period)
+    }
 }
