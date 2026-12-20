@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,13 +55,11 @@ import com.xemmy.mmbank.domain.budget.CategoryHierarchy
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
-import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
-import com.xemmy.mmbank.ui.designsystem.MoneyText
-import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.obsidianCanvas
 import java.math.BigDecimal
@@ -84,8 +83,9 @@ data class CategoriesUiState(
     /** Month-to-date spend in currencies with no forex rate -- left out of every cap, so say so. */
     val uncountedByCurrency: Map<String, BigDecimal> = emptyMap(),
 ) {
-    /** One line for the "not counted" notice, or null when every currency was converted. */
-    val uncountedNotice: String? get() = CategoryBudgetCalculator.uncountedNotice(uncountedByCurrency)
+    /** One line for the "not counted" notice, or null when every currency was converted; amounts masked while [hidden]. */
+    fun uncountedNotice(hidden: Boolean): String? =
+        CategoryBudgetCalculator.uncountedNotice(uncountedByCurrency, mask = if (hidden) AMOUNT_MASK else null)
 
     /** Transactions filed directly on [categoryId] -- the rows a delete would actually move. */
     fun directCount(categoryId: Long): Int = transactionCounts[categoryId] ?: 0
@@ -102,6 +102,9 @@ data class CategoriesUiState(
 }
 
 class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
+
+    /** Hide balances: the list and the Insights card mask every amount and draw the bars empty. */
+    val hideBalances: StateFlow<Boolean> = container.hideBalances
 
     val uiState: StateFlow<CategoriesUiState> = combine(
         container.categoryRepository.observeAll(),
@@ -264,6 +267,7 @@ fun CategoriesTabContent(
     viewModel: CategoriesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Category?>(null) }
     var confirmingDelete by remember { mutableStateOf<Category?>(null) }
 
@@ -295,7 +299,7 @@ fun CategoriesTabContent(
                 color = MMTheme.colors.textSecondary,
             )
         }
-        state.uncountedNotice?.let { notice ->
+        state.uncountedNotice(hidden)?.let { notice ->
             item(key = "uncounted_notice") {
                 Text(
                     notice,
@@ -322,6 +326,7 @@ fun CategoriesTabContent(
                     category = node.category,
                     status = statusByCategoryId[node.category.id],
                     currency = state.currency,
+                    hidden = hidden,
                     onEdit = { editing = node.category },
                     onDelete = { confirmingDelete = node.category },
                     onMoveUp = { viewModel.moveAmong(allIds, shownIds, node.category.id, -1) },
@@ -341,6 +346,7 @@ fun CategoriesTabContent(
                     category = child,
                     status = statusByCategoryId[child.id],
                     currency = state.currency,
+                    hidden = hidden,
                     modifier = Modifier.animateItem().padding(start = 20.dp),
                     onEdit = { editing = child },
                     onDelete = { confirmingDelete = child },
@@ -541,6 +547,7 @@ fun CategoryBudgetSummaryCard(
     viewModel: CategoriesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     if (state.statuses.isEmpty()) return
 
     MMCard(modifier.fillMaxWidth()) {
@@ -556,6 +563,7 @@ fun CategoryBudgetSummaryCard(
                 TextButton(onClick = onOpenBudgets) { Text("Manage") }
             }
             state.statuses.take(3).forEach { status ->
+                val text = categoryBudgetText(status, state.currency, hidden)
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -566,38 +574,27 @@ fun CategoryBudgetSummaryCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        val amountColor = amountColor(status.state)
-                        MoneyText(
-                            amount = status.spent.toDouble(),
-                            currencyCode = state.currency,
-                            kind = TransactionKind.TRANSFER,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = amountColor,
-                        )
                         Text(
-                            " / ",
+                            "${text.spent} / ${text.cap}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = amountColor,
-                        )
-                        MoneyText(
-                            amount = status.cap.toDouble(),
-                            currencyCode = state.currency,
-                            kind = TransactionKind.TRANSFER,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = amountColor,
+                            color = amountColor(text.state),
                         )
                     }
                     Spacer(Modifier.height(4.dp))
                     MMProgressBar(
-                        fraction = status.fraction.toFloat(),
-                        tone = budgetTone(status.state),
-                        modifier = Modifier.height(6.dp),
+                        fraction = text.barFraction,
+                        tone = budgetTone(text.state),
+                        modifier = Modifier.height(6.dp).then(emptyBarSemantics(hidden)),
                     )
                 }
             }
         }
     }
 }
+
+/** While hidden the empty bar would read as "0%" to TalkBack: say nothing instead. */
+private fun emptyBarSemantics(hidden: Boolean): Modifier =
+    if (hidden) Modifier.clearAndSetSemantics {} else Modifier
 
 /** Bar tone by state: accent while under, warning near the cap, danger past it. */
 internal fun budgetTone(state: BudgetState): MMTone? = when (state) {
@@ -625,6 +622,7 @@ private fun CategoryRow(
     category: Category,
     status: CategoryBudgetCalculator.CategoryBudgetStatus?,
     currency: String,
+    hidden: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
@@ -671,51 +669,22 @@ private fun CategoryRow(
                 }
             }
             if (status != null) {
+                val text = categoryBudgetText(status, currency, hidden)
+                val labelStyle = MaterialTheme.typography.labelSmall
                 Spacer(Modifier.height(8.dp))
                 MMProgressBar(
-                    fraction = status.fraction.toFloat(),
-                    tone = budgetTone(status.state),
-                    modifier = Modifier.height(8.dp),
+                    fraction = text.barFraction,
+                    tone = budgetTone(text.state),
+                    modifier = Modifier.height(8.dp).then(emptyBarSemantics(hidden)),
                 )
                 Spacer(Modifier.height(6.dp))
-                val amountColor = amountColor(status.state)
-                val labelStyle = MaterialTheme.typography.labelSmall
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MoneyText(
-                        amount = status.spent.toDouble(),
-                        currencyCode = currency,
-                        kind = TransactionKind.TRANSFER,
-                        style = labelStyle,
-                        color = amountColor,
-                    )
-                    Text(" of ", style = labelStyle, color = amountColor)
-                    MoneyText(
-                        amount = status.cap.toDouble(),
-                        currencyCode = currency,
-                        kind = TransactionKind.TRANSFER,
-                        style = labelStyle,
-                        color = amountColor,
-                    )
-                    if (status.state == BudgetState.OVER) {
-                        Text(" · over budget", style = labelStyle, color = amountColor)
-                    } else {
-                        Text(" · ", style = labelStyle, color = amountColor)
-                        MoneyText(
-                            amount = status.remaining.toDouble(),
-                            currencyCode = currency,
-                            kind = TransactionKind.TRANSFER,
-                            style = labelStyle,
-                            color = amountColor,
-                        )
-                        Text(" left", style = labelStyle, color = amountColor)
-                    }
-                }
-                if (status.carriedOver.signum() > 0) {
-                    Text(
-                        "Includes ${moneyLabel(status.carriedOver, currency)} carried over from earlier months",
-                        style = labelStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                Text(
+                    "${text.spent} of ${text.cap} · ${text.status}",
+                    style = labelStyle,
+                    color = amountColor(text.state),
+                )
+                text.carriedOver?.let {
+                    Text(it, style = labelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

@@ -140,12 +140,15 @@ object CategoryBudgetCalculator {
     /**
      * "Not counted: USD 45.00, EUR 12.00 (no exchange rate)" -- or null when
      * nothing was left out. Currencies are listed alphabetically so the line
-     * doesn't reorder between refreshes.
+     * doesn't reorder between refreshes. A non-null [mask] replaces each amount (Hide balances): the
+     * currency codes stay, since they name what was left out, not how much.
      */
-    fun uncountedNotice(uncountedByCurrency: Map<String, BigDecimal>): String? {
+    fun uncountedNotice(uncountedByCurrency: Map<String, BigDecimal>, mask: String? = null): String? {
         if (uncountedByCurrency.isEmpty()) return null
         val parts = uncountedByCurrency.toSortedMap().entries
-            .joinToString(", ") { (code, amount) -> "$code ${amount.setScale(2, java.math.RoundingMode.HALF_EVEN).toPlainString()}" }
+            .joinToString(", ") { (code, amount) ->
+                "$code ${mask ?: amount.setScale(2, java.math.RoundingMode.HALF_EVEN).toPlainString()}"
+            }
         return "Not counted toward caps: $parts (no exchange rate)"
     }
 

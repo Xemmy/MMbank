@@ -5559,3 +5559,25 @@ CI green: run 50547061121 (commit d021b69): unit tests, debug APK and publish.
 Tests: `MerchantTypeRulesTest` (parse/serialise with junk, replace/remove, offer after 3 same-category moves, no offer with a rule or a deleted category, best category wins and ordering, clearing, memory cap, wording), `CaptureCategoryResolverTest` (type rule order of trust).
 
 Not covered by CI: the new section on the coverage screen as rendered, accepting or removing a rule on a device, counting from the real edit paths, and capture filing under a rule on a real phone. Not done: an "Always file cafés here" button in the transaction detail sheet, directory accuracy next to learning accuracy in `LearningAccuracy`.
+
+## Hide balances masks "Edit categories" and the Insights budget card (0.165.0)
+Tracker J7 (Part J). This is the open item left after 0.159.2.
+
+CI: pending.
+
+**What was wrong**
+- With Hide balances on, "Edit categories" still printed each capped category's spent, cap and "left" figures, the "Includes … carried over" line and the "Not counted toward caps" amounts. The bars filled to their real length and turned amber or red. The Insights "Category budgets" card did the same for its top three.
+
+**What changed**
+- Every amount on those two screens shows the mask. The status after the cap is just the mask while hidden (the same rule as the Budgets screen), not "over budget" or "left", because being over is itself a figure. The bars draw no fill and the amber/red colour stays off while hidden, and the bar is silent to TalkBack instead of reading "0%".
+- The "not counted" notice keeps the currency codes (they say what was left out, not how much) and masks the amounts.
+- Turning Hide balances on or off updates both screens live. The cap you type in the category editor stays visible, as in every other editor.
+- No figure, schema or backup change.
+
+**Design notes**
+- The wording moved into pure `categoryBudgetText` (`ui/screens/budgets/CategoryBudgetText.kt`) so the masking is tested without Compose. The rows now draw one line of text ("30.00 AED of 100.00 AED · 70.00 AED left") instead of several `MoneyText` pieces, so their TalkBack reading is the plain line rather than the spelled-out amounts.
+- `CategoryBudgetCalculator.uncountedNotice` takes an optional `mask`.
+
+Tests: `CategoryBudgetTextTest` (shown spent, cap, left, over, near and carried over; hidden prints no digit, an empty bar, a quiet state and only the mask as status; no carry line without a carry; the notice with and without the mask).
+
+Not covered by CI: both screens as rendered while masked, the toggle updating them live, the empty bar's look, TalkBack skipping the bar, the new one-line wording on a real phone.

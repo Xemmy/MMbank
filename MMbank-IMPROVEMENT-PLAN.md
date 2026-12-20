@@ -944,6 +944,7 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 | J4 | Budgets shows spend that has no category on a "No category" line (it was in "All" but in no row, so the lines did not add up), tapping it opens the Uncategorized queue; the Spending page's Labels section says a transaction counts under every label it carries | 0.159.0 | ✅ 0.159.0 (CI run 50496114401 green) |
 | J5 | The Spending page's "Uncategorized" share (and Copilot's Uncategorized answers) open Activity with the rows that have no category; before they showed only rows filed under the seeded "Uncategorized" category, or, with none seeded, every row in the window | 0.159.1 | ✅ 0.159.1 (CI run 50499230339 green) |
 | J6 | Hide balances masks every amount on the Budgets screen (All, caps, "spent", "left"/"over", the cap sheet's hint) and draws the bars empty; before only the "No category" line was masked | 0.159.2 | ✅ 0.159.2 (CI run 50500968183 green) |
+| J7 | Hide balances masks "Edit categories" (each category's spent / cap / left, the carried-over line, the "not counted" notice) and the Insights category-budgets card, and draws their bars empty and quiet; before both printed every figure | 0.165.0 | ✅ 0.165.0 (CI run pending) |
 
 **Open, not taken up this round:**
 - Scheduled automatic backups (#67): needs a chosen folder (SAF) and a backup-key policy.
@@ -951,7 +952,6 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 - Move from the legacy SQLCipher artifact to `net.zetetic:sqlcipher-android` (16 KB page-size devices).
 - Move UI text into string resources, then an Arabic translation and an RTL pass.
 - `MonthlyClose.billsOpen`: a late payment of last month's bill made during the month (paid 3 Nov for October, so the bill is now due 28 Nov) counts as "paid in the month", which hides November's own unpaid bill. Same shape as the loan fix I27.
-- "Edit categories" (`CategoriesScreen`) is not masked by Hide balances: it provides no `LocalHideBalances`, so its `MoneyText` amounts show, and the carried-over text and the budget bars' fill are unmasked too. Same fix shape as J6.
 
 ## Part K — Smarter automatic categories (Dec 2026)
 
