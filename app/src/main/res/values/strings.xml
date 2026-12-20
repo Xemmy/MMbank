@@ -737,4 +737,25 @@
         <item quantity="one">Import %d message</item>
         <item quantity="other">Import %d messages</item>
     </plurals>
+    <plurals name="person_move_prompt">
+        <item quantity="one">%d transaction is assigned to this person. Choose where to move it:</item>
+        <item quantity="other">%d transactions are assigned to this person. Choose where to move them:</item>
+    </plurals>
+    <plurals name="person_backfill_prompt">
+        <item quantity="one">1 transaction has no person. Choose who to give it to. Balances don\'t change, and you can still change any one of them later.</item>
+        <item quantity="other">%d transactions have no person. Choose who to give them to. Balances don\'t change, and you can still change any one of them later.</item>
+    </plurals>
+    <plurals name="category_move_prompt">
+        <item quantity="one">%d transaction is filed directly under this category. Choose where to move it:</item>
+        <item quantity="other">%d transactions are filed directly under this category. Choose where to move them:</item>
+    </plurals>
+    <plurals name="category_descendants_note">
+        <item quantity="one">%d transaction sits under its sub-categories. Those stay where they are — the sub-categories move up to the top level.</item>
+        <item quantity="other">%d transactions sit under its sub-categories. Those stay where they are — the sub-categories move up to the top level.</item>
+    </plurals>
+    <plurals name="integrity_all_match">
+        <item quantity="one">Everything adds up. %d account matches the balance your bank last reported.</item>
+        <item quantity="other">Everything adds up. %d accounts match the balance your bank last reported.</item>
+    </plurals>
+    <string name="category_move_rules_prompt">Nothing is filed directly under this category. Choose where its learned merchant rules should point from now on:</string>
 </resources>

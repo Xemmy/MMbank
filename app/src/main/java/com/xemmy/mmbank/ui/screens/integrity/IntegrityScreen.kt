@@ -186,8 +186,7 @@ fun IntegrityScreen(
                     when {
                         !state.loaded -> "Checking…"
                         state.report.issues.isEmpty() && reconciled > 0 ->
-                            "Everything adds up. $reconciled ${if (reconciled == 1) "account matches" else "accounts match"} " +
-                                "the balance your bank last reported."
+                            pluralStringResource(R.plurals.integrity_all_match, reconciled.toInt(), reconciled.toInt())
                         state.report.issues.isEmpty() ->
                             "Nothing to flag. MMbank checks accounts against the balance your bank prints in its " +
                                 "messages; none has reported one yet."

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -367,9 +368,7 @@ private fun PersonReassignDialog(
             Column {
                 if (count > 0) {
                     Text(
-                        "$count transaction${if (count == 1) "" else "s"} " +
-                            "${if (count == 1) "is" else "are"} assigned to this person. " +
-                            "Choose where to move ${if (count == 1) "it" else "them"}:",
+                        pluralStringResource(R.plurals.person_move_prompt, count.toInt(), count.toInt()),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(12.dp))
@@ -418,8 +417,7 @@ private fun FillMissingPersonDialog(
         text = {
             Column {
                 Text(
-                    "${PersonBackfill.summary(count)}. Choose who to give ${if (count == 1) "it" else "them"} to. " +
-                        "Balances don't change, and you can still change any one of them later.",
+                    pluralStringResource(R.plurals.person_backfill_prompt, count.toInt(), count.toInt()),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))

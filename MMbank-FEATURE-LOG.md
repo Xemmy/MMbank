@@ -5875,3 +5875,13 @@ Tracker K27 (Part K). Seventeenth slice of the Arabic work.
 - Still English: counted sentences built inside view models and a handful of multi-part sentences (Categories and People "move it/them", integrity "accounts match", goals status).
 
 Not covered by CI: how they read on a device in Arabic.
+
+## Arabic: multi-part sentences (0.178.2)
+CI pending.
+Tracker K28 (Part K). Eighteenth slice of the Arabic work.
+
+**What changed**
+- The "N transactions are assigned … move them" prompts (person delete, category delete and its sub-categories note), the people backfill prompt and Integrity's "N accounts match" are whole-sentence plurals with six Arabic forms, instead of English words glued together in code. `PersonBackfill.summary` and `PlanStatus.goals` stay as tested English references (the goals status line is still English).
+- Still English: counted sentences built inside view models, and the goals status line.
+
+Not covered by CI: how they read on a device in Arabic.

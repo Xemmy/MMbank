@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -467,22 +468,16 @@ private fun CategoryReassignDialog(
             Column {
                 Text(
                     if (directCount > 0) {
-                        "$directCount transaction${if (directCount == 1) "" else "s"} " +
-                            "${if (directCount == 1) "is" else "are"} filed directly under this " +
-                            "category. Choose where to move ${if (directCount == 1) "it" else "them"}:"
+                        pluralStringResource(R.plurals.category_move_prompt, directCount.toInt(), directCount.toInt())
                     } else {
-                        "Nothing is filed directly under this category. Choose where its " +
-                            "learned merchant rules should point from now on:"
+                        stringResource(R.string.category_move_rules_prompt)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (descendantCount > 0) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "$descendantCount " +
-                            "${if (descendantCount == 1) "transaction sits" else "transactions sit"} " +
-                            "under its sub-categories. Those stay where they are — the " +
-                            "sub-categories move up to the top level.",
+                        pluralStringResource(R.plurals.category_descendants_note, descendantCount.toInt(), descendantCount.toInt()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
