@@ -5926,3 +5926,6 @@ CI run 50596447262 green.
 Not covered by CI: how the messages read on screen; Arabic is a machine draft.
 
 CI run 50597138920 green.
+
+## Right-to-left static audit (no release)
+- Code-level check for Arabic layout: `supportsRtl="true"` is set; no hard-coded `TextAlign.Left/Right`, `Alignment.*Left/Right`, `padding(left/right =)`, `absolutePadding` or `Arrangement.Left/Right` in the sources; directional icons use the `AutoMirrored` variants (25 uses, no plain ArrowBack/ArrowForward/Chevron/Send/List left). What remains is looking at the real screens on a device in Arabic, plus native-speaker review of the machine-drafted strings.
