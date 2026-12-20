@@ -5680,6 +5680,8 @@ Tests: `InboxSmsSelectorTest` (window, financial filter, ordering, future messag
 Not covered by CI: the permission prompt, reading a real inbox, the speed on thousands of messages, the result card, and that old messages don't fire live alerts.
 
 ## Arabic groundwork, first slice (0.171.0)
+CI green: run 50581581918 (commit 41647fe): unit tests, debug APK and publish.
+
 Tracker K10 (Part K). Parked item "string resources, then Arabic and RTL" — started, not finished.
 
 **What changed**
