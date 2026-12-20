@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
 import androidx.compose.foundation.layout.Column
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -62,7 +64,7 @@ fun BatchApprovalBanner(
                 )
             }
             Button(onClick = onApproveAll) {
-                Text("Approve $count")
+                Text(stringResource(R.string.batch_approval_banner_approve, count))
             }
         }
     }

@@ -150,7 +150,7 @@ fun CaptureDuplicatesDialog(
             }
         },
         confirmButton = {
-            if (sure > 1) TextButton(onClick = { onMergeAll(matches) }) { Text("Merge $sure sure ones") }
+            if (sure > 1) TextButton(onClick = { onMergeAll(matches) }) { Text(stringResource(R.string.capture_duplicates_review_merge_sure_ones, sure)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_close)) } },
     )

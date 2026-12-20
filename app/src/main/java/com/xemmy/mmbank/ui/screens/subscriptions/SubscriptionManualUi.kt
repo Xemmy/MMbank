@@ -191,7 +191,7 @@ fun SubscriptionPickerDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                current?.let { Text("Linked to $it", style = MaterialTheme.typography.labelLarge) }
+                current?.let { Text(stringResource(R.string.subscription_manual_ui_linked_to, it), style = MaterialTheme.typography.labelLarge) }
                 LazyColumn(Modifier.heightIn(max = 280.dp)) {
                     items(subscriptions, key = { it.id }) { sub ->
                         Column(
@@ -349,7 +349,7 @@ fun SubscriptionChargesDialog(
                 item { SectionLabel("Linked charges") }
                 if (state.similar.isNotEmpty()) {
                     item {
-                        TextButton(onClick = onLinkSimilar) { Text("Link ${state.similar.size} similar charges") }
+                        TextButton(onClick = onLinkSimilar) { Text(stringResource(R.string.subscription_manual_ui_link_similar_charges, state.similar.size)) }
                     }
                 }
                 if (state.linked.isEmpty()) {

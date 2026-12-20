@@ -329,7 +329,7 @@ fun RuleEditorScreen(
                     } else {
                         Text(stringResource(R.string.rule_editor_match), color = LedgerColors.credit, style = MaterialTheme.typography.titleSmall)
                         Text("Amount: ${moneyLabel(result.amount, result.currencyCode)}")
-                        Text("Direction: ${result.direction.name}")
+                        Text(stringResource(R.string.rule_editor_screen_direction, result.direction.name))
                         Text("Merchant: ${result.merchant ?: "—"}")
                         Text("Account: ${viewModel.assignedAccountName ?: "detected from message"}")
                     }

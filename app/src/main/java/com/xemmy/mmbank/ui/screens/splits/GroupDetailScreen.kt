@@ -505,7 +505,7 @@ private fun ExpenseDialog(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = { Text("Amount ($currency)") },
+                    label = { Text(stringResource(R.string.group_detail_screen_amount, currency)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -313,7 +313,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                     value = newName,
                     onValueChange = { newName = it },
                     label = { Text(stringResource(R.string.categories_and_people_name)) },
-                    supportingText = { Text("Every transaction assigned to “$oldName” will be updated.") },
+                    supportingText = { Text(stringResource(R.string.categories_and_people_screen_every_transaction_assigned_to_will, oldName)) },
                     singleLine = true,
                 )
             },
@@ -362,7 +362,7 @@ private fun PersonReassignDialog(
     var selected by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Remove “$person”?") },
+        title = { Text(stringResource(R.string.categories_and_people_screen_remove, person)) },
         text = {
             Column {
                 if (count > 0) {

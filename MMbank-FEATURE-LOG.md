@@ -5735,3 +5735,12 @@ Tracker K13 (Part K). Fourth slice of the Arabic work.
 Tests: `StringResourcesTest` covers the new strings.
 
 Not covered by CI: how the Arabic reads on screen, wrapping, RTL layout.
+
+## Arabic: texts with values (0.175.0)
+Tracker K14 (Part K). Fifth slice of the Arabic work.
+
+**What changed**
+- 31 texts built from a value ("Amount (AED)", "Delete “name”?", "Review Transactions (n)", "Merge “x” into") are now format strings (`%1$s`) with an Arabic version each. Order of values is positional, so Arabic may reorder them. `StringResourcesTest` checks both languages use the same placeholders.
+- Still in code: plurals ("1 transaction"/"n transactions"), texts with function calls or conditions inside, amounts, dates, notification and widget wording.
+
+Not covered by CI: how the Arabic reads on screen and the RTL layout.

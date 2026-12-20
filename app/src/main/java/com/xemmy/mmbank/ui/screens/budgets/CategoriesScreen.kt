@@ -373,7 +373,7 @@ fun CategoriesTabContent(
     mergingFrom?.let { from ->
         AlertDialog(
             onDismissRequest = { mergingFrom = null },
-            title = { Text("Merge “${from.name}” into") },
+            title = { Text(stringResource(R.string.categories_screen_merge_into, from.name)) },
             text = {
                 // The list can be long, so it scrolls inside the dialog instead of running off screen.
                 Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -413,7 +413,7 @@ fun CategoriesTabContent(
             AlertDialog(
                 onDismissRequest = { confirmingDelete = null },
                 title = { Text(stringResource(R.string.categories_delete_this_category)) },
-                text = { Text("“${category.name}” will be removed.") },
+                text = { Text(stringResource(R.string.categories_screen_will_be_removed, category.name)) },
                 confirmButton = {
                     TextButton(onClick = {
                         viewModel.delete(category, reassignTo = null)
@@ -462,7 +462,7 @@ private fun CategoryReassignDialog(
     var selected by remember { mutableStateOf<Long?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete “${category.name}”?") },
+        title = { Text(stringResource(R.string.categories_screen_delete, category.name)) },
         text = {
             Column {
                 Text(

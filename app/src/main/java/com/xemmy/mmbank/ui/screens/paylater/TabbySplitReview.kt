@@ -292,7 +292,7 @@ fun TabbySplitReviewDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${candidate.provider} split · ${candidate.merchant}") },
+        title = { Text(stringResource(R.string.tabby_split_review_split, candidate.provider, candidate.merchant)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(

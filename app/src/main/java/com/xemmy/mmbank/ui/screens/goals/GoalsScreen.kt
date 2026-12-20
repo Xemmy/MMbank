@@ -415,7 +415,7 @@ private fun AddGoalDialog(
                 OutlinedTextField(
                     value = target,
                     onValueChange = { target = it },
-                    label = { Text("Target amount ($currency)") },
+                    label = { Text(stringResource(R.string.goals_screen_target_amount, currency)) },
                     singleLine = true,
                 )
             }
@@ -488,7 +488,7 @@ private fun AllocateSurplusDialog(
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("Amount ($currency)") },
+                    label = { Text(stringResource(R.string.goals_screen_amount, currency)) },
                     singleLine = true,
                 )
             }

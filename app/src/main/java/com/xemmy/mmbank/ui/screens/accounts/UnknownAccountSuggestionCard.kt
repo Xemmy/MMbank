@@ -87,7 +87,7 @@ internal fun AddFromSuggestionDialog(
     val isCard = type == AccountType.CREDIT_CARD
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add ${suggestion.label}") },
+        title = { Text(stringResource(R.string.unknown_account_suggestion_card_add, suggestion.label)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -141,7 +141,7 @@ internal fun LinkToExistingDialog(
     val candidates = accounts.filter { it.currencyCode.equals(suggestion.currencyCode, ignoreCase = true) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Which account is ${suggestion.label}?") },
+        title = { Text(stringResource(R.string.unknown_account_suggestion_card_which_account_is, suggestion.label)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (candidates.isEmpty()) {

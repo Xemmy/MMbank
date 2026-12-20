@@ -296,7 +296,7 @@ internal fun PayDialog(
     var date by remember { mutableStateOf(LocalDate.now(zone)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pay ${row.plan.merchant}") },
+        title = { Text(stringResource(R.string.pay_later_screen_pay, row.plan.merchant)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(

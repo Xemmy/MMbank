@@ -276,7 +276,7 @@ fun DebtPlannerScreen(
                 OutlinedTextField(
                     value = state.budgetInput,
                     onValueChange = viewModel::setBudget,
-                    label = { Text("Monthly budget for debts ($base)") },
+                    label = { Text(stringResource(R.string.debt_planner_screen_monthly_budget_for_debts, base)) },
                     supportingText = { Text("Minimums add up to ${money(state.minimumBudget)}.") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

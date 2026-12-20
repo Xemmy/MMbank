@@ -502,7 +502,7 @@ private fun AccountCard(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.accounts_delete_this_account)) },
             text = {
-                Text("“${a.name}” will be removed from your accounts list. Its captured transactions are kept but unlinked from it.")
+                Text(stringResource(R.string.accounts_screen_will_be_removed_from_your, a.name))
             },
             confirmButton = {
                 TextButton(onClick = { onDelete(); confirmingDelete = false }) { Text(stringResource(R.string.bills_delete)) }

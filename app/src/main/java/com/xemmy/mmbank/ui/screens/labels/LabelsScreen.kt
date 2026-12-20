@@ -96,7 +96,7 @@ fun LabelsScreen(
     deleting?.let { row ->
         AlertDialog(
             onDismissRequest = { deleting = null },
-            title = { Text("Delete “${row.label.name}”?") },
+            title = { Text(stringResource(R.string.labels_screen_delete, row.label.name)) },
             text = { Text("It is removed from ${row.uses} transaction${if (row.uses == 1) "" else "s"}. The transactions stay.") },
             confirmButton = { TextButton(onClick = { viewModel.delete(row.label.id); deleting = null }) { Text(stringResource(R.string.bills_delete)) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
@@ -105,7 +105,7 @@ fun LabelsScreen(
     mergeFrom?.let { from ->
         AlertDialog(
             onDismissRequest = { mergeFrom = null },
-            title = { Text("Merge “${from.label.name}” into") },
+            title = { Text(stringResource(R.string.labels_screen_merge_into, from.label.name)) },
             text = {
                 androidx.compose.foundation.layout.Column {
                     rows.filter { it.label.id != from.label.id }.forEach { target ->

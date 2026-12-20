@@ -93,7 +93,7 @@ fun QuickSplitDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Split with $provider") },
+        title = { Text(stringResource(R.string.quick_split_dialog_split_with, provider)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(

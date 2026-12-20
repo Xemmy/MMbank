@@ -73,7 +73,7 @@ fun SortBacklogScreen(
                     )
                     if (plan.groups.size > 1) {
                         Button(onClick = viewModel::acceptAll, modifier = Modifier.fillMaxWidth()) {
-                            Text("Accept all (${plan.placedRows} payments)")
+                            Text(stringResource(R.string.sort_backlog_screen_accept_all_payments, plan.placedRows))
                         }
                     }
                 }

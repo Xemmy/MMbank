@@ -494,7 +494,7 @@ private fun AddBillDialog(
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text("Amount ($currency)") },
+                    label = { Text(stringResource(R.string.bills_screen_amount, currency)) },
                     singleLine = true,
                 )
                 OutlinedTextField(

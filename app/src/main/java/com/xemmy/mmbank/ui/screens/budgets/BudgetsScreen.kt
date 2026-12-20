@@ -100,7 +100,7 @@ fun BudgetsScreen(
                 )
             }
             if (!showAll && state.rows.size > BudgetListBuilder.TOP_COUNT) {
-                item { TextButton(onClick = { showAll = true }) { Text("All categories (${state.rows.size})") } }
+                item { TextButton(onClick = { showAll = true }) { Text(stringResource(R.string.budgets_screen_all_categories, state.rows.size)) } }
             }
             // Spend on rows with no category is in no line above but is part of "All": show it, so
             // the lines add up, and let a tap go and sort those rows.
@@ -201,11 +201,11 @@ private fun CapSheet(
     val value = AmountInput.parse(text)
     MMBottomSheet(onDismiss = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Budget for $title", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.budgets_screen_budget_for, title), style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text("Monthly amount ($currency)") },
+                label = { Text(stringResource(R.string.budgets_screen_monthly_amount, currency)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 isError = text.isNotBlank() && value == null,

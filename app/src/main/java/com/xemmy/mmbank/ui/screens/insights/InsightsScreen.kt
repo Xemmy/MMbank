@@ -724,7 +724,7 @@ private fun GoalEditDialog(
                 OutlinedTextField(
                     value = target,
                     onValueChange = { target = it },
-                    label = { Text("Target amount ($currency)") },
+                    label = { Text(stringResource(R.string.insights_screen_target_amount, currency)) },
                     singleLine = true,
                 )
                 OutlinedTextField(
@@ -933,7 +933,7 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${state.stats.periodLabel} by category", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.insights_screen_by_category, state.stats.periodLabel), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = onSeeAll) { Text(stringResource(R.string.insights_see_all)) }
             }
             CompositionLocalProvider(LocalHideBalances provides hidden) {
@@ -960,7 +960,7 @@ private fun PersonSpendCard(state: DashboardUiState) {
 
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("${state.stats.periodLabel} by person", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.insights_screen_by_person, state.stats.periodLabel), style = MaterialTheme.typography.titleSmall)
             spends.forEachIndexed { index, entry ->
                 Column {
                     Row {

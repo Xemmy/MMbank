@@ -95,7 +95,7 @@ fun ReviewTransactionsScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            Text("Review Transactions (${state.items.size})", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.review_transactions_screen_review_transactions, state.items.size), style = MaterialTheme.typography.titleLarge)
         }
 
         if (state.items.isEmpty()) {
