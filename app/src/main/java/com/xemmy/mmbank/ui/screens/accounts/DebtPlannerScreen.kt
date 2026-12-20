@@ -1,5 +1,9 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.util.Say
+
+import com.xemmy.mmbank.ui.util.rememberSay
+
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -385,7 +389,7 @@ private fun PlanCard(title: String, plan: DebtPayoffSimulator.Plan, money: (BigD
                 Spacer(Modifier.height(6.dp))
                 plan.debts.forEachIndexed { i, d ->
                     Text(
-                        stringResource(R.string.accounts_paid_off_in_month_interest, i + 1, d.name, d.payoffMonth, money(d.interestPaid)),
+                        stringResource(R.string.accounts_paid_off_in_month_interest, i + 1, d.name, d.payoffMonth ?: "—", money(d.interestPaid)),
                         style = MaterialTheme.typography.labelSmall,
                         color = MMTheme.colors.textSecondary,
                     )

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.util.rememberSay
+
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -553,7 +555,7 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
                     when {
                         days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
                         days == 0L -> stringResource(R.string.due_when_today)
-                        else -> stringResource(R.string.accounts_due_d, card.dueDate?.asShortDate(), days)
+                        else -> stringResource(R.string.accounts_due_d, card.dueDate?.asShortDate() ?: "—", days)
                     }
             }
         }
