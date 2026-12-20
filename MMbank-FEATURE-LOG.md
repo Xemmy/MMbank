@@ -5824,3 +5824,12 @@ Tracker K22 (Part K). Twelfth slice of the Arabic work.
 - Still English: descriptions that carry a name ("Rename $person", "More for ${bill.name}"), and descriptions set inside `semantics { }` blocks (PinPad "Delete digit", the period label, "Loading"), which are not composable contexts.
 
 Not covered by CI: TalkBack reading the Arabic labels.
+
+## Arabic: named screen-reader labels (0.177.7)
+Tracker K23 (Part K). Thirteenth slice of the Arabic work.
+
+**What changed**
+- Ten TalkBack labels that include a name ("Rename Sam", "Delete <expense>", "Archive <goal>", "More for <bill>", "Delete rename of <shop>") are format strings with Arabic versions.
+- Still English: the three labels inside `semantics { }` blocks (PinPad "Delete digit", "Period: …", "Account colour …", "Loading"), the Money coach advice title, plurals inside longer sentences, chart descriptions.
+
+Not covered by CI: TalkBack reading them.

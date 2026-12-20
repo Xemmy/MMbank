@@ -331,7 +331,7 @@ private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaste
                     }
                 }
                 IconButton(onClick = { confirming = true }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Archive ${goal.title}")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_archive_goal, goal.title))
                 }
             }
             Spacer(Modifier.height(8.dp))

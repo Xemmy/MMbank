@@ -386,11 +386,11 @@ private fun ExpenseRow(
             // below can reconstruct, so it's delete-only, like before.
             if (expense.splitType != SplitType.SETTLEMENT) {
                 IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, contentDescription = "Edit ${expense.description}")
+                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.cd_edit_named, expense.description))
                 }
             }
             IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Delete ${expense.description}")
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_named, expense.description))
             }
         }
     }

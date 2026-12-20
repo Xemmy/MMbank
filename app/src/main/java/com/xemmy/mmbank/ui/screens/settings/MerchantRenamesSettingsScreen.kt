@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.foundation.layout.Column
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -72,7 +74,7 @@ fun MerchantRenamesSettingsScreen(
                         )
                     }
                     IconButton(onClick = { viewModel.delete(alias) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete rename of ${alias.fromKey}")
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_rename_of, alias.fromKey))
                     }
                 }
             }

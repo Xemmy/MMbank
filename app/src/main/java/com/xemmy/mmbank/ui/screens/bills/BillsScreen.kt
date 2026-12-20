@@ -371,7 +371,7 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                 )
                 Box {
                     IconButton(onClick = { menu = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "More for ${bill.name}")
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_for, bill.name))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         DropdownMenuItem(text = { Text(stringResource(R.string.bills_delete_bill_2)) }, onClick = { menu = false; confirming = true })

@@ -167,7 +167,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         IconButton(onClick = { renaming = person }) {
                             Icon(
                                 Icons.Filled.Edit,
-                                contentDescription = "Rename $person",
+                                contentDescription = stringResource(R.string.cd_rename_person, person),
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -181,7 +181,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         }) {
                             Icon(
                                 Icons.Filled.Delete,
-                                contentDescription = "Remove $person",
+                                contentDescription = stringResource(R.string.cd_remove_person, person),
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -273,7 +273,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         IconButton(onClick = { viewModel.addPersonToList(person) }) {
                             Icon(
                                 Icons.Filled.Add,
-                                contentDescription = "Add $person to the list",
+                                contentDescription = stringResource(R.string.cd_add_person_to_list, person),
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -281,7 +281,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         IconButton(onClick = { renaming = person }) {
                             Icon(
                                 Icons.Filled.Edit,
-                                contentDescription = "Merge or rename $person",
+                                contentDescription = stringResource(R.string.cd_merge_or_rename_person, person),
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -289,7 +289,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         IconButton(onClick = { confirmingDelete = person }) {
                             Icon(
                                 Icons.Filled.Delete,
-                                contentDescription = "Clear $person from all transactions",
+                                contentDescription = stringResource(R.string.cd_clear_person, person),
                                 modifier = Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

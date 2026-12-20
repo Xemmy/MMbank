@@ -580,4 +580,14 @@
     <string name="cd_edit_goal">تعديل الهدف</string>
     <string name="cd_add_group">إضافة مجموعة</string>
     <string name="cd_add_expense">إضافة مصروف</string>
+    <string name="cd_more_for">المزيد عن %1$s</string>
+    <string name="cd_archive_goal">أرشفة %1$s</string>
+    <string name="cd_rename_person">إعادة تسمية %1$s</string>
+    <string name="cd_remove_person">إزالة %1$s</string>
+    <string name="cd_add_person_to_list">إضافة %1$s إلى القائمة</string>
+    <string name="cd_merge_or_rename_person">دمج %1$s أو إعادة تسميته</string>
+    <string name="cd_clear_person">إزالة %1$s من كل المعاملات</string>
+    <string name="cd_delete_rename_of">حذف إعادة تسمية %1$s</string>
+    <string name="cd_edit_named">تعديل %1$s</string>
+    <string name="cd_delete_named">حذف %1$s</string>
 </resources>

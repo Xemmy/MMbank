@@ -552,4 +552,14 @@
     <string name="cd_edit_goal">Edit goal</string>
     <string name="cd_add_group">Add group</string>
     <string name="cd_add_expense">Add expense</string>
+    <string name="cd_more_for">More for %1$s</string>
+    <string name="cd_archive_goal">Archive %1$s</string>
+    <string name="cd_rename_person">Rename %1$s</string>
+    <string name="cd_remove_person">Remove %1$s</string>
+    <string name="cd_add_person_to_list">Add %1$s to the list</string>
+    <string name="cd_merge_or_rename_person">Merge or rename %1$s</string>
+    <string name="cd_clear_person">Clear %1$s from all transactions</string>
+    <string name="cd_delete_rename_of">Delete rename of %1$s</string>
+    <string name="cd_edit_named">Edit %1$s</string>
+    <string name="cd_delete_named">Delete %1$s</string>
 </resources>
