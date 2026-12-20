@@ -5747,6 +5747,7 @@ Tracker K14 (Part K). Fifth slice of the Arabic work.
 Not covered by CI: how the Arabic reads on screen and the RTL layout.
 
 ## Arabic: plurals (0.176.0)
+CI green: run 50584437967.
 Tracker K15 (Part K). Sixth slice of the Arabic work.
 
 **What changed**
