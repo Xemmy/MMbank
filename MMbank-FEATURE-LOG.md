@@ -5757,6 +5757,7 @@ Tracker K15 (Part K). Sixth slice of the Arabic work.
 Not covered by CI: the Arabic forms on screen (each count shape), RTL layout.
 
 ## Arabic: notification channels (0.177.0)
+CI green: run 50585039271.
 Tracker K16 (Part K). Seventh slice of the Arabic work.
 
 **What changed**
