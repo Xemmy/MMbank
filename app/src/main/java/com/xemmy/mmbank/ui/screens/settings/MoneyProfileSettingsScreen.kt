@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -77,7 +79,7 @@ fun MoneyProfileSettingsScreen(
             // What the answers change, live, so setting them is never a silent action.
             MMCard {
                 Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
-                    Text("What this changes", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                    Text(stringResource(R.string.money_profile_what_this_changes), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                     val need = advice.baselines?.medianNeed ?: 0.0
                     val target = profile.targetAmount(need)
                     Text(
@@ -103,7 +105,7 @@ fun MoneyProfileSettingsScreen(
                     Button(
                         onClick = onOpenCoach,
                         colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
-                    ) { Text("Open Money coach") }
+                    ) { Text(stringResource(R.string.money_profile_open_money_coach)) }
                 }
             }
 
@@ -164,7 +166,7 @@ fun MoneyProfileSettingsScreen(
                         val day = digits.toIntOrNull() ?: 0
                         viewModel.setPayday(if (day in 1..31) day else 0)
                     },
-                    label = { Text("Day of the month (1-31)") },
+                    label = { Text(stringResource(R.string.money_profile_day_of_the_month_1)) },
                     supportingText = { Text("Leave blank to detect it from your salary. Used for \"safe to spend until payday\".") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

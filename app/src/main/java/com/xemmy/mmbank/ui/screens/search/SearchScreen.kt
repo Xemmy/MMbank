@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.search
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,7 +95,7 @@ fun SearchScreen(
                 onValueChange = { viewModel.query.value = it },
                 modifier = Modifier.weight(1f).focusRequester(focus),
                 singleLine = true,
-                placeholder = { Text("Search transactions, merchants, or jump to a feature…") },
+                placeholder = { Text(stringResource(R.string.search_search_transactions_merchants_or_jump)) },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.query.value = "" }) {

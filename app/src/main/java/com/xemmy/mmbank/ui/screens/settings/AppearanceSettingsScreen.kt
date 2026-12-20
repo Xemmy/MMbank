@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,7 +67,7 @@ fun AppearanceSettingsScreen(
     val palette by viewModel.colorPalette.collectAsStateWithLifecycle()
     val motionLevel by viewModel.motionLevel.collectAsStateWithLifecycle()
     SettingsSubpage(title = "Appearance & Backgrounds", onBack = onBack) {
-        Text("Theme", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.appearance_theme), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
                 Row(
@@ -94,7 +96,7 @@ fun AppearanceSettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text("Colours", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.appearance_colours), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             ColorPalette.entries.forEach { option ->
                 Row(
@@ -129,7 +131,7 @@ fun AppearanceSettingsScreen(
                 }
             }
         }
-        Text("Motion", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.appearance_motion), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             MotionLevel.entries.forEach { option ->
                 Row(
@@ -165,7 +167,7 @@ fun AppearanceSettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text("Widgets", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.appearance_widgets), style = MaterialTheme.typography.titleSmall)
         val context = androidx.compose.ui.platform.LocalContext.current
         var widgetNote by remember { mutableStateOf<String?>(null) }
         com.xemmy.mmbank.ui.widgets.WidgetRefresher.Pinnable.entries.forEach { widget ->
@@ -178,7 +180,7 @@ fun AppearanceSettingsScreen(
                 TextButton(onClick = {
                     widgetNote = if (com.xemmy.mmbank.ui.widgets.WidgetRefresher.requestPin(context, widget)) null
                     else "Your launcher can't add it from here. Long-press the home screen, choose Widgets and look for MMbank."
-                }) { Text("Add") }
+                }) { Text(stringResource(R.string.categories_and_people_add)) }
             }
         }
         widgetNote?.let {

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -172,7 +174,7 @@ fun PayLaterEditorScreen(
     MMScaffold(
         title = if (isEdit) "Edit plan" else "New Pay Later plan",
         onBack = onClose,
-        actions = { TextButton(enabled = valid && !saving, onClick = ::save) { Text("Save") } },
+        actions = { TextButton(enabled = valid && !saving, onClick = ::save) { Text(stringResource(R.string.preferences_save)) } },
     ) { padding ->
         Column(
             Modifier
@@ -183,36 +185,36 @@ fun PayLaterEditorScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedTextField(
-                value = merchant, onValueChange = { merchant = it }, label = { Text("Merchant") },
+                value = merchant, onValueChange = { merchant = it }, label = { Text(stringResource(R.string.pay_later_editor_merchant)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                value = provider, onValueChange = { provider = it }, label = { Text("Provider") },
+                value = provider, onValueChange = { provider = it }, label = { Text(stringResource(R.string.ai_provider)) },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             if (!isEdit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = total, onValueChange = { total = it }, label = { Text("Total") },
+                        value = total, onValueChange = { total = it }, label = { Text(stringResource(R.string.pay_later_editor_total)) },
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         isError = total.isNotBlank() && totalValue == null,
                         modifier = Modifier.weight(0.62f),
                     )
                     OutlinedTextField(
-                        value = currency, onValueChange = { currency = it.uppercase().take(3) }, label = { Text("Currency") },
+                        value = currency, onValueChange = { currency = it.uppercase().take(3) }, label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
                         singleLine = true, modifier = Modifier.weight(0.38f),
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = count, onValueChange = { count = it.filter(Char::isDigit).take(2) },
-                        label = { Text("Payments") }, singleLine = true,
+                        label = { Text(stringResource(R.string.tabby_split_review_payments)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = countValue == null || countValue !in PayLaterSchedule.MIN_COUNT..PayLaterSchedule.MAX_COUNT,
                         modifier = Modifier.weight(0.4f),
                     )
                     Column(Modifier.weight(0.6f)) {
-                        Text("Repeats", style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
+                        Text(stringResource(R.string.subscription_manual_ui_repeats), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
                         OutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(cadenceValue.name.lowercase().replaceFirstChar(Char::uppercase))
                         }
@@ -229,7 +231,7 @@ fun PayLaterEditorScreen(
                 DatePickField("First payment due", LocalDate.ofEpochDay(firstDueDay), onPick = { firstDueDay = it.toEpochDay() })
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
-                        Text("First payment already paid", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.pay_later_editor_first_payment_already_paid), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             "Tabby takes the first payment at checkout",
                             style = MaterialTheme.typography.bodySmall,
@@ -253,7 +255,7 @@ fun PayLaterEditorScreen(
             if (sourceTransactionId != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
-                        Text("Each payment when paid", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.pay_later_editor_each_payment_when_paid), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             "The linked purchase is only one installment, so the other payments count as spending",
                             style = MaterialTheme.typography.bodySmall,
@@ -264,7 +266,7 @@ fun PayLaterEditorScreen(
                 }
             }
             OutlinedTextField(
-                value = note, onValueChange = { note = it }, label = { Text("Note (optional)") },
+                value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.transaction_editor_note_optional)) },
                 minLines = 2, modifier = Modifier.fillMaxWidth(),
             )
         }

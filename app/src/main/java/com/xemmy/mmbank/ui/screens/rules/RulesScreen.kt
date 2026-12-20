@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -275,7 +277,7 @@ private fun LearnedRuleRow(merchant: String, meaning: String, onForget: () -> Un
             Text(merchant, style = MaterialTheme.typography.bodyMedium)
             Text(meaning, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = onForget) { Text("Forget") }
+        TextButton(onClick = onForget) { Text(stringResource(R.string.rules_forget)) }
     }
 }
 
@@ -312,7 +314,7 @@ private fun SuggestedRuleCard(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 1.dp),
                 )
-                Text("Suggested from AI", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.rules_suggested_from_ai), style = MaterialTheme.typography.titleSmall)
             }
             Text(
                 rule.pattern,
@@ -345,9 +347,9 @@ private fun SuggestedRuleCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { scope.launch { matchCount = onTest() } }) { Text("Test against history") }
-                Button(onClick = onApprove) { Text("Approve") }
-                TextButton(onClick = onDiscard) { Text("Discard") }
+                OutlinedButton(onClick = { scope.launch { matchCount = onTest() } }) { Text(stringResource(R.string.rules_test_against_history)) }
+                Button(onClick = onApprove) { Text(stringResource(R.string.rules_approve)) }
+                TextButton(onClick = onDiscard) { Text(stringResource(R.string.transaction_editor_discard)) }
             }
         }
     }

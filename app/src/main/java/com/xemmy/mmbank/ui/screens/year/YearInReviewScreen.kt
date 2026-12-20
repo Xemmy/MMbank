@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.year
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -96,7 +98,7 @@ fun YearInReviewScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text("Year in review", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.monthly_report_year_in_review), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             IconButton(onClick = viewModel::previousYear) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "Previous year")
             }
@@ -120,7 +122,7 @@ fun YearInReviewScreen(
             item(key = "headline") {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Spent", style = MaterialTheme.typography.labelMedium)
+                        Text(stringResource(R.string.year_in_review_spent), style = MaterialTheme.typography.labelMedium)
                         Text(money(review.spent), style = MaterialTheme.typography.headlineMedium)
                         review.spendChangePercent?.let { pct ->
                             val dir = if (pct >= 0) "more" else "less"
@@ -152,7 +154,7 @@ fun YearInReviewScreen(
             item(key = "months") {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Spending by month", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.year_in_review_spending_by_month), style = MaterialTheme.typography.titleSmall)
                         val peak = (review.monthlySpend.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
                         review.monthlySpend.forEachIndexed { index, value ->
                             Row(verticalAlignment = Alignment.CenterVertically) {

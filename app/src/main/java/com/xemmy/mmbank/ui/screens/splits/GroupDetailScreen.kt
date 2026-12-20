@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.splits
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -222,7 +224,7 @@ fun GroupDetailScreen(
             }
             if (state.settlements.isNotEmpty()) {
                 item(key = "settle_up_header") {
-                    Text("Settle up", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.group_detail_settle_up), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
                 items(state.settlements, key = { "settle_${it.currency}_${it.settlement.from}_${it.settlement.to}" }) { item ->
                     SettlementRow(
@@ -234,7 +236,7 @@ fun GroupDetailScreen(
                 }
             }
             item(key = "expenses_header") {
-                Text("Expenses", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.group_detail_expenses), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
             if (state.expenses.isEmpty()) {
                 item {
@@ -344,7 +346,7 @@ private fun SettlementRow(
                     color = MMTheme.colors.textPrimary,
                 )
             }
-            TextButton(onClick = onRecord) { Text("Record") }
+            TextButton(onClick = onRecord) { Text(stringResource(R.string.group_detail_record)) }
         }
     }
 }
@@ -496,7 +498,7 @@ private fun ExpenseDialog(
                 OutlinedTextField(
                     value = description,
                     onValueChange = { description = it },
-                    label = { Text("Description") },
+                    label = { Text(stringResource(R.string.group_detail_description)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -571,7 +573,7 @@ private fun ExpenseDialog(
                 onClick = { onSave(existing?.id ?: 0L, description, amount!!, paidBy, splitType, splits!!) },
             ) { Text(if (existing != null) "Save" else "Add") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 

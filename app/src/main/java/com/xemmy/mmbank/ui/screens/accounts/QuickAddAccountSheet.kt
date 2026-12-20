@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -68,7 +70,7 @@ internal fun QuickAddAccountSheet(
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("Add an account", style = MaterialTheme.typography.titleLarge, color = MMTheme.colors.textPrimary)
+            Text(stringResource(R.string.quick_add_account_sheet_add_an_account), style = MaterialTheme.typography.titleLarge, color = MMTheme.colors.textPrimary)
             Text(
                 "Add it again later and it updates what you have instead of making a copy.",
                 style = MaterialTheme.typography.bodySmall,
@@ -82,7 +84,7 @@ internal fun QuickAddAccountSheet(
             OutlinedTextField(
                 value = input.name,
                 onValueChange = { input = input.copy(name = it) },
-                label = { Text("Name") },
+                label = { Text(stringResource(R.string.categories_and_people_name)) },
                 isError = showErrors && errors.containsKey(AccountField.NAME),
                 supportingText = (if (showErrors) errors[AccountField.NAME] else null)?.let { { Text(it) } },
                 singleLine = true,
@@ -92,7 +94,7 @@ internal fun QuickAddAccountSheet(
                 OutlinedTextField(
                     value = input.currency,
                     onValueChange = { input = input.copy(currency = it.uppercase().take(3)) },
-                    label = { Text("Currency") },
+                    label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
                     isError = showErrors && errors.containsKey(AccountField.CURRENCY),
                     singleLine = true,
                     modifier = Modifier.weight(0.4f),
@@ -100,7 +102,7 @@ internal fun QuickAddAccountSheet(
                 OutlinedTextField(
                     value = input.balance,
                     onValueChange = { input = input.copy(balance = it) },
-                    label = { Text("Current balance") },
+                    label = { Text(stringResource(R.string.quick_add_account_sheet_current_balance)) },
                     isError = showErrors && errors.containsKey(AccountField.OPENING),
                     supportingText = { Text(if (owed) "Negative = what you owe." else "What it shows right now.") },
                     singleLine = true,
@@ -110,17 +112,17 @@ internal fun QuickAddAccountSheet(
             OutlinedTextField(
                 value = input.lastDigits,
                 onValueChange = { input = input.copy(lastDigits = it.filter(Char::isDigit).take(24)) },
-                label = { Text("Last digits (optional)") },
-                supportingText = { Text("Lets the app recognise it again, and file captured messages here.") },
+                label = { Text(stringResource(R.string.quick_add_account_sheet_last_digits_optional)) },
+                supportingText = { Text(stringResource(R.string.quick_add_account_sheet_lets_the_app_recognise_it)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { showPaste = true }, modifier = Modifier.weight(1f)) { Text("Paste bank details") }
+                OutlinedButton(onClick = { showPaste = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details)) }
                 OutlinedButton(
                     onClick = { onMoreDetails(QuickAddPlanner.draftForFullForm(input, defaultCurrency)) },
                     modifier = Modifier.weight(1f),
-                ) { Text("More details") }
+                ) { Text(stringResource(R.string.quick_add_account_sheet_more_details)) }
             }
             Button(
                 modifier = Modifier.fillMaxWidth(),
@@ -134,7 +136,7 @@ internal fun QuickAddAccountSheet(
                         else -> pending = result
                     }
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.preferences_save)) }
         }
     }
 
@@ -239,7 +241,7 @@ internal fun DuplicateAccountDialog(
                         OutlinedButton(onClick = action.onClick, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
                     }
                 }
-                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
             }
         },
         confirmButton = {},

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -336,7 +338,7 @@ private fun DebtRowCard(row: PlannerDebtRow, onApr: (String) -> Unit, onMinimum:
                 OutlinedTextField(
                     value = row.aprInput,
                     onValueChange = onApr,
-                    label = { Text("Yearly rate %") },
+                    label = { Text(stringResource(R.string.debt_planner_yearly_rate)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.weight(1f),
@@ -344,9 +346,9 @@ private fun DebtRowCard(row: PlannerDebtRow, onApr: (String) -> Unit, onMinimum:
                 OutlinedTextField(
                     value = row.minimumInput,
                     onValueChange = onMinimum,
-                    label = { Text("Monthly minimum") },
+                    label = { Text(stringResource(R.string.debt_planner_monthly_minimum)) },
                     supportingText = if (c.minimumIsEstimate) {
-                        { Text("Estimated") }
+                        { Text(stringResource(R.string.debt_planner_estimated)) }
                     } else {
                         null
                     },

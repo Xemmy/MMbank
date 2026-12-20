@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -167,8 +169,8 @@ fun TransactionDetailSheet(
                 }
                 if (onSplitClick != null || onAddToSubscriptionClick != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                        onSplitClick?.let { OutlinedButton(onClick = it) { Text("Split with Tabby") } }
-                        onAddToSubscriptionClick?.let { OutlinedButton(onClick = it) { Text("Add to subscription") } }
+                        onSplitClick?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.transaction_detail_sheet_split_with_tabby)) } }
+                        onAddToSubscriptionClick?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) } }
                     }
                 }
                 val assignedCategory = categories.firstOrNull { it.id == transaction.categoryId }
@@ -233,7 +235,7 @@ fun TransactionDetailSheet(
         },
         confirmButton = {
             OutlinedButton(onClick = onEditClick) {
-                Text("Edit")
+                Text(stringResource(R.string.subscription_manual_ui_edit))
             }
         },
         dismissButton = {
@@ -241,7 +243,7 @@ fun TransactionDetailSheet(
                 onClick = onDeleteClick,
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) {
-                Text("Delete")
+                Text(stringResource(R.string.bills_delete))
             }
         },
     )

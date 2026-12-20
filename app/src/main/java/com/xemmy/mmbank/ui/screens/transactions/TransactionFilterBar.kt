@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -153,15 +155,15 @@ internal fun TransactionFilterBar(
                     )
                     DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Any account") },
+                            text = { Text(stringResource(R.string.transaction_filter_bar_any_account)) },
                             onClick = { accountMenuOpen = false; onAccountFilter(AccountFilter.Any) },
                         )
                         DropdownMenuItem(
-                            text = { Text("Unassigned") },
+                            text = { Text(stringResource(R.string.transactions_unassigned)) },
                             onClick = { accountMenuOpen = false; onAccountFilter(AccountFilter.Unassigned) },
                         )
                         DropdownMenuItem(
-                            text = { Text("History only") },
+                            text = { Text(stringResource(R.string.transaction_filter_bar_history_only)) },
                             onClick = { accountMenuOpen = false; onAccountFilter(AccountFilter.HistoryOnly) },
                         )
                         state.accounts.forEach { account ->

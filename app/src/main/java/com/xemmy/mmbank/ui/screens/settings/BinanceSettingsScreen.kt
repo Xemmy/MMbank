@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,14 +41,14 @@ fun BinanceSettingsScreen(
         OutlinedTextField(
             value = viewModel.apiKeyInput,
             onValueChange = { viewModel.apiKeyInput = it },
-            label = { Text("API key") },
+            label = { Text(stringResource(R.string.ai_api_key)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
             value = viewModel.secretKeyInput,
             onValueChange = { viewModel.secretKeyInput = it },
-            label = { Text("Secret key") },
+            label = { Text(stringResource(R.string.binance_secret_key)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
@@ -55,13 +57,13 @@ fun BinanceSettingsScreen(
             Button(
                 onClick = viewModel::saveBinanceKeys,
                 enabled = viewModel.apiKeyInput.isNotBlank() && viewModel.secretKeyInput.isNotBlank(),
-            ) { Text("Save keys") }
+            ) { Text(stringResource(R.string.binance_save_keys)) }
             OutlinedButton(
                 onClick = viewModel::testBinanceConnection,
                 enabled = viewModel.hasBinanceKeys && !viewModel.busy,
-            ) { Text("Test & sync") }
+            ) { Text(stringResource(R.string.binance_test_sync)) }
             if (viewModel.hasBinanceKeys) {
-                OutlinedButton(onClick = viewModel::clearBinanceKeys) { Text("Remove") }
+                OutlinedButton(onClick = viewModel::clearBinanceKeys) { Text(stringResource(R.string.categories_and_people_remove)) }
             }
         }
 

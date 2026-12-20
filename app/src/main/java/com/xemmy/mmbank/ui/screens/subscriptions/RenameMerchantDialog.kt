@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +39,7 @@ fun RenameMerchantDialog(
     val valid = to.isNotBlank() && !to.trim().equals(from.trim(), ignoreCase = false)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename merchant") },
+        title = { Text(stringResource(R.string.rename_merchant_dialog_rename_merchant)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -46,15 +48,15 @@ fun RenameMerchantDialog(
                 )
                 OutlinedTextField(
                     value = to, onValueChange = { to = it },
-                    label = { Text("New name") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.rename_merchant_dialog_new_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = alsoFuture, onCheckedChange = { alsoFuture = it })
-                    Text("Also rename future messages", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.rename_merchant_dialog_also_rename_future_messages), style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
-        confirmButton = { TextButton(enabled = valid, onClick = { onConfirm(to.trim(), alsoFuture) }) { Text("Rename") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(enabled = valid, onClick = { onConfirm(to.trim(), alsoFuture) }) { Text(stringResource(R.string.categories_and_people_rename)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

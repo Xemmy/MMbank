@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -63,8 +65,8 @@ internal fun UnknownAccountSuggestionCard(
             }
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onAddNew) { Text("Add it") }
-                OutlinedButton(onClick = onLinkExisting) { Text("It's an account I have") }
+                Button(onClick = onAddNew) { Text(stringResource(R.string.unknown_account_suggestion_card_add_it)) }
+                OutlinedButton(onClick = onLinkExisting) { Text(stringResource(R.string.unknown_account_suggestion_card_it_s_an_account_i)) }
             }
         }
     }
@@ -96,7 +98,7 @@ internal fun AddFromSuggestionDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text(stringResource(R.string.categories_and_people_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -104,7 +106,7 @@ internal fun AddFromSuggestionDialog(
                     OutlinedTextField(
                         value = limit,
                         onValueChange = { limit = it },
-                        label = { Text("Credit limit (needed to start matching the bank)") },
+                        label = { Text(stringResource(R.string.unknown_account_suggestion_card_credit_limit_needed_to_start)) },
                         singleLine = true,
                         isError = limit.isNotBlank() && creditLimit == null,
                         modifier = Modifier.fillMaxWidth(),
@@ -122,9 +124,9 @@ internal fun AddFromSuggestionDialog(
             TextButton(
                 enabled = name.isNotBlank() && (!isCard || limit.isBlank() || creditLimit != null),
                 onClick = { onConfirm(name.trim(), type, if (isCard) creditLimit else null) },
-            ) { Text("Add") }
+            ) { Text(stringResource(R.string.categories_and_people_add)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -163,7 +165,7 @@ internal fun LinkToExistingDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 

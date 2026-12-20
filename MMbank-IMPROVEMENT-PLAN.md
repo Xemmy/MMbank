@@ -971,6 +971,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K10 | Arabic groundwork: per-app language (English / Arabic), the first strings moved to resources with an Arabic version, and a test that keeps the two in step | 0.171.0 | ✅ 0.171.0 (CI run 50581581918 green) — first slice, more screens to follow |
 | K11 | Arabic: Settings screens (Preferences, Backup, Import messages, AI, Categories & people, App PIN) moved to string resources with Arabic text | 0.172.0 | ✅ 0.172.0 (CI run 50582216296 green) |
 | K12 | Arabic: Subscriptions, Bills, Goals, Labels, Splits, Transactions, Insights, Rules, Accounts, Quick split, Integrity and Home plain texts moved to string resources with Arabic | 0.173.0 | ✅ 0.173.0 (CI run 50582813541 green) |
+| K13 | Arabic: the remaining screens' plain texts (filters, review, Pay Later, settings, advice, budgets, accounts, groups and more) moved to string resources with Arabic | 0.174.0 | pending CI |
 
 ## Where things stand after 0.99.0
 

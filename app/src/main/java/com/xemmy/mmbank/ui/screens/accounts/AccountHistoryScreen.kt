@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -141,7 +143,7 @@ fun AccountHistoryScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
             Column {
-                Text("History", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.accounts_history), style = MaterialTheme.typography.titleLarge)
                 account?.let { MetaLabel(it.name) }
             }
         }

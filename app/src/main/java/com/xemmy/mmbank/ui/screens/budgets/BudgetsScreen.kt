@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -108,7 +110,7 @@ fun BudgetsScreen(
                 }
             }
             item {
-                TextButton(onClick = onOpenCategories) { Text("Edit categories") }
+                TextButton(onClick = onOpenCategories) { Text(stringResource(R.string.budgets_edit_categories)) }
             }
         }
     }
@@ -180,7 +182,7 @@ private fun UncategorizedLine(spent: Double, currency: String, hidden: Boolean, 
             title = "\uD83C\uDFF7\uFE0F No category",
             subtitle = "Spent ${moneyLabel(spent, currency, hidden)} this month, in none of the budgets above",
             trailing = {
-                Text("Sort", style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
+                Text(stringResource(R.string.budgets_sort), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
             },
         )
     }
@@ -215,9 +217,9 @@ private fun CapSheet(
                     TextButton(onClick = { text = hint.suggestion.toPlainString() }) { Text(hint.buttonLabel) }
                 }
             }
-            Button(enabled = value != null && value.signum() > 0, onClick = { onSave(value) }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
+            Button(enabled = value != null && value.signum() > 0, onClick = { onSave(value) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preferences_save)) }
             if (current != null) {
-                OutlinedButton(onClick = { onSave(null) }, modifier = Modifier.fillMaxWidth()) { Text("Remove budget") }
+                OutlinedButton(onClick = { onSave(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.budgets_remove_budget)) }
             }
         }
     }

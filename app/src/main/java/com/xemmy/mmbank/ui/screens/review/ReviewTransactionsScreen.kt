@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.review
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -177,7 +179,7 @@ private fun ReviewEmptyState(modifier: Modifier = Modifier) {
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Text("All caught up!", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.review_transactions_all_caught_up), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(
                 "Nothing left to review.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -204,7 +206,7 @@ private fun SortWithShopListCard(count: Int, onOpen: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
             }
-            Button(onClick = onOpen) { Text("Review") }
+            Button(onClick = onOpen) { Text(stringResource(R.string.capture_duplicates_review_review)) }
         }
     }
 }

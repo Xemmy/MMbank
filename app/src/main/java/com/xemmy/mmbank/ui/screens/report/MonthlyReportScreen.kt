@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.report
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -268,7 +270,7 @@ fun MonthlyReportScreen(
         title = "Monthly report",
         onBack = onBack,
         actions = {
-            androidx.compose.material3.TextButton(onClick = onOpenYear) { Text("Year in review") }
+            androidx.compose.material3.TextButton(onClick = onOpenYear) { Text(stringResource(R.string.monthly_report_year_in_review)) }
         },
     ) { padding ->
         val report = state.report
@@ -367,7 +369,7 @@ fun MonthlyReportScreen(
                     ) {
                         Icon(Icons.Filled.Download, contentDescription = null, Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Export as HTML")
+                        Text(stringResource(R.string.monthly_report_export_as_html))
                     }
                 }
             }

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DatePicker
@@ -45,9 +47,9 @@ internal fun DatePickField(label: String, date: LocalDate, onPick: (LocalDate) -
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     open = false
-                }) { Text("OK") }
+                }) { Text(stringResource(R.string.transaction_editor_ok)) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         ) { DatePicker(state = state) }
     }
 }
@@ -69,7 +71,7 @@ internal fun AccountPickField(
         OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(current) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (allowNone) {
-                DropdownMenuItem(text = { Text("None") }, onClick = { onPick(null); open = false })
+                DropdownMenuItem(text = { Text(stringResource(R.string.pay_later_fields_none)) }, onClick = { onPick(null); open = false })
             }
             accounts.forEach { a ->
                 DropdownMenuItem(text = { Text(a.name) }, onClick = { onPick(a.id); open = false })

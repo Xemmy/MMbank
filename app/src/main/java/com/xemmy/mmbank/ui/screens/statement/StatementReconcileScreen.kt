@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.statement
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +135,7 @@ fun StatementReconcileScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text("Compare with a bank statement", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.integrity_compare_with_a_bank_statement), style = MaterialTheme.typography.titleLarge)
         }
 
         LazyColumn(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -163,13 +165,13 @@ fun StatementReconcileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     minLines = 5,
                     maxLines = 10,
-                    label = { Text("Statement CSV") },
+                    label = { Text(stringResource(R.string.statement_reconcile_statement_csv)) },
                     placeholder = { Text("Date,Description,Amount\n2026-11-01,NOON,-120.50") },
                 )
             }
             item(key = "go") {
                 Button(onClick = viewModel::compare, enabled = state.text.isNotBlank() && state.accountId != null) {
-                    Text("Compare")
+                    Text(stringResource(R.string.statement_reconcile_compare))
                 }
             }
             state.message?.let { msg ->

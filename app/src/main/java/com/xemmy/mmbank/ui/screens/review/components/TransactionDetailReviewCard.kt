@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -203,7 +205,7 @@ fun TransactionDetailReviewCard(
             )
             if (onDismissSuggestion != null && transaction.needsCategoryApproval) {
                 androidx.compose.material3.TextButton(onClick = onDismissSuggestion) {
-                    Text("Dismiss suggestion")
+                    Text(stringResource(R.string.transaction_detail_review_card_dismiss_suggestion))
                 }
             }
         }

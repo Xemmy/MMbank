@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -145,7 +147,7 @@ fun PayLaterScreen(
                 MMCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (next == null) {
-                            Text("Nothing due", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.pay_later_nothing_due), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "Add a Pay Later purchase to track what you owe and when it is due.",
                                 style = MaterialTheme.typography.bodySmall,
@@ -171,7 +173,7 @@ fun PayLaterScreen(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            Button(onClick = onAddPlan) { Text("Add plan") }
+                            Button(onClick = onAddPlan) { Text(stringResource(R.string.pay_later_add_plan)) }
                             OutlinedButton(onClick = { showHistory = !showHistory }) {
                                 Text(if (showHistory) "Upcoming" else "View history")
                             }
@@ -244,9 +246,9 @@ fun PayLaterScreen(
                         viewModel.reschedule(row.installment.id, PayLaterSchedule.millisOf(date, zone))
                     }
                     rescheduling = null
-                }) { Text("Reschedule") }
+                }) { Text(stringResource(R.string.pay_later_reschedule)) }
             },
-            dismissButton = { TextButton(onClick = { rescheduling = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { rescheduling = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         ) { DatePicker(state = pickerState) }
     }
 }
@@ -273,10 +275,10 @@ private fun InstallmentRow(
             )
         }
         if (!history) {
-            TextButton(onClick = onReschedule) { Text("Reschedule") }
-            Button(onClick = onPay) { Text("Pay") }
+            TextButton(onClick = onReschedule) { Text(stringResource(R.string.pay_later_reschedule)) }
+            Button(onClick = onPay) { Text(stringResource(R.string.pay_later_detail_pay)) }
         } else {
-            Text("Paid", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+            Text(stringResource(R.string.pay_later_detail_paid), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
         }
     }
 }
@@ -309,8 +311,8 @@ internal fun PayDialog(
             TextButton(
                 enabled = accountId != null,
                 onClick = { accountId?.let { onConfirm(it, PayLaterSchedule.millisOf(date, zone)) } },
-            ) { Text("Record payment") }
+            ) { Text(stringResource(R.string.pay_later_record_payment)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

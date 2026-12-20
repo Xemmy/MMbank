@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.review
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,7 +51,7 @@ fun CoverageScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            Text("How well is sorting working", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.coverage_how_well_is_sorting_working), style = MaterialTheme.typography.titleLarge)
         }
         LazyColumn(
             modifier = Modifier.weight(1f).padding(top = 8.dp),
@@ -73,7 +75,7 @@ fun CoverageScreen(
             }
             if (state.offers.isNotEmpty() || state.rules.isNotEmpty()) {
                 item(key = "type-rules-title") {
-                    Text("Your shop-type rules", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.coverage_your_shop_type_rules), style = MaterialTheme.typography.titleMedium)
                     Text(
                         "A rule files every new payment from that kind of shop under your category. Shops you filed yourself are never changed.",
                         style = MaterialTheme.typography.bodySmall,
@@ -85,8 +87,8 @@ fun CoverageScreen(
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(row.line, style = MaterialTheme.typography.bodyMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { viewModel.acceptOffer(row) }) { Text("Always") }
-                                TextButton(onClick = { viewModel.dismissOffer(row) }) { Text("Not now") }
+                                Button(onClick = { viewModel.acceptOffer(row) }) { Text(stringResource(R.string.coverage_always)) }
+                                TextButton(onClick = { viewModel.dismissOffer(row) }) { Text(stringResource(R.string.coverage_not_now)) }
                             }
                         }
                     }
@@ -99,14 +101,14 @@ fun CoverageScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(row.line, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { viewModel.removeRule(row) }) { Text("Remove") }
+                            TextButton(onClick = { viewModel.removeRule(row) }) { Text(stringResource(R.string.categories_and_people_remove)) }
                         }
                     }
                 }
             }
             if (report.unrecognised.isNotEmpty()) {
                 item(key = "unrecognised-title") {
-                    Text("Shops nobody recognised", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.coverage_shops_nobody_recognised), style = MaterialTheme.typography.titleMedium)
                     Text(
                         "These stay in To review. File them by hand once and the app remembers, or report the names so they can join the shop list.",
                         style = MaterialTheme.typography.bodySmall,

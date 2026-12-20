@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
@@ -86,7 +88,7 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
                                 Uri.fromParts("package", context.packageName, null),
                             )
                         )
-                    }) { Text("Open this app's settings page") }
+                    }) { Text(stringResource(R.string.capture_open_this_app_s_settings)) }
                 }
             }
         }

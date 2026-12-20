@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,7 +57,7 @@ fun CashFlowDetailScreen(
             item { DetailPeriodBar(viewModel) }
             val b = breakdown
             if (b == null) {
-                item { Text("Loading…", color = MMTheme.colors.textSecondary) }
+                item { Text(stringResource(R.string.cash_flow_detail_loading), color = MMTheme.colors.textSecondary) }
                 return@LazyColumn
             }
             item {
@@ -82,14 +84,14 @@ fun CashFlowDetailScreen(
                                     valueLabel = { moneyLabel(it, currency, hidden) },
                                 )
                                 else -> {
-                                    Text("Money in", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                                    Text(stringResource(R.string.cash_flow_detail_money_in), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
                                         entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.income.coerceAtLeast(0.0)) },
                                         title = "Money in per $unit",
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
-                                    Text("Money out", style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                                    Text(stringResource(R.string.cash_flow_detail_money_out), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
                                         entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.spend.coerceAtLeast(0.0)) },
                                         title = "Money out per $unit",
@@ -109,7 +111,7 @@ fun CashFlowDetailScreen(
                 }
             }
             if (b.income.isNotEmpty()) {
-                item { Text("Received from", style = MaterialTheme.typography.titleSmall) }
+                item { Text(stringResource(R.string.cash_flow_detail_received_from), style = MaterialTheme.typography.titleSmall) }
                 b.income.forEach { share ->
                     item(key = "in_" + share.category.id + share.category.name) {
                         CategoryRow(share, currency, hidden) {}

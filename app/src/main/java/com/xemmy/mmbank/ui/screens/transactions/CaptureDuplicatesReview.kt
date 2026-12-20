@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,7 +117,7 @@ fun CaptureDuplicatesBanner(count: Int, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
-            Text("Review", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(stringResource(R.string.capture_duplicates_review_review), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
         }
     }
 }
@@ -132,7 +134,7 @@ fun CaptureDuplicatesDialog(
     val sure = matches.count { it.tier == CaptureDuplicateFinder.Tier.DUPLICATE }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Recorded twice") },
+        title = { Text(stringResource(R.string.capture_duplicates_review_recorded_twice)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -150,7 +152,7 @@ fun CaptureDuplicatesDialog(
         confirmButton = {
             if (sure > 1) TextButton(onClick = { onMergeAll(matches) }) { Text("Merge $sure sure ones") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_close)) } },
     )
 }
 
@@ -170,8 +172,8 @@ private fun MatchRow(
         CopyLine("Keeps", match.keep, bankName)
         CopyLine("Removes", match.remove, bankName)
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
-            TextButton(onClick = onNot) { Text("Not a duplicate") }
-            TextButton(onClick = onMerge) { Text("Merge") }
+            TextButton(onClick = onNot) { Text(stringResource(R.string.capture_duplicates_review_not_a_duplicate)) }
+            TextButton(onClick = onMerge) { Text(stringResource(R.string.bills_merge)) }
         }
     }
 }

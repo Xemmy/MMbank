@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -125,7 +127,7 @@ fun MonthlyCloseScreen(
         ) {
             if (!state.loaded) {
                 item(key = "loading") {
-                    Text("Checking the month…", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                    Text(stringResource(R.string.monthly_close_checking_the_month), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 }
                 return@LazyColumn
             }

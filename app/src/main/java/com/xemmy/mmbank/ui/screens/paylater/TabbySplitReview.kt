@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -172,7 +174,7 @@ fun TabbySplitBanner(candidates: List<TabbySplitDetector.Candidate>, onClick: ()
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier.weight(1f),
             )
-            Text("Review", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
+            Text(stringResource(R.string.capture_duplicates_review_review), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
         }
     }
 }
@@ -185,7 +187,7 @@ private fun ModeChoice(
     perPaymentHint: String,
     fullPriceHint: String,
 ) {
-    Text("Count it as", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.tabby_split_review_count_it_as), style = MaterialTheme.typography.labelLarge)
     listOf(
         Triple(TabbySplitPlan.Mode.PER_PAYMENT, "Each payment when paid", perPaymentHint),
         Triple(TabbySplitPlan.Mode.FULL_PRICE, "Full price on the purchase day", fullPriceHint),
@@ -217,7 +219,7 @@ fun TabbySplitListDialog(
     var mode by remember { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Tabby splits found") },
+        title = { Text(stringResource(R.string.tabby_split_review_tabby_splits_found)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
@@ -253,8 +255,8 @@ fun TabbySplitListDialog(
                 )
             }
         },
-        confirmButton = { TextButton(onClick = { onCreateAll(mode) }) { Text("Create all") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = { onCreateAll(mode) }) { Text(stringResource(R.string.tabby_split_review_create_all)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_close)) } },
     )
 }
 
@@ -298,7 +300,7 @@ fun TabbySplitReviewDialog(
                         "every month on day ${firstDay.dayOfMonth}",
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text("Payments", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.tabby_split_review_payments), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     counts.forEach { n ->
                         FilterChip(selected = count == n, onClick = { count = n }, label = { Text("$n") })
@@ -320,10 +322,10 @@ fun TabbySplitReviewDialog(
                 if (missingPast > 0) {
                     Row(Modifier.fillMaxWidth().clickable { markMissingPaid = !markMissingPaid }, verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = markMissingPaid, onCheckedChange = { markMissingPaid = it })
-                        Text("Mark payments not found as paid", style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.tabby_split_review_mark_payments_not_found_as), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
-                Text("Paid from", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(R.string.tabby_split_review_paid_from), style = MaterialTheme.typography.labelLarge)
                 Box {
                     TextButton(onClick = { pickerOpen = true }) {
                         Text(paidFrom?.let { accountNames[it] } ?: "Pick the card that paid")
@@ -375,11 +377,11 @@ fun TabbySplitReviewDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { onCreate(count, mode, markMissingPaid, paidFrom) }) { Text("Create plan") } },
+        confirmButton = { TextButton(onClick = { onCreate(count, mode, markMissingPaid, paidFrom) }) { Text(stringResource(R.string.tabby_split_review_create_plan)) } },
         dismissButton = {
             Row {
-                TextButton(onClick = onNotASplit) { Text("Not a split") }
-                TextButton(onClick = onDismiss) { Text("Later") }
+                TextButton(onClick = onNotASplit) { Text(stringResource(R.string.tabby_split_review_not_a_split)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.tabby_split_review_later)) }
             }
         },
     )

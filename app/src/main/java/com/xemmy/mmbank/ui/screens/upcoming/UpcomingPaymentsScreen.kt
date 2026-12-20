@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.upcoming
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +101,7 @@ fun UpcomingPaymentsScreen(
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
-            Text("Upcoming payments", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.upcoming_payments_upcoming_payments), style = MaterialTheme.typography.titleLarge)
         }
         if (groups.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {

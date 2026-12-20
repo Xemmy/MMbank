@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -66,7 +68,7 @@ internal fun MoreFiltersDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.glassSurface(AlertDialogDefaults.shape),
         containerColor = Color.Transparent,
-        title = { Text("More filters", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.more_filters_dialog_more_filters), style = MaterialTheme.typography.titleLarge) },
         text = {
             GlassDialogBackdrop()
             Column(
@@ -106,7 +108,7 @@ internal fun MoreFiltersDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Inbox Zero", style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.more_filters_dialog_inbox_zero), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             "Only rows still needing review.",
                             style = MaterialTheme.typography.bodySmall,
@@ -213,10 +215,10 @@ internal fun MoreFiltersDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_done)) }
         },
         dismissButton = {
-            TextButton(onClick = { onClearAll(); onDismiss() }) { Text("Clear all") }
+            TextButton(onClick = { onClearAll(); onDismiss() }) { Text(stringResource(R.string.more_filters_dialog_clear_all)) }
         },
     )
 

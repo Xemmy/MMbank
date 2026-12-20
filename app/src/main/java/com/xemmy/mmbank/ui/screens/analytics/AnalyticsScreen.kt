@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.analytics
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,7 +75,7 @@ fun AnalyticsScreen(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
-                Text("Analytics", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.analytics_analytics), style = MaterialTheme.typography.titleLarge)
             }
         }
 
@@ -88,7 +90,7 @@ fun AnalyticsScreen(
         item(key = "heatmap") {
             MMCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth()) {
-                    Text("Daily spend", style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.analytics_daily_spend), style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(10.dp))
                     if (state.dailySpend.isEmpty()) {
                         Text(
@@ -205,9 +207,9 @@ private fun AnalyticsCustomRangeDialog(
                     val end = pickerState.selectedEndDateMillis
                     if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
                 },
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.transactions_apply)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     ) {
         DateRangePicker(state = pickerState, modifier = Modifier.weight(1f), showModeToggle = false)
     }
@@ -243,7 +245,7 @@ private fun CategoryDonutCard(state: AnalyticsUiState) {
     val total = slices.sumOf { it.amount }
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Spend by category", style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.analytics_spend_by_category), style = MaterialTheme.typography.titleSmall)
             CompositionLocalProvider(LocalHideBalances provides state.hideBalances) {
                 DonutChart(
                     slices = slices.map { it.toDonutSlice() },

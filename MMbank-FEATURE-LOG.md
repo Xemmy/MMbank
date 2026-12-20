@@ -5723,3 +5723,14 @@ Tracker K12 (Part K). Third slice of the Arabic work.
 Tests: `StringResourcesTest` covers the new strings.
 
 Not covered by CI: how the Arabic reads on screen, wrapping of long labels, and the RTL layout.
+
+## Arabic: remaining screens' plain texts (0.174.0)
+Tracker K13 (Part K). Fourth slice of the Arabic work.
+
+**What changed**
+- About 125 more fixed texts (Activity filters and detail sheet, Review/Coverage/Sort backlog, Pay Later and Tabby review, Settings sections, rules, Data health, Money coach, budgets, categories, copilot, account forms, debt planner, statement, cashback, analytics, groups) come from string resources with an Arabic draft. English is unchanged. Both files hold 359 strings.
+- Still in code: texts built from values (format strings, plurals), short texts under 2 characters, notification and widget wording, and a few leftovers in files whose lines mix text and values.
+
+Tests: `StringResourcesTest` covers the new strings.
+
+Not covered by CI: how the Arabic reads on screen, wrapping, RTL layout.

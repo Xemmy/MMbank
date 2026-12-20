@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.review
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,7 +57,7 @@ fun SortBacklogScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
-            Text("Sort with the shop list", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.sort_backlog_sort_with_the_shop_list), style = MaterialTheme.typography.titleLarge)
         }
 
         LazyColumn(
@@ -85,7 +87,7 @@ fun SortBacklogScreen(
                 )
             }
             item(key = "coverage") {
-                TextButton(onClick = onOpenCoverage) { Text("How well is sorting working?") }
+                TextButton(onClick = onOpenCoverage) { Text(stringResource(R.string.sort_backlog_how_well_is_sorting_working)) }
             }
             if (plan.unplacedRows > 0 || plan.heldBackRows > 0) {
                 item(key = "footer") {
@@ -141,8 +143,8 @@ private fun GroupCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onChange) { Text("Change") }
-                Button(onClick = onAccept) { Text("Accept") }
+                OutlinedButton(onClick = onChange) { Text(stringResource(R.string.sort_backlog_change)) }
+                Button(onClick = onAccept) { Text(stringResource(R.string.sort_backlog_accept)) }
             }
         }
     }

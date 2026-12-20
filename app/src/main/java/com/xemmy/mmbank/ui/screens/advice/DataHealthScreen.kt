@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -100,7 +102,7 @@ fun DataHealthScreen(
             val report = state.report
             if (!state.loaded || report == null) {
                 item(key = "loading") {
-                    Text("Checking your data…", style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
+                    Text(stringResource(R.string.data_health_checking_your_data), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                 }
                 return@LazyColumn
             }
@@ -166,7 +168,7 @@ internal fun LearningCard(learning: LearningAccuracy) {
     val pct = Math.round(learning.filedShare * 100.0)
     MMCard {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
-            Text("How well MMbank files your spending", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+            Text(stringResource(R.string.data_health_how_well_mmbank_files_your), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Text(
                 "Of ${learning.total} spending rows in the last 90 days, $pct% have a category: " +
                     "MMbank filed ${learning.byApp} on its own (${learning.learned} from what it learned from you" +

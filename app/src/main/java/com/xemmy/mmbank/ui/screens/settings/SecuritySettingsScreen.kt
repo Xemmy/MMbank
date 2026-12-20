@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -74,7 +76,7 @@ private fun AppLockSection(viewModel: SettingsViewModel) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("App lock", style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.security_app_lock), style = MaterialTheme.typography.bodyLarge)
             Text(
                 when {
                     canAuthenticate ->

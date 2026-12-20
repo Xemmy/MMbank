@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -42,7 +44,7 @@ fun CategorySuggestionRow(
         }
         AssistChip(
             onClick = onMoreCategories,
-            label = { Text("More categories…") },
+            label = { Text(stringResource(R.string.category_suggestion_row_more_categories)) },
             leadingIcon = { Icon(Icons.Filled.MoreHoriz, contentDescription = null) },
         )
     }

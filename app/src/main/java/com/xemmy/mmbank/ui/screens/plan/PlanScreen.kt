@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.plan
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +34,7 @@ fun PlanScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Plan", style = MaterialTheme.typography.headlineSmall)
+        Text(stringResource(R.string.plan_plan), style = MaterialTheme.typography.headlineSmall)
         PlanEntry.entries.forEach { entry ->
             Card(onClick = { onOpen(entry.route) }, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

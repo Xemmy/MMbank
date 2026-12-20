@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.cashback
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -138,7 +140,7 @@ fun CashbackScreen(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Real cashback earned", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.cashback_real_cashback_earned), style = MaterialTheme.typography.bodySmall)
                         real.totalsByCurrencyAllTime.forEach { (cur, total) ->
                             Text("All-time: ${moneyLabel(total, cur)}", style = MaterialTheme.typography.labelSmall)
                         }
@@ -239,7 +241,7 @@ fun CashbackScreen(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Cards in the plan", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.cashback_cards_in_the_plan), style = MaterialTheme.typography.bodySmall)
                         plan.cardSummaries.forEach { s ->
                             Row(Modifier.fillMaxWidth()) {
                                 Text(

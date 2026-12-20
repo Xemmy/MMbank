@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.copilot
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -299,7 +301,7 @@ fun CopilotChatScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(Modifier.size(16.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Thinking…", style = MaterialTheme.typography.bodySmall)
+                                Text(stringResource(R.string.copilot_chat_thinking), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
@@ -327,7 +329,7 @@ fun CopilotChatScreen(
                 OutlinedTextField(
                     value = input,
                     onValueChange = { input = it },
-                    placeholder = { Text("Ask about your money…") },
+                    placeholder = { Text(stringResource(R.string.copilot_chat_ask_about_your_money)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                 )
@@ -393,7 +395,7 @@ private fun ChatBubble(message: ChatMessage, onOpenActivity: (String) -> Unit) {
                     TextButton(
                         onClick = { onOpenActivity(drill) },
                         contentPadding = PaddingValues(0.dp),
-                    ) { Text("See transactions") }
+                    ) { Text(stringResource(R.string.copilot_chat_see_transactions)) }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -387,7 +389,7 @@ fun CategoriesTabContent(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { mergingFrom = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { mergingFrom = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 
@@ -410,15 +412,15 @@ fun CategoriesTabContent(
         if (directCount == 0 && descendantCount == 0) {
             AlertDialog(
                 onDismissRequest = { confirmingDelete = null },
-                title = { Text("Delete this category?") },
+                title = { Text(stringResource(R.string.categories_delete_this_category)) },
                 text = { Text("“${category.name}” will be removed.") },
                 confirmButton = {
                     TextButton(onClick = {
                         viewModel.delete(category, reassignTo = null)
                         confirmingDelete = null
-                    }) { Text("Delete") }
+                    }) { Text(stringResource(R.string.bills_delete)) }
                 },
-                dismissButton = { TextButton(onClick = { confirmingDelete = null }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { confirmingDelete = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
             )
         } else {
             CategoryReassignDialog(
@@ -508,9 +510,9 @@ private fun CategoryReassignDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) { Text("Delete") }
+            TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.bills_delete)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -560,7 +562,7 @@ fun CategoryBudgetSummaryCard(
                     color = MMTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = onOpenBudgets) { Text("Manage") }
+                TextButton(onClick = onOpenBudgets) { Text(stringResource(R.string.categories_manage)) }
             }
             state.statuses.take(3).forEach { status ->
                 val text = categoryBudgetText(status, state.currency, hidden)
@@ -662,7 +664,7 @@ private fun CategoryRow(
                             Icon(Icons.Filled.MoreVert, contentDescription = "More actions", modifier = Modifier.size(18.dp))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            onMerge?.let { DropdownMenuItem(text = { Text("Merge into…") }, onClick = { menuOpen = false; it() }) }
+                            onMerge?.let { DropdownMenuItem(text = { Text(stringResource(R.string.labels_merge_into)) }, onClick = { menuOpen = false; it() }) }
                             onSwitchSide?.let { DropdownMenuItem(text = { Text(sideLabel) }, onClick = { menuOpen = false; it() }) }
                         }
                     }

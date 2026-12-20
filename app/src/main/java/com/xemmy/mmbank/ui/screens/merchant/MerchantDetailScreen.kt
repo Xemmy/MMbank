@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.merchant
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -263,7 +265,7 @@ fun MerchantDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = viewModel::forgetLearnedAccount) { Text("Forget") }
+                            TextButton(onClick = viewModel::forgetLearnedAccount) { Text(stringResource(R.string.rules_forget)) }
                         }
                     }
                 }
@@ -272,7 +274,7 @@ fun MerchantDetailScreen(
             if (profile.monthlySeries.isNotEmpty()) {
                 MMCard(Modifier.fillMaxWidth()) {
                     Column {
-                        Text("Monthly spend", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.merchant_detail_monthly_spend), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(12.dp))
                         val maxValue = profile.monthlySeries.maxOf { it.total }.takeIf { it.signum() > 0 } ?: BigDecimal.ONE
                         Row(
@@ -309,7 +311,7 @@ fun MerchantDetailScreen(
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    OutlinedButton(onClick = { pickerOpen = true }) { Text("Change") }
+                    OutlinedButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.sort_backlog_change)) }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,7 +80,7 @@ fun AdviceScreen(
         ) {
             if (!state.loaded) {
                 item(key = "loading") {
-                    Text("Working it out…", style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.advice_working_it_out), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
                 }
             } else {
                 state.confidence?.let { confidence ->
@@ -93,7 +95,7 @@ fun AdviceScreen(
                 state.health?.let { health -> item(key = "health") { HealthCard(health) } }
                 item(key = "data_health") {
                     TextButton(onClick = { AdviceRoutes.routeFor(AdviceAction.DATA_HEALTH)?.let(onOpen) }) {
-                        Text("Check your data health")
+                        Text(stringResource(R.string.advice_check_your_data_health))
                     }
                 }
                 if (state.advice.isEmpty()) {
@@ -122,13 +124,13 @@ fun AdviceScreen(
                             body = "A few optional answers (is your visa tied to your job, do you support family, does your income vary) make the emergency-fund target fit you. They stay on this phone.",
                             actions = {
                                 TextButton(onClick = { AdviceRoutes.routeFor(AdviceAction.MONEY_PROFILE)?.let(onOpen) }) {
-                                    Text("Open Money profile")
+                                    Text(stringResource(R.string.advice_open_money_profile))
                                 }
                             },
                         )
                     } else {
                         TextButton(onClick = { AdviceRoutes.routeFor(AdviceAction.MONEY_PROFILE)?.let(onOpen) }) {
-                            Text("Edit your Money profile")
+                            Text(stringResource(R.string.advice_edit_your_money_profile))
                         }
                     }
                 }
@@ -161,8 +163,8 @@ private fun AdviceCard(
                         colors = ButtonDefaults.buttonColors(containerColor = colors.accent, contentColor = colors.onAccent),
                     ) { Text(text.actionLabel) }
                 }
-                TextButton(onClick = onSnooze) { Text("Not now") }
-                TextButton(onClick = onDismiss) { Text("Not for me") }
+                TextButton(onClick = onSnooze) { Text(stringResource(R.string.coverage_not_now)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.advice_not_for_me)) }
             }
             TextButton(onClick = { showHow = !showHow }) {
                 Text(if (showHow) "Hide how we worked this out" else "How we worked this out")
@@ -205,7 +207,7 @@ private fun ConfidenceCard(
                     }
                 }
             }
-            TextButton(onClick = { onFix(AdviceAction.DATA_HEALTH) }) { Text("See all data checks") }
+            TextButton(onClick = { onFix(AdviceAction.DATA_HEALTH) }) { Text(stringResource(R.string.advice_see_all_data_checks)) }
         }
     }
 }
@@ -215,7 +217,7 @@ private fun HealthCard(health: HealthCheck) {
     val colors = MMTheme.colors
     MMCard {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
-            Text("Your financial health", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+            Text(stringResource(R.string.advice_your_financial_health), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Text(
                 if (health.knownCount == 0) "Not enough data yet" else "${health.healthyCount} of ${health.knownCount} checks healthy",
                 style = MaterialTheme.typography.bodyMedium,
@@ -295,7 +297,7 @@ fun AdviceSummaryCard(
                     }
                 }
             }
-            Text("See all advice", style = MaterialTheme.typography.labelLarge, color = colors.accent)
+            Text(stringResource(R.string.advice_see_all_advice), style = MaterialTheme.typography.labelLarge, color = colors.accent)
         }
     }
 }

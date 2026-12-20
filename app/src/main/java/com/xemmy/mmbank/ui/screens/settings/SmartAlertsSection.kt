@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -99,7 +101,7 @@ fun AlertToggleRow(
                             .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     )
-                }) { Text("Open settings") }
+                }) { Text(stringResource(R.string.smart_alerts_section_open_settings)) }
             }
         }
     }

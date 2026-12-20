@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -66,7 +68,7 @@ fun SpendingDetailScreen(
             }
             val b = breakdown
             if (b == null) {
-                item { Text("Loading…", color = MMTheme.colors.textSecondary) }
+                item { Text(stringResource(R.string.cash_flow_detail_loading), color = MMTheme.colors.textSecondary) }
                 return@LazyColumn
             }
             item {
@@ -76,7 +78,7 @@ fun SpendingDetailScreen(
                 }
             }
             if (b.spending.isEmpty()) {
-                item { Text("Nothing spent in this period.", color = MMTheme.colors.textSecondary) }
+                item { Text(stringResource(R.string.spending_detail_nothing_spent_in_this_period), color = MMTheme.colors.textSecondary) }
             } else {
                 item { ChartToggle(DetailChart.entries, chart) { chart = it } }
                 item {
@@ -118,7 +120,7 @@ fun SpendingDetailScreen(
                 }
             }
             if (b.labels.isNotEmpty()) {
-                item { Text("Labels", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
+                item { Text(stringResource(R.string.transaction_editor_labels), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
                 item {
                     Text(
                         "A transaction counts under every label it carries, so these can add up to more than the total.",

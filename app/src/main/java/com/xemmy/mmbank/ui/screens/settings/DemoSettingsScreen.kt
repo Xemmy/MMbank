@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -69,7 +71,7 @@ private fun DemoModeSection(viewModel: SettingsViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text("Demo mode", style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(R.string.demo_demo_mode), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         if (canAuthenticate) {
                             "Hide your real accounts, transactions, rules and people behind a batch " +

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.filled.Check
@@ -311,7 +313,7 @@ internal fun AccountDialog(
                     androidx.compose.material3.FilterChip(
                         selected = accentColor == null,
                         onClick = { accentColor = null },
-                        label = { Text("None") },
+                        label = { Text(stringResource(R.string.pay_later_fields_none)) },
                     )
                     com.xemmy.mmbank.ui.components.PRESET_COLORS.forEach { hex ->
                         val argb = com.xemmy.mmbank.ui.components.categoryColor(hex).toArgb()
@@ -404,9 +406,9 @@ internal fun AccountDialog(
             TextButton(
                 enabled = valid,
                 onClick = { onSave(AccountFormValidator.apply(existing, input).copy(accentColor = accentColor)) },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.preferences_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 
     if (showPaste) {
@@ -505,7 +507,7 @@ internal fun PasteDetailsDialog(
     var text by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Paste bank details", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -518,7 +520,7 @@ internal fun PasteDetailsDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Pasted text", style = MaterialTheme.typography.labelMedium) },
+                    label = { Text(stringResource(R.string.account_form_pasted_text), style = MaterialTheme.typography.labelMedium) },
                     textStyle = MaterialTheme.typography.bodyMedium,
                     shape = MMShapes.small,
                     modifier = Modifier
@@ -531,9 +533,9 @@ internal fun PasteDetailsDialog(
             TextButton(
                 enabled = text.isNotBlank(),
                 onClick = { onParsed(BankDetailsParser.parse(text)) },
-            ) { Text("Fill fields") }
+            ) { Text(stringResource(R.string.account_form_fill_fields)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
@@ -552,7 +554,7 @@ private fun CopyDetailsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Copy details", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.account_form_copy_details), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -571,7 +573,7 @@ private fun CopyDetailsDialog(
                         checked = allChecked,
                         onCheckedChange = { v -> fields.forEach { (label, _) -> checked[label] = v } },
                     )
-                    Text("Select all", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.account_form_select_all), style = MaterialTheme.typography.bodyMedium)
                 }
                 HorizontalDivider()
                 fields.forEach { (label, value) ->
@@ -597,9 +599,9 @@ private fun CopyDetailsDialog(
                     clipboard.setText(AnnotatedString(text))
                     onDismiss()
                 },
-            ) { Text("Copy") }
+            ) { Text(stringResource(R.string.account_form_copy)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 

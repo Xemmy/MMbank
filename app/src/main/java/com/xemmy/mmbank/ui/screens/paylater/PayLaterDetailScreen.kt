@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,8 +70,8 @@ fun PayLaterDetailScreen(
         title = plan.merchant,
         onBack = onBack,
         actions = {
-            TextButton(onClick = { onEdit(plan.id) }) { Text("Edit") }
-            TextButton(onClick = { confirmDelete = true }) { Text("Delete", color = MMTheme.colors.danger) }
+            TextButton(onClick = { onEdit(plan.id) }) { Text(stringResource(R.string.subscription_manual_ui_edit)) }
+            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.bills_delete), color = MMTheme.colors.danger) }
         },
     ) { padding ->
         LazyColumn(
@@ -122,7 +124,7 @@ fun PayLaterDetailScreen(
                                 color = MMTheme.colors.textSecondary,
                             )
                             if (installment.isPaid) {
-                                Text("Paid", style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
+                                Text(stringResource(R.string.pay_later_detail_paid), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
                             } else if (row != null && row.daysUntil < 0) {
                                 Text(
                                     PayLaterSummary.dueLabel(row.daysUntil),
@@ -132,9 +134,9 @@ fun PayLaterDetailScreen(
                             }
                         }
                         if (installment.isPaid) {
-                            OutlinedButton(onClick = { viewModel.undo(installment.id) }) { Text("Undo") }
+                            OutlinedButton(onClick = { viewModel.undo(installment.id) }) { Text(stringResource(R.string.pay_later_detail_undo)) }
                         } else if (row != null) {
-                            Button(onClick = { paying = row }) { Text("Pay") }
+                            Button(onClick = { paying = row }) { Text(stringResource(R.string.pay_later_detail_pay)) }
                         }
                     }
                 }
@@ -156,7 +158,7 @@ fun PayLaterDetailScreen(
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete plan?") },
+            title = { Text(stringResource(R.string.pay_later_detail_delete_plan)) },
             text = {
                 Text(
                     "This removes the plan and its schedule. Transactions already recorded for paid " +
@@ -164,9 +166,9 @@ fun PayLaterDetailScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; viewModel.deletePlan(plan.id) }) { Text("Delete") }
+                TextButton(onClick = { confirmDelete = false; viewModel.deletePlan(plan.id) }) { Text(stringResource(R.string.bills_delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
 }
