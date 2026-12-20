@@ -73,6 +73,31 @@ class ImportPastedMessagesUseCase(
         return summary
     }
 
+    /**
+     * Imports messages read from the SMS inbox (see [com.xemmy.mmbank.domain.parser.InboxSmsSelector]).
+     * Unlike a paste they carry the phone's own sender and arrival time, so dedup uses the time window.
+     * Same rules as a live capture, no AI forwarding.
+     */
+    suspend fun importInbox(messages: List<com.xemmy.mmbank.domain.parser.InboxSms>): Summary {
+        var summary = Summary()
+        val seen = mutableSetOf<String>()
+        for (m in messages) {
+            summary = if (!seen.add(CaptureText.key(m.body)) || transactionRepository.findIdByRawMessage(m.body) != null) {
+                summary.copy(skippedDuplicates = summary.skippedDuplicates + 1)
+            } else {
+                val message = CapturedMessage(
+                    source = TransactionSource.SMS,
+                    sender = m.sender,
+                    title = null,
+                    body = m.body,
+                    timestampMillis = m.timestampMillis,
+                )
+                summary.fold(ingest(message, dedupWindow = true, forwardOnMiss = false))
+            }
+        }
+        return summary
+    }
+
     private suspend fun record(text: String, now: Long): IngestResult {
         val stated = MessageDateExtractor.extract(text, now = now, zone = zone)
         val message = CapturedMessage(

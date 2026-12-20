@@ -93,6 +93,26 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         }
         if (viewModel.busy) CircularProgressIndicator(Modifier.size(20.dp))
     }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted -> if (granted) viewModel.importInbox(context) }
+    Text(
+        "Or read your phone's SMS inbox once: the last 90 days of messages that mention an amount are " +
+            "parsed here on the phone with the same rules, and duplicates are skipped. Nothing is sent anywhere " +
+            "and the app does not keep reading your inbox afterwards.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    androidx.compose.material3.OutlinedButton(
+        onClick = {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+                context, android.Manifest.permission.READ_SMS,
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) viewModel.importInbox(context) else permission.launch(android.Manifest.permission.READ_SMS)
+        },
+        enabled = !viewModel.busy,
+    ) { Text("Import from my SMS inbox") }
     viewModel.lastSummary?.let { ImportSummaryCard(it) }
 }
 

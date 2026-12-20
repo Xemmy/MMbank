@@ -105,6 +105,53 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
         }
     }
 
+    /** Reads the inbox on IO (READ_SMS must be granted), imports what looks financial, then rescans subscriptions. */
+    fun importInbox(context: android.content.Context) {
+        if (busy) return
+        viewModelScope.launch {
+            busy = true
+            statusMessage = "Reading your messages…"
+            runCatching {
+                val now = System.currentTimeMillis()
+                val picked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    com.xemmy.mmbank.domain.parser.InboxSmsSelector.select(readInbox(context, now), now)
+                }
+                val summary = container.importPastedMessages.importInbox(picked)
+                if (summary.imported > 0) {
+                    container.subscriptionRepository.rescan(container.transactionRepository.getAllReal())
+                }
+                summary
+            }.onSuccess { summary ->
+                lastSummary = summary
+                statusMessage = if (summary.total == 0) "No bank messages found in the last 90 days" else null
+            }.onFailure {
+                container.recordError("ImportMessagesViewModel.importInbox", it)
+                statusMessage = "Import failed: ${it.message}"
+            }
+            busy = false
+        }
+    }
+
+    private fun readInbox(context: android.content.Context, now: Long): List<com.xemmy.mmbank.domain.parser.InboxSms> {
+        val since = now - com.xemmy.mmbank.domain.parser.InboxSmsSelector.DEFAULT_DAYS * 24L * 60 * 60 * 1000
+        val out = mutableListOf<com.xemmy.mmbank.domain.parser.InboxSms>()
+        context.contentResolver.query(
+            android.provider.Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(
+                android.provider.Telephony.Sms.ADDRESS,
+                android.provider.Telephony.Sms.BODY,
+                android.provider.Telephony.Sms.DATE,
+            ),
+            "${android.provider.Telephony.Sms.DATE} >= ?", arrayOf(since.toString()),
+            "${android.provider.Telephony.Sms.DATE} DESC",
+        )?.use { c ->
+            while (c.moveToNext()) {
+                out += com.xemmy.mmbank.domain.parser.InboxSms(c.getString(0).orEmpty(), c.getString(1).orEmpty(), c.getLong(2))
+            }
+        }
+        return out
+    }
+
     fun addIgnorePattern() {
         if (busy || ignoreInput.isBlank()) return
         viewModelScope.launch {

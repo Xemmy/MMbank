@@ -5661,3 +5661,18 @@ Tracker K8 (Part K). Parked item #67.
 Tests: `AutoBackupPolicyTest` (due rules, file naming, which old files are removed, enabling needs folder + password).
 
 Not covered by CI: the folder picker and permission, the file really appearing in the folder, pruning on a real provider (Drive/Downloads), WorkManager running it in the background, the status line, and restoring one of these files.
+
+## Import from the SMS inbox (0.170.0)
+Tracker K9 (Part K). Parked item #11, and the "scan after a bulk SMS import" gap.
+
+**What changed**
+- Settings → Import & ignore messages → Import has "Import from my SMS inbox". It asks for the READ_SMS permission when first used, reads the last 90 days of the inbox once, keeps only messages that mention an amount with a currency (chats and one-time codes are never parsed), and feeds them oldest-first through the same rules as a live capture, with the phone's own sender and arrival time. Duplicates (same text, or the same purchase captured live) are skipped; the result card is the one the paste import uses. After new rows land, subscriptions are rescanned.
+- Opt-in only: nothing reads the inbox unless the button is pressed, and the app keeps no ongoing inbox access beyond the existing live receiver.
+
+**Decisions taken**
+- Window 90 days, at most 3000 newest messages, no AI forwarding (a batch must not drain the daily AI budget; unreadable messages are counted, not sent).
+- The READ_SMS permission is declared in the manifest, so it also appears in the app's permission list. Remove the button and the permission line to take it out again.
+
+Tests: `InboxSmsSelectorTest` (window, financial filter, ordering, future messages, cap keeps the newest).
+
+Not covered by CI: the permission prompt, reading a real inbox, the speed on thousands of messages, the result card, and that old messages don't fire live alerts.

@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.169.0, 20 Dec 2026)
+# MMbank — what is left (after 0.170.0, 20 Dec 2026)
 
 Sources: Part J of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -13,14 +13,14 @@ None known. The two gaps listed here after 0.164.0 (Hide balances on "Edit categ
 ## 3. Larger items, not taken up
 
 - Scheduled automatic backups (#67): delivered in 0.169.0.
-- SMS inbox import at onboarding (#11): needs READ_SMS and a privacy decision.
+- SMS inbox import (#11): delivered in 0.170.0 as a button in Import messages; an onboarding prompt for it is not added.
 - Move from the legacy SQLCipher artifact to `net.zetetic:sqlcipher-android` (16 KB page-size devices).
 - Move UI text into string resources, then an Arabic translation and an RTL pass.
 
 ## 4. Subscriptions, bills and Pay Later: not done
 
 - Per-account FX tolerance: decided against until a miss is reported (needs a schema column).
-- Scan after a bulk SMS import: wait for the import itself (section 3).
+- Scan after a bulk SMS import: done in 0.170.0.
 - To verify with real SMS: that du's receipt SMS parses to a merchant `BillDetector` recognises.
 
 ## 5. Device checks CI cannot do

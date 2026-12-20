@@ -4,6 +4,7 @@
 
     <!-- Automated capture: SMS channel -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
     <!-- Network: Forex rates + Binance read-only API -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!--
