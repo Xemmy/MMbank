@@ -39,6 +39,7 @@ class AccountRepositoryImplDeleteTest {
         override suspend fun deleteDemo(): Int = 0
         override suspend fun countDemo(): Int = 0
         override suspend fun getAll(): List<AccountEntity> = rows.toList()
+        override suspend fun getWithFxTolerance(): List<AccountEntity> = emptyList()
         override suspend fun clearAll() = rows.clear()
         override suspend fun insertAll(entities: List<AccountEntity>) { rows.addAll(entities) }
     }

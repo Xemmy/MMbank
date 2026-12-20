@@ -39,6 +39,7 @@ class AccountRepositoryDemoFilterTest {
         }
         override suspend fun countDemo(): Int = rows.count { it.isDemo }
         override suspend fun getAll(): List<AccountEntity> = rows.filter { !it.isDemo }
+        override suspend fun getWithFxTolerance(): List<AccountEntity> = emptyList()
         override suspend fun clearAll() = rows.clear()
         override suspend fun insertAll(entities: List<AccountEntity>) { rows.addAll(entities) }
     }
