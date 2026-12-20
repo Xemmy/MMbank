@@ -5836,6 +5836,7 @@ Tracker K23 (Part K). Thirteenth slice of the Arabic work.
 Not covered by CI: TalkBack reading them.
 
 ## Arabic: semantics labels (0.177.8)
+CI green: run 50589624662.
 Tracker K24 (Part K). Fourteenth slice of the Arabic work.
 
 **What changed**

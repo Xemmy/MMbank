@@ -982,7 +982,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K21 | Arabic: the weekly digest (Home card and notification) worded from string resources via `WhatChangedText` | 0.177.5 | ✅ 0.177.5 (CI run 50588267565 green) |
 | K22 | Arabic: the fixed icon descriptions read by TalkBack (50 labels such as Back, Search, Add transaction) from string resources with Arabic | 0.177.6 | ✅ 0.177.6 (CI run 50588681002 green) |
 | K23 | Arabic: the ten icon descriptions that carry a name (rename/remove a person, edit/delete an expense, archive a goal) as format strings | 0.177.7 | ✅ 0.177.7 (CI run 50589171179 green) |
-| K24 | Arabic: the four screen-reader labels set in semantics blocks (Delete digit, Period, Loading, Account colour) | 0.177.8 | pending CI |
+| K24 | Arabic: the four screen-reader labels set in semantics blocks (Delete digit, Period, Loading, Account colour) | 0.177.8 | ✅ 0.177.8 (CI run 50589624662 green) |
 
 ## Where things stand after 0.99.0
 
