@@ -5816,6 +5816,7 @@ Tracker K21 (Part K). Eleventh slice of the Arabic work.
 Not covered by CI: the digest text in Arabic on Home and in the notification.
 
 ## Arabic: screen-reader labels (0.177.6)
+CI green: run 50588681002.
 Tracker K22 (Part K). Twelfth slice of the Arabic work.
 
 **What changed**
