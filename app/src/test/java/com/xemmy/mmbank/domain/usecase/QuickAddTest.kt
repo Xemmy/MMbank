@@ -86,6 +86,19 @@ class QuickAddTest {
     }
 
     @Test
+    fun `with no cash account it lands on the remembered account while it is open`() {
+        val accounts = listOf(account(1, AccountType.CHECKING), account(2, AccountType.CREDIT_CARD), account(5, AccountType.CHECKING, archived = true))
+        fun built(fallback: Long?) = (QuickAdd.build("5", "", "AED", accounts, 1L, fallbackAccountId = fallback) as Result.Ok).transaction
+        assertEquals(2L, built(2L).accountId)
+        assertNull(built(5L).accountId)
+        assertNull(built(9L).accountId)
+        assertNull(built(null).accountId)
+        // A cash account still comes first: Quick add is for cash spends.
+        val withCash = accounts + account(3, AccountType.CASH)
+        assertEquals(3L, (QuickAdd.build("5", "", "AED", withCash, 1L, fallbackAccountId = 2L) as Result.Ok).transaction.accountId)
+    }
+
+    @Test
     fun `a known merchant gets a spending category guess`() {
         assertEquals(SpendingCategory.DINING, ok("5", "Starbucks").spendingCategory)
         assertEquals(SpendingCategory.UNCATEGORIZED, ok("5", "").spendingCategory)

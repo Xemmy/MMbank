@@ -99,7 +99,7 @@ fun TransactionEditorScreen(
     // For an edit, wait for the saved row; a row deleted meanwhile just closes the page.
     val loaded by produceState<LoadState>(LoadState.Loading, transactionId) {
         value = if (!isEdit) {
-            LoadState.Ready(null, emptySet(), billId?.let { viewModel.loadBill(it) })
+            LoadState.Ready(null, emptySet(), billId?.let { viewModel.loadBill(it) }, viewModel.defaultAccountId())
         } else {
             viewModel.loadTransaction(transactionId!!)?.let { LoadState.Ready(it, viewModel.labelIdsOf(it.id), null) } ?: LoadState.Missing
         }
@@ -107,14 +107,19 @@ fun TransactionEditorScreen(
     when (val l = loaded) {
         LoadState.Loading -> MMScaffold(title = "Transaction", onBack = onClose) { }
         LoadState.Missing -> LaunchedEffect(Unit) { onClose() }
-        is LoadState.Ready -> EditorBody(l.transaction, l.labelIds, l.bill, state, viewModel, onClose, onSplitWithPayLater)
+        is LoadState.Ready -> EditorBody(l.transaction, l.labelIds, l.bill, l.defaultAccountId, state, viewModel, onClose, onSplitWithPayLater)
     }
 }
 
 private sealed interface LoadState {
     data object Loading : LoadState
     data object Missing : LoadState
-    data class Ready(val transaction: Transaction?, val labelIds: Set<Long>, val bill: com.xemmy.mmbank.domain.model.Bill?) : LoadState
+    data class Ready(
+        val transaction: Transaction?,
+        val labelIds: Set<Long>,
+        val bill: com.xemmy.mmbank.domain.model.Bill?,
+        val defaultAccountId: Long? = null,
+    ) : LoadState
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +128,7 @@ private fun EditorBody(
     existing: Transaction?,
     existingLabelIds: Set<Long>,
     bill: com.xemmy.mmbank.domain.model.Bill?,
+    defaultAccountId: Long?,
     state: TransactionsUiState,
     viewModel: TransactionsViewModel,
     onClose: () -> Unit,
@@ -135,6 +141,7 @@ private fun EditorBody(
         TransactionEditorForm.initial(
             existing, viewModel.defaultCurrency, zone, LocalDateTime.now(), existingLabelIds,
             prefill = bill?.let(com.xemmy.mmbank.domain.bills.RepeatPlanner::prefillFor),
+            defaultAccountId = defaultAccountId,
         )
     }
     var form by rememberSaveable(
@@ -445,7 +452,7 @@ private fun EditorBody(
     }
     if (deleteOpen && existing != null) {
         DeleteWithIgnoreDialog(
-            title = "Delete this transaction?",
+            title = stringResource(R.string.transaction_delete_title),
             rawMessage = existing.rawMessage,
             merchant = existing.merchant,
             onDelete = { deleteOpen = false; leaveAfter { viewModel.delete(existing.id) } },

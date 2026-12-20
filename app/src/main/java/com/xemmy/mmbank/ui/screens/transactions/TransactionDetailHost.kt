@@ -1,0 +1,170 @@
+package com.xemmy.mmbank.ui.screens.transactions
+
+import androidx.compose.runtime.Composable
+import com.xemmy.mmbank.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
+import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import kotlinx.coroutines.flow.map
+
+/** What the host shows over the screen: the sheet, or one of the dialogs it opens. */
+private enum class DetailMode { SHEET, CATEGORY, NEW_PERSON, DELETE, SPLIT, SUBSCRIPTION }
+
+/** The saved row while it loads ([Loading]) and after: [Loaded.row] is null once it is deleted. */
+private sealed interface LiveRow {
+    data object Loading : LiveRow
+    data class Loaded(val row: Transaction?) : LiveRow
+}
+
+/**
+ * One payment's detail sheet with everything it opens (0.181.0): the in-place category, account
+ * and person pickers with their Undo, delete, "Split with Tabby" and "Add to subscription".
+ *
+ * Activity, Home's recent rows and Search all host this, so a payment opens the same way from
+ * each and its category is fixed in two taps (row, then category) instead of five through the
+ * full editor. It watches the saved row, so a change made here shows at once, and closes itself
+ * when the row is deleted. What the changes teach (the merchant's category or account rule) is
+ * learned when the sheet closes ([TransactionsViewModel.commitQuickEdits]).
+ */
+@Composable
+fun TransactionDetailHost(
+    transactionId: Long,
+    onClose: () -> Unit,
+    onOpenEditor: (Long) -> Unit,
+    onOpenMerchant: (String) -> Unit,
+    onSplitWithPayLater: (Long) -> Unit,
+    viewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val context by viewModel.detailContext.collectAsStateWithLifecycle()
+    val quickEdits by viewModel.quickEdits.collectAsStateWithLifecycle()
+    val live by remember(transactionId) {
+        viewModel.observeTransaction(transactionId).map<Transaction?, LiveRow> { LiveRow.Loaded(it) }
+    }.collectAsStateWithLifecycle(LiveRow.Loading)
+    var mode by rememberSaveable(transactionId) { mutableStateOf(DetailMode.SHEET) }
+    val close by rememberUpdatedState(onClose)
+
+    // Closing the sheet (or leaving the screen with it open) learns from what changed on it.
+    DisposableEffect(transactionId) {
+        onDispose { viewModel.commitQuickEdits() }
+    }
+
+    val tx = when (val state = live) {
+        LiveRow.Loading -> return
+        is LiveRow.Loaded -> state.row
+    }
+    if (tx == null) {
+        LaunchedEffect(transactionId) { close() }
+        return
+    }
+
+    when (mode) {
+        DetailMode.SHEET -> {
+            val anomaly by produceState<SpendAnomalyDetector.Anomaly?>(null, tx.id, tx.amount) {
+                value = viewModel.anomalyFor(tx)
+            }
+            val typeRuleOffer = remember(tx.id, tx.categoryId, context.categories) {
+                viewModel.typeRuleOfferFor(tx, context.categories)
+            }
+            val payLaterLine by produceState<String?>(null, tx.id) { value = viewModel.payLaterLineFor(tx) }
+            TransactionDetailSheet(
+                transaction = tx,
+                accountName = context.accounts.firstOrNull { it.id == tx.accountId }?.name,
+                bankName = viewModel.bankNameFor(tx.sender, context.senderLabels),
+                categories = context.categories,
+                anomaly = anomaly,
+                payLaterLine = payLaterLine,
+                typeRuleOffer = typeRuleOffer,
+                onTypeRuleClick = typeRuleOffer?.let { offer ->
+                    {
+                        viewModel.fileTypeAlways(offer)
+                        onClose()
+                    }
+                },
+                onEditClick = {
+                    onClose()
+                    onOpenEditor(tx.id)
+                },
+                onDeleteClick = { mode = DetailMode.DELETE },
+                onDismiss = onClose,
+                onMerchantClick = { merchant ->
+                    onClose()
+                    onOpenMerchant(merchant)
+                },
+                onKindChange = { kind, remember ->
+                    viewModel.setKind(tx, kind, remember)
+                    onClose()
+                },
+                onHistoryOnlyChange = { historyOnly ->
+                    viewModel.setHistoryOnly(tx, historyOnly)
+                    onClose()
+                },
+                onSplitClick = if (isSplittable(tx)) { { mode = DetailMode.SPLIT } } else null,
+                onAddToSubscriptionClick = if (isSplittable(tx)) { { mode = DetailMode.SUBSCRIPTION } } else null,
+                onCategoryClick = { mode = DetailMode.CATEGORY },
+                accounts = context.accounts,
+                onAccountChange = { accountId -> viewModel.quickAssignAccount(tx, accountId) },
+                people = context.people,
+                onPersonChange = { person -> viewModel.quickSetPerson(tx, person) },
+                onNewPersonClick = { mode = DetailMode.NEW_PERSON },
+                undoable = quickEdits.undoable(tx.id),
+                onUndo = { field -> viewModel.undoQuickEdit(tx.id, field) },
+            )
+        }
+        DetailMode.CATEGORY -> CategoryPickerBottomSheet(
+            categories = context.categories,
+            currency = context.defaultCurrency,
+            onSelect = { category ->
+                if (category.id != tx.categoryId) viewModel.quickSetCategory(tx, category.id)
+                mode = DetailMode.SHEET
+            },
+            onCreateNew = { name, colorHex, icon, cap, parentId ->
+                viewModel.quickCreateCategory(tx, name, colorHex, icon, cap, parentId)
+                mode = DetailMode.SHEET
+            },
+            onDismiss = { mode = DetailMode.SHEET },
+            preferIncome = tx.direction == TransactionDirection.CREDIT,
+        )
+        DetailMode.NEW_PERSON -> NewPersonDialog(
+            onDismiss = { mode = DetailMode.SHEET },
+            onSave = { name ->
+                viewModel.quickSetPerson(tx, name)
+                mode = DetailMode.SHEET
+            },
+        )
+        DetailMode.DELETE -> DeleteWithIgnoreDialog(
+            title = stringResource(R.string.transaction_delete_title),
+            rawMessage = tx.rawMessage,
+            merchant = tx.merchant,
+            onDelete = { onClose(); viewModel.delete(tx.id) },
+            onDeleteIgnoreSimilar = { onClose(); viewModel.deleteAndIgnoreSimilar(tx) },
+            onDeleteIgnoreKeyword = { keyword -> onClose(); viewModel.deleteAndIgnoreKeyword(tx, keyword) },
+            onDismiss = { mode = DetailMode.SHEET },
+        )
+        DetailMode.SPLIT -> com.xemmy.mmbank.ui.screens.paylater.QuickSplitDialog(
+            charge = tx,
+            onDismiss = onClose,
+            onMoreOptions = {
+                onClose()
+                onSplitWithPayLater(tx.id)
+            },
+        )
+        DetailMode.SUBSCRIPTION -> com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionPickerDialog(
+            charge = tx,
+            onDismiss = onClose,
+        )
+    }
+}

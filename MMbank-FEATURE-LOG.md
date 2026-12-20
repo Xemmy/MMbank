@@ -5943,3 +5943,19 @@ Known limitation: the detail sheet's "Message" row shows the original SMS text, 
 
 Not covered by CI: what each screen shows with Hide balances on, the Rewards top bar, the tab names in Arabic, and the switch updating open screens live.
 
+CI: run 50660654763 green (unit tests and APK), dev APK published.
+
+## Fewer taps: edit in place, remembered account, dead ends (0.181.0)
+Tracker L4–L6 (Part L).
+
+**What changed**
+- The payment detail sheet edits in place. Tapping Category opens the category picker (with "New category"), Account and Person open a menu (Unassigned / Nobody, the accounts or people, "New person…"). The row is written at once (a Pay Later split is re-filed as before) and each changed row shows an Undo while the sheet is open. Undo puts the row back exactly, including the category's source and any AI suggestion that picking had cleared, and history-only for the account.
+- What a change teaches (the merchant's category rule and correction feedback, the merchant's account rule) is learned when the sheet closes (`TransactionsViewModel.commitQuickEdits`, pure `QuickEdits` keeps the first original per row and field and drops a change that was put back). An undone change teaches nothing, and the learning runs in the app scope so leaving the screen still finishes it. A row in a split or a payment to a Pay Later provider never teaches a category rule (`PayLaterAttribution.learnsMerchantRule`).
+- One `TransactionDetailHost` hosts the sheet and everything it opens (picker, new person, delete, quick split, add to subscription). It watches the saved row, so a change shows at once, and closes itself if the row is deleted. Activity, Home's recent rows and Search use it: a payment result in Search now opens its sheet instead of the merchant screen. Search masks amounts while Hide balances is on.
+- A new manual payment (the editor and Quick add) starts on the account the last manual entry used while it is open, else on the only spendable account (current, savings, cash or card), else none (`DefaultAccount.pick`; `AppPreferences.lastManualAccountId`, not in backups). Quick add still prefers a cash account first.
+- Dead ends: a Home "Cards due" row opens that card's history; the first-run step "Add your first transaction" gets its "Do this" button and opens the editor; tapping an account card opens its history, and editing moves to an "Edit details" button on the card.
+- The delete dialog's title is a string resource (en and ar), as are the sheet's new labels.
+
+Tests: `QuickEditsTest`, `DefaultAccountTest`, new cases in `QuickAddTest`, `TransactionEditorFormTest` and `GlobalSearchTest`.
+
+Not covered by CI: the sheet's tappable rows, picker, menus and Undo as rendered and in Arabic; the sheet opening from Home and Search and closing after a delete; the rule being learned only after the sheet closes; the remembered account in the editor and Quick add; Cards due, the onboarding button and the account card tap leading to the right screens.

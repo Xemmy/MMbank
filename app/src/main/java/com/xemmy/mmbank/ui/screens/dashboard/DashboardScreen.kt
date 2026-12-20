@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
@@ -114,6 +115,12 @@ fun DashboardScreen(
     /** The month card at the top opens the Cash flow page. */
     onOpenCashFlow: () -> Unit = {},
     onOpenAdvice: () -> Unit = {},
+    /** The full editor: a payment's Edit (its id) or a new one (null), from the sheet and the first-run card. */
+    onOpenEditor: (Long?) -> Unit = {},
+    onOpenMerchant: (String) -> Unit = {},
+    onSplitWithPayLater: (Long) -> Unit = {},
+    /** One account's history: where a Cards due row leads. */
+    onOpenAccountHistory: (Long) -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -147,6 +154,18 @@ fun DashboardScreen(
             snackbar.showSnackbar(it)
             viewModel.dismissMessage()
         }
+    }
+
+    // A recent row opens the same detail sheet as Activity, with its in-place pickers (0.181.0).
+    var openTransactionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    openTransactionId?.let { id ->
+        com.xemmy.mmbank.ui.screens.transactions.TransactionDetailHost(
+            transactionId = id,
+            onClose = { openTransactionId = null },
+            onOpenEditor = onOpenEditor,
+            onOpenMerchant = onOpenMerchant,
+            onSplitWithPayLater = onSplitWithPayLater,
+        )
     }
 
     // Day grouping and "today" are computed here: composable calls are not allowed inside the lazy list.
@@ -195,7 +214,7 @@ fun DashboardScreen(
                                 OnboardingChecklist.StepId.ALLOW_CAPTURE -> onOpenCaptureSettings()
                                 OnboardingChecklist.StepId.ADD_ACCOUNT -> onOpenAccounts()
                                 OnboardingChecklist.StepId.BACK_UP -> onOpenBackup()
-                                OnboardingChecklist.StepId.FIRST_TRANSACTION -> Unit
+                                OnboardingChecklist.StepId.FIRST_TRANSACTION -> onOpenEditor(null)
                             }
                         },
                         onDismiss = viewModel::dismissOnboarding,
@@ -267,7 +286,7 @@ fun DashboardScreen(
                     }
                     HomeSections.CARDS_DUE -> {
                         if (cardsDue.isNotEmpty()) {
-                            revealItem("cards_due", reveal) { CardsDueCard(cardsDue, hidden) }
+                            revealItem("cards_due", reveal) { CardsDueCard(cardsDue, hidden, onOpen = onOpenAccountHistory) }
                         }
                     }
                     HomeSections.UNASSIGNED -> {
@@ -339,7 +358,7 @@ fun DashboardScreen(
                                     // "com.adib.mobile" shows as "ADIB", not the raw package.
                                     val bankName = tx.sender?.let { state.senderLabels[it] ?: BankNames.displayName(it) }
                                     Column(motionItem().revealIn(reveal, "recent_${tx.id}")) {
-                                        RecentTransactionRow(tx, bankName, hidden)
+                                        RecentTransactionRow(tx, bankName, hidden, onClick = { openTransactionId = tx.id })
                                         HorizontalDivider(color = MMTheme.colors.borderSubtle)
                                     }
                                 }
@@ -386,7 +405,12 @@ fun DashboardScreen(
 
 /** Card payments due within a week or overdue, most urgent first. */
 @Composable
-private fun CardsDueCard(cards: List<CardPaymentReminders.CardReminder>, hidden: Boolean) {
+private fun CardsDueCard(
+    cards: List<CardPaymentReminders.CardReminder>,
+    hidden: Boolean,
+    /** Opens the card's account history (0.181.0: the row used to lead nowhere). */
+    onOpen: (Long) -> Unit,
+) {
     val context = LocalContext.current
     // The LazyColumn's contentPadding already supplies the gutter; no extra inset here.
     Column(
@@ -398,7 +422,13 @@ private fun CardsDueCard(cards: List<CardPaymentReminders.CardReminder>, hidden:
         Text(stringResource(R.string.dashboard_cards_due), style = MaterialTheme.typography.titleSmall)
         cards.forEach { card ->
             val days = card.status.daysUntilDue ?: return@forEach
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpen(card.accountId) }
+                    .padding(vertical = MMSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     "${card.accountName} · ${context.cardDueWhen(days)}",
                     style = MaterialTheme.typography.bodyMedium,
@@ -488,7 +518,7 @@ private fun OnboardingCard(
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_dismiss)) }
-                checklist.next?.takeIf { it.id != OnboardingChecklist.StepId.FIRST_TRANSACTION }?.let { next ->
+                checklist.next?.let { next ->
                     TextButton(onClick = { onAct(next.id) }) { Text(stringResource(R.string.dashboard_do_this)) }
                 }
             }
@@ -846,7 +876,13 @@ private fun CryptoCard(state: DashboardUiState) {
 }
 
 @Composable
-fun RecentTransactionRow(tx: Transaction, bankName: String? = null, hidden: Boolean = false) {
+fun RecentTransactionRow(
+    tx: Transaction,
+    bankName: String? = null,
+    hidden: Boolean = false,
+    /** Opens the payment's detail sheet; null leaves the row plain. */
+    onClick: (() -> Unit)? = null,
+) {
     val title = tx.merchant ?: bankName ?: tx.sender ?: tx.source.name
     val subtitle = listOfNotNull(
         tx.person,
@@ -859,6 +895,7 @@ fun RecentTransactionRow(tx: Transaction, bankName: String? = null, hidden: Bool
     Row(
         Modifier
             .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .alpha(if (tx.excludeFromStats) 0.55f else 1f)
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

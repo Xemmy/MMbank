@@ -17,6 +17,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.ui.semantics.Role
+import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.domain.usecase.QuickField
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -99,6 +110,21 @@ fun TransactionDetailSheet(
     onTypeRuleClick: (() -> Unit)? = null,
     /** "Matched to Tabby payment 2 of 4 for Noon"; null hides it. */
     payLaterLine: String? = null,
+    /** Opens the category picker for an in-place change (0.181.0); null keeps the row read-only. */
+    onCategoryClick: (() -> Unit)? = null,
+    /** Accounts offered by the Account row's menu. */
+    accounts: List<Account> = emptyList(),
+    /** Files the row on an account (null = none) in place; null keeps the row read-only. */
+    onAccountChange: ((Long?) -> Unit)? = null,
+    /** People offered by the For row's menu. */
+    people: List<String> = emptyList(),
+    /** Sets who the payment was for (null = nobody) in place; null hides the row when nobody is set. */
+    onPersonChange: ((String?) -> Unit)? = null,
+    /** "New person…" in the For row's menu; null leaves it out. */
+    onNewPersonClick: (() -> Unit)? = null,
+    /** The rows changed on this sheet that can still be undone. */
+    undoable: Set<QuickField> = emptySet(),
+    onUndo: (QuickField) -> Unit = {},
 ) {
     val hidden = LocalHideBalances.current
     AlertDialog(
@@ -180,9 +206,13 @@ fun TransactionDetailSheet(
                     }
                 }
                 val assignedCategory = categories.firstOrNull { it.id == transaction.categoryId }
-                DetailRow(
-                    "Category",
-                    assignedCategory?.let { "${it.icon}  ${it.name}" } ?: "🏷️  Uncategorized",
+                EditableDetailRow(
+                    label = stringResource(R.string.transaction_detail_category),
+                    value = assignedCategory?.let { "${it.icon}  ${it.name}" }
+                        ?: "🏷️  " + stringResource(R.string.transaction_detail_uncategorized),
+                    onClick = onCategoryClick,
+                    canUndo = QuickField.CATEGORY in undoable,
+                    onUndo = { onUndo(QuickField.CATEGORY) },
                 )
                 if (typeRuleOffer != null && onTypeRuleClick != null) {
                     TextButton(onClick = onTypeRuleClick) { Text(typeRuleOffer.label) }
@@ -195,7 +225,78 @@ fun TransactionDetailSheet(
                         modifier = Modifier.padding(vertical = 4.dp),
                     )
                 }
-                DetailRow("Account", accountName ?: if (transaction.historyOnly) "History only" else "Unassigned")
+                var accountMenuOpen by remember(transaction.id) { mutableStateOf(false) }
+                EditableDetailRow(
+                    label = stringResource(R.string.transaction_detail_account),
+                    value = accountName ?: stringResource(
+                        if (transaction.historyOnly) R.string.transaction_filter_bar_history_only else R.string.transactions_unassigned,
+                    ),
+                    onClick = onAccountChange?.let { { accountMenuOpen = true } },
+                    canUndo = QuickField.ACCOUNT in undoable,
+                    onUndo = { onUndo(QuickField.ACCOUNT) },
+                ) {
+                    if (onAccountChange != null) {
+                        DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.transactions_unassigned)) },
+                                onClick = {
+                                    accountMenuOpen = false
+                                    if (transaction.accountId != null) onAccountChange(null)
+                                },
+                            )
+                            accounts.forEach { account ->
+                                DropdownMenuItem(
+                                    text = { Text(account.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    onClick = {
+                                        accountMenuOpen = false
+                                        if (account.id != transaction.accountId) onAccountChange(account.id)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                val person = transaction.person?.trim()?.takeIf { it.isNotEmpty() }
+                if (onPersonChange != null || person != null) {
+                    var personMenuOpen by remember(transaction.id) { mutableStateOf(false) }
+                    EditableDetailRow(
+                        label = stringResource(R.string.transaction_detail_person),
+                        value = person ?: stringResource(R.string.transactions_nobody),
+                        onClick = onPersonChange?.let { { personMenuOpen = true } },
+                        canUndo = QuickField.PERSON in undoable,
+                        onUndo = { onUndo(QuickField.PERSON) },
+                    ) {
+                        if (onPersonChange != null) {
+                            DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.transactions_nobody)) },
+                                    onClick = {
+                                        personMenuOpen = false
+                                        if (person != null) onPersonChange(null)
+                                    },
+                                )
+                                (people + listOfNotNull(person)).distinctBy { it.lowercase() }.forEach { name ->
+                                    DropdownMenuItem(
+                                        text = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        onClick = {
+                                            personMenuOpen = false
+                                            if (name != person) onPersonChange(name)
+                                        },
+                                    )
+                                }
+                                onNewPersonClick?.let { newPerson ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.transactions_new_person)) },
+                                        onClick = {
+                                            personMenuOpen = false
+                                            newPerson()
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 if (onHistoryOnlyChange != null && transaction.accountId == null) {
                     TextButton(onClick = { onHistoryOnlyChange(!transaction.historyOnly) }) {
                         Text(
@@ -290,6 +391,72 @@ private fun KindPicker(transaction: Transaction, onKindChange: (TransactionKind,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * A row the sheet can change in place (0.181.0): tapping it opens a picker ([onClick]) or the
+ * [menu] anchored under it, and a change made here offers an Undo until the sheet closes.
+ */
+@Composable
+private fun EditableDetailRow(
+    label: String,
+    value: String,
+    onClick: (() -> Unit)?,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    menu: @Composable () -> Unit = {},
+) {
+    val changeLabel = stringResource(R.string.transaction_detail_change, label)
+    Box {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onClick != null) {
+                        Modifier.clickable(onClickLabel = changeLabel, role = Role.Button, onClick = onClick)
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MMTheme.colors.textSecondary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (onClick != null) MMTheme.colors.accent else MMTheme.colors.textPrimary,
+                modifier = Modifier.weight(1f),
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (onClick != null) {
+                Icon(
+                    Icons.Filled.Edit,
+                    contentDescription = null,
+                    tint = MMTheme.colors.accent,
+                    modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                )
+            }
+        }
+        menu()
+    }
+    if (canUndo) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            TextButton(
+                onClick = onUndo,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            ) {
+                Text(stringResource(R.string.transaction_detail_undo), style = MaterialTheme.typography.labelMedium)
             }
         }
     }

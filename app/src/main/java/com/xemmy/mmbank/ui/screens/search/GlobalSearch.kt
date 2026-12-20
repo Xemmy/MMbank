@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
+import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import java.time.Instant
 import java.time.ZoneId
 
@@ -13,6 +14,9 @@ sealed interface SearchTarget {
     data class Route(val route: String) : SearchTarget
     data class Merchant(val merchant: String) : SearchTarget
     data class Rule(val ruleId: Long) : SearchTarget
+
+    /** One saved payment: the search screen opens its detail sheet in place. */
+    data class Payment(val transactionId: Long) : SearchTarget
 }
 
 enum class SearchKind(val label: String) {
@@ -58,6 +62,7 @@ object GlobalSearch {
         rules: List<ParsingRule>,
         destinations: List<SearchDestination>,
         zone: ZoneId = ZoneId.systemDefault(),
+        hideAmounts: Boolean = false,
     ): List<SearchResult> {
         val q = normalize(query)
         if (q.length < MIN_QUERY_CHARS) return emptyList()
@@ -66,7 +71,7 @@ object GlobalSearch {
         val all = buildList {
             addAll(destinationResults(q, words, destinations))
             addAll(merchantResults(q, words, transactions))
-            addAll(transactionResults(q, words, transactions, zone))
+            addAll(transactionResults(q, words, transactions, zone, hideAmounts))
             addAll(accountResults(q, words, accounts))
             addAll(ruleResults(q, words, rules))
         }
@@ -122,6 +127,7 @@ object GlobalSearch {
         words: List<String>,
         transactions: List<Transaction>,
         zone: ZoneId,
+        hideAmounts: Boolean,
     ): List<SearchResult> {
         val queryAmount = if (words.size == 1) q.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } else null
         return transactions
@@ -136,12 +142,17 @@ object GlobalSearch {
                 } else {
                     val date = Instant.ofEpochMilli(tx.timestampMillis).atZone(zone).toLocalDate()
                     val sign = if (tx.direction == TransactionDirection.CREDIT) "+" else "-"
+                    // Hide balances masks the figure (the row still matches a typed amount).
+                    val amount = if (hideAmounts) "$sign$AMOUNT_MASK" else "$sign${tx.amount.toPlainString()} ${tx.currencyCode}"
                     SearchResult(
                         SearchKind.TRANSACTION,
                         tx.merchant?.takeIf { it.isNotBlank() } ?: "(no merchant)",
-                        "$sign${tx.amount.toPlainString()} ${tx.currencyCode} · $date",
-                        tx.merchant?.takeIf { it.isNotBlank() }?.let { SearchTarget.Merchant(it.trim()) }
-                            ?: SearchTarget.Route("transactions"),
+                        "$amount · $date",
+                        when {
+                            tx.id > 0 -> SearchTarget.Payment(tx.id)
+                            !tx.merchant.isNullOrBlank() -> SearchTarget.Merchant(tx.merchant.trim())
+                            else -> SearchTarget.Route("transactions")
+                        },
                         s,
                     )
                 }

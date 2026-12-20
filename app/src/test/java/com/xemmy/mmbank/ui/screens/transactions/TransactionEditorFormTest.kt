@@ -140,6 +140,16 @@ class TransactionEditorFormTest {
     }
 
     @Test
+    fun `a new form starts on the default account, an edit keeps its own, even none`() {
+        assertEquals(4L, TransactionEditorForm.initial(null, "AED", zone, now, defaultAccountId = 4L).accountId)
+        assertNull(TransactionEditorForm.initial(null, "AED", zone, now).accountId)
+        val unassigned = existing().copy(accountId = null)
+        assertNull(TransactionEditorForm.initial(unassigned, "AED", zone, now, defaultAccountId = 4L).accountId)
+        val onSeven = existing().copy(accountId = 7L)
+        assertEquals(7L, TransactionEditorForm.initial(onSeven, "AED", zone, now, defaultAccountId = 4L).accountId)
+    }
+
+    @Test
     fun `a damaged saved state restores to null instead of crashing`() {
         assertNull(TransactionEditorForm.fromSaveable(listOf("only one")))
         assertNotNull(TransactionEditorForm.fromSaveable(blank().toSaveable()))

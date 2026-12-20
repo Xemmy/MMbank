@@ -92,6 +92,14 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_EXCLUDE_CREDIT_CARD_FROM_TOTAL, false)
         set(value) = prefs.edit().putBoolean(KEY_EXCLUDE_CREDIT_CARD_FROM_TOTAL, value).apply()
 
+    /**
+     * The account the last manual entry was saved on; a new entry starts there (see
+     * [com.xemmy.mmbank.domain.account.DefaultAccount]). null = none yet. Not in backups.
+     */
+    var lastManualAccountId: Long?
+        get() = prefs.getLong(KEY_LAST_MANUAL_ACCOUNT_ID, -1L).takeIf { it > 0 }
+        set(value) = prefs.edit().putLong(KEY_LAST_MANUAL_ACCOUNT_ID, value ?: -1L).apply()
+
     /** Person newly captured transactions are assigned to; null = unassigned. */
     var defaultPerson: String?
         get() = prefs.getString(KEY_DEFAULT_PERSON, null)?.takeIf { it.isNotBlank() }
@@ -620,6 +628,7 @@ class AppPreferences(context: Context) {
         const val KEY_HIDE_CREDIT_CARD_BALANCE = "hide_credit_card_balance"
         const val KEY_EXCLUDE_CREDIT_CARD_FROM_TOTAL = "exclude_credit_card_from_total"
         const val KEY_DEFAULT_PERSON = "default_person"
+        const val KEY_LAST_MANUAL_ACCOUNT_ID = "last_manual_account_id"
         const val KEY_PERSONS = "persons"
         const val KEY_INACTIVE_PERSONS = "inactive_persons"
         const val KEY_TABBY_RULES_SEEDED = "tabby_rules_seeded"

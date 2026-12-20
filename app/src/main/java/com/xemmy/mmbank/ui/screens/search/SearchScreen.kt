@@ -23,7 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,6 +42,7 @@ import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.screens.transactions.TransactionDetailHost
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,10 +69,12 @@ class SearchViewModel(container: AppContainer) : ViewModel() {
         container.parsingRuleRepository.observeAll(),
     ) { transactions, accounts, rules -> Data(transactions, accounts, rules) }
 
-    val uiState: StateFlow<SearchUiState> = combine(query.debounce(150), data) { q, d ->
+    val uiState: StateFlow<SearchUiState> = combine(query.debounce(150), data, container.hideBalances) { q, d, hidden ->
         SearchUiState(
             query = q,
-            results = GlobalSearch.search(q, d.transactions, d.accounts, d.rules, SearchDestinations.all),
+            results = GlobalSearch.search(
+                q, d.transactions, d.accounts, d.rules, SearchDestinations.all, hideAmounts = hidden,
+            ),
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
@@ -78,12 +84,26 @@ class SearchViewModel(container: AppContainer) : ViewModel() {
 fun SearchScreen(
     onBack: () -> Unit,
     onOpen: (SearchTarget) -> Unit,
+    onOpenEditor: (Long) -> Unit = {},
+    onOpenMerchant: (String) -> Unit = {},
+    onSplitWithPayLater: (Long) -> Unit = {},
     viewModel: SearchViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // A payment result opens the shared detail sheet right here (fix its category without leaving search).
+    var openTransactionId by rememberSaveable { mutableStateOf<Long?>(null) }
+    openTransactionId?.let { id ->
+        TransactionDetailHost(
+            transactionId = id,
+            onClose = { openTransactionId = null },
+            onOpenEditor = onOpenEditor,
+            onOpenMerchant = onOpenMerchant,
+            onSplitWithPayLater = onSplitWithPayLater,
+        )
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,7 +153,10 @@ fun SearchScreen(
                                 )
                             }
                             Column(
-                                Modifier.fillMaxWidth().clickable { onOpen(result.target) }.padding(vertical = 8.dp),
+                                Modifier.fillMaxWidth().clickable {
+                                    val target = result.target
+                                    if (target is SearchTarget.Payment) openTransactionId = target.transactionId else onOpen(target)
+                                }.padding(vertical = 8.dp),
                             ) {
                                 Text(result.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (result.subtitle.isNotBlank()) {

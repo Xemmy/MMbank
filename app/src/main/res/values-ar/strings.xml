@@ -979,4 +979,12 @@
     <string name="tab_plan">الخطة</string>
     <string name="tab_accounts">الحسابات</string>
     <string name="cashback_title">المكافآت</string>
+    <string name="transaction_detail_category">الفئة</string>
+    <string name="transaction_detail_account">الحساب</string>
+    <string name="transaction_detail_person">الشخص</string>
+    <string name="transaction_detail_uncategorized">بلا فئة</string>
+    <string name="transaction_detail_undo">تراجع</string>
+    <string name="transaction_detail_change">تغيير %1$s</string>
+    <string name="accounts_edit_details">تعديل التفاصيل</string>
+    <string name="transaction_delete_title">حذف هذه المعاملة؟</string>
 </resources>

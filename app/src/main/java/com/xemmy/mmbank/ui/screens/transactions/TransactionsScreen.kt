@@ -86,7 +86,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -132,7 +131,6 @@ import com.xemmy.mmbank.domain.filter.DateRangeFilter
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.filter.PersonFilter
 import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
-import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.BankNames
 import com.xemmy.mmbank.domain.model.Category
@@ -279,10 +277,9 @@ fun TransactionsScreen(
     var duplicatesOpen by remember { mutableStateOf(false) }
     var splitListOpen by remember { mutableStateOf(false) }
     var splitReviewId by remember { mutableStateOf<Long?>(null) }
-    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
+    // The open payment's id: the sheet watches the saved row, so in-place edits show at once.
+    var selectedId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
     var deleteTarget by remember { mutableStateOf<Transaction?>(null) }
-    var splitTarget by remember { mutableStateOf<Transaction?>(null) }
-    var subscriptionTarget by remember { mutableStateOf<Transaction?>(null) }
     // Dynamic-category picker target: set by either an end-to-start swipe (see
     // SwipeToActionBox) or tapping a row's category chip, cleared once a
     // category is picked/created or the picker is dismissed.
@@ -568,7 +565,7 @@ fun TransactionsScreen(
                                         onResetSender = { tx.sender?.let { viewModel.clearSenderLabel(it) } },
                                         onEdit = { onOpenEditor(tx.id) },
                                         onDelete = { deleteTarget = tx },
-                                        onCardClick = { selectedTransaction = tx },
+                                        onCardClick = { selectedId = tx.id },
                                         onLongPress = {
                                             listHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                             viewModel.enterBulkMode(tx.id)
@@ -629,7 +626,7 @@ fun TransactionsScreen(
 
     deleteTarget?.let { tx ->
         DeleteWithIgnoreDialog(
-            title = "Delete this transaction?",
+            title = stringResource(R.string.transaction_delete_title),
             rawMessage = tx.rawMessage,
             merchant = tx.merchant,
             onDelete = { deleteTarget = null; viewModel.delete(tx.id) },
@@ -637,17 +634,6 @@ fun TransactionsScreen(
             onDeleteIgnoreKeyword = { kw -> deleteTarget = null; viewModel.deleteAndIgnoreKeyword(tx, kw) },
             onDismiss = { deleteTarget = null },
         )
-    }
-
-    splitTarget?.let { tx ->
-        com.xemmy.mmbank.ui.screens.paylater.QuickSplitDialog(
-            charge = tx,
-            onDismiss = { splitTarget = null },
-            onMoreOptions = { splitTarget = null; onSplitWithPayLater(tx.id) },
-        )
-    }
-    subscriptionTarget?.let { tx ->
-        com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionPickerDialog(charge = tx, onDismiss = { subscriptionTarget = null })
     }
 
     if (duplicatesOpen && captureDuplicates.isNotEmpty()) {
@@ -683,47 +669,14 @@ fun TransactionsScreen(
         )
     }
 
-    selectedTransaction?.let { tx ->
-        val anomaly by produceState<SpendAnomalyDetector.Anomaly?>(null, tx) { value = viewModel.anomalyFor(tx) }
-        val typeRuleOffer = remember(tx.id, tx.categoryId, state.categories) { viewModel.typeRuleOfferFor(tx, state.categories) }
-        val payLaterLine by produceState<String?>(null, tx.id) { value = viewModel.payLaterLineFor(tx) }
-        TransactionDetailSheet(
-            anomaly = anomaly,
-            payLaterLine = payLaterLine,
-            typeRuleOffer = typeRuleOffer,
-            onTypeRuleClick = typeRuleOffer?.let { offer ->
-                {
-                    viewModel.fileTypeAlways(offer)
-                    selectedTransaction = null
-                }
-            },
-            transaction = tx,
-            accountName = state.accounts.firstOrNull { it.id == tx.accountId }?.name,
-            bankName = viewModel.bankNameFor(tx.sender, state.senderLabels),
-            categories = state.categories,
-            onEditClick = {
-                selectedTransaction = null
-                onOpenEditor(tx.id)
-            },
-            onDeleteClick = {
-                deleteTarget = tx
-                selectedTransaction = null
-            },
-            onDismiss = { selectedTransaction = null },
-            onMerchantClick = { merchant ->
-                selectedTransaction = null
-                onOpenMerchant(merchant)
-            },
-            onKindChange = { kind, remember ->
-                viewModel.setKind(tx, kind, remember)
-                selectedTransaction = null
-            },
-            onHistoryOnlyChange = { historyOnly ->
-                viewModel.setHistoryOnly(tx, historyOnly)
-                selectedTransaction = null
-            },
-            onSplitClick = if (isSplittable(tx)) { { splitTarget = tx; selectedTransaction = null } } else null,
-            onAddToSubscriptionClick = if (isSplittable(tx)) { { subscriptionTarget = tx; selectedTransaction = null } } else null,
+    selectedId?.let { id ->
+        TransactionDetailHost(
+            transactionId = id,
+            onClose = { selectedId = null },
+            onOpenEditor = onOpenEditor,
+            onOpenMerchant = onOpenMerchant,
+            onSplitWithPayLater = onSplitWithPayLater,
+            viewModel = viewModel,
         )
     }
 }

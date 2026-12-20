@@ -11,6 +11,7 @@ import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
 import java.math.BigDecimal
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,9 +20,14 @@ class GlobalSearchTest {
     private val utc = ZoneOffset.UTC
     private var nextTime = 1_700_000_000_000L
 
-    private fun tx(merchant: String?, amount: String = "50.00", direction: TransactionDirection = TransactionDirection.DEBIT) =
+    private fun tx(
+        merchant: String?,
+        amount: String = "50.00",
+        direction: TransactionDirection = TransactionDirection.DEBIT,
+        id: Long = 0,
+    ) =
         Transaction(
-            amount = BigDecimal(amount), currencyCode = "AED", direction = direction, merchant = merchant,
+            id = id, amount = BigDecimal(amount), currencyCode = "AED", direction = direction, merchant = merchant,
             source = TransactionSource.SMS, timestampMillis = nextTime.also { nextTime += 60_000 },
         )
 
@@ -37,7 +43,8 @@ class GlobalSearchTest {
         accounts: List<Account> = emptyList(),
         rules: List<ParsingRule> = emptyList(),
         destinations: List<SearchDestination> = SearchDestinations.all,
-    ) = GlobalSearch.search(query, txs, accounts, rules, destinations, utc)
+        hidden: Boolean = false,
+    ) = GlobalSearch.search(query, txs, accounts, rules, destinations, utc, hideAmounts = hidden)
 
     @Test
     fun `a blank or one-character query finds nothing`() {
@@ -132,5 +139,23 @@ class GlobalSearchTest {
     fun `a transaction with no merchant opens Activity instead`() {
         val row = run("50", txs = listOf(tx(null, "50"))).single { it.kind == SearchKind.TRANSACTION }
         assertEquals(SearchTarget.Route("transactions"), row.target)
+    }
+
+    @Test
+    fun `a saved transaction opens its own detail sheet`() {
+        val row = run("noon", txs = listOf(tx("Noon", id = 42))).single { it.kind == SearchKind.TRANSACTION }
+        assertEquals(SearchTarget.Payment(42), row.target)
+        // The merchant row still opens the merchant screen.
+        assertTrue(run("noon", txs = listOf(tx("Noon", id = 42))).single { it.kind == SearchKind.MERCHANT }.target is SearchTarget.Merchant)
+    }
+
+    @Test
+    fun `hide balances masks the amount but a typed amount still finds the row`() {
+        val row = run("12.5", txs = listOf(tx("Noon", "12.50", id = 3)), hidden = true)
+            .single { it.kind == SearchKind.TRANSACTION }
+        assertFalse(row.subtitle, row.subtitle.contains("12.5"))
+        assertFalse(row.subtitle, row.subtitle.contains("AED"))
+        assertTrue(row.subtitle, row.subtitle.startsWith("-••••••"))
+        assertTrue(row.subtitle, row.subtitle.endsWith("2023-11-14"))
     }
 }

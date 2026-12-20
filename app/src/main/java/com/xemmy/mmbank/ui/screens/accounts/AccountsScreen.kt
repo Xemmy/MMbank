@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -376,7 +376,8 @@ private fun AccountCard(
             .fillMaxWidth()
             // Loan-section expansion and edits glide instead of snapping.
             .animateContentSize(),
-        onClick = onEdit,
+        // A tap shows the account's payments (the usual intent); editing is the button below.
+        onClick = onHistory,
     ) {
         Column(Modifier.rowEdgeGlow(originTone)) {
             // Row 1: avatar, full (never-truncated) title, actions.
@@ -434,9 +435,9 @@ private fun AccountCard(
                 )
             }
 
-            TextButton(onClick = onHistory, modifier = Modifier.padding(top = 2.dp)) {
-                Icon(Icons.Filled.History, contentDescription = null, tint = MMTheme.colors.textSecondary)
-                Text(stringResource(R.string.accounts_history), color = MMTheme.colors.textSecondary, modifier = Modifier.padding(start = 6.dp))
+            TextButton(onClick = onEdit, modifier = Modifier.padding(top = 2.dp)) {
+                Icon(Icons.Filled.Edit, contentDescription = null, tint = MMTheme.colors.textSecondary)
+                Text(stringResource(R.string.accounts_edit_details), color = MMTheme.colors.textSecondary, modifier = Modifier.padding(start = 6.dp))
             }
 
             if (row.approximate && !hidden) {

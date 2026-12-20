@@ -181,10 +181,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.getAndUpdate
+import com.xemmy.mmbank.domain.usecase.QuickEdit
+import com.xemmy.mmbank.domain.usecase.QuickEdits
+import com.xemmy.mmbank.domain.usecase.QuickField
+import com.xemmy.mmbank.domain.usecase.QuickLesson
+import com.xemmy.mmbank.domain.usecase.QuickValue
 import kotlinx.coroutines.launch
 
 
@@ -307,6 +315,15 @@ internal fun priorWindow(window: DateWindow): DateWindow {
     return DateWindow(window.start.minusDays(days), window.start.minusDays(1))
 }
 
+/** The lists the payment detail sheet's pickers offer ([TransactionsViewModel.detailContext]). */
+data class DetailSheetContext(
+    val categories: List<Category> = emptyList(),
+    val accounts: List<Account> = emptyList(),
+    val senderLabels: Map<String, String> = emptyMap(),
+    val people: List<String> = emptyList(),
+    val defaultCurrency: String,
+)
+
 class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
     private val filters = MutableStateFlow(ActivityFilters())
@@ -404,6 +421,34 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         .recoverAndRetry("TransactionsViewModel.spendSummary", container) {
         SpendSummaryState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpendSummaryState())
+
+    /**
+     * What the payment detail sheet needs (0.181.0): the lists its pickers offer, without the
+     * Activity feed's filtering, so Home and Search can host the sheet cheaply.
+     */
+    val detailContext: StateFlow<DetailSheetContext> = combine(
+        container.categoryRepository.observeAll(),
+        container.accountRepository.observeActive(),
+        container.senderLabelRepository.observeLabels(),
+    ) { categories, accounts, senderLabels ->
+        DetailSheetContext(
+            categories = categories,
+            accounts = accounts,
+            senderLabels = senderLabels,
+            people = PersonLists.assignable(
+                container.preferences.persons,
+                container.preferences.inactivePersons,
+                container.preferences.defaultPerson,
+            ),
+            defaultCurrency = container.preferences.defaultCurrency,
+        )
+    }.recoverAndRetry("TransactionsViewModel.detailContext", container) {
+        DetailSheetContext(defaultCurrency = container.preferences.defaultCurrency)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        DetailSheetContext(defaultCurrency = container.preferences.defaultCurrency),
+    )
 
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
@@ -574,6 +619,20 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     /** One saved row by id, for the full-screen editor; null when it no longer exists. */
     suspend fun loadTransaction(id: Long): Transaction? =
         container.transactionRepository.observeTransactions().first().firstOrNull { it.id == id }
+
+    /** The saved row as it changes (null once deleted): the detail sheet shows edits made from it. */
+    fun observeTransaction(id: Long): kotlinx.coroutines.flow.Flow<Transaction?> =
+        container.transactionRepository.observeTransactions()
+            .map { rows -> rows.firstOrNull { it.id == id } }
+            .distinctUntilChanged()
+
+    /** The account a new manual entry starts on ([com.xemmy.mmbank.domain.account.DefaultAccount]). */
+    suspend fun defaultAccountId(): Long? = runCatching {
+        com.xemmy.mmbank.domain.account.DefaultAccount.pick(
+            container.preferences.lastManualAccountId,
+            container.accountRepository.observeActive().first(),
+        )
+    }.getOrNull()
 
     /** Manual "Parse with AI" is offered only when the feature is on + a valid loopback endpoint is set. */
     val aiParsingConfigured: Boolean get() = container.localAiManager.isConfigured()
@@ -875,6 +934,118 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         container.categoryRepository.learnMapping(merchant, categoryId)
     }
 
+    // ---- Edit in place on the detail sheet (0.181.0) ----
+
+    private val _quickEdits = MutableStateFlow(QuickEdits())
+
+    /** The changes made on the open detail sheet, each with an Undo until the sheet closes. */
+    val quickEdits: StateFlow<QuickEdits> = _quickEdits
+
+    /**
+     * Picks a category from the detail sheet. The row (and its Pay Later split) is written now;
+     * the merchant rule waits for [commitQuickEdits], so an Undo leaves nothing behind.
+     */
+    fun quickSetCategory(transaction: Transaction, categoryId: Long?) = safeWrite("quickSetCategory") {
+        container.transactionRepository.setCategory(transaction.id, categoryId)
+        val inSplit = refileSplit(transaction)
+        _quickEdits.update {
+            it.record(QuickEdit(transaction, QuickField.CATEGORY, QuickValue.Id(categoryId), inSplit))
+        }
+    }
+
+    /** The category picker's "New category" on the detail sheet: saves it, then picks it. */
+    fun quickCreateCategory(
+        transaction: Transaction,
+        name: String,
+        colorHex: String,
+        icon: String,
+        monthlyCap: java.math.BigDecimal?,
+        parentCategoryId: Long?,
+    ) = safeWrite("quickCreateCategory") {
+        val category = createCategory(name, colorHex, icon, monthlyCap, parentCategoryId)
+        container.transactionRepository.setCategory(transaction.id, category.id)
+        val inSplit = refileSplit(transaction)
+        _quickEdits.update {
+            it.record(QuickEdit(transaction, QuickField.CATEGORY, QuickValue.Id(category.id), inSplit))
+        }
+    }
+
+    /** Files the row on an account from the detail sheet; the merchant's account rule waits for the close. */
+    fun quickAssignAccount(transaction: Transaction, accountId: Long?) = safeWrite("quickAssignAccount") {
+        container.transactionRepository.assignAccount(transaction.id, accountId)
+        _quickEdits.update { it.record(QuickEdit(transaction, QuickField.ACCOUNT, QuickValue.Id(accountId))) }
+    }
+
+    /** Sets who the payment was for from the detail sheet (a new name joins the saved list). */
+    fun quickSetPerson(transaction: Transaction, person: String?) = safeWrite("quickSetPerson") {
+        val name = person?.trim()?.takeIf { it.isNotEmpty() }
+        name?.let(container.preferences::addPerson)
+        container.transactionRepository.setPerson(transaction.id, name)
+        container.payLaterRepository.refileSplitOf(transaction.id, categoryChanged = false, personChanged = true)
+        _quickEdits.update { it.record(QuickEdit(transaction, QuickField.PERSON, QuickValue.person(name))) }
+    }
+
+    /**
+     * Puts [field] of [transactionId] back exactly as it was before the sheet changed it. A
+     * category comes back with its source and any AI suggestion, which picking one had cleared.
+     */
+    fun undoQuickEdit(transactionId: Long, field: QuickField) = safeWrite("undoQuickEdit") {
+        val edit = _quickEdits.value.find(transactionId, field) ?: return@safeWrite
+        val o = edit.original
+        val live = loadTransaction(transactionId) ?: return@safeWrite
+        val restored = when (field) {
+            QuickField.CATEGORY -> live.copy(
+                categoryId = o.categoryId,
+                categorySource = o.categorySource,
+                needsCategoryApproval = o.needsCategoryApproval,
+                suggestedCategoryName = o.suggestedCategoryName,
+                suggestedCategoryIcon = o.suggestedCategoryIcon,
+                suggestedCategoryColorHex = o.suggestedCategoryColorHex,
+            )
+            // Filing a row on an account clears "history only"; putting it back restores both.
+            QuickField.ACCOUNT -> live.copy(accountId = o.accountId, historyOnly = o.historyOnly)
+            QuickField.PERSON -> live.copy(person = o.person, personSource = o.personSource)
+        }
+        container.transactionRepository.update(restored)
+        if (field != QuickField.ACCOUNT) {
+            container.payLaterRepository.refileSplitOf(
+                transactionId,
+                categoryChanged = field == QuickField.CATEGORY,
+                personChanged = field == QuickField.PERSON,
+            )
+        }
+        _quickEdits.update { it.without(transactionId, field) }
+    }
+
+    /**
+     * The sheet has closed: learn what its changes teach (the merchant's category or account,
+     * which back-fills that merchant's unset rows) and forget the Undo list. It runs in the app's
+     * scope, so leaving the screen mid-way still finishes it.
+     */
+    fun commitQuickEdits() {
+        val edits = _quickEdits.getAndUpdate { QuickEdits() }
+        if (edits.isEmpty) return
+        val lessons = edits.lessons()
+        if (lessons.isEmpty()) return
+        container.launchInApp("TransactionsViewModel.commitQuickEdits") {
+            lessons.forEach { lesson ->
+                when (lesson) {
+                    is QuickLesson.Category -> {
+                        container.recordCategoryCorrection(lesson.original, lesson.categoryId)
+                        container.categoryRepository.learnMapping(lesson.merchant, lesson.categoryId)
+                    }
+                    is QuickLesson.Account ->
+                        container.merchantAccountRepository.learnMapping(lesson.merchant, lesson.accountId)
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        commitQuickEdits()
+        super.onCleared()
+    }
+
     fun delete(transactionId: Long) =
         safeWrite("delete") { container.transactionRepository.delete(transactionId) }
 
@@ -971,6 +1142,8 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             )
         )
         if (labelIds.isNotEmpty() && newId > 0) container.labelRepository.setLabels(newId, labelIds)
+        // The next manual entry starts on the same account; choosing "Unassigned" once forgets nothing.
+        if (accountId != null && newId > 0) container.preferences.lastManualAccountId = accountId
     }
 
     /** Saves both sides of a transfer/card payment the user typed in, as one linked pair. */

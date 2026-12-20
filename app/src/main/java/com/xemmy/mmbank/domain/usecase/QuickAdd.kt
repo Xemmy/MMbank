@@ -17,8 +17,9 @@ import java.math.BigDecimal
  * paid in cash is two taps and a number, not a trip through the app.
  *
  * The row lands on the user's cash account when there is one (preferring one
- * in the same currency), and unassigned otherwise, where the Unassigned
- * warning will surface it. It is an ordinary manual SPEND: visible in
+ * in the same currency), else on [build]'s `fallbackAccountId` (the account
+ * the last manual entry used, see `DefaultAccount`), and unassigned otherwise,
+ * where the Unassigned warning will surface it. It is an ordinary manual SPEND: visible in
  * Activity, editable and deletable like any other.
  */
 object QuickAdd {
@@ -38,6 +39,7 @@ object QuickAdd {
         currency: String,
         accounts: List<Account>,
         nowMillis: Long,
+        fallbackAccountId: Long? = null,
     ): Result {
         val amount = parseAmount(amountText)
             ?: return Result.Invalid("Enter an amount, like 12.50")
@@ -49,6 +51,7 @@ object QuickAdd {
         val merchant = merchantText.trim().take(MAX_MERCHANT_CHARS).takeIf { it.isNotBlank() }
         val cash = accounts.filter { it.type == AccountType.CASH && !it.archived }
         val account = cash.firstOrNull { it.currencyCode.equals(code, ignoreCase = true) } ?: cash.firstOrNull()
+            ?: accounts.firstOrNull { it.id == fallbackAccountId && !it.archived }
 
         return Result.Ok(
             Transaction(

@@ -1490,6 +1490,16 @@ class AppContainer(context: Context) {
     fun recordError(tag: String, throwable: Throwable) = Diagnostics.recordError(appContext, tag, throwable)
 
     /**
+     * Runs [block] in the app's own scope, for work that must finish after the screen that asked
+     * for it has gone (a closed detail sheet's lessons, 0.181.0). Failures are logged under [what].
+     */
+    fun launchInApp(what: String, block: suspend () -> Unit) {
+        applicationScope.launch {
+            runCatching { block() }.onFailure { recordError(what, it) }
+        }
+    }
+
+    /**
      * Where every real credit card stands today (see
      * [com.xemmy.mmbank.domain.account.CreditCardStatusCalculator]) -- feeds
      * the daily card-payment reminder. Balances come from the same

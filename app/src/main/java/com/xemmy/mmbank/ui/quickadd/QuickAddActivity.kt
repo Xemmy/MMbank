@@ -66,7 +66,10 @@ class QuickAddActivity : ComponentActivity() {
                     onSave = { amount, merchant, report ->
                         lifecycleScope.launch {
                             val accounts = runCatching { container.accountRepository.observeActive().first() }.getOrDefault(emptyList())
-                            when (val result = QuickAdd.build(amount, merchant, container.preferences.defaultCurrency, accounts, System.currentTimeMillis())) {
+                            when (val result = QuickAdd.build(
+                                amount, merchant, container.preferences.defaultCurrency, accounts, System.currentTimeMillis(),
+                                fallbackAccountId = com.xemmy.mmbank.domain.account.DefaultAccount.pick(container.preferences.lastManualAccountId, accounts),
+                            )) {
                                 is QuickAdd.Result.Invalid -> report(result.reason)
                                 is QuickAdd.Result.Ok -> runCatching { container.transactionRepository.recordManual(result.transaction) }
                                     .onSuccess {

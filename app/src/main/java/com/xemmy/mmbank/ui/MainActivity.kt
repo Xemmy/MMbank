@@ -580,6 +580,10 @@ private fun AppNavHost(
                 onOpenBackup = { navController.navigate("settings_backup") },
                 onOpenCashFlow = { navController.navigate(Routes.CASH_FLOW_DETAIL) },
                 onOpenAdvice = { navController.navigate(Routes.ADVICE) },
+                onOpenEditor = { id -> navController.navigate(Routes.transactionEditor(id)) },
+                onOpenMerchant = { merchant -> navController.navigate(Routes.merchantDetail(Uri.encode(merchant))) },
+                onSplitWithPayLater = { id -> navController.navigate(Routes.payLaterEditor(fromTransactionId = id)) },
+                onOpenAccountHistory = { accountId -> navController.navigate(Routes.accountHistory(accountId)) },
             )
         }
         // The optional args let Home and Accounts deep-link straight into the
@@ -808,8 +812,13 @@ private fun AppNavHost(
                             val tab = AppTab.values().firstOrNull { it.route == target.route }
                             if (tab != null) openTab(tab) else navController.navigate(target.route)
                         }
+                        // Opened in place by SearchScreen (the payment's detail sheet).
+                        is SearchTarget.Payment -> Unit
                     }
                 },
+                onOpenEditor = { id -> navController.navigate(Routes.transactionEditor(id)) },
+                onOpenMerchant = { m -> navController.navigate(Routes.merchantDetail(Uri.encode(m))) },
+                onSplitWithPayLater = { id -> navController.navigate(Routes.payLaterEditor(fromTransactionId = id)) },
             )
         }
         composable("rules") {
