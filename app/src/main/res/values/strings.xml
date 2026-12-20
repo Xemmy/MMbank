@@ -704,4 +704,37 @@
     <string name="advice_span_year">1 year</string>
     <string name="advice_span_years">%1$s years</string>
     <string name="advice_span_both">%1$s %2$s months</string>
+    <string name="import_plain">Import</string>
+    <plurals name="accounts_count">
+        <item quantity="one">%d account</item>
+        <item quantity="other">%d accounts</item>
+    </plurals>
+    <plurals name="delete_transactions_title">
+        <item quantity="one">Delete %d transaction?</item>
+        <item quantity="other">Delete %d transactions?</item>
+    </plurals>
+    <plurals name="auto_items_ready">
+        <item quantity="one">%d auto-categorized item ready</item>
+        <item quantity="other">%d auto-categorized items ready</item>
+    </plurals>
+    <plurals name="payments_by_shop">
+        <item quantity="one">%d payment can be filed by shop, in a few taps</item>
+        <item quantity="other">%d payments can be filed by shop, in a few taps</item>
+    </plurals>
+    <plurals name="items_to_review">
+        <item quantity="one">%d item to review</item>
+        <item quantity="other">%d items to review</item>
+    </plurals>
+    <plurals name="rule_also_matches">
+        <item quantity="one">Also matches %d other recorded transaction.</item>
+        <item quantity="other">Also matches %d other recorded transactions.</item>
+    </plurals>
+    <plurals name="rename_all_named">
+        <item quantity="one">Rename all %1$d transaction named “%2$s” to:</item>
+        <item quantity="other">Rename all %1$d transactions named “%2$s” to:</item>
+    </plurals>
+    <plurals name="import_messages">
+        <item quantity="one">Import %d message</item>
+        <item quantity="other">Import %d messages</item>
+    </plurals>
 </resources>

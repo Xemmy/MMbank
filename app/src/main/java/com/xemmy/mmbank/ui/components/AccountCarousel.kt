@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.LocalIndication
 import com.xemmy.mmbank.R
 import androidx.compose.ui.res.stringResource
@@ -131,7 +132,7 @@ private fun AllAccountsCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
-                "$accountCount account${if (accountCount == 1) "" else "s"}",
+                pluralStringResource(R.plurals.accounts_count, accountCount.toInt(), accountCount.toInt()),
                 color = Color.White.copy(alpha = 0.6f),
                 style = MaterialTheme.typography.bodySmall,
             )

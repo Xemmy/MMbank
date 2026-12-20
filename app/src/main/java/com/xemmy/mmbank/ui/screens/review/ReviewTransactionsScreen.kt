@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.review
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
@@ -201,7 +202,7 @@ private fun SortWithShopListCard(count: Int, onOpen: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
                 Text(
-                    "$count ${if (count == 1) "payment" else "payments"} can be filed by shop, in a few taps",
+                    pluralStringResource(R.plurals.payments_by_shop, count.toInt(), count.toInt()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )

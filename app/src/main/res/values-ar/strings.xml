@@ -740,4 +740,69 @@
     <string name="advice_span_year">سنة واحدة</string>
     <string name="advice_span_years">%1$s سنوات</string>
     <string name="advice_span_both">%1$s و%2$s أشهر</string>
+    <string name="import_plain">استيراد</string>
+    <plurals name="accounts_count">
+        <item quantity="zero">%d حساب</item>
+        <item quantity="one">حساب واحد</item>
+        <item quantity="two">حسابان</item>
+        <item quantity="few">%d حسابات</item>
+        <item quantity="many">%d حساباً</item>
+        <item quantity="other">%d حساب</item>
+    </plurals>
+    <plurals name="delete_transactions_title">
+        <item quantity="zero">حذف %d معاملة؟</item>
+        <item quantity="one">حذف معاملة واحدة؟</item>
+        <item quantity="two">حذف معاملتين؟</item>
+        <item quantity="few">حذف %d معاملات؟</item>
+        <item quantity="many">حذف %d معاملة؟</item>
+        <item quantity="other">حذف %d معاملة؟</item>
+    </plurals>
+    <plurals name="auto_items_ready">
+        <item quantity="zero">%d عنصر مصنّف تلقائياً جاهز</item>
+        <item quantity="one">عنصر واحد مصنّف تلقائياً جاهز</item>
+        <item quantity="two">عنصران مصنّفان تلقائياً جاهزان</item>
+        <item quantity="few">%d عناصر مصنّفة تلقائياً جاهزة</item>
+        <item quantity="many">%d عنصراً مصنّفاً تلقائياً جاهزاً</item>
+        <item quantity="other">%d عنصر مصنّف تلقائياً جاهز</item>
+    </plurals>
+    <plurals name="payments_by_shop">
+        <item quantity="zero">%d دفعة يمكن تصنيفها حسب المتجر بنقرات قليلة</item>
+        <item quantity="one">دفعة واحدة يمكن تصنيفها حسب المتجر بنقرات قليلة</item>
+        <item quantity="two">دفعتان يمكن تصنيفهما حسب المتجر بنقرات قليلة</item>
+        <item quantity="few">%d دفعات يمكن تصنيفها حسب المتجر بنقرات قليلة</item>
+        <item quantity="many">%d دفعة يمكن تصنيفها حسب المتجر بنقرات قليلة</item>
+        <item quantity="other">%d دفعة يمكن تصنيفها حسب المتجر بنقرات قليلة</item>
+    </plurals>
+    <plurals name="items_to_review">
+        <item quantity="zero">%d عنصر للمراجعة</item>
+        <item quantity="one">عنصر واحد للمراجعة</item>
+        <item quantity="two">عنصران للمراجعة</item>
+        <item quantity="few">%d عناصر للمراجعة</item>
+        <item quantity="many">%d عنصراً للمراجعة</item>
+        <item quantity="other">%d عنصر للمراجعة</item>
+    </plurals>
+    <plurals name="rule_also_matches">
+        <item quantity="zero">لا تطابق معاملات مسجّلة أخرى (%d).</item>
+        <item quantity="one">تطابق أيضاً معاملة مسجّلة أخرى واحدة.</item>
+        <item quantity="two">تطابق أيضاً معاملتين مسجّلتين أخريين.</item>
+        <item quantity="few">تطابق أيضاً %d معاملات مسجّلة أخرى.</item>
+        <item quantity="many">تطابق أيضاً %d معاملة مسجّلة أخرى.</item>
+        <item quantity="other">تطابق أيضاً %d معاملة مسجّلة أخرى.</item>
+    </plurals>
+    <plurals name="rename_all_named">
+        <item quantity="zero">إعادة تسمية %1$d معاملة باسم «%2$s» إلى:</item>
+        <item quantity="one">إعادة تسمية المعاملة الواحدة باسم «%2$s» (%1$d) إلى:</item>
+        <item quantity="two">إعادة تسمية المعاملتين باسم «%2$s» (%1$d) إلى:</item>
+        <item quantity="few">إعادة تسمية %1$d معاملات باسم «%2$s» إلى:</item>
+        <item quantity="many">إعادة تسمية %1$d معاملة باسم «%2$s» إلى:</item>
+        <item quantity="other">إعادة تسمية %1$d معاملة باسم «%2$s» إلى:</item>
+    </plurals>
+    <plurals name="import_messages">
+        <item quantity="zero">استيراد %d رسالة</item>
+        <item quantity="one">استيراد رسالة واحدة</item>
+        <item quantity="two">استيراد رسالتين</item>
+        <item quantity="few">استيراد %d رسائل</item>
+        <item quantity="many">استيراد %d رسالة</item>
+        <item quantity="other">استيراد %d رسالة</item>
+    </plurals>
 </resources>

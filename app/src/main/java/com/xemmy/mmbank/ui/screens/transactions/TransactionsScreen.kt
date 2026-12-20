@@ -957,7 +957,7 @@ private fun BulkModeBar(
     }
     if (deleteConfirmOpen) {
         DeleteWithIgnoreDialog(
-            title = "Delete $selectedCount transaction${if (selectedCount == 1) "" else "s"}?",
+            title = pluralStringResource(R.plurals.delete_transactions_title, selectedCount.toInt(), selectedCount.toInt()),
             // Bulk can't know which messages are captured, so the option is
             // always offered; manual entries simply have no text to mute.
             rawMessage = "bulk",

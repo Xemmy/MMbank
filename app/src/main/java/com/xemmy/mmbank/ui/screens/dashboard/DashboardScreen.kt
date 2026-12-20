@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.util.cardDueWhen
 import com.xemmy.mmbank.util.digestText
@@ -509,7 +510,7 @@ private fun ReviewBadgeCard(count: Int, onClick: () -> Unit) {
                 tint = MMTheme.colors.info,
             )
             Text(
-                "$count ${if (count == 1) "item" else "items"} to review",
+                pluralStringResource(R.plurals.items_to_review, count.toInt(), count.toInt()),
                 style = MaterialTheme.typography.titleSmall,
                 color = MMTheme.colors.textPrimary,
                 modifier = Modifier

@@ -5865,3 +5865,13 @@ Tracker K26 (Part K). Sixteenth slice of the Arabic work.
 - Still English: plural words inside longer sentences in a few screens.
 
 Not covered by CI: the cards on a device in Arabic (sentence flow, numbers inside right-to-left text), and a native read of the machine-drafted Arabic.
+
+## Arabic: counted sentences (0.178.1)
+CI pending.
+Tracker K27 (Part K). Seventeenth slice of the Arabic work.
+
+**What changed**
+- Ten sentences that built "N thing(s)" with an English "s" now use `pluralStringResource` with all six Arabic forms: the account count on the carousel, "Delete N transactions?", the auto-categorized and by-shop review banners, "N items to review", the rule's "Also matches N other transactions", "Rename all N transactions named …", "Import N messages" and the two Spending detail subtitles.
+- Still English: counted sentences built inside view models and a handful of multi-part sentences (Categories and People "move it/them", integrity "accounts match", goals status).
+
+Not covered by CI: how they read on a device in Arabic.

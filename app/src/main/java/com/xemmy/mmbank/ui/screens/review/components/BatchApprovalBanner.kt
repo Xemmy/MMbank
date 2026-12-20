@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.layout.Column
 import com.xemmy.mmbank.R
 import androidx.compose.ui.res.stringResource
@@ -53,7 +54,7 @@ fun BatchApprovalBanner(
                     .padding(horizontal = 12.dp),
             ) {
                 Text(
-                    "$count auto-categorized ${if (count == 1) "item" else "items"} ready",
+                    pluralStringResource(R.plurals.auto_items_ready, count.toInt(), count.toInt()),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )

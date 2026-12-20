@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -340,7 +341,7 @@ private fun SuggestedRuleCard(
                     if (count == 0) {
                         "Matches no other recorded transaction."
                     } else {
-                        "Also matches $count other recorded transaction${if (count == 1) "" else "s"}."
+                        pluralStringResource(R.plurals.rule_also_matches, count.toInt(), count.toInt())
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

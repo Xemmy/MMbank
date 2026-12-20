@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import android.net.Uri
@@ -132,7 +133,7 @@ fun SpendingDetailScreen(
                     MMCard(Modifier.fillMaxWidth()) {
                         ListRow(
                             title = "#" + share.label.name,
-                            subtitle = "${share.count} transaction${if (share.count == 1) "" else "s"}",
+                            subtitle = pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()),
                             trailing = { MoneySentenceText(listOf(money(share.amount, currency)), hidden = hidden, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary) },
                         )
                     }
@@ -157,7 +158,7 @@ internal fun CategoryRow(share: CategoryShare, currency: String, hidden: Boolean
     MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
         ListRow(
             title = share.category.name,
-            subtitle = "${share.count} transaction${if (share.count == 1) "" else "s"} · ${String.format(Locale.US, "%.0f", share.share)}%",
+            subtitle = pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()) + " · ${String.format(Locale.US, "%.0f", share.share)}%",
             leading = { Text(share.category.icon) },
             trailing = { MoneySentenceText(listOf(money(share.amount, currency)), hidden = hidden, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary) },
         )

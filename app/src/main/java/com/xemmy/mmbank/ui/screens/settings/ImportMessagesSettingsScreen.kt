@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -91,7 +92,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
             enabled = !viewModel.busy && viewModel.importInput.isNotBlank(),
         ) {
             val count = viewModel.pendingCount
-            Text(if (count > 0) "Import $count message${if (count == 1) "" else "s"}" else "Import")
+            Text(if (count > 0) pluralStringResource(R.plurals.import_messages, count.toInt(), count.toInt()) else stringResource(R.string.import_plain))
         }
         if (viewModel.busy) CircularProgressIndicator(Modifier.size(20.dp))
     }

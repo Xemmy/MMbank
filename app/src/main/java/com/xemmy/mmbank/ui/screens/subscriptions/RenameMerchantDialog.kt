@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,7 @@ fun RenameMerchantDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Rename all $count transaction${if (count == 1) "" else "s"} named \"$from\" to:",
+                    pluralStringResource(R.plurals.rename_all_named, count.toInt(), count.toInt(), from),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(
