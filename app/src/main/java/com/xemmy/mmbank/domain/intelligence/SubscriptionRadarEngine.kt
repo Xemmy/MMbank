@@ -296,7 +296,7 @@ object SubscriptionRadarEngine {
             }
             val active = mutableListOf<Found>()
             val possible = mutableListOf<Found>()
-            scanGroup(sorted, zone, active, possible)
+            scanGroup(sorted, zone, active, possible, LOOSE_VARIANCE_THRESHOLD)
             val clusters = amountClusters(sorted, AMOUNT_VARIANCE_THRESHOLD)
             val groupRegular = sorted.size >= MIN_OCCURRENCES && gapsFitACadence(sorted)
             val maxDeviation = maxDeviationPercent(sorted)
