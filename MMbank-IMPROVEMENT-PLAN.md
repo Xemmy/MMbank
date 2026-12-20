@@ -944,8 +944,8 @@ A review of 0.157.0 looked for gaps in shipped behaviour rather than new feature
 | J4 | Budgets shows spend that has no category on a "No category" line (it was in "All" but in no row, so the lines did not add up), tapping it opens the Uncategorized queue; the Spending page's Labels section says a transaction counts under every label it carries | 0.159.0 | ✅ 0.159.0 (CI run 50496114401 green) |
 | J5 | The Spending page's "Uncategorized" share (and Copilot's Uncategorized answers) open Activity with the rows that have no category; before they showed only rows filed under the seeded "Uncategorized" category, or, with none seeded, every row in the window | 0.159.1 | ✅ 0.159.1 (CI run 50499230339 green) |
 | J6 | Hide balances masks every amount on the Budgets screen (All, caps, "spent", "left"/"over", the cap sheet's hint) and draws the bars empty; before only the "No category" line was masked | 0.159.2 | ✅ 0.159.2 (CI run 50500968183 green) |
-| J7 | Hide balances masks "Edit categories" (each category's spent / cap / left, the carried-over line, the "not counted" notice) and the Insights category-budgets card, and draws their bars empty and quiet; before both printed every figure | 0.165.0 | ✅ 0.165.0 (CI run 50558530549 green) |
-| J8 | Monthly close: a late payment of last month's bill made this month no longer hides this month's own unpaid bill | 0.165.1 | ✅ 0.165.1 (CI run pending) |
+| J7 | Hide balances masks "Edit categories" (each category's spent / cap / left, the carried-over line, the "not counted" notice) and the Insights category-budgets card, and draws their bars empty and quiet; before both printed every figure | 0.165.0 | ✅ 0.165.0 (CI run 50558527286 green) |
+| J8 | Monthly close: a late payment of last month's bill made this month no longer hides this month's own unpaid bill | 0.165.1 | ✅ 0.165.1 (CI run 50559135300 green) |
 
 **Open, not taken up this round:**
 - Scheduled automatic backups (#67): needs a chosen folder (SAF) and a backup-key policy.

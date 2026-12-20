@@ -5563,7 +5563,7 @@ Not covered by CI: the new section on the coverage screen as rendered, accepting
 ## Hide balances masks "Edit categories" and the Insights budget card (0.165.0)
 Tracker J7 (Part J). This is the open item left after 0.159.2.
 
-CI green: run 50558530549 (commit 17efd9f): unit tests, debug APK and publish.
+CI green: run 50558527286 (commit 17efd9f): unit tests, debug APK and publish.
 
 **What was wrong**
 - With Hide balances on, "Edit categories" still printed each capped category's spent, cap and "left" figures, the "Includes … carried over" line and the "Not counted toward caps" amounts. The bars filled to their real length and turned amber or red. The Insights "Category budgets" card did the same for its top three.
@@ -5585,7 +5585,7 @@ Not covered by CI: both screens as rendered while masked, the toggle updating th
 ## Monthly close: a late bill payment no longer hides this month's bill (0.165.1)
 Tracker J8 (Part J). The open item left from the app review.
 
-CI: pending.
+CI green: run 50559135300 (commit 4019e4f): unit tests, debug APK and publish.
 
 **What was wrong**
 - The monthly close counts bills still due by the month's end that were not paid in the month. A payment made in the month counted as "paid", even when it settled the previous month's bill. October's DEWA bill (due 28 Oct) paid on 3 Nov moves the due date to 28 Nov, and the close then said "paid in November", so November's own unpaid bill was missing from the "bills still open" count.
