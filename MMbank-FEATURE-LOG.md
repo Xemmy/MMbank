@@ -5776,6 +5776,7 @@ Tracker K17 (Part K). First step of the right-to-left pass.
 Not covered by CI: the rest of the RTL pass needs a device: charts (should stay left-to-right in time), amount alignment, widgets.
 
 ## Arabic: widgets and nudge channels (0.177.2)
+CI green: run 50586601666.
 Tracker K18 (Part K). Eighth slice of the Arabic work.
 
 **What changed**
