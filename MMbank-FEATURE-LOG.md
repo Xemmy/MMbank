@@ -5699,6 +5699,8 @@ Tests: `StringResourcesTest` (four checks).
 Not covered by CI: the language picker, how Arabic text actually lays out on screen, and any RTL behaviour.
 
 ## Arabic: Settings screens (0.172.0)
+CI green: run 50582216296 (commit 667cb33): unit tests, debug APK and publish.
+
 Tracker K11 (Part K). Second slice of the Arabic work (see 0.171.0).
 
 **What changed**

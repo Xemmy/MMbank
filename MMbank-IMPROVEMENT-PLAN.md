@@ -969,7 +969,7 @@ Plan: section 7 of `MMbank-WHATS-LEFT.md`.
 | K8 | Automatic weekly encrypted backup into a folder the user picks (#67) | 0.169.0 | ✅ 0.169.0 (CI run 50578075222 green) |
 | K9 | One-time import of the last 90 days of the SMS inbox (#11), then a subscription rescan | 0.170.0 | ✅ 0.170.0 (CI run 50578567188 green) |
 | K10 | Arabic groundwork: per-app language (English / Arabic), the first strings moved to resources with an Arabic version, and a test that keeps the two in step | 0.171.0 | ✅ 0.171.0 (CI run 50581581918 green) — first slice, more screens to follow |
-| K11 | Arabic: Settings screens (Preferences, Backup, Import messages, AI, Categories & people, App PIN) moved to string resources with Arabic text | 0.172.0 | ✅ 0.172.0 (CI run pending) |
+| K11 | Arabic: Settings screens (Preferences, Backup, Import messages, AI, Categories & people, App PIN) moved to string resources with Arabic text | 0.172.0 | ✅ 0.172.0 (CI run 50582216296 green) |
 
 ## Where things stand after 0.99.0
 
