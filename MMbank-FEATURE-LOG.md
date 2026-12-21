@@ -6088,4 +6088,4 @@ Not covered by CI:
 - How the masked message text looks on Activity rows, the payment sheet, the Review card and the pickers (line breaks, right-to-left text with dots).
 - Bank messages the masker has not seen. A figure it misses stays visible; a reference it takes for an amount is dotted.
 
-CI: pending.
+CI: run 50706696421 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
