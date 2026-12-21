@@ -6128,4 +6128,4 @@ Not covered by CI:
 - How a suggested rule looks in Rules → Suggested rules, and "Test against history" on it.
 - A city printed after the shop (", DUBAI") stays exact, so the same alert from another city needs its own rule.
 
-CI: pending.
+CI: run 50709763312 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
