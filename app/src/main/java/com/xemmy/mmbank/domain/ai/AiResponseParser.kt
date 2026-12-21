@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.ai
 
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -45,7 +46,9 @@ object AiResponseParser {
         val intent = intentRaw.trim().lowercase().toBooleanStrictOrNull() ?: return null
         if (!intent) return AiParseResult(transactionIntent = false, amount = null, currency = null, merchant = null)
 
-        val amount = stringField(obj, "amount")?.toBigDecimalOrNull()
+        // The prompt asks for a JSON number, but a small local model can quote it ("1,250.00")
+        // or write Arabic digits: read it like a typed amount. Words ("AED 50") still fail closed.
+        val amount = stringField(obj, "amount")?.let(AmountInput::parse)
         val currency = (stringField(obj, "currency") ?: fallbackCurrency)?.trim()
         val merchant = stringField(obj, "merchant") ?: FALLBACK_MERCHANT
 

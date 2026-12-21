@@ -203,6 +203,29 @@ class AiResponseParserTest {
     }
 
     @Test
+    fun `a quoted grouped amount or Arabic digits are read like a typed amount`() {
+        val grouped = AiResponseParser.parse(
+            """{"transaction_intent": true, "amount": "1,250.00", "currency": "AED", "merchant": "Shop"}"""
+        )
+        assertEquals(BigDecimal("1250.00"), grouped?.amount)
+        val arabic = AiResponseParser.parse(
+            """{"transaction_intent": true, "amount": "\u0661\u0662\u0665\u066B\u0665\u0660", "currency": "AED", "merchant": "Shop"}"""
+        )
+        assertEquals(BigDecimal("125.50"), arabic?.amount)
+        val plain = AiResponseParser.parse(
+            """{"transaction_intent": true, "amount": "46.12", "currency": "AED", "merchant": "Shop"}"""
+        )
+        assertEquals(BigDecimal("46.12"), plain?.amount)
+    }
+
+    @Test
+    fun `an amount with words in it still fails closed`() {
+        assertNull(AiResponseParser.parse("""{"transaction_intent": true, "amount": "AED 50", "currency": "AED"}"""))
+        assertNull(AiResponseParser.parse("""{"transaction_intent": true, "amount": "about 50", "currency": "AED"}"""))
+        assertNull(AiResponseParser.parse("""{"transaction_intent": true, "amount": "-1,250.00", "currency": "AED"}"""))
+    }
+
+    @Test
     fun `no known category names leaves category fields null even if the model supplies them`() {
         val result = AiResponseParser.parse(
             """{"transaction_intent": true, "amount": 5, "currency": "USD", "merchant": "x", "category_name": "Groceries"}"""

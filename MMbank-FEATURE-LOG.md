@@ -6089,3 +6089,43 @@ Not covered by CI:
 - Bank messages the masker has not seen. A figure it misses stays visible; a reference it takes for an amount is dotted.
 
 CI: run 50706696421 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## AI-suggested rules that fit the next message (0.184.3)
+Tracker L16–L19 (Part L).
+
+**What changed**
+- When no rule reads a bank message and the AI does, the app stages a suggested rule, off until the user approves it in Rules. Before this release those rules often never fired:
+  - The rule was built on the raw SMS, but the parser matches rules against normalized text (line breaks and odd spaces collapsed, direction marks dropped, Arabic digits folded). A multi-line SMS, or one with a non-breaking space or Arabic digits, gave a rule that did not match even its own message.
+  - Every other word and number was copied exactly, so the next SMS of that kind, with a new date, time, balance or reference, did not match. Each one staged another near-identical suggestion.
+  - The amount was found by a plain text search, so it could land inside a date or a card ending ("Card ending 1250 … AED 1250"), or on the balance when the AI read the balance.
+  - The shop group excluded "." and ",", so "NOON.COM" never matched, and a shop at the very end of the message matched one letter.
+- Now (`AiSelfHealingRuleGenerator`):
+  - The rule is built and checked on `TextNormalizer` text, the text the parser uses.
+  - In the text around the fields, numbers, codes mixing letters and digits ("FT26355ABC12", "XXX1234", "21DEC26"), month names and AM/PM match any value; words stay exact. A code never takes part of a number ("AED5,000.00" stays "AED" and a number). When the currency is a 3-letter code, any 3-letter code matches, so the same alert in USD is read too.
+  - The amount is a whole number equal to the AI's amount: not a card ending or reference (`ParseGuards.isIdentifierAmount`), not after balance or limit words (`ParseGuards.introducesBalance`), and the one next to the currency first. If the AI read the balance, no rule is staged.
+  - The shop is read up to the text that follows it in the sample, and a shop that ends the message gets an end anchor. The check before staging now also requires the rule to read the same shop back.
+  - One-time-code and declined text never stages a rule (`ParseGuards.isNonTransaction`). Capture already keeps such messages from the AI; this is a second guard, because with free numbers a rule built on a code message would capture every later code.
+  - Two messages of the same shape give the same pattern, so the existing same-pattern check stages one suggestion.
+- The AI's reply (`AiResponseParser`) reads the amount like a typed amount (`AmountInput.parse`): a quoted "1,250.00" or Arabic digits are kept, where the whole reply used to be dropped. This also helps "Parse with AI" in the editor and the Settings test message. Words in the amount ("AED 50") still drop the reply.
+
+Tests:
+- `AiSelfHealingRuleGeneratorTest` (10 new, 18 in all) runs each staged rule through the real `TransactionParser`, as capture does once the rule is approved:
+  - a multi-line alert parses to its amount, currency, shop and direction;
+  - the next alert with a new amount, shop ("NOON.COM"), date, time and balance still matches, and so does the same alert in USD;
+  - two alerts of the same kind give the same pattern;
+  - a non-breaking space, a direction mark and Arabic digits;
+  - a balance is never the amount (no rule when the AI read the balance; the purchase's copy when they are equal);
+  - the amount is never a date part or a card ending;
+  - a shop that ends the message is read whole;
+  - references, masked cards and a balance glued to its code ("AED5,000.00") may change;
+  - a one-time code stages nothing;
+  - a notification title in front of the message still matches.
+- `AiResponseParserTest` (2 new): quoted grouped, Arabic-digit and plain quoted amounts; words or a negative amount still fail closed.
+- The generator and a copy of the parser's matching were also run on the local JDK over every case above before the push.
+
+Not covered by CI:
+- Replies from a real local or online model, and the bank SMS shapes the AI sees in practice.
+- How a suggested rule looks in Rules → Suggested rules, and "Test against history" on it.
+- A city printed after the shop (", DUBAI") stays exact, so the same alert from another city needs its own rule.
+
+CI: pending.
