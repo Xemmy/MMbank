@@ -43,4 +43,11 @@ class CategoryEditorFormStateTest {
     fun `capValue is null when unparseable`() {
         assertEquals(null, CategoryEditorFormState(monthlyCapText = "abc").capValue())
     }
+
+    @Test
+    fun `cap reads grouped and Arabic amounts`() {
+        assertEquals(BigDecimal("1500"), CategoryEditorFormState(monthlyCapText = "1,500").capValue())
+        assertEquals(BigDecimal("1500"), CategoryEditorFormState(monthlyCapText = "١٥٠٠").capValue())
+        assertTrue(CategoryEditorFormState(name = "Groceries", monthlyCapText = "١٬٥٠٠٫٥").isValid())
+    }
 }

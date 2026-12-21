@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.goals
 
+import com.xemmy.mmbank.util.AmountInput
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -392,7 +394,7 @@ private fun AddGoalDialog(
     var title by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("") }
     var icon by remember { mutableStateOf("🎯") }
-    val targetAmount = target.toDoubleOrNull()
+    val targetAmount = parseMoneyInput(target)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -422,8 +424,8 @@ private fun AddGoalDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = title.isNotBlank() && targetAmount != null && targetAmount > 0.0,
-                onClick = { onAdd(title, BigDecimal.valueOf(targetAmount ?: 0.0), icon) },
+                enabled = title.isNotBlank() && targetAmount != null && targetAmount.signum() > 0,
+                onClick = { onAdd(title, targetAmount ?: BigDecimal.ZERO, icon) },
             ) { Text(stringResource(R.string.categories_and_people_add)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
@@ -440,8 +442,8 @@ private fun AllocateSurplusDialog(
 ) {
     var expanded by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(goals.firstOrNull()) }
-    var amount by remember { mutableStateOf(surplus.toString()) }
-    val amountValue = amount.toDoubleOrNull()
+    var amount by remember { mutableStateOf(AmountInput.fieldText(surplus)) }
+    val amountValue = parseMoneyInput(amount)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -495,8 +497,8 @@ private fun AllocateSurplusDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = selected != null && amountValue != null && amountValue > 0.0,
-                onClick = { selected?.let { onAllocate(it.id, BigDecimal.valueOf(amountValue ?: 0.0)) } },
+                enabled = selected != null && amountValue != null && amountValue.signum() > 0,
+                onClick = { selected?.let { onAllocate(it.id, amountValue ?: BigDecimal.ZERO) } },
             ) { Text(stringResource(R.string.goals_allocate)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },

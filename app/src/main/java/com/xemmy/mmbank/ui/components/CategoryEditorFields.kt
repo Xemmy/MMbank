@@ -40,6 +40,8 @@ import com.xemmy.mmbank.domain.advice.SpendKind
 import com.xemmy.mmbank.domain.advice.SpendKindResolver
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import java.math.BigDecimal
 
 /** Hoisted state for [CategoryEditorFields] -- shared by [CategoryEditorDialog] and [CategoryPickerBottomSheet]'s create form. */
@@ -56,13 +58,12 @@ data class CategoryEditorFormState(
 /** Blank name, or a non-blank cap that fails to parse as a number. */
 fun CategoryEditorFormState.isValid(): Boolean {
     val cap = monthlyCapText.trim()
-    val capValid = cap.isBlank() || cap.toBigDecimalOrNull() != null
+    val capValid = cap.isBlank() || parseMoneyInput(cap) != null
     return name.isNotBlank() && capValid
 }
 
-/** Parses [CategoryEditorFormState.monthlyCapText]; null when blank or unparseable. */
-fun CategoryEditorFormState.capValue(): BigDecimal? =
-    monthlyCapText.trim().takeIf { it.isNotBlank() }?.toBigDecimalOrNull()
+/** Parses [CategoryEditorFormState.monthlyCapText] ("1,500", Arabic digits too); null when blank or unparseable. */
+fun CategoryEditorFormState.capValue(): BigDecimal? = parseMoneyInput(monthlyCapText)
 
 /**
  * The full category name/icon/color/cap/parent form, as a group of fields
@@ -79,7 +80,7 @@ fun CategoryEditorFields(
     showSpendKind: Boolean = false,
 ) {
     var parentMenuOpen by remember { mutableStateOf(false) }
-    val capValue = state.monthlyCapText.trim().takeIf { it.isNotBlank() }?.toBigDecimalOrNull()
+    val capValue = state.capValue()
     val capValid = state.monthlyCapText.isBlank() || capValue != null
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -183,7 +184,7 @@ fun CategoryEditorFields(
 
         OutlinedTextField(
             value = state.monthlyCapText,
-            onValueChange = { input -> if (input.all { it.isDigit() || it == '.' }) onStateChange(state.copy(monthlyCapText = input)) },
+            onValueChange = { input -> onStateChange(state.copy(monthlyCapText = sanitizeMoneyInput(input))) },
             label = { Text("Monthly cap ($currency, optional)") },
             supportingText = { Text("Leave blank for no budget. Alerts at 80% and again if you pass it.") },
             singleLine = true,

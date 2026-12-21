@@ -52,6 +52,12 @@ class ChargeFilterTest {
         assertTrue(m(tx(amount = "1200.00"), "1,200"))
     }
 
+    @Test fun `arabic digits search amounts too`() {
+        assertEquals("39.99", ChargeFilter.numericQuery("٣٩٫٩٩"))
+        assertEquals("1200", ChargeFilter.numericQuery("١٬٢٠٠"))
+        assertTrue(m(tx(amount = "39.99"), "٣٩٫٩٩"))
+    }
+
     @Test fun `a numeric query searches amounts, not sms digits`() {
         assertFalse(m(tx(amount = "10.00", raw = "card 4000"), "4000"))
     }
@@ -70,6 +76,16 @@ class ChargeFilterTest {
         val long = ChargeFilter.snippet(tx(raw = "x".repeat(200)), max = 20)!!
         assertEquals(20, long.length)
         assertTrue(long.endsWith("…"))
+    }
+
+    @Test fun `snippet masks the figures before it cuts the text`() {
+        val raw = "Paid AED 1,234.50 at Gym. Avl bal AED 9,876.00"
+        assertEquals("Paid AED •• at Gym. Avl bal AED ••", ChargeFilter.snippet(tx(raw = raw), figureMask = "••"))
+        assertEquals(raw, ChargeFilter.snippet(tx(raw = raw)))
+        // Cut where the first amount was: masking first means no part of it is left.
+        val cut = ChargeFilter.snippet(tx(raw = raw), max = 12, figureMask = "••")!!
+        assertEquals("Paid AED ••…", cut)
+        assertTrue(cut.none { it.isDigit() })
     }
 
     @Test fun `pickable finds a match older than the newest hundred`() {

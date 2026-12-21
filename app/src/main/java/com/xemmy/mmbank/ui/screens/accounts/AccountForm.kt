@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.util.Digits
+import com.xemmy.mmbank.util.AmountInput
 
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
@@ -14,7 +16,7 @@ import java.time.ZoneId
  * balance-adjust dialog so the two never disagree about what "1,000" means.
  */
 internal fun parseMoneyInput(raw: String): BigDecimal? =
-    com.xemmy.mmbank.util.AmountInput.parse(raw)
+    AmountInput.parse(raw)
 
 /** Human name for an account type, for pickers and labels. */
 internal fun accountTypeLabel(type: AccountType, say: Say = Say.English): String = when (type) {
@@ -71,9 +73,8 @@ internal enum class AccountField {
     NAME, CURRENCY, OPENING, CREDIT_LIMIT, STATEMENT_DAY, DUE_DAY, OUTSTANDING, INSTALLMENT, PROFIT_RATE, MATURITY, FX_TOLERANCE,
 }
 
-/** "8", "8%" or "7,5" -> 8.0 / 7.5; null when blank or not a number. */
-internal fun parseFxTolerance(raw: String): Double? =
-    raw.trim().removeSuffix("%").trim().replace(',', '.').toDoubleOrNull()?.takeIf { !it.isNaN() }
+/** "8", "8%", "7,5" or "٧٫٥٪" -> 8.0 / 7.5; null when blank or not a number. */
+internal fun parseFxTolerance(raw: String): Double? = AmountInput.percent(raw)
 
 internal object AccountFormValidator {
 
@@ -107,7 +108,7 @@ internal object AccountFormValidator {
                 put(AccountField.INSTALLMENT, notANumber)
             }
             if (input.profitRate.isNotBlank()) {
-                val rate = input.profitRate.trim().removeSuffix("%").trim().toDoubleOrNull()
+                val rate = AmountInput.percent(input.profitRate)
                 if (rate == null || rate < 0) put(AccountField.PROFIT_RATE, say("accounts_error_rate", "A rate like 5.49"))
             }
             if (input.maturity.isNotBlank() && parseIsoDate(input.maturity) == null) {
@@ -125,7 +126,7 @@ internal object AccountFormValidator {
     fun apply(existing: Account, input: AccountFormInput, zone: ZoneId = ZoneId.systemDefault()): Account {
         val type = input.type
         fun text(s: String) = s.trim().takeIf { it.isNotEmpty() }
-        fun day(s: String) = s.trim().toIntOrNull()?.takeIf { it in 1..31 }
+        fun day(s: String) = AmountInput.wholeNumber(s)?.takeIf { it in 1..31 }
         val card = type.isCreditCard()
         val loan = type.isLoan()
         return existing.copy(
@@ -145,7 +146,7 @@ internal object AccountFormValidator {
             dueDayOfMonth = if (card || loan) day(input.dueDay) else null,
             outstandingBalance = if (loan) parseMoneyInput(input.outstanding) else null,
             nextInstallmentAmount = if (loan) parseMoneyInput(input.nextInstallment) else null,
-            profitRatePa = if (loan) input.profitRate.trim().removeSuffix("%").trim().toDoubleOrNull() else null,
+            profitRatePa = if (loan) AmountInput.percent(input.profitRate) else null,
             maturityDateMillis = if (loan) {
                 parseIsoDate(input.maturity)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
             } else {
@@ -156,16 +157,16 @@ internal object AccountFormValidator {
         )
     }
 
-    /** "4321, *8765 ,  12" -> "4321, 8765": digits only, at least 3, de-duplicated. Null when nothing's left. */
+    /** "4321, *8765 ,  12" -> "4321, 8765": digits only (Arabic digits read as 0-9), at least 3, de-duplicated. Null when nothing's left. */
     fun normalizeCardEndings(raw: String): String? =
         raw.split(',', ';', '/', '\n', ' ')
-            .map { it.filter(Char::isDigit) }
+            .map { Digits.only(it) }
             .filter { it.length >= 3 }
             .distinct()
             .joinToString(", ")
             .takeIf { it.isNotEmpty() }
 
-    private fun isDayOrBlank(s: String) = s.isBlank() || s.trim().toIntOrNull()?.let { it in 1..31 } == true
+    private fun isDayOrBlank(s: String) = s.isBlank() || AmountInput.wholeNumber(s)?.let { it in 1..31 } == true
 
     private fun parseIsoDate(s: String): LocalDate? = runCatching { LocalDate.parse(s.trim()) }.getOrNull()
 }

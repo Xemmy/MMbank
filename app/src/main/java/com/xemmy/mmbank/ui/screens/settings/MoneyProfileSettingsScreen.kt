@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.util.Digits
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -161,7 +162,7 @@ fun MoneyProfileSettingsScreen(
                 OutlinedTextField(
                     value = paydayText,
                     onValueChange = { input ->
-                        val digits = input.filter { it.isDigit() }.take(2)
+                        val digits = Digits.only(input).take(2)
                         paydayText = digits
                         val day = digits.toIntOrNull() ?: 0
                         viewModel.setPayday(if (day in 1..31) day else 0)

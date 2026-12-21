@@ -1,6 +1,6 @@
 package com.xemmy.mmbank.ui.designsystem
 
-import com.xemmy.mmbank.util.Digits
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 
 /** Shown under a money field that holds something that isn't an amount. */
@@ -11,7 +11,7 @@ private val PLAIN_AMOUNT = Regex("""^\d*\.?\d+$|^\d+\.$""")
 private val GROUPED_AMOUNT = Regex("""^(?:\d{1,2}(,\d{2})+,\d{3}|\d{1,3}(,\d{3})+)(\.\d+)?$""")
 
 /** ASCII digits, and the Arabic decimal/thousands marks as "." and ",", from an Arabic keypad. */
-private fun asciiAmount(text: String): String = Digits.fold(text).replace('\u066B', '.').replace('\u066C', ',')
+private fun asciiAmount(text: String): String = AmountInput.ascii(text)
 
 /**
  * Parses what a person typed into an amount. Accepts "125.50", ".5", "1,250.50",

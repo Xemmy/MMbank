@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
+import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.util.rememberSay
 
 import androidx.compose.ui.res.stringResource
@@ -639,10 +641,11 @@ private fun GoalEditDialog(
     onSave: (Double, Double) -> Unit,
 ) {
     var target by remember {
-        mutableStateOf(if (goal.targetAmount > 0.0) goal.targetAmount.toLong().toString() else "")
+        // fieldText keeps cents: toLong() cut 1500.50 to 1500 and a plain Save stored that.
+        mutableStateOf(if (goal.targetAmount > 0.0) AmountInput.fieldText(goal.targetAmount) else "")
     }
     var monthly by remember {
-        mutableStateOf(if (goal.monthlySaving > 0.0) goal.monthlySaving.toLong().toString() else "")
+        mutableStateOf(if (goal.monthlySaving > 0.0) AmountInput.fieldText(goal.monthlySaving) else "")
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -666,8 +669,8 @@ private fun GoalEditDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = target.toDoubleOrNull()?.let { it > 0.0 } == true || target.isBlank(),
-                onClick = { onSave(target.toDoubleOrNull() ?: 0.0, monthly.toDoubleOrNull() ?: 0.0) },
+                enabled = parseMoneyInput(target)?.let { it.signum() > 0 } == true || target.isBlank(),
+                onClick = { onSave(parseMoneyInput(target)?.toDouble() ?: 0.0, parseMoneyInput(monthly)?.toDouble() ?: 0.0) },
             ) { Text(stringResource(R.string.preferences_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },

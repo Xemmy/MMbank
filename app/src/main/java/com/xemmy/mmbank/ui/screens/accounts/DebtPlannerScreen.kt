@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 
 import com.xemmy.mmbank.ui.util.rememberSay
 
@@ -114,7 +115,7 @@ internal fun computeDebtPlan(
             unconverted += c.name
             return@mapNotNull null
         }
-        val apr = row.aprInput.toDoubleOrNull()?.takeIf { it >= 0.0 }
+        val apr = com.xemmy.mmbank.util.AmountInput.percent(row.aprInput)?.takeIf { it >= 0.0 }
         if (apr == null) unknownRate += c.name
         DebtPayoffSimulator.Debt(c.accountId, c.name, owed, apr ?: 0.0, minimum)
     }
@@ -207,15 +208,15 @@ class DebtPlannerViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DebtPlannerUiState())
 
     fun setApr(accountId: Long, input: String) {
-        aprOverrides.value = aprOverrides.value + (accountId to input.filter { it.isDigit() || it == '.' })
+        aprOverrides.value = aprOverrides.value + (accountId to sanitizeMoneyInput(input))
     }
 
     fun setMinimum(accountId: Long, input: String) {
-        minimumOverrides.value = minimumOverrides.value + (accountId to input.filter { it.isDigit() || it == '.' })
+        minimumOverrides.value = minimumOverrides.value + (accountId to sanitizeMoneyInput(input))
     }
 
     fun setBudget(input: String) {
-        val clean = input.filter { it.isDigit() || it == '.' }
+        val clean = sanitizeMoneyInput(input)
         budget.value = clean
         container.preferences.debtPlannerBudget = clean
     }

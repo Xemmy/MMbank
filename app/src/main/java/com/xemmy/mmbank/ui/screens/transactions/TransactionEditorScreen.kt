@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.util.messageText
 
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -387,7 +389,7 @@ private fun EditorBody(
                 existing.rawMessage?.takeIf { it.isNotBlank() }?.let { raw ->
                     HorizontalDivider(color = MMTheme.colors.borderSubtle)
                     Text(stringResource(R.string.transaction_editor_original_message), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
-                    Text(raw, style = MaterialTheme.typography.bodySmall)
+                    Text(messageText(raw, LocalHideBalances.current), style = MaterialTheme.typography.bodySmall)
                 }
                 OutlinedButton(onClick = { deleteOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.transaction_editor_delete_transaction), color = MMTheme.colors.danger)

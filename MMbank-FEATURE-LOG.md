@@ -6042,3 +6042,50 @@ Not covered by CI:
 - The editor's kind and account dropdown labels in Arabic.
 
 CI: run 50669110270 green. The first APK attempt hit the KSP "plugin not found" infrastructure error, and a re-run of the failed jobs passed; the unit tests were green on the first attempt.
+
+
+## Bug fixes: Arabic-keyboard numbers, number prefills and SMS figures with Hide balances (0.184.2)
+Tracker L12–L15 (Part L).
+
+**What changed**
+- Numbers typed on an Arabic keyboard are read everywhere. `AmountInput.ascii` turns Arabic-Indic and Extended digits into 0–9, "٫" into ".", "٬" and "،" into ",", "٪" into "%", and drops invisible direction marks. `AmountInput.wholeNumber` and `AmountInput.percent` read days, counts and rates through it.
+  - Before: amount and rate fields dropped "٫" as you typed, and their parse (`toDoubleOrNull`/`toBigDecimalOrNull`, 0–9 only) rejected Arabic digits, so an amount typed on an Arabic keyboard was refused or lost its decimals. Digit-only fields kept Arabic digits as typed: a card ending saved as "١٢٣٤" never matched the bank's "1234".
+  - Money fields now filter what you type with `sanitizeMoneyInput` (digits, grouping commas and one dot, Arabic ones converted) and read it as an amount ("1,250.50", lakh grouping, Arabic digits). This covers the monthly budget, a new bill, a new goal and the goal surplus, the goal editor in Insights, the rewards spend boxes, the debt planner's minimums and budget, the category cap and Search.
+  - Rates read Arabic digits, "٫" and "٪": the account form's profit rate and FX tolerance, and the debt planner's rates.
+  - Digit-only fields convert Arabic digits to 0–9 as you type (`Digits.only`), and whole numbers are read with `wholeNumber`: card endings, quick add's last digits, the statement and due days, the payday, Pay Later's payment count, the quick split's other count, the AI daily limit (now at most 6 digits), rule priority and a new bill's "due in days".
+  - Charge search (subscriptions) finds "١٢٠" as the amount 120.
+- The subscription form read "1,250" as 1.25, because it swapped every comma for a dot. It now reads amounts with `AmountInput.parse` like the other forms: "1,250" is 1250 and "39,9" is 39.90.
+- Number prefills:
+  - The Insights goal editor cut a target of 1,500.50 to "1500", and a plain Save stored the cut value.
+  - The monthly budget prefill showed "1.0E7" for 10,000,000.
+  - The goal surplus could show "2976.4300000000003".
+  - `AmountInput.fieldText` now writes cents without float noise or an exponent, and zero as "0" on every runtime.
+- Hide balances also masks the money figures inside the bank's message text. `MessageAmountMask` (`domain/parser`) replaces these with the same dots as every other amount:
+  - amounts next to a currency, before or after, with or without a space ("AED 1,234.50", "Dhs.40", "$9.99", "125 درهم", "١٢٥٫٥٠ د.إ");
+  - figures after a balance, limit or amount word ("Avl bal 9,876", "رصيد");
+  - figures with two decimals or thousands groups.
+  Card endings ("XXX1234", "ending 1234"), references, one-time codes, dates, times, phone numbers and IBANs stay readable, so you can still tell which card and which day.
+- The masking applies to Activity rows, the payment sheet's Message row, the editor's original message, the Review card (which also skips its amount highlight while hidden), capture duplicates, the subscription charge pickers, ignored-message samples in Import messages and AI rule suggestions. For the pickers, `ChargeFilter.snippet(figureMask =)` masks before it cuts the line, so a cut can't leave part of an amount. The capture and AI logs in Settings stay unmasked, as diagnostics.
+
+Tests:
+- `MessageAmountMaskTest` (9 tests) covers:
+  - UAE card messages, Arabic messages and Arabic digits;
+  - currency before or after the amount, balance words, and decimals or groups without a currency;
+  - what stays visible: card endings, refs, OTPs, dates, times, phone numbers and IBAN;
+  - words that contain a currency code ("Mrs 500", "try 2 hours");
+  - text with no figure returned as is, and a custom mask.
+  The patterns and every case were also run on the local JDK (37 cases, 0 failures) before the push.
+- `AmountInputTest`: Arabic keyboard numbers, whole numbers, percentages, and `fieldText` (no float noise, no exponent, zero as "0").
+- `SubscriptionFormTest`: grouped and Arabic amounts.
+- `ChargeFilterTest`: Arabic digits search amounts, and `snippet` masks before it cuts.
+- `AccountFormTest`: Arabic limits, days, card endings and rates.
+- `CategoryEditorFormStateTest`: the cap reads grouped and Arabic amounts.
+- `FormatTest`: `messageText`.
+- `HideBalancesLintTest`: in a screen file under `ui/screens`, every place that shows message text (`rawMessage?.let`/`takeIf`, `sampleText?.let`, `ChargeFilter.snippet(`) is matched by a `messageText(` or `figureMask =` mask. The counter has its own test.
+
+Not covered by CI:
+- Typing on a real Arabic keyboard: which marks it sends, and the fields' filtering as you type.
+- How the masked message text looks on Activity rows, the payment sheet, the Review card and the pickers (line breaks, right-to-left text with dots).
+- Bank messages the masker has not seen. A figure it misses stays visible; a reference it takes for an amount is dotted.
+
+CI: pending.

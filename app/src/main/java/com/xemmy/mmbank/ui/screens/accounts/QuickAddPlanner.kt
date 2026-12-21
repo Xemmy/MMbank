@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.util.Digits
 
 import com.xemmy.mmbank.domain.account.AccountMerge
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
@@ -66,7 +67,7 @@ private fun BigDecimal.money(): BigDecimal = setScale(2, RoundingMode.HALF_UP)
 internal object QuickAddPlanner {
 
     private fun toFormInput(input: QuickAddInput): AccountFormInput {
-        val digits = input.lastDigits.filter(Char::isDigit)
+        val digits = Digits.only(input.lastDigits)
         return AccountFormInput(
             name = input.name,
             type = input.type,

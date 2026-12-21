@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.util.Digits
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -125,7 +126,7 @@ fun AiSettingsScreen(
 
         OutlinedTextField(
             value = viewModel.aiDailyRequestLimitInput,
-            onValueChange = { viewModel.aiDailyRequestLimitInput = it.filter(Char::isDigit) },
+            onValueChange = { viewModel.aiDailyRequestLimitInput = Digits.only(it).take(6) },
             label = { Text(stringResource(R.string.ai_daily_automatic_parsing_limit)) },
             supportingText = {
                 Text(

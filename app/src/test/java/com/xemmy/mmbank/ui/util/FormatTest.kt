@@ -24,6 +24,12 @@ class FormatTest {
     }
 
     @Test
+    fun `messageText masks the figures in an SMS only when hidden`() {
+        assertEquals("AED $AMOUNT_MASK at X", messageText("AED 125.50 at X", hidden = true))
+        assertEquals("AED 125.50 at X", messageText("AED 125.50 at X", hidden = false))
+    }
+
+    @Test
     fun `asMoneyWhole still splits cleanly for the AmountText typography`() {
         val display = 22739.90.asMoneyWhole("AED")
         assertEquals(MoneyParts("22,740", "AED"), splitMoneyDisplay(display))

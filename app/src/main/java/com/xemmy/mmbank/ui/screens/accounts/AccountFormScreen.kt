@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.util.Digits
 
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -276,14 +277,14 @@ internal fun AccountDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         CompactField(
                             value = statementDay,
-                            onValueChange = { statementDay = it.filter(Char::isDigit).take(2) },
+                            onValueChange = { statementDay = Digits.only(it).take(2) },
                             label = stringResource(R.string.accounts_statement_day),
                             error = errorFor(AccountField.STATEMENT_DAY, statementDay),
                             modifier = Modifier.weight(1f),
                         )
                         CompactField(
                             value = dueDay,
-                            onValueChange = { dueDay = it.filter(Char::isDigit).take(2) },
+                            onValueChange = { dueDay = Digits.only(it).take(2) },
                             label = stringResource(R.string.accounts_payment_due_day),
                             error = errorFor(AccountField.DUE_DAY, dueDay),
                             modifier = Modifier.weight(1f),
@@ -383,7 +384,7 @@ internal fun AccountDialog(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         CompactField(
                             value = dueDay,
-                            onValueChange = { dueDay = it.filter(Char::isDigit).take(2) },
+                            onValueChange = { dueDay = Digits.only(it).take(2) },
                             label = stringResource(R.string.accounts_due_day_1_31),
                             error = errorFor(AccountField.DUE_DAY, dueDay),
                             modifier = Modifier.weight(1f),

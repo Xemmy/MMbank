@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.ui.res.pluralStringResource
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.util.messageText
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -148,6 +150,7 @@ private fun SummaryLine(label: String, count: Int) {
 
 @Composable
 private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
+    val hidden = LocalHideBalances.current
     val ignored by viewModel.ignored.collectAsStateWithLifecycle()
 
     Text(
@@ -189,7 +192,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            pattern.sample,
+                            messageText(pattern.sample, hidden),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 3,
                             overflow = TextOverflow.Ellipsis,

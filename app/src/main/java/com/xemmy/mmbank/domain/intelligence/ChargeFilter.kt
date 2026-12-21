@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.parser.MessageAmountMask
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -14,7 +16,7 @@ object ChargeFilter {
 
     /** A query that is only a number ("39.99", "40", "1,200") searches amounts, not text. */
     fun numericQuery(query: String): String? {
-        val q = query.trim().replace(",", "")
+        val q = AmountInput.ascii(query).trim().replace(",", "")
         return q.takeIf { it.isNotEmpty() && it.matches(Regex("\\d+(\\.\\d*)?")) }
     }
 
@@ -46,9 +48,14 @@ object ChargeFilter {
         return typed.compareTo(amount) == 0
     }
 
-    /** A short single-line excerpt of the SMS for list rows, or null with none. */
-    fun snippet(tx: Transaction, max: Int = 90): String? {
-        val text = tx.rawMessage?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    /**
+     * A short single-line excerpt of the SMS for list rows, or null with none.
+     * With a [figureMask] (Hide balances on) its money figures are replaced
+     * first, so cutting the line can never leave part of an amount showing.
+     */
+    fun snippet(tx: Transaction, max: Int = 90, figureMask: String? = null): String? {
+        val raw = tx.rawMessage?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val text = if (figureMask == null) raw else MessageAmountMask.mask(raw, figureMask)
         return if (text.length <= max) text else text.take(max - 1).trimEnd() + "…"
     }
 

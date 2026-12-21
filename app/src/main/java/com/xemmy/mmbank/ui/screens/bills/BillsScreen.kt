@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.bills
 
+import com.xemmy.mmbank.util.AmountInput
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -477,8 +479,8 @@ private fun AddBillDialog(
     var dueInDays by remember { mutableStateOf("7") }
     var recurrence by remember { mutableStateOf<BillRecurrence?>(BillRecurrence.MONTHLY) }
     var expanded by remember { mutableStateOf(false) }
-    val amountValue = amount.toDoubleOrNull()
-    val dueInDaysValue = dueInDays.toLongOrNull()
+    val amountValue = parseMoneyInput(amount)
+    val dueInDaysValue = AmountInput.wholeNumber(dueInDays)?.toLong()
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -536,10 +538,10 @@ private fun AddBillDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && amountValue != null && amountValue > 0.0 &&
+                enabled = name.isNotBlank() && amountValue != null && amountValue.signum() > 0 &&
                     dueInDaysValue != null,
                 onClick = {
-                    onAdd(name, BigDecimal.valueOf(amountValue ?: 0.0), dueInDaysValue ?: 0L, recurrence)
+                    onAdd(name, amountValue ?: BigDecimal.ZERO, dueInDaysValue ?: 0L, recurrence)
                 },
             ) { Text(stringResource(R.string.categories_and_people_add)) }
         },

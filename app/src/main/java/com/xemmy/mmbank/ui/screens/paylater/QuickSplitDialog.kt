@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -117,7 +118,7 @@ fun QuickSplitDialog(
                     OutlinedTextField(
                         value = otherText,
                         onValueChange = { text ->
-                            otherText = text.filter { it.isDigit() }.take(2)
+                            otherText = Digits.only(text).take(2)
                             count = otherText.toIntOrNull() ?: 0
                         },
                         label = { Text(stringResource(R.string.quick_split_dialog_number_of_payments)) },

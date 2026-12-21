@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.search
 
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
@@ -129,7 +130,8 @@ object GlobalSearch {
         zone: ZoneId,
         hideAmounts: Boolean,
     ): List<SearchResult> {
-        val queryAmount = if (words.size == 1) q.toBigDecimalOrNull()?.takeIf { it.signum() > 0 } else null
+        // "1,250" and Arabic digits ("١٢٠٫٥") are amounts too.
+        val queryAmount = if (words.size == 1) parseMoneyInput(q)?.takeIf { it.signum() > 0 } else null
         return transactions
             .sortedByDescending { it.timestampMillis }
             .mapNotNull { tx ->

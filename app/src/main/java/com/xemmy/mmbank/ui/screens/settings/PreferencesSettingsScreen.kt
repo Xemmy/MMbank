@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +46,7 @@ fun PreferencesSettingsScreen(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = viewModel.monthlySpendBudgetInput,
-                onValueChange = { viewModel.monthlySpendBudgetInput = it.filter { c -> c.isDigit() || c == '.' } },
+                onValueChange = { viewModel.monthlySpendBudgetInput = sanitizeMoneyInput(it) },
                 label = { Text(stringResource(R.string.preferences_monthly_spend_budget)) },
                 supportingText = { Text(stringResource(R.string.preferences_drives_the_activity_tab_s)) },
                 singleLine = true,

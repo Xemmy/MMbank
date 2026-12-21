@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.util.Digits
 
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -114,7 +115,7 @@ internal fun QuickAddAccountSheet(
             }
             OutlinedTextField(
                 value = input.lastDigits,
-                onValueChange = { input = input.copy(lastDigits = it.filter(Char::isDigit).take(24)) },
+                onValueChange = { input = input.copy(lastDigits = Digits.only(it).take(24)) },
                 label = { Text(stringResource(R.string.quick_add_account_sheet_last_digits_optional)) },
                 supportingText = { Text(stringResource(R.string.quick_add_account_sheet_lets_the_app_recognise_it)) },
                 singleLine = true,

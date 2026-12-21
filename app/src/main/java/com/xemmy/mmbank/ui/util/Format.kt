@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.util
 
 import java.math.BigDecimal
+import com.xemmy.mmbank.domain.parser.MessageAmountMask
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -48,6 +49,13 @@ fun Double.asMoneyWhole(currencyCode: String): String =
 
 /** What the hide-balances toggle shows instead of any amount. */
 const val AMOUNT_MASK = "••••••"
+
+/**
+ * A bank message as a screen shows it: with Hide balances on ([hidden]) its money figures
+ * are masked like every other amount, while card endings, dates and references stay readable.
+ */
+fun messageText(message: String, hidden: Boolean): String =
+    if (hidden) MessageAmountMask.mask(message, AMOUNT_MASK) else message
 
 /** All maskable money rendering goes through this so the eye toggle works everywhere. */
 fun Double.asMoneyOrMask(currencyCode: String, hidden: Boolean): String =

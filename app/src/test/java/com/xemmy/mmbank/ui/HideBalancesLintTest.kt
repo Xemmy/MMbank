@@ -13,6 +13,10 @@ import org.junit.Test
  * The allowed files show figures the user explicitly asked for, on purpose:
  * - the Copilot's answer to a typed question (an answer of dots would be useless);
  * - the "saved" message echoing the budget the user just typed in Settings.
+ *
+ * The bank's own message text carries amounts and balances too, so a screen that shows it
+ * (`rawMessage?.let`, an AI rule's `sampleText?.let`, `ChargeFilter.snippet`) masks it with
+ * `messageText(text, hidden)` or `figureMask =`, one per message shown.
  */
 class HideBalancesLintTest {
 
@@ -64,6 +68,40 @@ class HideBalancesLintTest {
         assertEquals(1, unmaskedCalls("""x = designsystem.moneyLabel(listOf(1, 2).sum(), "a,b")"""))
         assertEquals(0, unmaskedCalls("""fun moneyLabel(amount: Double, code: String)"""))
         assertEquals(1, unmaskedCalls("""moneyLabelWhole(total, cur)"""))
+    }
+
+    private val messageShown = Regex("""(?:rawMessage|sampleText)\?\.(?:let|takeIf)\b|ChargeFilter\.snippet\(""")
+    private val messageMasked = Regex("""(?<![A-Za-z0-9_])messageText\(|figureMask\s*=""")
+
+    internal fun maskedMessages(src: String): Int = messageMasked.findAll(src).count()
+
+    internal fun unmaskedMessages(src: String): Int =
+        maxOf(0, messageShown.findAll(src).count() - maskedMessages(src))
+
+    @Test fun `the message counter pairs each shown message with a mask`() {
+        assertEquals(1, unmaskedMessages("""tx.rawMessage?.let { Text(it) }"""))
+        assertEquals(1, unmaskedMessages("""tx.rawMessage?.takeIf { it.isNotBlank() }?.let { Text(it) }"""))
+        assertEquals(0, unmaskedMessages("""tx.rawMessage?.let { Text(messageText(it, hidden)) }"""))
+        assertEquals(1, unmaskedMessages("""rule.sampleText?.let { Text(it) }"""))
+        assertEquals(1, unmaskedMessages("""ChargeFilter.snippet(tx)?.let { Text(it) }"""))
+        assertEquals(0, unmaskedMessages("""ChargeFilter.snippet(tx, figureMask = mask)?.let { Text(it) }"""))
+        assertEquals(1, unmaskedMessages("""a.rawMessage?.let { Text(messageText(it, h)) }; b.rawMessage?.let { Text(it) }"""))
+    }
+
+    @Test fun `every message text on a screen honours Hide balances`() {
+        val root = root()
+        val files = File(root, "ui/screens").walkTopDown()
+            .filter { it.isFile && it.extension == "kt" && !it.name.endsWith("ViewModel.kt") }
+            .map { it.relativeTo(root).invariantSeparatorsPath to it.readText() }
+            .toList()
+        val problems = files.mapNotNull { (file, src) ->
+            unmaskedMessages(src).takeIf { it > 0 }
+                ?.let { "$file shows $it message text(s) without messageText(…, hidden) or figureMask" }
+        }
+        assertTrue("Hide balances (message text):\n" + problems.joinToString("\n"), problems.isEmpty())
+        // The scan must see the screens that do show message text, or it proves nothing.
+        val masked = files.sumOf { maskedMessages(it.second) }
+        assertTrue("only $masked masked message sites found; lower this floor if a screen was removed", masked >= 9)
     }
 
     @Test fun `every amount on a screen honours Hide balances`() {

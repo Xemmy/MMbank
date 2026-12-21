@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.util.messageText
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -191,7 +192,7 @@ private fun CopyLine(label: String, t: Transaction, bankName: (String?) -> Strin
     )
     t.rawMessage?.takeIf { it.isNotBlank() }?.let { raw ->
         Text(
-            raw.replace('\n', ' '),
+            messageText(raw.replace('\n', ' '), LocalHideBalances.current),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,

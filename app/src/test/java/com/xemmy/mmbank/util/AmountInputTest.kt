@@ -40,4 +40,45 @@ class AmountInputTest {
         assertNull(p("  "))
         assertNull(p("abc"))
     }
+
+    @Test
+    fun arabicKeyboardNumbersAreRead() {
+        assertEquals(0, BigDecimal("12.5").compareTo(p("١٢٫٥")))
+        assertEquals(0, BigDecimal("1250.50").compareTo(p("١٬٢٥٠٫٥٠")))
+        assertEquals(0, BigDecimal("300").compareTo(p("۳۰۰")))
+        assertEquals(0, BigDecimal("125.50").compareTo(p("\u200F125.50")))
+        assertEquals("7.5%", AmountInput.ascii("٧٫٥٪"))
+        assertEquals("1,250", AmountInput.ascii("١٬٢٥٠"))
+    }
+
+    @Test
+    fun wholeNumbersReadArabicDigits() {
+        assertEquals(25, AmountInput.wholeNumber("٢٥"))
+        assertEquals(7, AmountInput.wholeNumber(" 7 "))
+        assertNull(AmountInput.wholeNumber(""))
+        assertNull(AmountInput.wholeNumber("1.5"))
+    }
+
+    @Test
+    fun percentTakesSignCommaAndArabic() {
+        assertEquals(8.0, AmountInput.percent("8%")!!, 0.0)
+        assertEquals(7.5, AmountInput.percent(" 7,5 ")!!, 0.0)
+        assertEquals(7.5, AmountInput.percent("٧٫٥٪")!!, 0.0)
+        assertNull(AmountInput.percent(""))
+        assertNull(AmountInput.percent("Infinity"))
+        assertNull(AmountInput.percent("NaN"))
+    }
+
+    @Test
+    fun fieldTextHasNoFloatNoiseOrExponent() {
+        assertEquals("2976.43", AmountInput.fieldText(2976.4300000000003))
+        assertEquals("12000000", AmountInput.fieldText(1.2E7))
+        assertEquals("1234", AmountInput.fieldText(1234.0))
+        assertEquals("0.1", AmountInput.fieldText(0.1))
+        assertEquals("0", AmountInput.fieldText(0.0))
+        assertEquals("0", AmountInput.fieldText(0.004))
+        assertEquals("-12.5", AmountInput.fieldText(-12.5))
+        assertEquals("", AmountInput.fieldText(Double.POSITIVE_INFINITY))
+        assertEquals("", AmountInput.fieldText(Double.NaN))
+    }
 }

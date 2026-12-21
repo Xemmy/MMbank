@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -131,7 +132,7 @@ class RuleEditorViewModel(
             senderPattern = senderPattern.trim().takeIf { it.isNotEmpty() },
             direction = direction,
             defaultCurrency = defaultCurrency.trim().uppercase().takeIf { it.isNotEmpty() },
-            priority = priorityText.toIntOrNull() ?: 100,
+            priority = AmountInput.wholeNumber(priorityText) ?: 100,
             sampleText = sampleText.takeIf { it.isNotBlank() },
             assignAccountId = assignAccountId,
             assignKind = assignKind,

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.util.Digits
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -115,7 +116,7 @@ fun PayLaterEditorScreen(
     }
 
     val totalValue = AmountInput.parse(total)
-    val countValue = count.trim().toIntOrNull()
+    val countValue = AmountInput.wholeNumber(count)
     val cadenceValue = PayLaterCadence.entries.firstOrNull { it.name == cadence } ?: PayLaterCadence.MONTHLY
     val valid = merchant.isNotBlank() && (
         isEdit || (
@@ -207,7 +208,7 @@ fun PayLaterEditorScreen(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = count, onValueChange = { count = it.filter(Char::isDigit).take(2) },
+                        value = count, onValueChange = { count = Digits.only(it).take(2) },
                         label = { Text(stringResource(R.string.tabby_split_review_payments)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = countValue == null || countValue !in PayLaterSchedule.MIN_COUNT..PayLaterSchedule.MAX_COUNT,

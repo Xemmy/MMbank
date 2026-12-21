@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.rules
 
 import androidx.compose.ui.res.pluralStringResource
+import com.xemmy.mmbank.ui.util.messageText
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -325,7 +327,7 @@ private fun SuggestedRuleCard(
             )
             rule.sampleText?.let { sample ->
                 Text(
-                    "\"$sample\"",
+                    "\"${messageText(sample, LocalHideBalances.current)}\"",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

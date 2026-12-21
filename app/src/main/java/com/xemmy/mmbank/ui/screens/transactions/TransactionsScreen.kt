@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.messageText
 
 import com.xemmy.mmbank.ui.util.rememberSay
 
@@ -1521,7 +1522,7 @@ private fun TransactionCard(
 
             tx.rawMessage?.let {
                 Text(
-                    it,
+                    messageText(it, hidden),
                     style = MaterialTheme.typography.bodySmall,
                     color = metaTextColor,
                     maxLines = 1,

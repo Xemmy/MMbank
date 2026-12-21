@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.cashback
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +69,7 @@ class CashbackViewModel(private val container: AppContainer) : ViewModel() {
             .mapValues { it.value.toPlainString() }
 
     fun persist(spendText: Map<String, String>) {
-        val decoded = spendText.mapNotNull { (k, v) -> v.toBigDecimalOrNull()?.let { k to it } }.toMap()
+        val decoded = spendText.mapNotNull { (k, v) -> parseMoneyInput(v)?.let { k to it } }.toMap()
         container.preferences.cashbackSpendRaw = CashbackSpendCodec.encode(decoded)
     }
 
@@ -102,7 +104,7 @@ fun CashbackScreen(
 ) {
     val hidden = LocalHideBalances.current
     val spendText = remember { mutableStateMapOf<String, String>().apply { putAll(viewModel.loadSpendText()) } }
-    val spendMap = spendText.entries.mapNotNull { (k, v) -> v.toBigDecimalOrNull()?.let { k to it } }.toMap()
+    val spendMap = spendText.entries.mapNotNull { (k, v) -> parseMoneyInput(v)?.let { k to it } }.toMap()
     val plan = CashbackEngine.compute(CashbackCatalog.cards, CashbackCatalog.categories, spendMap)
     val real by viewModel.realCashback.collectAsStateWithLifecycle()
 
@@ -220,7 +222,7 @@ fun CashbackScreen(
                         OutlinedTextField(
                             value = spendText[cat.key].orEmpty(),
                             onValueChange = { v ->
-                                spendText[cat.key] = v.filter { it.isDigit() || it == '.' }
+                                spendText[cat.key] = sanitizeMoneyInput(v)
                                 viewModel.persist(spendText)
                             },
                             placeholder = { Text("0", style = MaterialTheme.typography.bodySmall) },

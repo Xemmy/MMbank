@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.kindLabel
+import com.xemmy.mmbank.ui.util.messageText
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
@@ -331,7 +332,7 @@ fun TransactionDetailSheet(
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                     Text(
-                        message,
+                        messageText(message, hidden),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MMTheme.colors.textPrimary,
                     )

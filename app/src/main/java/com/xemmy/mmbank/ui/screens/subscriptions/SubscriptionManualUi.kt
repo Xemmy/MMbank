@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -415,7 +416,7 @@ private fun ChargeRow(tx: Transaction, action: String, onAction: () -> Unit, onE
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            ChargeFilter.snippet(tx)?.let {
+            ChargeFilter.snippet(tx, figureMask = AMOUNT_MASK.takeIf { hidden })?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
             }
         }
@@ -469,7 +470,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            ChargeFilter.snippet(tx)?.let {
+                            ChargeFilter.snippet(tx, figureMask = AMOUNT_MASK.takeIf { hidden })?.let {
                                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                             }
                         }

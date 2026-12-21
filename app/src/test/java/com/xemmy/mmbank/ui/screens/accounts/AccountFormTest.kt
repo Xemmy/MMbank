@@ -131,4 +131,22 @@ class AccountFormTest {
         assertEquals("4321, 8765", AccountFormValidator.normalizeCardEndings("4321, *8765 , 12, 4321"))
         assertNull(AccountFormValidator.normalizeCardEndings(" , 12"))
     }
+
+    @Test
+    fun `arabic digits fill the limit, days, card endings and rates`() {
+        val saved = AccountFormValidator.apply(
+            Account(name = "", type = AccountType.CHECKING, currencyCode = "USD"),
+            input(AccountType.CREDIT_CARD).copy(
+                creditLimit = "٢٠٬٠٠٠", statementDay = "١٠", dueDay = "٢٥",
+                cardEndings = "٤٣٢١", fxTolerance = "٧٫٥٪",
+            ),
+            zone,
+        )
+        assertEquals(BigDecimal("20000"), saved.creditLimit)
+        assertEquals(10, saved.statementCycleDay)
+        assertEquals(25, saved.dueDayOfMonth)
+        assertEquals("4321", saved.cardEndings)
+        assertEquals(7.5, saved.fxTolerancePercent!!, 0.0)
+        assertTrue(AccountFormValidator.errors(input(AccountType.LOAN).copy(dueDay = "٢٥", profitRate = "٤٫٥")).isEmpty())
+    }
 }

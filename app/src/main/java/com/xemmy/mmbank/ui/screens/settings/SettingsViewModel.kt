@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.util.AmountInput
+import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -135,7 +137,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     // means no budget is set; the input mirrors aiDailyRequestLimitInput's
     // "type freely, Save commits" shape rather than saving on every keystroke.
     var monthlySpendBudgetInput by mutableStateOf(
-        container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.toString().orEmpty()
+        container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
     )
     var subscriptionRemindersEnabled by mutableStateOf(container.preferences.subscriptionRemindersEnabled)
         private set
@@ -454,10 +456,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             statusMessage = container.say("vm_monthly_budget_cleared", "Monthly budget cleared")
             return
         }
-        val amount = trimmed.toDoubleOrNull()
+        val amount = parseMoneyInput(trimmed)?.toDouble()
         if (amount == null || amount <= 0.0) {
             monthlySpendBudgetInput =
-                container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.toString().orEmpty()
+                container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
             statusMessage = container.say("vm_budget_must_be_a_positive_amount", "Budget must be a positive amount")
             return
         }
@@ -677,7 +679,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      * the last saved value rather than silently zeroing the limit.
      */
     fun saveAiDailyRequestLimit() {
-        val limit = aiDailyRequestLimitInput.toIntOrNull()
+        val limit = AmountInput.wholeNumber(aiDailyRequestLimitInput)
         if (limit == null || limit < 1) {
             aiDailyRequestLimitInput = aiDailyRequestLimit.toString()
             return

@@ -31,6 +31,12 @@ class SubscriptionFormTest {
         assertNull(SubscriptionForm.validate("X", "10", "A1D"))
     }
 
+    @Test fun `grouped and Arabic amounts keep their size`() {
+        // A blind comma-to-dot once read "1,250" as 1.25.
+        assertEquals(BigDecimal("1250.00"), SubscriptionForm.validate("Insurance", "1,250", "AED")!!.amount)
+        assertEquals(BigDecimal("12.50"), SubscriptionForm.validate("Gym", "١٢٫٥", "AED")!!.amount)
+    }
+
     private val existing = Subscription(
         id = 7, merchant = "Apple", averageAmount = BigDecimal("10.00"), currencyCode = "AED",
         cadence = SubscriptionCadence.MONTHLY, nextDueDateMillis = 1_000, lastSeenMillis = 500, occurrenceCount = 4,

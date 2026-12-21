@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.util.messageText
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
@@ -186,8 +187,9 @@ fun TransactionDetailReviewCard(
                     val highlightBackground = MMTheme.colors.warning.copy(alpha = HIGHLIGHT_ALPHA)
                     Text(
                         highlightedSmsText(
-                            raw,
-                            transaction.amount.asQuantity(),
+                            messageText(raw, hidden),
+                            // Hidden: no amount search, or its digits would light up inside a reference.
+                            transaction.amount.asQuantity().takeUnless { hidden },
                             transaction.merchant,
                             highlightBackground,
                             MMTheme.colors.textPrimary,
@@ -230,7 +232,7 @@ private fun ConfidenceChip(level: ConfidenceLevel, score: Int?) {
 
 private fun highlightedSmsText(
     raw: String,
-    amount: String,
+    amount: String?,
     merchant: String?,
     highlightBackground: Color,
     highlightText: Color,
