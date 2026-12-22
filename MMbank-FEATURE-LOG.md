@@ -6149,4 +6149,4 @@ Tests:
 Not covered by CI:
 - The user's real bank SMS footers on a device, and footer wordings not listed above.
 
-CI: pending.
+CI: run 51034003725 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
