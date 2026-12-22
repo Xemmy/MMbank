@@ -234,6 +234,64 @@ class ParserReviewFindingsTest {
         }
     }
 
+    // --- A bank's safety footer is not a one-time code ---
+
+    @Test fun `a purchase with a never-share-your-OTP footer still parses`() {
+        listOf(
+            "AED 50.00 debited from A/C 1234. Bal AED 900.00. Never share your OTP with anyone." to "50.00",
+            "AED 45.00 spent at CARREFOUR. Bal AED 900.00. Do not share your OTP, PIN or CVV with anyone." to "45.00",
+            "تم شراء بمبلغ 50.00 درهم في كارفور. لا تشارك رمز التحقق مع أي شخص" to "50.00",
+            "Trx. of AED68.00 on your card ending *876 at MCDONALDS-54176, UAE is Approved. Avl. card bal is " +
+                "17296.72. Trx Date: 17/07/26 13:35. Never share your OTP or PIN with anyone." to "68.00",
+        ).forEach { (body, amount) ->
+            val r = parse(body)
+            assertNotNull(body, r)
+            assertEquals(body, BigDecimal(amount), r!!.amount)
+            assertEquals(body, TransactionDirection.DEBIT, r.direction)
+        }
+    }
+
+    @Test fun `a one-time code with a safety footer is still skipped`() {
+        listOf(
+            "482913 is your code for AED 250.00 at NOON. Never share your OTP with anyone.",
+            "Use 482913 to approve AED 250.00 at NOON. Never share your OTP with anyone.",
+            "AED 250.00 will be debited at NOON. Never share your OTP with anyone.",
+            "Payment of AED 250.00 failed. Do not share your OTP with anyone.",
+        ).forEach { assertNull(it, parse(it)) }
+    }
+
+    @Test fun `a safety footer is set aside only when what is left shows money that moved`() {
+        listOf(
+            "AED 120.00 spent on card ending 1234 at CARREFOUR. Avl limit AED 5,000.00. Never share your OTP with anyone.",
+            "Your Cr.Card XXX1234 was used for AED45.00 on 21/12/2026 10:15:32 at CARREFOUR,AE. " +
+                "Avl.Cr.limit is AED 12345.67. Never share your card details, OTP or PIN with anyone.",
+            "AED 50.00 debited from A/C 1234. Bal AED 900.00. ADCB will never ask for your OTP or PIN.",
+            "تم خصم 100.00 درهم من حسابك. الرصيد 500.00 درهم. لن يطلب منك البنك رمز التحقق أو كلمة المرور",
+            "AED 120.00 spent at NOON. Beware of fraudsters asking for your OTP.",
+            "You spent AED 32.95 at CARREFOUR. Don’t share your OTP or PIN with anyone!",
+            "Trx. of AED 50.00 at CARREFOUR is Approved. Keep your OTP and PIN safe.",
+            "AED 45.00 spent at CARREFOUR. Never share your OTP with anyone, call 800 2232 if in doubt",
+            "تم خصم 100 درهم من حسابك، لا تشارك رمز التحقق مع أي شخص، للاستفسار اتصل 800",
+            "AED 45.00 spent at CARREFOUR. Bank does not ask for your OTP.",
+            "AED 45.00 spent at CARREFOUR. ADCB won't ask for your PIN.",
+        ).forEach { assertFalse(it, ParseGuards.isNonTransaction(it)) }
+        listOf(
+            // What is left still hands over a code, failed, or shows nothing that moved.
+            "482913 for AED 350.00 at NOON on card ending 4543. Never share your OTP with anyone.",
+            "Purchase of AED 45.00 at NOON declined. Never share your OTP with anyone.",
+            "Your card ending 1234 has been blocked. Never share your PIN with anyone.",
+            "Your OTP for AED 250 at NOON is 482913. Keep your OTP safe.",
+            "Enter 482913 to confirm AED 250.00 at NOON. Never share your OTP.",
+            "Purchase of AED 45.00 at CARREFOUR with card ending 1234. Never share your OTP.",
+            // "Do not share this / the OTP" points at the code in the message: not a footer.
+            "Do not share this OTP with anyone. AED 250.00 at NOON, avl limit AED 5,000.00",
+            "Do not share the OTP 482913 for AED 250 at NOON.",
+            // No footer at all: the plain word check, as before.
+            "Your OTP code is 482913. Do not share it.",
+            "رمز التحقق لعملية شراء بقيمة 250 درهم هو 482913",
+        ).forEach { assertTrue(it, ParseGuards.isNonTransaction(it)) }
+    }
+
     // --- "Payment is due" reminders ---
 
     @Test fun `a payment still due is not a payment made`() {

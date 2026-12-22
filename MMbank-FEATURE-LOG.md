@@ -6129,3 +6129,24 @@ Not covered by CI:
 - A city printed after the shop (", DUBAI") stays exact, so the same alert from another city needs its own rule.
 
 CI: run 50709763312 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## 0.184.4 — Purchases with a "never share your OTP" footer are recorded (Part L20)
+
+- Before: many banks end a real purchase SMS with a safety footer ("Never share your OTP, PIN or CVV with anyone", "ADCB will never ask for your OTP", "Beware of calls asking for your PIN", "لا تشارك رمز التحقق مع أي شخص"). The word "OTP" (or "Do not share", "رمز التحقق") made `ParseGuards.isNonTransaction` call the whole message a one-time code, so the built-in rules, card-ending routing and signature routing skipped it, it was never sent to the AI, AI rule suggestions refused it, and "Why wasn't it read?" said it was not a payment. The purchase was silently lost.
+- Now (`ParseGuards.isNonTransaction`):
+  - A safety footer (`SECURITY_ADVICE`: "never / do not share", "will never ask", "won't ask", "beware", "keep your", and the Arabic "لا تشارك", "يرجى عدم مشاركة", "لن يطلب", "احذر", followed by a code word and no digit, up to the end of its sentence) is set aside first.
+  - The message is still a code or a failed attempt when what is left has a declined/OTP word, hands over a code ("482913 is your code", "use 482913", "to approve", "valid for", "رمز"), or shows no money that moved: no done word ("spent", "debited", "was used", "is Approved", "confirmed", "تم", "بنجاح"; not after "be"/"to") and no balance or limit.
+  - "Do not share it / this / the OTP" points at a code in the message itself, so it is never treated as a footer. A message without a footer gets exactly the old check.
+  - A footer purchase with no done word and no balance ("Purchase of AED 45.00 at SHOP with card ending 1234. Never share your OTP.") stays skipped on purpose: it has the same shape as a code message whose code is a bare number.
+
+Tests:
+- `ParserReviewFindingsTest` (3 new): footer purchases in English and Arabic parse to their amount and direction (including the ADCB "Trx. of … is Approved" layout); code, future and failed messages with a footer stay unparsed; 11 footer messages pass and 10 code/declined/footer-less messages stay blocked in `isNonTransaction`.
+- `CardEndingRoutingTest`: a keyword-less card spend with a balance and a footer still routes by its card ending; two code messages naming the trusted card with a footer do not.
+- `UnmatchedExplainerTest` (1 new): a footer payment no rule reads is explained as "no rule matches", not "not a payment".
+- `IngestCapturedMessageUseCaseTest` (2 new): a footer message no rule reads reaches the AI; a code with a footer never does.
+- The patterns were copied out of `ParseGuards.kt` and run on the local JDK over 82 sample messages and every test message above before the push.
+
+Not covered by CI:
+- The user's real bank SMS footers on a device, and footer wordings not listed above.
+
+CI: pending.

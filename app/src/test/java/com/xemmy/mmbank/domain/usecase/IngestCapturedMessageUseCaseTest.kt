@@ -302,6 +302,31 @@ class IngestCapturedMessageUseCaseTest {
     }
 
     @Test
+    fun `a miss with a never-share-your-OTP footer still reaches gate 2`() = runBlocking {
+        // The bank's safety footer names an OTP, but no code is in the message: the AI may read it.
+        var missed: CapturedMessage? = null
+        val result = useCase(onGate1Miss = { missed = it }).invoke(
+            push(
+                "com.adcb.bank",
+                "AED 42.00 in an unusual new message format we don't recognize. Avl bal AED 900.00. " +
+                    "Never share your OTP with anyone.",
+            )
+        )
+        assertEquals(IngestResult.NoMatch, result)
+        assertEquals("com.adcb.bank", missed?.sender)
+    }
+
+    @Test
+    fun `a one-time code with a safety footer never reaches gate 2`() = runBlocking {
+        var fired = false
+        val result = useCase(onGate1Miss = { fired = true }).invoke(
+            push("com.adcb.bank", "482913 is your code for AED 250.00 at NOON. Never share your OTP with anyone."),
+        )
+        assertEquals(IngestResult.NoMatch, result)
+        assertFalse(fired)
+    }
+
+    @Test
     fun `order confirmation with a long order-id number is not recorded and never reaches gate 2`() = runBlocking {
         // Regression: this used to mis-parse as a credit of the 16-digit
         // order id (see BuiltInRules.AMT). Confirms end-to-end that it's

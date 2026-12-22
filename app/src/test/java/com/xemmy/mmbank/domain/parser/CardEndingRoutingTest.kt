@@ -99,6 +99,9 @@ class CardEndingRoutingTest {
             "Your purchase of AED 350.00 at NOON using card ending 4543 was declined",
             "Your Credit Card ending 4543 statement: total due AED 3,600.00",
             "AED 3,600.00 is due on 10 Dec for card ending 4543",
+            // A safety footer does not turn a code into a spend.
+            "482913 for AED 350.00 at NOON on card ending 4543. Never share your OTP with anyone.",
+            "Use 482913 to approve AED 350.00 at NOON on card ending 4543. Never share your OTP with anyone.",
         ).forEach { assertNull(it, own.parse(msg(it))) }
     }
 
@@ -109,6 +112,7 @@ class CardEndingRoutingTest {
         listOf(
             "AED 27.60 with Card ••4543",
             "AED 27.60 with Card ••4543. Your next payment is due on 10 Dec",
+            "AED 27.60 with Card ••4543. Avl limit AED 972.40. Never share your OTP with anyone.",
         ).forEach {
             val parsed = own.parse(msg(it))
             assertNotNull(it, parsed)

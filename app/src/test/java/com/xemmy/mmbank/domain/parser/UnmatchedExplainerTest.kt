@@ -23,6 +23,13 @@ class UnmatchedExplainerTest {
     }
 
     @Test
+    fun `a payment with a never-share-your-OTP footer is not called a code`() {
+        val e = explain("Hello. AED 120.50 Noon order confirmed. Never share your OTP with anyone.")!!
+        assertEquals(Reason.NO_RULE_MATCHES, e.reason)
+        assertTrue(e.headline, e.headline.contains("AED 120.50"))
+    }
+
+    @Test
     fun `an unknown currency code is named`() {
         val e = explain("Spent THB 1,500.00 at Phuket Cafe")!!
         assertEquals(Reason.UNKNOWN_CURRENCY, e.reason)

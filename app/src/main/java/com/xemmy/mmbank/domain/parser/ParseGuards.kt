@@ -11,7 +11,7 @@ object ParseGuards {
      * Messages that mention a card/amount but are not a completed transaction:
      * blocked cards, declined or failed attempts, and one-time codes. The Arabic "failed" / "was not
      * completed" words skip the footers of a real purchase ("إذا لم تتم العملية من قبلك اتصل بنا",
-     * "لم يتم خصم أي رسوم").
+     * "لم يتم خصم أي رسوم"); a safety footer that only names a code is handled by [SECURITY_ADVICE].
      */
     private val NON_TRANSACTION = Regex(
         "\\b(?:declined?|unsuccessful|failed|rejected|insufficient\\s+(?:funds|balance)|" +
@@ -21,6 +21,66 @@ object ParseGuards {
             "(?<!إذا )(?<!اذا )(?<!إن )(?<!ان )(?<!ما )(?<!حال )(?<!حالة )" +
             "(?:فشلت?|(?<![\\u0621-\\u064A])لم\\s+(?:تتم|يتم|تنجح)(?!.{0,30}(?:من\\s+(?:قبل|طرف)|بواسط|رسوم)))|" +
             "رمز\\s+التحقق|كلمة\\s+(?:المرور|السر)\\s+لمرة",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** What a safety footer tells people to keep to themselves. */
+    private const val CREDENTIAL_EN =
+        "\\b(?:otp|one[- ]time\\s+(?:password|passcode|pin|code)|pin|cvv2?|cvc|password|passcode|" +
+            "(?:verification|security|secret)\\s+code|card\\s+(?:details|number|info(?:rmation)?)|" +
+            "(?:account|banking|personal|login)\\s+(?:details|info(?:rmation)?)|credentials)\\b"
+    private const val CREDENTIAL_AR =
+        "رمز\\s+التحقق|رمزك|الرمز\\s+السري|الرقم\\s+السري|رقمك\\s+السري|كلمة\\s+(?:المرور|السر)|" +
+            "بيانات\\s+(?:البطاقة|بطاقتك|الحساب|حسابك)|\\b(?:OTP|PIN|CVV)\\b"
+
+    /**
+     * How a safety footer opens: "never / do not share", "will never ask", "beware", "keep your".
+     * "Do not share it / this / the OTP" (and Arabic "هذا / هذه / ذلك") points at a code in the
+     * message itself, so it is not a footer.
+     */
+    private const val ADVICE_START_EN =
+        "\\b(?:never|do\\s+not|don['’]?t)\\s+(?:ever\\s+)?" +
+            "(?:share|disclose|reveal|give|tell|send|forward|provide|reply|respond|click|enter)\\b" +
+            "(?!\\s+(?:it|this|that|these|those|the)\\b)" +
+            "|\\b(?:will|would|does|do|shall)\\s+(?:never|not)\\s+(?:ever\\s+)?(?:ask|call|request|contact)\\b" +
+            "|\\b(?:won['’]?t|doesn['’]?t|never)\\s+(?:ever\\s+)?(?:asks?|calls?|requests?|contacts?)\\b" +
+            "|\\bbeware\\b|\\bkeep\\s+(?:your|ur)\\b"
+    private const val ADVICE_START_AR =
+        "(?<![\\u0621-\\u064A])(?:لا\\s+(?:تشارك|تفصح|تعط|تعطي|تقم\\s+ب(?:مشاركة|إعطاء|الإفصاح))|" +
+            "(?:يرجى|يُرجى|نرجو|الرجاء)\\s+عدم\\s+(?:مشاركة|الإفصاح|إعطاء)|لن\\s+(?:يطلب|نطلب|يتصل|نتصل)|احذر|إحذر)" +
+            "(?!\\s+(?:هذا|هذه|ذلك))"
+
+    /**
+     * A bank's safety footer on a real payment: "Never share your OTP, PIN or CVV with anyone", "ADCB
+     * will never ask for your OTP", "Beware of calls asking for your PIN", "لا تشارك رمز التحقق مع أي
+     * شخص". It names a code but holds no digit, and runs to the end of its sentence (or to the last
+     * comma before a number: "..., call 800 2232").
+     */
+    private val SECURITY_ADVICE = Regex(
+        "(?:$ADVICE_START_EN)[^.!?\\d]*?(?:$CREDENTIAL_EN)[^.!?\\d]*(?=[.!?,;:]|$)" +
+            "|(?:$ADVICE_START_AR)[^.!?؟\\d]*?(?:$CREDENTIAL_AR)[^.!?؟\\d]*(?=[.!?؟,;:،؛]|$)",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** With the footer gone: a code is still being handed over ("482913 is your code", "use 482913"). */
+    private val CODE_SIGNS = Regex(
+        "\\b(?:code|passcode|password|pin|cvv2?|cvc)\\b|\\b(?:use|enter|type|input)\\s+\\d{4,8}\\b|" +
+            "\\b\\d{4,8}\\s+(?:is|as)\\s+(?:your|the)\\b|" +
+            "\\bvalid\\s+(?:for|till|until|up\\s*to)\\b|\\bexpir|\\bauthenticat|" +
+            "\\bto\\s+(?:approve|authori[sz]e|confirm|verify|validate|complete|proceed|log\\s*in|sign\\s+in)\\b|" +
+            "رمز|كلمة\\s+(?:المرور|السر)|الرقم\\s+السري|صالحة?\\s+(?:لمدة|حتى)|لإتمام|لتأكيد|استخدم",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * With the footer gone: money moved ("spent", "was used", "is Approved", "was made", Arabic "تم",
+     * "بنجاح"). Not after "be" or "to": "will be charged" is still to happen. A balance or limit
+     * ([BALANCE_WORDS]) counts too.
+     */
+    private val MONEY_MOVED = Regex(
+        "(?<!\\bbe\\s)(?<!\\bto\\s)\\b(?:spent|used|debited|deducted|charged|paid|withdrawn|credited|received|" +
+            "refunded|deposited|transferred|sent|purchased|successful(?:ly)?|approved|completed|confirmed|processed)\\b|" +
+            "\\b(?:was|were|been)\\s+made\\b|(?<![\\u0621-\\u064A])تمت?\\s|بنجاح",
         RegexOption.IGNORE_CASE,
     )
 
@@ -75,7 +135,19 @@ object ParseGuards {
         RegexOption.IGNORE_CASE,
     )
 
-    fun isNonTransaction(text: String): Boolean = NON_TRANSACTION.containsMatchIn(text)
+    /**
+     * True for a declined, failed or blocked attempt and for a one-time code. A real payment whose
+     * only "OTP" is the bank's safety footer ([SECURITY_ADVICE]) is not one: with the footer taken
+     * out, the rest must hand over no code and show money that moved, a done money word or a balance.
+     * A message without such a footer gets the plain word check, as before.
+     */
+    fun isNonTransaction(text: String): Boolean {
+        if (!NON_TRANSACTION.containsMatchIn(text)) return false
+        val rest = SECURITY_ADVICE.replace(text, " ")
+        if (rest == text) return true
+        val movedMoney = MONEY_MOVED.containsMatchIn(rest) || BALANCE_WORDS.containsMatchIn(rest)
+        return NON_TRANSACTION.containsMatchIn(rest) || CODE_SIGNS.containsMatchIn(rest) || !movedMoney
+    }
 
     /** True for a card statement or amount-due notice. Only for text no payment wording was found in. */
     fun isStatementNotice(text: String): Boolean = STATEMENT_NOTICE.containsMatchIn(text)
