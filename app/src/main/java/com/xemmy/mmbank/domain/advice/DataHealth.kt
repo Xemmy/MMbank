@@ -3,6 +3,7 @@ package com.xemmy.mmbank.domain.advice
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.days
 
 /** One check on the Data-health page. */
 enum class HealthKind {
@@ -161,7 +162,7 @@ object DataHealthText {
                     when (item.count) {
                         0 -> say("dhealth_backed_up_today", "Backed up today")
                         1 -> say("dhealth_backed_up_yesterday", "Backed up yesterday")
-                        else -> say("dhealth_backed_up_days", "Backed up %1\$s days ago", n)
+                        else -> say("dhealth_backed_up_days", "Backed up %1\$s ago", say.days(item.count))
                     },
                     say("dhealth_backed_up_body", "Your history is safe in an encrypted backup."),
                 )
@@ -170,9 +171,9 @@ object DataHealthText {
                     when (item.count) {
                         0 -> say("dhealth_last_backup_today", "Last backup today")
                         1 -> say("dhealth_last_backup_yesterday", "Last backup yesterday")
-                        else -> say("dhealth_last_backup_days", "Last backup %1\$s days ago", n)
+                        else -> say("dhealth_last_backup_days", "Last backup %1\$s ago", say.days(item.count))
                     },
-                    say("dhealth_last_backup_body", "Back up again; a backup older than %1\$s days misses a month of history.", DataConfidence.STALE_BACKUP_DAYS.toString()),
+                    say("dhealth_last_backup_body", "Back up again; a backup older than %1\$s misses a month of history.", say.days(DataConfidence.STALE_BACKUP_DAYS)),
                 )
             }
         }

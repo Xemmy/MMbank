@@ -33,6 +33,7 @@ import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
@@ -67,7 +68,7 @@ fun SortBacklogScreen(
                     )
                     if (plan.groups.size > 1) {
                         Button(onClick = viewModel::acceptAll, modifier = Modifier.fillMaxWidth()) {
-                            Text(stringResource(R.string.sort_backlog_screen_accept_all_payments, plan.placedRows))
+                            Text(pluralStringResource(R.plurals.sort_backlog_accept_all, plan.placedRows, plan.placedRows))
                         }
                     }
                 }

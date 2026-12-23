@@ -127,18 +127,70 @@ class StringResourcesTest {
         (load("values") + load("values-ar")).forEach { (k, v) -> assertTrue("$k is blank", v.isNotBlank()) }
     }
 
-    private fun pluralNames(dir: String): Set<String> {
+    /** Every plural by its name, each with its forms ("one", "few" …). */
+    private fun plurals(dir: String): Map<String, Map<String, String>> {
         val file = listOf("src/main/res/$dir/strings.xml", "app/src/main/res/$dir/strings.xml")
             .map(::File).first { it.exists() }
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = doc.getElementsByTagName("plurals")
-        return (0 until nodes.length).map { nodes.item(it).attributes.getNamedItem("name").nodeValue }.toSet()
+        return (0 until nodes.length).associate { i ->
+            val items = (nodes.item(i) as org.w3c.dom.Element).getElementsByTagName("item")
+            nodes.item(i).attributes.getNamedItem("name").nodeValue to
+                (0 until items.length).associate { items.item(it).attributes.getNamedItem("quantity").nodeValue to items.item(it).textContent }
+        }
     }
+
+    private fun pluralNames(dir: String): Set<String> = plurals(dir).keys
 
     @Test fun pluralsExistInBothLanguages() {
         val en = pluralNames("values")
         assertTrue("No plurals found", en.isNotEmpty())
         assertEquals(en, pluralNames("values-ar"))
+    }
+
+    /** Arabic words 1, 2, 3 to 10, 11 to 99 and 100 differently: a form left out shows the wrong one. */
+    @Test fun everyArabicPluralHasItsSixForms() {
+        val six = setOf("zero", "one", "two", "few", "many", "other")
+        val short = plurals("values-ar").filterValues { it.keys != six }.keys
+        assertTrue("Arabic plurals without all six forms: $short", short.isEmpty())
+    }
+
+    /** A form may leave the number out ("يوم واحد"), but never ask for a value the English one doesn't get. */
+    @Test fun arabicPluralsUseOnlyTheValuesTheyGet() {
+        val en = plurals("values").mapValues { (_, forms) -> forms.values.flatMap(::placeholders).toSet() }
+        for ((key, forms) in plurals("values-ar")) for ((form, text) in forms) {
+            val extra = placeholders(text).toSet() - en.getValue(key)
+            assertTrue("$key/$form asks for value $extra", extra.isEmpty())
+        }
+    }
+
+    /** `say.counted("key", …)` words a sentence with a plural, which must exist in both languages. */
+    @Test fun everyCountedSentenceHasItsPlural() {
+        val calls = Regex("""(?<![\w])(container\.)?((?:\w+\.)?)counted\(\s*"([a-z0-9_]+)",""")
+        val keys = mainSources().filterNot { it.name == "Say.kt" }.flatMap { f ->
+            calls.findAll(f.readText()).map { m ->
+                // AppContainer.counted puts "counted_" before its keys; Say.counted takes them as they are.
+                val ownPrefix = m.groupValues[2].isEmpty() && (m.groupValues[1].isNotEmpty() || f.name == "AppContainer.kt")
+                (if (ownPrefix) "counted_" else "") + m.groupValues[3]
+            }.toList()
+        }.toSet()
+        assertTrue("counted() keys not found in the source", keys.size >= 10)
+        assertEquals("Missing plurals", emptySet<String>(), keys - pluralNames("values"))
+        assertEquals("Missing Arabic plurals", emptySet<String>(), keys - pluralNames("values-ar"))
+    }
+
+    /**
+     * "خلال %1$s يوم" is right for 100 days only (7 أيام, 12 يومًا): a sentence takes the number and
+     * its noun together (`say.days(n)`) or is a plural itself.
+     */
+    @Test fun noArabicSentenceFixesTheNounAfterItsNumber() {
+        val fixed = load("values-ar").filter { (key, text) -> key !in FIXED_COUNTS && NUMBER_THEN_NOUN.containsMatchIn(text) }.keys
+        assertTrue("Word the number and its noun together (say.days, a plural): $fixed", fixed.isEmpty())
+    }
+
+    @Test fun aFixedNounAfterANumberIsSeen() {
+        listOf("خلال %1\$s يوم", "%1\$s أيام", "آخر %s أسابيع", "%1\$d يومًا متبقيًا", "قبول (%1\$s دفعات)").forEach { assertTrue(it, NUMBER_THEN_NOUN.containsMatchIn(it)) }
+        listOf("خلال %1\$s", "يوم %1\$s المعتاد", "%1\$s، بعد %2\$s", "%1\$s/يوم").forEach { assertTrue(it, !NUMBER_THEN_NOUN.containsMatchIn(it)) }
     }
 
     @Test fun everyTabHasATranslatedName() {
@@ -197,7 +249,8 @@ class StringResourcesTest {
             "src/main/java/com/xemmy/mmbank/ui/screens/plan/PlanStatus.kt",
             "app/src/main/java/com/xemmy/mmbank/ui/screens/plan/PlanStatus.kt",
         ).map(::File).first { it.exists() }.readText()
-        val keys = Regex("""say\(\s*"([a-z0-9_]+)",""").findAll(src).map { "plan_status_" + it.groupValues[1] }.toSet()
+        val keys = Regex("""say\(\s*"([a-z0-9_]+)",""").findAll(src).map { it.groupValues[1] }.toSet()
+        assertTrue("Plan status keys start with plan_status_", keys.all { it.startsWith("plan_status_") })
         assertTrue("Plan status keys not found in the source", keys.size >= 15)
         assertTrue("Missing English plan status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
         assertTrue("Missing Arabic plan status strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
@@ -240,7 +293,6 @@ class StringResourcesTest {
     /** `say("key", "English", …)` from ui/util/Say.kt: the key must exist in both languages. */
     @Test fun everyScreenSaySentenceHasAStringResource() {
         val keys = mainSources()
-            .filterNot { it.path.replace('\\', '/').endsWith("plan/PlanStatus.kt") } // its keys carry a plan_status_ prefix, checked above
             .filterNot { it.name == "Say.kt" } // its own documentation
             .flatMap { f -> Regex("""(?<![.\w])say\(\s*"([a-z0-9_]+)",""").findAll(f.readText()).map { it.groupValues[1] }.toList() }
             .toSet()
@@ -304,6 +356,22 @@ class StringResourcesTest {
 
     companion object {
         const val MAX_SCREEN_LITERALS = 4
+
+        /** The count here is always one the noun is right for (or the value is a name, not a count). */
+        private val FIXED_COUNTS = setOf(
+            "settings_keep_years", // 3
+            "settings_keep_months", // 6
+            "tabby_split_payments_found", // of 4
+            "verdict_needed", // of 3 or 4
+            "data_health_need_a_look", // of 7
+            "subscriptions_not_body", // a shop's name, then "again"
+        )
+
+        private val NUMBER_THEN_NOUN = Regex(
+            "%(?:\\d\\$)?[sd]\\s+(?:يوم|أيام|أسبوع|أسابيع|شهر|أشهر|سنة|سنوات|ساعة|ساعات|دقيقة|دقائق|مرة|مرات|معاملة|معاملات|عملية|عمليات|" +
+                "دفعة|دفعات|قسط|أقساط|حساب|حسابات|رسالة|رسائل|سطر|أسطر|اشتراك|اشتراكات|فاتورة|فواتير|فئة|فئات|قاعدة|قواعد|متجر|متاجر|" +
+                "دين|ديون|هدف|أهداف|محفظة|محافظ|أصل|أصول|خصم|خصومات|نقطة|نقاط|شخص|أشخاص|أمر|أمور|فحص|فحوصات)[\u064B-\u0652ا]*(?![\\p{L}\\p{M}])",
+        )
 
         private val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[sd]""")
 

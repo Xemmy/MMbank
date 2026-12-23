@@ -49,6 +49,7 @@ import com.xemmy.mmbank.ui.motion.LocalCelebration
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.mutableIntStateOf
+import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMMotion
 import com.xemmy.mmbank.ui.theme.MMSpacing
@@ -97,7 +98,9 @@ fun ReviewTransactionsScreen(
         stringResource(R.string.review_title_count, state.items.size.toString())
     }
     MMScaffold(title = title, onBack = onBack) { padding ->
-        if (state.items.isEmpty()) {
+        if (!state.loaded) {
+            LoadingState(Modifier.padding(padding))
+        } else if (state.items.isEmpty()) {
             ReviewEmptyState(modifier = Modifier.fillMaxSize().padding(padding))
         } else {
             LazyColumn(

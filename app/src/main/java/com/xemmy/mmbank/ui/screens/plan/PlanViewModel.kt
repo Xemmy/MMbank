@@ -74,7 +74,7 @@ class PlanViewModel(private val container: AppContainer) : ViewModel() {
             nowMillis = System.currentTimeMillis(),
             money = { amount, currency -> moneyLabel(amount, currency, hidden) },
             payLater = payRows,
-            say = container.planStatusSay(),
+            say = container.say,
             upcoming = upcoming,
         )
     }.flowOn(Dispatchers.Default)

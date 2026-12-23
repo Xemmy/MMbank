@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,9 +51,9 @@ fun CategoryPickerBottomSheet(
     /** Money coming in: list income categories first (order inside each side is kept; nothing is hidden). */
     preferIncome: Boolean = false,
 ) {
-    var creating by remember { mutableStateOf(false) }
-    var newCategory by remember { mutableStateOf(CategoryEditorFormState()) }
-    var query by remember { mutableStateOf("") }
+    var creating by rememberSaveable { mutableStateOf(false) }
+    var newCategory by rememberSaveable { mutableStateOf(CategoryEditorFormState()) }
+    var query by rememberSaveable { mutableStateOf("") }
     val filteredCategories = remember(categories, query, preferIncome) {
         val ordered = com.xemmy.mmbank.domain.budget.CategoryMerge.sideFirst(categories, income = preferIncome)
         if (query.isBlank()) ordered else ordered.filter { it.name.contains(query, ignoreCase = true) }
@@ -116,7 +117,7 @@ fun CategoryPickerBottomSheet(
                                 newCategory.colorHex,
                                 newCategory.icon.trim().ifBlank { "🏷️" },
                                 newCategory.capValue(),
-                                newCategory.parent?.id,
+                                newCategory.parentId,
                             )
                         }
                     },

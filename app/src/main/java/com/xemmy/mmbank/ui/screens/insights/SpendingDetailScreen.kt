@@ -26,7 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -67,7 +67,7 @@ fun SpendingDetailScreen(
     val breakdown by viewModel.breakdown.collectAsStateWithLifecycle()
     val period by viewModel.period.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
-    var chart by remember { mutableStateOf(DetailChart.DONUT) }
+    var chart by rememberSaveable { mutableStateOf(DetailChart.DONUT) }
     val currency = viewModel.baseCurrency
 
     MMScaffold(title = stringResource(R.string.insights_spending), onBack = onBack) { padding ->

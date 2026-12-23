@@ -24,7 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,7 +136,7 @@ fun SplitsScreen(
     viewModel: SplitsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var addGroupOpen by remember { mutableStateOf(false) }
+    var addGroupOpen by rememberSaveable { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val newRow = rememberNewRowSpotlight(listState, state.groups.map { it.id }.takeIf { state.loaded })
@@ -258,10 +258,10 @@ private fun AddGroupDialog(
     onAddFriend: (name: String, onAdded: (Long) -> Unit) -> Unit,
     onAdd: (name: String, icon: String, memberFriendIds: List<Long>) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var icon by remember { mutableStateOf("👥") }
-    var newFriendName by remember { mutableStateOf("") }
-    var selectedFriendIds by remember { mutableStateOf(setOf<Long>()) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var icon by rememberSaveable { mutableStateOf("👥") }
+    var newFriendName by rememberSaveable { mutableStateOf("") }
+    var selectedFriendIds by rememberSaveable { mutableStateOf(setOf<Long>()) }
 
     MMAlertDialog(
         onDismissRequest = onDismiss,

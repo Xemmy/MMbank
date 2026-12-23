@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -56,9 +57,9 @@ internal fun QuickAddAccountDialog(
     onMoreDetails: (Account) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var input by remember { mutableStateOf(QuickAddInput(currency = defaultCurrency)) }
-    var showErrors by remember { mutableStateOf(false) }
-    var showPaste by remember { mutableStateOf(false) }
+    var input by rememberSaveable { mutableStateOf(QuickAddInput(currency = defaultCurrency)) }
+    var showErrors by rememberSaveable { mutableStateOf(false) }
+    var showPaste by rememberSaveable { mutableStateOf(false) }
     var pending by remember { mutableStateOf<QuickAddPlan?>(null) }
     val say = rememberSay()
     val errors = AccountFormValidator.errors(AccountFormInput(input.name, input.type, input.currency, input.balance), say)

@@ -488,8 +488,7 @@ internal fun LabelPicker(
     /** False inside a dialog that already carries the title. */
     showTitle: Boolean = true,
 ) {
-    var creating by remember { mutableStateOf(false) }
-    var newName by remember { mutableStateOf("") }
+    var creating by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (showTitle) {
             Text(stringResource(R.string.transaction_editor_labels), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)

@@ -23,7 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.budget.BudgetListBuilder
-import com.xemmy.mmbank.domain.budget.BudgetListRow
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -39,6 +38,7 @@ import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
@@ -53,9 +53,9 @@ fun BudgetsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
-    var showAll by remember { mutableStateOf(false) }
-    var editingOverall by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<BudgetListRow?>(null) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var editingOverall by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberOpenRow(state.rows) { it.category.id }
     val shown = if (showAll) state.rows else state.rows.take(BudgetListBuilder.TOP_COUNT)
 
     MMScaffold(title = stringResource(R.string.plan_entry_budgets), onBack = onBack) { padding ->
@@ -194,7 +194,7 @@ private fun CapDialog(
     onDismiss: () -> Unit,
     onSave: (BigDecimal?) -> Unit,
 ) {
-    var text by remember { mutableStateOf(current?.let(AmountInput::fieldText).orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(current?.let(AmountInput::fieldText).orEmpty()) }
     val value = AmountInput.parse(text)
     MMAlertDialog(
         onDismissRequest = onDismiss,

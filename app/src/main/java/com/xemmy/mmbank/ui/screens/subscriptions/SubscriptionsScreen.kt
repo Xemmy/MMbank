@@ -226,7 +226,7 @@ fun SubscriptionsScreen(
     val actions = viewModel.actions
     val snackbar = rememberUndoSnackbar(actions.events)
     var chooserOpen by remember { mutableStateOf(false) }
-    var addOpen by remember { mutableStateOf(false) }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
     var rejecting by remember { mutableStateOf<Subscription?>(null) }
     var endedOpen by rememberSaveable { mutableStateOf(false) }
     var removedOpen by rememberSaveable { mutableStateOf(false) }
@@ -504,7 +504,7 @@ internal fun renewalLabel(nextDueMillis: Long, today: LocalDate, zone: ZoneId): 
 private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>, onDismiss: () -> Unit) {
     val hidden = LocalHideBalances.current
     val say = rememberSay()
-    var query by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
     var showBlocked by remember { mutableStateOf(false) }
     val isBlocked = { v: SubscriptionRadarEngine.Verdict ->
         (v.outcome as? SubscriptionRadarEngine.Outcome.Rejected)?.reason == SubscriptionRadarEngine.Reason.NOT_A_SUBSCRIPTION

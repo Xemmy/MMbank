@@ -32,6 +32,8 @@ data class ReviewQueueItem(
 )
 
 data class ReviewUiState(
+    /** False until the queue was read once, so "nothing to review" isn't said before that. */
+    val loaded: Boolean = false,
     val items: List<ReviewQueueItem> = emptyList(),
     val categories: List<Category> = emptyList(),
     /** For the review card's account badge; resolved by id in the UI layer. */
@@ -96,6 +98,7 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         container.accountRepository.observeActive(),
     ) { transactions, categories, accounts ->
         ReviewUiState(
+            loaded = true,
             items = buildReviewQueue(transactions, categories),
             categories = categories,
             accounts = accounts,
@@ -106,7 +109,7 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         .flowOn(Dispatchers.Default)
         .catch { e ->
             container.recordError("ReviewViewModel", e)
-            emit(ReviewUiState())
+            emit(ReviewUiState(loaded = true))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReviewUiState())
 

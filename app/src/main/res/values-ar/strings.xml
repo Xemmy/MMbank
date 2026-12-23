@@ -344,7 +344,6 @@
     <string name="bills_screen_amount">المبلغ (%1$s)</string>
     <string name="capture_duplicates_review_merge_sure_ones">دمج %1$s مؤكدة</string>
     <string name="batch_approval_banner_approve">الموافقة على %1$s</string>
-    <string name="sort_backlog_screen_accept_all_payments">قبول الكل (%1$s دفعات)</string>
     <string name="tabby_split_review_split">تقسيم %1$s · %2$s</string>
     <string name="quick_split_dialog_split_with">التقسيم مع %1$s</string>
     <string name="labels_screen_delete">حذف «%1$s»؟</string>
@@ -457,25 +456,25 @@
     <string name="alert_cap_near_title">أوشكت على النفاد: %1$s</string>
     <string name="alert_cap_over_text">أنفقت %1$s مبلغ %2$s من سقفها الشهري %3$s.</string>
     <string name="alert_cap_near_text">وصلت %1$s إلى %2$s%% من سقفها %3$s — متبقٍ %4$s هذا الشهر.</string>
-    <string name="alert_bill_overdue">%1$s كان مستحقاً قبل %2$s يوم</string>
+    <string name="alert_bill_overdue">%1$s كان مستحقاً قبل %2$s</string>
     <string name="alert_bill_today">%1$s مستحق اليوم</string>
     <string name="alert_bill_tomorrow">%1$s مستحق غداً</string>
-    <string name="alert_bill_in_days">%1$s مستحق خلال %2$s يوم</string>
+    <string name="alert_bill_in_days">%1$s مستحق خلال %2$s</string>
     <string name="alert_title_amount">%1$s — %2$s.</string>
-    <string name="alert_sub_overdue">%1$s كان مستحقاً قبل %2$s يوم</string>
+    <string name="alert_sub_overdue">%1$s كان مستحقاً قبل %2$s</string>
     <string name="alert_sub_today">%1$s يُجدَّد اليوم</string>
     <string name="alert_sub_tomorrow">%1$s يُجدَّد غداً</string>
-    <string name="alert_sub_in_days">%1$s يُجدَّد خلال %2$s يوم</string>
+    <string name="alert_sub_in_days">%1$s يُجدَّد خلال %2$s</string>
     <string name="alert_sub_price_changed"> تغيّر السعر من %1$s.</string>
     <string name="alert_unusual_title">رسوم غير معتادة لدى %1$s</string>
     <string name="alert_unusual_text">%1$s يعادل %2$s ما تدفعه عادة هناك (نحو %3$s).</string>
     <string name="alert_daily_this_purchase">هذه العملية</string>
     <string name="alert_daily_over_text">%1$s جعلتك تتجاوز %2$s من مخصص اليوم %3$s.</string>
     <string name="alert_daily_over_title">تجاوزت ميزانيتك اليومية</string>
-    <string name="due_when_overdue">كان مستحقاً قبل %1$s يوم</string>
+    <string name="due_when_overdue">كان مستحقاً قبل %1$s</string>
     <string name="due_when_today">مستحق اليوم</string>
     <string name="due_when_tomorrow">مستحق غداً</string>
-    <string name="due_when_in_days">مستحق خلال %1$s يوم</string>
+    <string name="due_when_in_days">مستحق خلال %1$s</string>
     <string name="alert_card_title">دفعة %1$s %2$s</string>
     <string name="alert_card_text">دفعة %1$s %2$s — متبقٍ للدفع %3$s.</string>
     <string name="alert_spend_day_title">يوم إنفاق كبير</string>
@@ -489,7 +488,7 @@
     <string name="digest_spent_same">أنفقت %1$s هذا الأسبوع، أي نحو الأسبوع الماضي نفسه.</string>
     <string name="digest_spent_more">أنفقت %1$s هذا الأسبوع، أي أكثر بنسبة %2$s من الأسبوع الماضي (%3$s).</string>
     <string name="digest_spent_less">أنفقت %1$s هذا الأسبوع، أي أقل بنسبة %2$s من الأسبوع الماضي (%3$s).</string>
-    <string name="digest_capture_quiet">لم تُلتقط رسائل بنكية منذ %1$s يوماً. ربما توقف الالتقاط.</string>
+    <string name="digest_capture_quiet">لم تُلتقط رسائل بنكية منذ %1$s. ربما توقف الالتقاط.</string>
     <string name="digest_cap_over">%1$s تجاوزت سقفها: %2$s من %3$s.</string>
     <string name="digest_cap_at">%1$s وصلت إلى %2$s من سقفها %3$s.</string>
     <string name="digest_unusual">غير معتاد: %1$s لدى %2$s، أي %3$s المعتاد.</string>
@@ -501,11 +500,11 @@
     <string name="digest_swing_up">%1$s: %2$s هذا الأسبوع، ارتفاعاً من %3$s.</string>
     <string name="digest_swing_new">%1$s: %2$s هذا الأسبوع، ولا شيء في الأسبوع الماضي.</string>
     <string name="digest_coach">مدرب المال: %1$s</string>
-    <string name="digest_due_ago">كان مستحقاً قبل %1$s يوماً</string>
+    <string name="digest_due_ago">كان مستحقاً قبل %1$s</string>
     <string name="digest_due_yesterday">كان مستحقاً أمس</string>
     <string name="digest_due_today">مستحق اليوم</string>
     <string name="digest_due_tomorrow">مستحق غداً</string>
-    <string name="digest_due_in">مستحق خلال %1$s يوماً</string>
+    <string name="digest_due_in">مستحق خلال %1$s</string>
     <string name="digest_title">أسبوعك في المال</string>
     <string name="cd_selected">محدد</string>
     <string name="cd_choose_parent_category">اختيار الفئة الأم</string>
@@ -605,11 +604,9 @@
     <string name="advice_card_due_why_typical">لم يُحدَّد سعر الفائدة لبطاقتك، لذا استُخدم سعر نموذجي في الإمارات نحو 3%% شهرياً.</string>
     <string name="advice_card_due_how">الكشف غير المسدّد × سعر الفائدة الشهري للبطاقة (السعر السنوي ÷ 12، أو 3%% شهرياً عند عدم معرفته).</string>
     <string name="advice_shortfall_title">قد ينقصك %1$s قبل يوم الراتب</string>
-    <string name="advice_shortfall_why">المستحق خلال الأيام الـ%1$s القادمة أكبر من النقد الذي تملكه الآن.</string>
+    <string name="advice_shortfall_why">المستحق خلال %1$s من الآن أكبر من النقد الذي تملكه الآن.</string>
     <string name="advice_shortfall_how">كل ما يستحق في يوم الراتب أو قبله (فواتير، اشتراكات، مستحقات بطاقات، أقساط) مطروحاً منه نقدك ومدخراتك.</string>
     <string name="advice_hi_debt_title">سدّد الديون ذات الفائدة المرتفعة أولاً</string>
-    <string name="advice_hi_debt_why_one">%1$s دين بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</string>
-    <string name="advice_hi_debt_why_many">%1$s ديون بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</string>
     <string name="advice_hi_debt_avalanche">توجيه مبلغ إضافي إلى أعلى فائدة أولاً يوفّر نحو %1$s من الفوائد.</string>
     <string name="advice_hi_debt_snowball">البدء بأصغر رصيد ينهي %1$s أسرع.</string>
     <string name="advice_hi_debt_how">جرت محاكاة ترتيبي السداد شهراً بشهر بالحد الأدنى لديونك مع نصف فائض الشهر المعتاد (%1$s شهرياً).</string>
@@ -634,15 +631,15 @@
     <string name="advice_save_why">تدّخر نحو %1$s من دخلك. تحويل %2$s إلى المدخرات يوم وصول الراتب يبني العادة قبل أن يبدأ إنفاق الشهر.</string>
     <string name="advice_save_how">10%% من دخل الشهر المعتاد، مقرّباً إلى أقرب 50 للأعلى. شهرك المعتاد هو وسيط آخر أشهرك الكاملة.</string>
     <string name="advice_sink_title_now">%1$s: نحو %2$s مستحق الآن</string>
-    <string name="advice_sink_title_days">%1$s: نحو %2$s مستحق بعد %3$s يوماً</string>
+    <string name="advice_sink_title_days">%1$s: نحو %2$s مستحق بعد %3$s</string>
     <string name="advice_sink_why">يتكرر بانتظام. ادّخار %1$s شهرياً يوصلك إليه دون ضغط.</string>
     <string name="advice_sink_how">مدفوعات %1$s السابقة لديك: الرسوم خلال 10 أيام تُحسب واحدة، والموعد التالي هو الأخير مضافاً إليه الفاصل المعتاد. يظهر حين يستحق خلال 5 أشهر ولا يغطيه نقدك مع 3 أشهر من الاحتياجات.</string>
     <string name="advice_pace_title">أنت فوق وتيرتك المعتادة هذا الشهر بمقدار %1$s</string>
     <string name="advice_pace_why">حتى اليوم %1$s أنفقت %2$s؛ والشهر المعتاد عند %3$s الآن. إن كان بقية الشهر معتاداً فستنتهي قرابة %4$s مقابل المعتاد %5$s.</string>
     <string name="advice_pace_how">إنفاقك حتى اليوم نفسه من الشهر في كل من آخر 6 أشهر كاملة (الوسيط)، مقارنةً بهذا الشهر حتى الآن. يظهر من اليوم %1$s عندما تتجاوز بـ15%% وبما لا يقل عن %2$s.</string>
     <string name="advice_income_title">%1$s تمثّل %2$s من دخلك</string>
-    <string name="advice_income_why">لو توقفت لتوقف معها كل شيء تقريباً. وسادة من %1$s أشهر من الإنفاق الأساسي تغطي هذه الفجوة، فمن المفيد إبقاء صندوق الطوارئ على المسار.</string>
-    <string name="advice_income_how">الإيداعات خلال آخر %1$s أشهر ذات الدخل، مجمّعة حسب الدافع. تظهر حين يكون دافع واحد 85%% أو أكثر من الإجمالي.</string>
+    <string name="advice_income_why">لو توقفت لتوقف معها كل شيء تقريباً. وسادة من %1$s من الإنفاق الأساسي تغطي هذه الفجوة، فمن المفيد إبقاء صندوق الطوارئ على المسار.</string>
+    <string name="advice_income_how">الإيداعات خلال آخر %1$s فيها دخل، مجمّعة حسب الدافع. تظهر حين يكون دافع واحد 85%% أو أكثر من الإجمالي.</string>
     <string name="advice_close_title">أغلق شهر %1$s</string>
     <string name="advice_close_why">أربع خطوات سريعة: راجع معاملاته، وتحقق من أرصدتك، وأكّد فواتيره واشتراكاته، ثم اقرأ التقرير. الشهر المُغلق شهر تثق به.</string>
     <string name="advice_close_how">يُقترح من اليوم الأول حتى اليوم %1$s من الشهر ما دام الشهر الماضي مفتوحاً وفيه معاملات.</string>
@@ -650,8 +647,8 @@
     <string name="advice_creep_why">يكلّفك %1$s أكثر في السنة مما سبق. سقف شهري قدره %2$s يعيده.</string>
     <string name="advice_creep_how">وسيط آخر 3 أشهر مقارنةً بالأشهر الـ6 التي قبلها: يُنبَّه عند ارتفاع 25%% وبأكثر من %1$s شهرياً.</string>
     <string name="advice_weekday_title">يكلّفك يوم %1$s نحو %2$s أكثر</string>
-    <string name="advice_weekday_why">يوم %1$s المعتاد يبلغ %2$s مقابل %3$s في بقية الأيام، خلال آخر %4$s أسابيع. هذا نحو %5$s في السنة. التخطيط ليوم %1$s مسبقاً أو سقف أسبوعي يضبطه.</string>
-    <string name="advice_weekday_how">وسيط إنفاق كل يوم من الأسبوع خلال آخر %1$s أسابيع، مع احتساب الأيام بلا إنفاق صفراً. يُنبَّه حين يبلغ أحد الأيام 1.5 ضعف بقية الأيام وبزيادة %2$s، مع %3$s أسابيع من السجل على الأقل.</string>
+    <string name="advice_weekday_why">يوم %1$s المعتاد يبلغ %2$s مقابل %3$s في بقية الأيام، خلال آخر %4$s. هذا نحو %5$s في السنة. التخطيط ليوم %1$s مسبقاً أو سقف أسبوعي يضبطه.</string>
+    <string name="advice_weekday_how">وسيط إنفاق كل يوم من الأسبوع خلال آخر %1$s، مع احتساب الأيام بلا إنفاق صفراً. يُنبَّه حين يبلغ أحد الأيام 1.5 ضعف بقية الأيام وبزيادة %2$s، مع سجل لا يقل عن %3$s.</string>
     <string name="advice_trap_title">سداد الحد الأدنى فقط على %1$s يستغرق %2$s</string>
     <string name="advice_trap_title_never">الحد الأدنى للسداد على %1$s لن يسدّده أبداً</string>
     <string name="advice_trap_cost">%1$s بالحد الأدنى الحالي تكلّف نحو %2$s فوائد قبل أن تنتهي.</string>
@@ -665,22 +662,20 @@
     <string name="advice_fix_income_why">بدون دخل لا يستطيع MMbank الحكم على الادخار أو الدين. تأكد من التقاط رسائل الراتب وتصنيفها كدخل.</string>
     <string name="advice_fix_uncat_title">%1$s%% من الإنفاق الأخير بلا فئة</string>
     <string name="advice_fix_uncat_why">تقسّم النصيحة إنفاقك إلى احتياجات ورغبات. راجع الصفوف غير المصنّفة أولاً.</string>
-    <string name="advice_fix_noacct_title">%1$s معاملة لا تنتمي إلى أي حساب</string>
     <string name="advice_fix_noacct_why">المال الذي بلا حساب لا يدخل أي رصيد، فيظهر النقد والمدخرات أقل من الواقع.</string>
     <string name="advice_fix_capture_title">قد تكون رسائل البنك قد توقفت عن الوصول</string>
     <string name="advice_fix_capture_why">تحقق من أن إذن الإشعارات أو الرسائل ما زال ممنوحاً وأن التطبيق لا يُوضع في وضع السكون.</string>
     <string name="advice_fix_kind_title">%1$s%% من الإنفاق غير مصنّف احتياجاً أو رغبة</string>
     <string name="advice_fix_kind_why">افتح فئاتك وصنّف كل واحدة؛ النوع المقترح معروض.</string>
-    <string name="advice_fix_fx_title">تعذّر تحويل %1$s معاملة إلى عملتك</string>
     <string name="advice_fix_fx_why">تُستثنى من كل الإجماليات إلى أن يتوفر سعر صرف.</string>
     <string name="advice_fix_backup_title">انسخ بياناتك احتياطياً</string>
     <string name="advice_fix_backup_why">نسخة احتياطية مشفّرة حديثة تحمي سجلك وإجاباتك هنا.</string>
     <string name="advice_fix_how">النصيحة بجودة البيانات التي تقوم عليها، لذلك تأتي هذه أولاً حين تبدو البيانات شحيحة.</string>
     <string name="advice_em1_title">ابنِ أول شهر من الأساسيات: %1$s</string>
-    <string name="advice_em1_why">نقدك يغطي نحو %1$s أشهر من الاحتياجات. ادّخار %2$s شهرياً يوصلك إلى الهدف.</string>
+    <string name="advice_em1_why">نقدك يغطي نحو %1$s من أشهر الاحتياجات. ادّخار %2$s شهرياً يوصلك إلى الهدف.</string>
     <string name="advice_em1_how">شهر معتاد من الاحتياجات (البقالة، الإيجار، الفواتير، المواصلات، الصحة، القروض) من آخر أشهرك الكاملة؛ والمبلغ الشهري هو الأكبر بين ربع فائضك المعتاد والفجوة موزّعة على 12 شهراً.</string>
-    <string name="advice_em2_title">نمِّ صندوق الطوارئ إلى %1$s أشهر</string>
-    <string name="advice_em2_why">نقدك يغطي نحو %1$s أشهر من الاحتياجات؛ والهدف %2$s. %3$s شهرياً تسدّ فجوة %4$s.</string>
+    <string name="advice_em2_title">نمِّ صندوق الطوارئ إلى %1$s</string>
+    <string name="advice_em2_why">نقدك يغطي نحو %1$s من أشهر الاحتياجات؛ والهدف تغطية %2$s. ادخار %3$s شهرياً يسدّ فجوة %4$s.</string>
     <string name="advice_em2_why_profile">الهدف مأخوذ من ملفك المالي.</string>
     <string name="advice_em2_why_ask">أجب عن بضعة أسئلة في ملفك المالي ليناسبك الهدف.</string>
     <string name="advice_em2_how">عدد الأشهر المستهدف × شهر معتاد من الاحتياجات. الهدف من ملفك المالي (إقامة مرتبطة بعملك، معالون، دخل متغيّر) أو رقمك الخاص.</string>
@@ -704,15 +699,11 @@
     <string name="advice_act_report">افتح التقرير</string>
     <string name="advice_act_close">أغلق الشهر</string>
     <string name="advice_act_data_health">افتح صحة البيانات</string>
-    <string name="advice_due_past">(استحق قبل %1$s يوماً)</string>
+    <string name="advice_due_past">(استحق قبل %1$s)</string>
     <string name="advice_due_yesterday">(استحق أمس)</string>
     <string name="advice_due_today">اليوم</string>
     <string name="advice_due_tomorrow">بحلول غد</string>
-    <string name="advice_due_later">بحلول موعده بعد %1$s يوماً</string>
-    <string name="advice_span_months">%1$s أشهر</string>
-    <string name="advice_span_year">سنة واحدة</string>
-    <string name="advice_span_years">%1$s سنوات</string>
-    <string name="advice_span_both">%1$s و%2$s أشهر</string>
+    <string name="advice_due_later">بحلول موعده بعد %1$s</string>
     <string name="import_plain">استيراد</string>
     <plurals name="accounts_count">
         <item quantity="zero">%s حساب</item>
@@ -826,17 +817,16 @@
     <string name="plan_status_bills_overdue_soon">%1$s متأخرة · %2$s مستحقة هذا الأسبوع</string>
     <string name="plan_status_bills_overdue">%1$s متأخرة</string>
     <string name="plan_status_bills_soon">%1$s مستحقة هذا الأسبوع</string>
-    <string name="plan_status_bills_next">التالية: %1$s خلال %2$s يوم</string>
-    <string name="plan_status_subs_active">%1$s نشط</string>
+    <string name="plan_status_bills_next">التالية: %1$s خلال %2$s</string>
+    <string name="plan_status_subs_active">النشطة: %1$s</string>
     <string name="plan_status_subs_active_month">%1$s · %2$s/شهر</string>
     <string name="plan_status_paylater_overdue">%1$s متأخرة</string>
     <string name="plan_status_paylater_today">اليوم</string>
     <string name="plan_status_paylater_tomorrow">غدًا</string>
-    <string name="plan_status_paylater_in_days">خلال %1$s يوم</string>
+    <string name="plan_status_paylater_in_days">خلال %1$s</string>
     <string name="plan_status_paylater_due">%1$s مستحق %2$s</string>
     <string name="plan_status_goals_all_reached">تحققت كل الأهداف (%1$s)</string>
     <string name="plan_status_goals_one">هدف واحد · الأقرب: %1$s %2$s%%</string>
-    <string name="plan_status_goals_many">%1$s أهداف · الأقرب: %2$s %3$s%%</string>
     <plurals name="counted_exported_as">
         <item quantity="zero">تم تصدير %1$s معاملة بصيغة %2$s</item>
         <item quantity="one">تم تصدير %1$s معاملة بصيغة %2$s</item>
@@ -891,7 +881,7 @@
     <string name="vm_exporting_csv">جارٍ تصدير CSV…</string>
     <string name="vm_transactions_exported_to_csv">تم تصدير المعاملات إلى CSV</string>
     <string name="vm_restoring_backup">جارٍ استعادة النسخة الاحتياطية…</string>
-    <string name="vm_backup_restored_accounts_transactions">تمت استعادة النسخة الاحتياطية: %1$s حسابات، %2$s معاملات</string>
+    <string name="vm_backup_restored_accounts_transactions">تمت استعادة النسخة الاحتياطية: %1$s، %2$s</string>
     <string name="vm_import_failed">فشل الاستيراد: %1$s</string>
     <string name="vm_reading_your_messages">جارٍ قراءة رسائلك…</string>
     <string name="vm_no_bank_messages_found_in_the_last_90_da">لم يتم العثور على رسائل بنكية في آخر 90 يومًا</string>
@@ -952,9 +942,6 @@
     <string name="settings_new_payment_alerts_about">عندما تصل دفعة بلا فئة، يعرض إشعار حتى فئتين محتملتين كأزرار. ضغطة واحدة تصنّفها وتعلّم التطبيق هذا المتجر.</string>
     <string name="vm_new_payment_alerts_on">تنبيهات الدفعات الجديدة مفعّلة.</string>
     <string name="vm_new_payment_alerts_off">تنبيهات الدفعات الجديدة متوقفة.</string>
-    <string name="accounts_1_message_from">رسالة واحدة من %1$s</string>
-    <string name="accounts_1_thing_to_check_against_your_bank">أمر واحد للتحقق منه مقابل بنكك</string>
-    <string name="accounts_1_transaction_isn_t_in_any_account">معاملة واحدة ليست في أي حساب</string>
     <string name="accounts_account_card_number">رقم الحساب/البطاقة</string>
     <string name="accounts_account_number">رقم الحساب</string>
     <string name="accounts_account_title">اسم الحساب</string>
@@ -988,7 +975,7 @@
     <string name="accounts_debt_snowball_first">كرة الثلج تسدد %1$s أولًا، في الشهر %2$s.</string>
     <string name="accounts_differs_from_bank">يختلف عن بنكك بمقدار %1$s</string>
     <string name="accounts_differs_from_bank_as_of">يختلف عن بنكك بمقدار %1$s (حتى %2$s)</string>
-    <string name="accounts_due_d">يستحق %1$s (%2$s يوم)</string>
+    <string name="accounts_due_d">يستحق %1$s (خلال %2$s)</string>
     <string name="accounts_due_day_1_31">يوم الاستحقاق (1-31)</string>
     <string name="accounts_due_day_n">يوم الاستحقاق %1$s</string>
     <string name="accounts_error_currency">اختر عملة</string>
@@ -1022,7 +1009,6 @@
     <string name="accounts_matching">المطابقة</string>
     <string name="accounts_maturity">الاستحقاق النهائي</string>
     <string name="accounts_maturity_date">تاريخ الاستحقاق النهائي</string>
-    <string name="accounts_messages_from">%1$s رسائل من %2$s</string>
     <string name="accounts_minimums_add_up_to">مجموع الحدود الدنيا %1$s.</string>
     <string name="accounts_moves_to_archived_out_of_your_lists_and">ينتقل «%1$s» إلى الأرشيف: يختفي من قوائمك وخيارات الاختيار، ويبقى سجله. يمكنك استعادته في أي وقت.</string>
     <string name="accounts_negative_what_you_owe">السالب = ما عليك.</string>
@@ -1045,7 +1031,7 @@
     <string name="accounts_outstanding">المتبقي</string>
     <string name="accounts_outstanding_balance">الرصيد المتبقي</string>
     <string name="accounts_over">%1$s خلال %2$s</string>
-    <string name="accounts_overdue_by_d">متأخر %1$s يوم</string>
+    <string name="accounts_overdue_by_d">متأخر منذ %1$s</string>
     <string name="accounts_owed_set_due_day">%1$s مستحق · حدّد يوم استحقاق الدفع لتصلك التذكيرات</string>
     <string name="accounts_owes">عليه %1$s</string>
     <string name="accounts_paid_off_in_month_interest">%1$s. %2$s: يُسدَّد في الشهر %3$s (فوائد %4$s)</string>
@@ -1090,9 +1076,7 @@
     <string name="accounts_the_message_will_be_filed">ستُسجَّل الرسالة هنا، ويُضبط الرصيد الافتتاحي ليطابق ما طبعه البنك.</string>
     <string name="accounts_the_messages_will_be_filed">ستُسجَّل الرسائل الـ%1$s هنا، ويُضبط الرصيد الافتتاحي ليطابق ما طبعه البنك.</string>
     <string name="accounts_they_re_counted_in_analytics_but_in_no_b">تُحتسب في المصروف والوارد لكن ليس في أي رصيد. اضغط لاختيار حساب.</string>
-    <string name="accounts_things_to_check_against_your_bank">%1$s أمور للتحقق منها مقابل بنكك</string>
     <string name="accounts_this_account_no_longer_exists">هذا الحساب لم يعد موجودًا.</string>
-    <string name="accounts_transactions_aren_t_in_any_account">%1$s معاملات ليست في أي حساب</string>
     <string name="accounts_transactions_you_mark_stay_in_activity_a">المعاملات التي تعلّمها تبقى في النشاط وفي تقارير الإنفاق، دون حساب. ويتوقف التطبيق عن مطالبتك بتعيينها. يمكنك التراجع عن ذلك من المعاملة.</string>
     <string name="accounts_type">النوع</string>
     <string name="accounts_type_cash">محفظة نقدية</string>
@@ -1113,8 +1097,6 @@
     <string name="accounts_you_have_no_account_to_add_it_to_add_it">ليس لديك حساب %1$s لإضافته إليه. أضفه كحساب جديد بدلًا من ذلك.</string>
     <string name="accounts_fx_tolerance_label">هامش المصاريف الأجنبية (%1$s)</string>
     <string name="accounts_profit_rate_pa_label">نسبة الربح %1$s سنويًا</string>
-    <string name="accounts_plan_paying_off_one">خطّط لسداد دينك</string>
-    <string name="accounts_plan_paying_off_n">خطّط لسداد ديونك الـ%1$s</string>
     <string name="accounts_debt_no_rate_known">لا توجد نسبة معروفة لـ %1$s: تُحتسب %2$s. اكتب النسبة السنوية أعلاه لخطة حقيقية.</string>
     <string name="activity_a_move_of_your_own_money_not_counted_as">نقل لأموالك بين حساباتك: لا يُحسب مصروفًا ولا دخلًا.</string>
     <string name="activity_ai_parse">التحليل بالذكاء الاصطناعي</string>
@@ -1210,7 +1192,6 @@
     <string name="home_hide_balances">إخفاء الأرصدة</string>
     <string name="home_holdings_spot_funding_earn">الحيازات (فوري · تمويل · ربح)</string>
     <string name="home_in">داخل %1$s</string>
-    <string name="home_mo">%1$s شهر</string>
     <string name="home_net_cash_flow">صافي التدفق النقدي</string>
     <string name="home_net_per_month_last_six_months">الصافي لكل شهر، آخر ستة أشهر</string>
     <string name="home_net_worth_excludes_both">العملات الرقمية والبطاقات الائتمانية مستبعدة · غيّر ذلك في الإعدادات</string>
@@ -1220,13 +1201,11 @@
     <string name="home_no_transactions_yet">لم تُلتقط أي معاملات بعد. فعّل الوصول إلى الإشعارات وإذن الرسائل في الإعدادات، ثم انتظر رسالة من البنك.</string>
     <string name="home_out">خارج %1$s</string>
     <string name="home_recent_activity">النشاط الأخير</string>
-    <string name="home_safe_to_spend_until_payday_d_day">آمن للإنفاق حتى يوم الراتب (%1$s، %2$s يوم): %3$s (%4$s/يوم)</string>
+    <string name="home_safe_to_spend_until_payday_d_day">آمن للإنفاق حتى يوم الراتب (%1$s، بعد %2$s): %3$s (%4$s/يوم)</string>
     <string name="home_savings_rate">معدل الادخار</string>
     <string name="home_show_balances">إظهار الأرصدة</string>
     <string name="home_some_balances_lack_an_exchange_rate_refr">بعض الأرصدة بلا سعر صرف حتى الآن. اضغط زر التحديث لجلبه.</string>
-    <string name="home_spot_assets">%1$s أصول فورية</string>
     <string name="home_unusually_quiet">هدوء غير معتاد</string>
-    <string name="home_wallets">%1$s محافظ</string>
     <string name="insights_a_month_s_statement_shareable_as_a_file">كشف شهر، يمكن مشاركته كملف</string>
     <string name="insights_a_transaction_counts_under_every_label_i">تُحسب المعاملة تحت كل وسم تحمله، لذا قد يزيد مجموع هذه عن الإجمالي.</string>
     <string name="insights_amount_of">من</string>
@@ -1239,8 +1218,7 @@
     <string name="insights_chart_line">خطي</string>
     <string name="insights_charts_appear_here_once_transactions_are">تظهر الرسوم البيانية هنا بعد التقاط المعاملات.</string>
     <string name="insights_financial_copilot">المساعد المالي</string>
-    <string name="insights_goal_eta">≈ %1$s أشهر متبقية (بحلول %2$s، بادخار %3$s/شهر %4$s)</string>
-    <string name="insights_goal_eta_one">≈ شهر واحد متبقٍ (بحلول %1$s، بادخار %2$s/شهر %3$s)</string>
+    <string name="insights_goal_eta">يتبقى نحو %1$s (بحلول %2$s، بادخار %3$s/شهر %4$s)</string>
     <string name="insights_goal_reached">تحقق الهدف 🎉</string>
     <string name="insights_heatmap_category_donut_and_pacing_gauge">خريطة حرارية ورسم الفئات ومؤشر الوتيرة</string>
     <string name="insights_income">الدخل</string>
@@ -1322,10 +1300,6 @@
     <string name="appearance_follow_phone">حسب إعداد الهاتف</string>
     <string name="rule_editor_new_rule">قاعدة جديدة</string>
     <string name="rule_editor_edit_rule">تعديل القاعدة</string>
-    <string name="advice_fix_noacct_title_one">معاملة واحدة لا تنتمي إلى أي حساب</string>
-    <string name="advice_fix_fx_title_one">تعذّر تحويل معاملة واحدة إلى عملتك</string>
-    <string name="advice_span_month">شهر واحد</string>
-    <string name="advice_span_both_one">%1$s وشهر واحد</string>
     <string name="chart_show_in_centre">إظهار %1$s في الوسط</string>
     <string name="chart_centre_total">الإجمالي</string>
     <string name="chart_centre_spent">المصروف</string>
@@ -1379,9 +1353,8 @@
     <string name="tabby_split_upcoming">قادمة</string>
     <string name="upcoming_today">اليوم</string>
     <string name="upcoming_tomorrow">غدًا</string>
-    <string name="upcoming_in_days">خلال %1$s يوم</string>
-    <string name="upcoming_one_day_overdue">متأخر يومًا واحدًا</string>
-    <string name="upcoming_days_overdue">متأخر %1$s يوم</string>
+    <string name="upcoming_in_days">خلال %1$s</string>
+    <string name="upcoming_days_overdue">متأخر منذ %1$s</string>
     <string name="splits_title">التقسيم والمجموعات</string>
     <string name="splits_you_are_owed">لك %1$s</string>
     <string name="splits_you_owe">عليك %1$s</string>
@@ -1500,7 +1473,6 @@
     <string name="bills_usually">عادةً %1$s</string>
     <string name="bills_usually_between">عادةً من %1$s إلى %2$s</string>
     <string name="bills_around_day">حوالي يوم %1$s من الشهر</string>
-    <string name="bills_payments_a_month">%1$s دفعات في الشهر</string>
     <string name="bills_paid">تم تعليم %1$s كمدفوعة</string>
     <string name="bills_paid_removed">تم دفع %1$s وإزالتها من قائمتك</string>
     <plurals name="bills_recorded_twice">
@@ -1770,8 +1742,9 @@
     <string name="statement_no_lines">تعذّرت قراءة أي سطر من الكشف. الصق أسطر CSV مع عمودي التاريخ والمبلغ.</string>
     <string name="statement_failed">تعذّرت المقارنة: %1$s</string>
     <plurals name="statement_lines_skipped">
-        <item quantity="one">تعذّرت قراءة سطر واحد (%s) ولم يُقارَن.</item>
-        <item quantity="two">تعذّرت قراءة سطرين (%s) ولم يُقارَنا.</item>
+        <item quantity="zero">لم يتعذّر أي سطر.</item>
+        <item quantity="one">تعذّرت قراءة سطر واحد ولم يُقارَن.</item>
+        <item quantity="two">تعذّرت قراءة سطرين ولم يُقارَنا.</item>
         <item quantity="few">تعذّرت قراءة %s أسطر ولم تُقارَن.</item>
         <item quantity="many">تعذّرت قراءة %s سطراً ولم تُقارَن.</item>
         <item quantity="other">تعذّرت قراءة %s سطر ولم تُقارَن.</item>
@@ -1782,7 +1755,7 @@
     <string name="sort_not_recognised">لم يتم التعرف عليها وما زالت في «للمراجعة»: %1$s</string>
     <string name="sort_left_alone">تُركت كما هي (أقساط الدفع لاحقاً والأشهر المغلقة): %1$s</string>
     <string name="coverage_nothing">لا يوجد إنفاق بعد.</string>
-    <string name="coverage_summary">%1$s من %2$s عملية (%3$s) لها فئة.</string>
+    <string name="coverage_summary">العمليات التي لها فئة: %1$s من %2$s (%3$s).</string>
     <string name="coverage_step">%1$s: %2$s (%3$s)</string>
     <string name="coverage_step_yours">اختياراتك وقواعدك</string>
     <string name="coverage_step_shop_list">قائمة المتاجر</string>
@@ -2378,14 +2351,14 @@
     <string name="dhealth_rates_body">لا تدخل في المجاميع حتى يتوفر سعر. حدّث أسعار الصرف من «العملة والتفضيلات».</string>
     <string name="dhealth_backed_up_today">نُسخ احتياطياً اليوم</string>
     <string name="dhealth_backed_up_yesterday">نُسخ احتياطياً أمس</string>
-    <string name="dhealth_backed_up_days">آخر نسخة احتياطية منذ (بالأيام): %1$s</string>
+    <string name="dhealth_backed_up_days">آخر نسخة احتياطية قبل %1$s</string>
     <string name="dhealth_backed_up_body">سجلّك محفوظ في نسخة احتياطية مشفّرة.</string>
     <string name="dhealth_never_backed_up">لا توجد نسخة احتياطية</string>
     <string name="dhealth_never_backed_up_body">النسخة الاحتياطية المشفّرة تحمي سجلّك إذا ضاع الهاتف أو أُعيد ضبطه.</string>
     <string name="dhealth_last_backup_today">آخر نسخة احتياطية: اليوم</string>
     <string name="dhealth_last_backup_yesterday">آخر نسخة احتياطية: أمس</string>
-    <string name="dhealth_last_backup_days">مضى على آخر نسخة احتياطية (بالأيام): %1$s</string>
-    <string name="dhealth_last_backup_body">أنشئ نسخة جديدة؛ فالنسخة الأقدم من %1$s يوماً ينقصها شهر من السجلّ.</string>
+    <string name="dhealth_last_backup_days">آخر نسخة احتياطية قبل %1$s</string>
+    <string name="dhealth_last_backup_body">أنشئ نسخة جديدة؛ فالنسخة الأقدم من %1$s ينقصها شهر من السجلّ.</string>
     <string name="dhealth_level_high">بياناتك تبدو سليمة</string>
     <string name="dhealth_level_medium">أمور قليلة تحتاج إلى إصلاح</string>
     <string name="dhealth_level_low">البيانات لا تكفي بعد لنصيحة موثوقة</string>
@@ -2509,7 +2482,7 @@
     <string name="onboarding_back_up_about">نسخة مشفّرة يمكنك الاستعادة منها، وهي أيضًا ما يسمح بحذف السجل القديم بأمان.</string>
     <string name="capture_no_access">لا يستطيع MMbank رؤية إشعارات البنك أو رسائله. فعّل الوصول إلى الإشعارات أو إذن الرسائل النصية.</string>
     <string name="capture_disconnected">يبدو أن التقاط الإشعارات توقف. ربما فصل أندرويد MMbank: افتح الوصول إلى الإشعارات وأوقف MMbank ثم شغّله من جديد.</string>
-    <string name="capture_quiet">لم تُلتقط أي رسالة من البنك منذ مدة أطول من المعتاد (بالأيام: %1$s). إذا كنت قد أنفقت، فربما توقف الالتقاط.</string>
+    <string name="capture_quiet">لم تُلتقط أي رسالة من البنك منذ %1$s، وهي مدة أطول من المعتاد. إذا كنت قد أنفقت، فربما توقف الالتقاط.</string>
     <string name="capture_working">الالتقاط يعمل.</string>
     <string name="capture_battery_hint">استثناء MMbank من تحسين البطارية يساعد على إبقائه يعمل.</string>
     <string name="quickadd_need_amount">أدخل مبلغًا، مثل 12.50</string>
@@ -2561,7 +2534,7 @@
     <string name="retention_many">سيحذف هذا المعاملات التالية من %2$s، وعددها: %1$s.</string>
     <string name="retention_back_up_first">أنشئ نسخة احتياطية أولًا إن أردت الاحتفاظ بها.</string>
     <string name="retention_fresh">نسختك الاحتياطية الأخيرة حديثة، لذا سيجري الحذف.</string>
-    <string name="retention_stale">الحذف متوقف مؤقتًا: عمر نسختك الاحتياطية الأخيرة بالأيام: %1$s. صدّر نسخة (النسخ الاحتياطي والاستعادة) ليجري.</string>
+    <string name="retention_stale">الحذف متوقف مؤقتًا: أُنشئت آخر نسخة احتياطية قبل %1$s. صدّر نسخة (النسخ الاحتياطي والاستعادة) ليجري.</string>
     <string name="retention_never">الحذف متوقف مؤقتًا حتى تصدّر نسخة احتياطية مشفّرة (النسخ الاحتياطي والاستعادة).</string>
     <string name="sender_saved">حُفظت: %1$s</string>
     <string name="sender_duplicate">مكررة: %1$s</string>
@@ -2569,10 +2542,6 @@
     <string name="sender_unmatched">لم تُطابق: %1$s</string>
     <string name="sender_errors">فشلت: %1$s</string>
     <string name="sender_line">%1$s — %2$s</string>
-    <string name="duration_year">سنة واحدة</string>
-    <string name="duration_years">%1$s سنة</string>
-    <string name="duration_month">شهر واحد</string>
-    <string name="duration_months">%1$s شهر</string>
     <string name="duration_both">%1$s و%2$s</string>
     <string name="paylater_line_matched">مطابقة لدفعة %1$s رقم %2$s من %3$s لـ %4$s</string>
     <string name="paylater_line_split">قُسّمت مع %2$s، عدد الدفعات: %1$s</string>
@@ -2589,7 +2558,7 @@
     <string name="never_pay_later">قسط دفع لاحق، ليس اشتراكًا</string>
     <string name="verdict_marked_not">حدّدتَ أنه ليس اشتراكًا</string>
     <string name="verdict_amounts">تختلف المبالغ حتى %1$s</string>
-    <string name="verdict_stopped_days">لا خصم منذ أيام عددها %1$s</string>
+    <string name="verdict_stopped_days">لا خصم منذ %1$s</string>
     <string name="verdict_needed">%1$s من أصل %2$s خصومات مطلوبة</string>
     <string name="verdict_gaps">فواصل بالأيام: %1$s</string>
     <string name="verdict_others">مشتريات أخرى لدى هذا التاجر: %1$s</string>
@@ -2621,10 +2590,8 @@
     <string name="cashback_cat_travel_fx_about">رحلات جوية، فنادق في الخارج</string>
     <string name="cashback_cat_general_retail">تسوق عام وغيره (بالدرهم)</string>
     <string name="cashback_cat_general_retail_about">إلكترونيات، مراكز تسوق، صيدلية</string>
-    <string name="copilot_range_last_days">خلال آخر %1$s يومًا</string>
-    <string name="copilot_range_last_weeks">خلال آخر %1$s أسابيع</string>
-    <string name="copilot_range_last_months">خلال آخر %1$s أشهر</string>
-    <string name="copilot_range_days_before">في الأيام السابقة لها وعددها %1$s</string>
+    <string name="copilot_range_last">خلال آخر %1$s</string>
+    <string name="copilot_range_days_before">خلال %1$s قبل ذلك</string>
     <string name="copilot_range_from_to">من %1$s إلى %2$s</string>
     <string name="copilot_range_since">منذ %1$s</string>
     <string name="copilot_range_same_days">في الأيام نفسها من %1$s</string>
@@ -2673,8 +2640,7 @@
     <string name="copilot_a_rate_over">%1$s، أنفقت %2$s، أي أكثر بمقدار %3$s من %4$s التي استلمتها.</string>
     <string name="copilot_a_count_one">أجريت عملية شراء واحدة %1$s.</string>
     <string name="copilot_a_count_many">عدد مشترياتك %2$s: %1$s.</string>
-    <string name="copilot_a_average_one">أنفقت %1$s يوميًا في المتوسط %2$s (%3$s في يوم واحد).</string>
-    <string name="copilot_a_average_many">أنفقت %1$s يوميًا في المتوسط %2$s (%3$s، عدد الأيام: %4$s).</string>
+    <string name="copilot_a_average">أنفقت %1$s يوميًا في المتوسط %2$s (%3$s خلال %4$s).</string>
     <string name="copilot_a_missing_one">معاملة واحدة بعملة %1$s</string>
     <string name="copilot_a_missing_many">معاملات بعملة %2$s عددها %1$s</string>
     <string name="copilot_a_not_counted">غير محتسب: %1$s (لا سعر صرف بعد).</string>
@@ -2683,7 +2649,7 @@
     <string name="afford_no_rate">لا يوجد لدي سعر صرف لعملة %1$s بعد، لذا لا يمكنني مقارنته بأموالك. اسأل مجددًا مع كتابة السعر بعملة %2$s.</string>
     <string name="afford_due">%1$s مستحقة قبل يوم الراتب</string>
     <string name="afford_no_payday">لم يُحدَّد يوم الراتب، لذا لم يُحجز شيء للمستحقات</string>
-    <string name="afford_months">يتبقى نقدًا ما يغطي الأساسيات لمدة %1$s شهر تقريبًا.</string>
+    <string name="afford_months">يتبقى نقدًا ما يغطي نحو %1$s من أشهر الأساسيات.</string>
     <string name="afford_yes">نعم، %1$s مناسب. لديك %2$s، و%3$s؛ وبعدهما يبقى لديك %4$s.</string>
     <string name="afford_tight">ممكن، لكنه ضيّق. لديك %1$s، و%2$s؛ وبعد %3$s يبقى %4$s فقط، أي أقل من احتياجات شهر معتاد.</string>
     <string name="afford_short">ليس الآن. لديك %1$s، لكن مع الأخذ في الحسبان: %2$s، فإن %3$s سيتركك بنقص %4$s قبل يوم الراتب.</string>
@@ -2757,4 +2723,142 @@
     <string name="rates_offline">تعذّر تحديث أسعار الصرف. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.</string>
     <string name="rates_failed">تعذّر تحديث أسعار الصرف. حاول لاحقًا.</string>
     <string name="binance_failed">تعذّرت قراءة أرصدتك في Binance، فبقيت آخر أرصدة كما هي. تحقّق من اتصالك بالإنترنت ومن مفتاح API.</string>
+
+    <!-- A number with its noun. In Arabic the noun changes with the number, so a sentence takes both as one value. -->
+    <plurals name="count_days">
+        <item quantity="zero">%s يوم</item>
+        <item quantity="one">يوم واحد</item>
+        <item quantity="two">يومين</item>
+        <item quantity="few">%s أيام</item>
+        <item quantity="many">%s يومًا</item>
+        <item quantity="other">%s يوم</item>
+    </plurals>
+    <plurals name="count_weeks">
+        <item quantity="zero">%s أسبوع</item>
+        <item quantity="one">أسبوع واحد</item>
+        <item quantity="two">أسبوعين</item>
+        <item quantity="few">%s أسابيع</item>
+        <item quantity="many">%s أسبوعًا</item>
+        <item quantity="other">%s أسبوع</item>
+    </plurals>
+    <plurals name="count_months">
+        <item quantity="zero">%s شهر</item>
+        <item quantity="one">شهر واحد</item>
+        <item quantity="two">شهرين</item>
+        <item quantity="few">%s أشهر</item>
+        <item quantity="many">%s شهرًا</item>
+        <item quantity="other">%s شهر</item>
+    </plurals>
+    <plurals name="count_years">
+        <item quantity="zero">%s سنة</item>
+        <item quantity="one">سنة واحدة</item>
+        <item quantity="two">سنتين</item>
+        <item quantity="few">%s سنوات</item>
+        <item quantity="many">%s سنة</item>
+        <item quantity="other">%s سنة</item>
+    </plurals>
+    <plurals name="home_runway_months">
+        <item quantity="zero">%s شهر</item>
+        <item quantity="one">شهر واحد</item>
+        <item quantity="two">شهران</item>
+        <item quantity="few">%s أشهر</item>
+        <item quantity="many">%s شهرًا</item>
+        <item quantity="other">%s شهر</item>
+    </plurals>
+    <plurals name="accounts_things_to_check">
+        <item quantity="zero">لا شيء للتحقق منه مقابل بنكك</item>
+        <item quantity="one">أمر واحد للتحقق منه مقابل بنكك</item>
+        <item quantity="two">أمران للتحقق منهما مقابل بنكك</item>
+        <item quantity="few">%s أمور للتحقق منها مقابل بنكك</item>
+        <item quantity="many">%s أمرًا للتحقق منه مقابل بنكك</item>
+        <item quantity="other">%s أمر للتحقق منه مقابل بنكك</item>
+    </plurals>
+    <plurals name="accounts_transactions_in_no_account">
+        <item quantity="zero">لا معاملات خارج الحسابات</item>
+        <item quantity="one">معاملة واحدة ليست في أي حساب</item>
+        <item quantity="two">معاملتان ليستا في أي حساب</item>
+        <item quantity="few">%s معاملات ليست في أي حساب</item>
+        <item quantity="many">%s معاملة ليست في أي حساب</item>
+        <item quantity="other">%s معاملة ليست في أي حساب</item>
+    </plurals>
+    <plurals name="accounts_messages_from">
+        <item quantity="zero">لا رسائل من %2$s</item>
+        <item quantity="one">رسالة واحدة من %2$s</item>
+        <item quantity="two">رسالتان من %2$s</item>
+        <item quantity="few">%1$s رسائل من %2$s</item>
+        <item quantity="many">%1$s رسالة من %2$s</item>
+        <item quantity="other">%1$s رسالة من %2$s</item>
+    </plurals>
+    <plurals name="accounts_plan_paying_off">
+        <item quantity="zero">خطّط لسداد ديونك</item>
+        <item quantity="one">خطّط لسداد دينك</item>
+        <item quantity="two">خطّط لسداد دينيك</item>
+        <item quantity="few">خطّط لسداد ديونك الـ%s</item>
+        <item quantity="many">خطّط لسداد ديونك الـ%s</item>
+        <item quantity="other">خطّط لسداد ديونك الـ%s</item>
+    </plurals>
+    <plurals name="bills_payments_a_month">
+        <item quantity="zero">%s دفعة في الشهر</item>
+        <item quantity="one">دفعة واحدة في الشهر</item>
+        <item quantity="two">دفعتان في الشهر</item>
+        <item quantity="few">%s دفعات في الشهر</item>
+        <item quantity="many">%s دفعة في الشهر</item>
+        <item quantity="other">%s دفعة في الشهر</item>
+    </plurals>
+    <plurals name="sort_backlog_accept_all">
+        <item quantity="zero">قبول الكل (%s دفعة)</item>
+        <item quantity="one">قبول الكل (دفعة واحدة)</item>
+        <item quantity="two">قبول الكل (دفعتان)</item>
+        <item quantity="few">قبول الكل (%s دفعات)</item>
+        <item quantity="many">قبول الكل (%s دفعة)</item>
+        <item quantity="other">قبول الكل (%s دفعة)</item>
+    </plurals>
+    <plurals name="plan_status_goals_many">
+        <item quantity="zero">%1$s هدف · الأقرب: %2$s %3$s%%</item>
+        <item quantity="one">هدف واحد · الأقرب: %2$s %3$s%%</item>
+        <item quantity="two">هدفان · الأقرب: %2$s %3$s%%</item>
+        <item quantity="few">%1$s أهداف · الأقرب: %2$s %3$s%%</item>
+        <item quantity="many">%1$s هدفًا · الأقرب: %2$s %3$s%%</item>
+        <item quantity="other">%1$s هدف · الأقرب: %2$s %3$s%%</item>
+    </plurals>
+    <plurals name="advice_hi_debt_why">
+        <item quantity="zero">%1$s دين بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</item>
+        <item quantity="one">دين واحد بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</item>
+        <item quantity="two">دينان بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</item>
+        <item quantity="few">%1$s ديون بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</item>
+        <item quantity="many">%1$s دينًا بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</item>
+        <item quantity="other">%1$s دين بفائدة 15%% سنوياً أو أكثر، بإجمالي %2$s.</item>
+    </plurals>
+    <plurals name="advice_fix_noacct_title">
+        <item quantity="zero">لا معاملات خارج الحسابات</item>
+        <item quantity="one">معاملة واحدة لا تنتمي إلى أي حساب</item>
+        <item quantity="two">معاملتان لا تنتميان إلى أي حساب</item>
+        <item quantity="few">%s معاملات لا تنتمي إلى أي حساب</item>
+        <item quantity="many">%s معاملة لا تنتمي إلى أي حساب</item>
+        <item quantity="other">%s معاملة لا تنتمي إلى أي حساب</item>
+    </plurals>
+    <plurals name="advice_fix_fx_title">
+        <item quantity="zero">لا معاملات تعذّر تحويلها إلى عملتك</item>
+        <item quantity="one">تعذّر تحويل معاملة واحدة إلى عملتك</item>
+        <item quantity="two">تعذّر تحويل معاملتين إلى عملتك</item>
+        <item quantity="few">تعذّر تحويل %s معاملات إلى عملتك</item>
+        <item quantity="many">تعذّر تحويل %s معاملة إلى عملتك</item>
+        <item quantity="other">تعذّر تحويل %s معاملة إلى عملتك</item>
+    </plurals>
+    <plurals name="home_spot_assets">
+        <item quantity="zero">%s أصل فوري</item>
+        <item quantity="one">أصل فوري واحد</item>
+        <item quantity="two">أصلان فوريان</item>
+        <item quantity="few">%s أصول فورية</item>
+        <item quantity="many">%s أصلًا فوريًا</item>
+        <item quantity="other">%s أصل فوري</item>
+    </plurals>
+    <plurals name="home_wallets">
+        <item quantity="zero">%s محفظة</item>
+        <item quantity="one">محفظة واحدة</item>
+        <item quantity="two">محفظتان</item>
+        <item quantity="few">%s محافظ</item>
+        <item quantity="many">%s محفظة</item>
+        <item quantity="other">%s محفظة</item>
+    </plurals>
 </resources>

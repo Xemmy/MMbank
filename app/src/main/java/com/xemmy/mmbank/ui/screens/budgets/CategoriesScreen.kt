@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import com.xemmy.mmbank.domain.model.CategoryFlow
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +61,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.ui.util.stringResource
@@ -254,12 +256,12 @@ fun CategoriesTabContent(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
-    var editing by remember { mutableStateOf<Category?>(null) }
+    var editing by rememberOpenRow(state.categories) { it.id }
     var confirmingDelete by remember { mutableStateOf<Category?>(null) }
 
     val statusByCategoryId = remember(state.statuses) { state.statuses.associateBy { it.category.id } }
     val fullTree = remember(state.categories) { CategoryHierarchy.buildTree(state.categories) }
-    var showIncome by remember { mutableStateOf(false) }
+    var showIncome by rememberSaveable { mutableStateOf(false) }
     var mergingFrom by remember { mutableStateOf<Category?>(null) }
     val side = if (showIncome) CategoryFlow.INCOME else CategoryFlow.EXPENSE
     val tree = remember(fullTree, side) { fullTree.filter { it.category.flow == side } }

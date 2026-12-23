@@ -5,6 +5,8 @@ import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator.Status
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.days
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -76,11 +78,11 @@ object CardPaymentReminders {
     fun prune(alreadyNotified: Set<String>, cards: List<CardReminder>): Set<String> =
         alreadyNotified.intersect(cards.mapTo(mutableSetOf(), ::reminderKey))
 
-    /** "due in 3d", "due today", "was due 2d ago". */
-    fun whenText(daysUntilDue: Long): String = when {
-        daysUntilDue < 0L -> "was due ${-daysUntilDue}d ago"
-        daysUntilDue == 0L -> "due today"
-        daysUntilDue == 1L -> "due tomorrow"
-        else -> "due in ${daysUntilDue}d"
+    /** "due in 3 days", "due today", "was due 2 days ago". */
+    fun whenText(daysUntilDue: Long, say: Say = Say.English): String = when {
+        daysUntilDue < 0L -> say("due_when_overdue", "was due %1\$s ago", say.days(-daysUntilDue))
+        daysUntilDue == 0L -> say("due_when_today", "due today")
+        daysUntilDue == 1L -> say("due_when_tomorrow", "due tomorrow")
+        else -> say("due_when_in_days", "due in %1\$s", say.days(daysUntilDue))
     }
 }

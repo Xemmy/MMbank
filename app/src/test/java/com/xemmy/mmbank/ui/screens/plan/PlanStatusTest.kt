@@ -11,6 +11,7 @@ import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
+import com.xemmy.mmbank.ui.util.Say
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -144,9 +145,13 @@ class PlanStatusTest {
     }
 
     @Test fun injectedWordsReplaceTheEnglishSentence() {
-        val say: PlanSay = { key, _, args -> "$key:" + args.joinToString(",") }
-        assertEquals("goals_one:Trip,50", PlanStatus.goals(listOf(goal("Trip", "50")), say))
-        assertEquals("goals_one:Trip,50", PlanStatus.goals(listOf(goal("Trip", "50")), say))
+        val say = object : Say {
+            override fun invoke(key: String, english: String, vararg args: Any?) = "$key:" + args.joinToString(",")
+            override fun counted(key: String, count: Int, one: String, other: String, vararg args: Any?) =
+                "$key/$count:" + args.joinToString(",")
+        }
+        assertEquals("plan_status_goals_one:Trip,50", PlanStatus.goals(listOf(goal("Trip", "50")), say))
+        assertEquals("plan_status_goals_many/2:2,B,60", PlanStatus.goals(listOf(goal("A", "10"), goal("B", "60")), say))
         assertEquals("1 goal · closest: Trip 50%", PlanStatus.goals(listOf(goal("Trip", "50"))))
         assertEquals("2 goals · closest: B 60%", PlanStatus.goals(listOf(goal("A", "10"), goal("B", "60"))))
     }

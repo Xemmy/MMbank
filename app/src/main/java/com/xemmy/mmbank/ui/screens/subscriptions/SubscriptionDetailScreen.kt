@@ -142,12 +142,12 @@ fun SubscriptionDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val renaming by viewModel.actions.renaming.collectAsStateWithLifecycle()
     val snackbar = rememberUndoSnackbar(viewModel.actions.events)
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var rejecting by remember { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var allCharges by rememberSaveable { mutableStateOf(false) }
-    val search = remember { ChargeSearch() }
+    val search = rememberChargeSearch()
 
     val row = state.row
     if (row == null) {

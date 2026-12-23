@@ -3,6 +3,7 @@ package com.xemmy.mmbank.util
 import android.content.Context
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.intelligence.WhatChangedText
+import com.xemmy.mmbank.ui.util.Say
 
 /** Localised sentences for the weekly digest (see [WhatChangedText]). */
 fun Context.digestText(key: WhatChangedText, args: List<Any>): String =
@@ -32,5 +33,5 @@ fun Context.digestText(key: WhatChangedText, args: List<Any>): String =
             WhatChangedText.DUE_IN -> R.string.digest_due_in
             WhatChangedText.TITLE -> R.string.digest_title
         },
-        *args.toTypedArray(),
+        *key.worded(args, Say.of(this)).toTypedArray(),
     )

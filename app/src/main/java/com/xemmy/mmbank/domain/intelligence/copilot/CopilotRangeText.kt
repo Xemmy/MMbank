@@ -3,6 +3,9 @@ package com.xemmy.mmbank.domain.intelligence.copilot
 import com.xemmy.mmbank.ui.util.DateText
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.dates
+import com.xemmy.mmbank.ui.util.days
+import com.xemmy.mmbank.ui.util.months
+import com.xemmy.mmbank.ui.util.weeks
 import java.time.Month
 import java.time.YearMonth
 
@@ -20,14 +23,18 @@ object CopilotRangeText {
     fun of(label: String, say: Say = Say.English): String {
         fixed(label, say)?.let { return it }
         LAST_N.matchEntire(label)?.let { m ->
-            val n = m.groupValues[1]
-            return when (m.groupValues[2]) {
-                "days" -> say("copilot_range_last_days", "in the last %1\$s days", n)
-                "weeks" -> say("copilot_range_last_weeks", "in the last %1\$s weeks", n)
-                else -> say("copilot_range_last_months", "in the last %1\$s months", n)
+            val n = m.groupValues[1].toIntOrNull() ?: return label
+            val span = when (m.groupValues[2]) {
+                "days" -> say.days(n)
+                "weeks" -> say.weeks(n)
+                else -> say.months(n)
             }
+            return say("copilot_range_last", "in the last %1\$s", span)
         }
-        DAYS_BEFORE.matchEntire(label)?.let { return say("copilot_range_days_before", "in the %1\$s days before", it.groupValues[1]) }
+        DAYS_BEFORE.matchEntire(label)?.let { m ->
+            val n = m.groupValues[1].toIntOrNull() ?: return label
+            return say("copilot_range_days_before", "in the %1\$s before", say.days(n))
+        }
         val dates = say.dates()
         FROM_TO.matchEntire(label)?.let { m ->
             val from = period(m.groupValues[1], dates)

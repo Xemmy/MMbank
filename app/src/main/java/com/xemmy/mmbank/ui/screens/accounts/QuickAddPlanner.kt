@@ -28,7 +28,7 @@ internal data class QuickAddInput(
     val accountNumber: String = "",
     val iban: String = "",
     val swift: String = "",
-)
+) : java.io.Serializable // so what is typed is still there after Android closed the app in the background
 
 /** What saving a quick add (or a full-form save of a new account) should do. */
 internal sealed interface QuickAddPlan {

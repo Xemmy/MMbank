@@ -59,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -102,6 +104,7 @@ import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.asQuantity
+import com.xemmy.mmbank.ui.util.days
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -614,11 +617,7 @@ private fun UnassignedRow(
                     .padding(horizontal = MMSpacing.md),
             ) {
                 Text(
-                    if (unassigned.entryCount == 1) {
-                        stringResource(R.string.accounts_1_transaction_isn_t_in_any_account)
-                    } else {
-                        stringResource(R.string.accounts_transactions_aren_t_in_any_account, unassigned.entryCount)
-                    },
+                    pluralStringResource(R.plurals.accounts_transactions_in_no_account, unassigned.entryCount, unassigned.entryCount),
                     style = MaterialTheme.typography.titleSmall,
                     color = MMTheme.colors.textPrimary,
                 )
@@ -764,38 +763,32 @@ private fun FinancialHealthCard(
     MMCard(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.dashboard_financial_health), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         Spacer(Modifier.height(10.dp))
-        // A third each, so a long label wraps instead of running into its neighbour; figures stay level.
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            HealthMetricTile(
-                label = stringResource(R.string.home_savings_rate),
-                modifier = Modifier.weight(1f),
-                value = "${metrics.savingsRatePercent.roundToInt()}%",
-                valueColor = if (metrics.savingsRatePercent >= 0) colors.moneyIn else colors.moneyOut,
+        HealthFigures(
+            listOf(
+                HealthFigure(
+                    label = stringResource(R.string.home_savings_rate),
+                    value = "${metrics.savingsRatePercent.roundToInt()}%",
+                    color = if (metrics.savingsRatePercent >= 0) colors.moneyIn else colors.moneyOut,
+                ),
+                HealthFigure(
+                    label = stringResource(R.string.home_cash_runway),
+                    value = metrics.cashRunwayMonths?.roundToInt()?.let { pluralStringResource(R.plurals.home_runway_months, it, it) } ?: "—",
+                    color = colors.textPrimary,
+                ),
+                HealthFigure(
+                    label = stringResource(R.string.home_net_cash_flow),
+                    value = moneyLabelWhole(metrics.netCashFlow, currency, hidden),
+                    color = if (metrics.netCashFlow >= 0) colors.moneyIn else colors.moneyOut,
+                ),
             )
-            HealthMetricTile(
-                label = stringResource(R.string.home_cash_runway),
-                modifier = Modifier.weight(1f),
-                value = metrics.cashRunwayMonths?.let { stringResource(R.string.home_mo, it.roundToInt()) } ?: "—",
-                valueColor = colors.textPrimary,
-            )
-            HealthMetricTile(
-                label = stringResource(R.string.home_net_cash_flow),
-                modifier = Modifier.weight(1f),
-                value = moneyLabelWhole(metrics.netCashFlow, currency, hidden),
-                valueColor = if (metrics.netCashFlow >= 0) colors.moneyIn else colors.moneyOut,
-            )
-        }
+        )
         if (cashFlow != null) {
             Spacer(Modifier.height(MMSpacing.md))
             HorizontalDivider(color = colors.borderSubtle)
             Spacer(Modifier.height(10.dp))
             val paydayLabel = rememberDateText().short(cashFlow.nextPaydayMillis)
             Text(
-                stringResource(R.string.home_safe_to_spend_until_payday_d_day, paydayLabel, cashFlow.daysUntilPayday, moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden), moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden)),
+                stringResource(R.string.home_safe_to_spend_until_payday_d_day, paydayLabel, rememberSay().days(cashFlow.daysUntilPayday), moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden), moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden)),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
@@ -803,17 +796,40 @@ private fun FinancialHealthCard(
     }
 }
 
+private class HealthFigure(val label: String, val value: String, val color: androidx.compose.ui.graphics.Color)
+
+/**
+ * The names in one row and the figures in the next, so both stay level when a name wraps or an
+ * Arabic word makes one figure taller. TalkBack reads each name with its figure, in one stop.
+ */
 @Composable
-private fun HealthMetricTile(
-    label: String,
-    value: String,
-    valueColor: androidx.compose.ui.graphics.Color,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
-        Spacer(Modifier.height(MMSpacing.xxs))
-        AmountText(display = value, color = valueColor, style = MaterialTheme.typography.titleMedium, fitWidth = true)
+private fun HealthFigures(figures: List<HealthFigure>) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        figures.forEach { figure ->
+            val spoken = joinText(listOf(figure.label, figure.value))
+            Text(
+                figure.label,
+                style = MaterialTheme.typography.bodySmall,
+                color = MMTheme.colors.textSecondary,
+                modifier = Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
+            )
+        }
+    }
+    Spacer(Modifier.height(MMSpacing.xxs))
+    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+        figures.forEach { figure ->
+            AmountText(
+                display = figure.value,
+                color = figure.color,
+                style = MaterialTheme.typography.titleMedium,
+                fitWidth = true,
+                modifier = Modifier.weight(1f).alignByBaseline(),
+            )
+        }
     }
 }
 
@@ -828,8 +844,8 @@ private fun CryptoCard(state: DashboardUiState) {
     val hidden = state.hideBalances
     val colors = MMTheme.colors
     val summary = buildList {
-        if (state.cryptoWallets.isNotEmpty()) add(stringResource(R.string.home_wallets, state.cryptoWallets.size))
-        if (state.cryptoBalances.isNotEmpty()) add(stringResource(R.string.home_spot_assets, state.cryptoBalances.size))
+        if (state.cryptoWallets.isNotEmpty()) add(pluralStringResource(R.plurals.home_wallets, state.cryptoWallets.size, state.cryptoWallets.size))
+        if (state.cryptoBalances.isNotEmpty()) add(pluralStringResource(R.plurals.home_spot_assets, state.cryptoBalances.size, state.cryptoBalances.size))
     }.let { joinText(it) }
 
     MMCard(Modifier.fillMaxWidth(), onClick = { expanded = !expanded }) {

@@ -13,7 +13,9 @@ import com.xemmy.mmbank.domain.account.CardPaymentReminders
 import com.xemmy.mmbank.domain.intelligence.BillReminders
 import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.notify.AlertKind
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.asMoney
+import com.xemmy.mmbank.ui.util.days
 
 /**
  * Posts the "this bill is due soon" local notification for the opt-in
@@ -40,10 +42,10 @@ object BillNotificationHelper {
 
         val days = BillReminders.daysUntil(bill, nowMillis)
         val title = when {
-            days < 0L -> context.sentence(R.string.alert_bill_overdue, bill.name, -days)
+            days < 0L -> context.sentence(R.string.alert_bill_overdue, bill.name, Say.of(context).days(-days))
             days == 0L -> context.sentence(R.string.alert_bill_today, bill.name)
             days == 1L -> context.sentence(R.string.alert_bill_tomorrow, bill.name)
-            else -> context.sentence(R.string.alert_bill_in_days, bill.name, days)
+            else -> context.sentence(R.string.alert_bill_in_days, bill.name, Say.of(context).days(days))
         }
         val amount = bill.amount.asMoney(bill.currencyCode)
         val text = context.sentence(R.string.alert_title_amount, title, amount)

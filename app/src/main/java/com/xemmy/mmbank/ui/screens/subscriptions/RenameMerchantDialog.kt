@@ -4,7 +4,7 @@ import com.xemmy.mmbank.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.xemmy.mmbank.ui.designsystem.MMCheckRow
 import com.xemmy.mmbank.ui.designsystem.MMTextDialog
@@ -24,7 +24,7 @@ fun RenameMerchantDialog(
     onDismiss: () -> Unit,
     onConfirm: (to: String, alsoFuture: Boolean) -> Unit,
 ) {
-    var alsoFuture by remember { mutableStateOf(true) }
+    var alsoFuture by rememberSaveable { mutableStateOf(true) }
     MMTextDialog(
         title = stringResource(R.string.rename_merchant_dialog_rename_merchant),
         initial = initialTo,

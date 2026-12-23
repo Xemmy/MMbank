@@ -79,10 +79,10 @@ class CardPaymentRemindersTest {
 
     @Test
     fun `when text reads naturally`() {
-        assertEquals("due in 3d", CardPaymentReminders.whenText(3))
+        assertEquals("due in 3 days", CardPaymentReminders.whenText(3))
         assertEquals("due tomorrow", CardPaymentReminders.whenText(1))
         assertEquals("due today", CardPaymentReminders.whenText(0))
-        assertEquals("was due 2d ago", CardPaymentReminders.whenText(-2))
+        assertEquals("was due 2 days ago", CardPaymentReminders.whenText(-2))
     }
 
     @Test

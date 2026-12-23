@@ -57,4 +57,12 @@ class CategoryEditorFormStateTest {
         assertEquals(BigDecimal("1500"), CategoryEditorFormState(monthlyCapText = "١٥٠٠").capValue())
         assertTrue(CategoryEditorFormState(name = "Groceries", monthlyCapText = "١٬٥٠٠٫٥").isValid())
     }
+
+    /** Android keeps a half-filled form as bytes while the app is closed in the background. */
+    @Test
+    fun `a half-filled form survives being stored`() {
+        val typed = CategoryEditorFormState(name = "Pets", monthlyCapText = "1,500", parentId = 4L, spendKind = com.xemmy.mmbank.domain.advice.SpendKind.WANT)
+        val bytes = java.io.ByteArrayOutputStream().also { java.io.ObjectOutputStream(it).writeObject(typed) }.toByteArray()
+        assertEquals(typed, java.io.ObjectInputStream(bytes.inputStream()).readObject())
+    }
 }

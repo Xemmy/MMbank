@@ -6,6 +6,7 @@ import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.days
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -328,7 +329,7 @@ object SubscriptionRadarEngine {
                     nowMillis != null && series.isNotEmpty() && series.all { hasStopped(it.subscription, nowMillis, zone) } ->
                         Outcome.Rejected(
                             Reason.STOPPED,
-                            say("verdict_stopped_days", "no charge for %1\$s days", ((nowMillis - series.maxOf { it.subscription.lastSeenMillis }) / DAY_MILLIS).toString()),
+                            say("verdict_stopped_days", "no charge for %1\$s", say.days((nowMillis - series.maxOf { it.subscription.lastSeenMillis }) / DAY_MILLIS)),
                         )
                     active.any { f -> cluster.any { tx -> f.charges.any { it === tx } } } -> Outcome.Detected
                     possible.firstOrNull { f -> cluster.any { tx -> f.charges.any { it === tx } } } != null ->

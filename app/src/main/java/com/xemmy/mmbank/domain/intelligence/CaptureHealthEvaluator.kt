@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.days
 
 /**
  * Notices when capture has stopped. MMbank fails silently: an OEM battery
@@ -55,7 +56,7 @@ object CaptureHealthEvaluator {
                 State.DISCONNECTED ->
                     say("capture_disconnected", "Notification capture seems to have stopped. Android may have disconnected MMbank: open notification access and switch MMbank off and on again.")
                 State.QUIET ->
-                    say("capture_quiet", "No bank messages captured for %1\$s days, longer than usual. If you've been spending, capture may have stopped.", (quietDays ?: 0).toString())
+                    say("capture_quiet", "No bank messages captured for %1\$s, longer than usual. If you've been spending, capture may have stopped.", say.days(quietDays ?: 0))
                 State.HEALTHY -> say("capture_working", "Capture is working.")
             }
             return if (!batteryHint) text else text + " " + say("capture_battery_hint", "Exempting MMbank from battery optimisation helps keep it running.")

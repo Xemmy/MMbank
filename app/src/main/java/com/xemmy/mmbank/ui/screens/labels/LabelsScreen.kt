@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
@@ -44,6 +45,7 @@ import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.ui.util.stringResource
 
@@ -55,8 +57,8 @@ fun LabelsScreen(
 ) {
     val rows by viewModel.rows.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
-    var adding by remember { mutableStateOf(false) }
-    var renaming by remember { mutableStateOf<LabelRow?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var renaming by rememberOpenRow(rows.orEmpty()) { it.label.id }
     var deleting by remember { mutableStateOf<LabelRow?>(null) }
     var mergeFrom by remember { mutableStateOf<LabelRow?>(null) }
 

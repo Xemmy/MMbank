@@ -3,6 +3,8 @@ package com.xemmy.mmbank.domain.account
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.months
+import com.xemmy.mmbank.ui.util.years
 import java.math.BigDecimal
 import java.math.RoundingMode
 
@@ -67,19 +69,10 @@ object DebtCandidates {
     fun durationLabel(months: Int, say: Say = Say.English): String {
         val years = months / 12
         val rest = months % 12
-        val y = when (years) {
-            0 -> null
-            1 -> say("duration_year", "1 year")
-            else -> say("duration_years", "%1\$s years", years.toString())
-        }
-        val m = when (rest) {
-            0 -> null
-            1 -> say("duration_month", "1 month")
-            else -> say("duration_months", "%1\$s months", rest.toString())
-        }
         return when {
-            y != null && m != null -> say("duration_both", "%1\$s %2\$s", y, m)
-            else -> y ?: m ?: say("duration_months", "%1\$s months", "0")
+            years == 0 -> say.months(rest)
+            rest == 0 -> say.years(years)
+            else -> say("duration_both", "%1\$s %2\$s", say.years(years), say.months(rest))
         }
     }
 }

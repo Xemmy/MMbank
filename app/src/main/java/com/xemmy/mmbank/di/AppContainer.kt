@@ -112,7 +112,6 @@ import com.xemmy.mmbank.util.CategoryBudgetNotificationHelper
 import com.xemmy.mmbank.util.PageWork
 import com.xemmy.mmbank.util.UnusualChargeNotificationHelper
 import com.xemmy.mmbank.util.UserActions
-import com.xemmy.mmbank.util.countedSentence
 import java.math.BigDecimal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.debounce
@@ -157,15 +156,8 @@ class AppContainer(context: Context) {
     val say: Say = Say.of(appContext)
 
     /** A counted sentence in the app language: plural `counted_<key>`, English `one`/`other` when missing. */
-    fun counted(key: String, count: Int, one: String, other: String, vararg args: Any): String {
-        val res = appContext.resources
-        val id = res.getIdentifier("counted_$key", "plurals", appContext.packageName)
-        return if (id == 0) String.format(java.util.Locale.US, if (count == 1) one else other, *args)
-        else res.countedSentence(id, count, *args)
-    }
-
-    /** Plan card status sentences in the app language (`plan_status_<key>`), English when a key is missing. */
-    fun planStatusSay(): com.xemmy.mmbank.ui.screens.plan.PlanSay = { key, english, args -> say("plan_status_$key", english, *args) }
+    fun counted(key: String, count: Int, one: String, other: String, vararg args: Any): String =
+        say.counted("counted_$key", count, one, other, *args)
 
     val credentialStore by lazy { SecureCredentialStore(appContext) }
 

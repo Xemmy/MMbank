@@ -344,7 +344,6 @@
     <string name="bills_screen_amount">Amount (%1$s)</string>
     <string name="capture_duplicates_review_merge_sure_ones">Merge %1$s sure ones</string>
     <string name="batch_approval_banner_approve">Approve %1$s</string>
-    <string name="sort_backlog_screen_accept_all_payments">Accept all (%1$s payments)</string>
     <string name="tabby_split_review_split">%1$s split · %2$s</string>
     <string name="quick_split_dialog_split_with">Split with %1$s</string>
     <string name="labels_screen_delete">Delete “%1$s”?</string>
@@ -429,25 +428,25 @@
     <string name="alert_cap_near_title">Nearly out: %1$s</string>
     <string name="alert_cap_over_text">%1$s has spent %2$s of its %3$s monthly cap.</string>
     <string name="alert_cap_near_text">%1$s is at %2$s%% of its %3$s cap — %4$s left this month.</string>
-    <string name="alert_bill_overdue">%1$s was due %2$dd ago</string>
+    <string name="alert_bill_overdue">%1$s was due %2$s ago</string>
     <string name="alert_bill_today">%1$s due today</string>
     <string name="alert_bill_tomorrow">%1$s due tomorrow</string>
-    <string name="alert_bill_in_days">%1$s due in %2$dd</string>
+    <string name="alert_bill_in_days">%1$s due in %2$s</string>
     <string name="alert_title_amount">%1$s — %2$s.</string>
-    <string name="alert_sub_overdue">%1$s was due %2$dd ago</string>
+    <string name="alert_sub_overdue">%1$s was due %2$s ago</string>
     <string name="alert_sub_today">%1$s renews today</string>
     <string name="alert_sub_tomorrow">%1$s renews tomorrow</string>
-    <string name="alert_sub_in_days">%1$s renews in %2$dd</string>
+    <string name="alert_sub_in_days">%1$s renews in %2$s</string>
     <string name="alert_sub_price_changed"> Price changed from %1$s.</string>
     <string name="alert_unusual_title">Unusual charge at %1$s</string>
     <string name="alert_unusual_text">%1$s is %2$s what you usually pay there (about %3$s).</string>
     <string name="alert_daily_this_purchase">this purchase</string>
     <string name="alert_daily_over_text">%1$s put you %2$s over today\'s %3$s allowance.</string>
     <string name="alert_daily_over_title">Over your daily budget</string>
-    <string name="due_when_overdue">was due %1$dd ago</string>
+    <string name="due_when_overdue">was due %1$s ago</string>
     <string name="due_when_today">due today</string>
     <string name="due_when_tomorrow">due tomorrow</string>
-    <string name="due_when_in_days">due in %1$dd</string>
+    <string name="due_when_in_days">due in %1$s</string>
     <string name="alert_card_title">%1$s payment %2$s</string>
     <string name="alert_card_text">%1$s payment %2$s — %3$s left to pay.</string>
     <string name="alert_spend_day_title">Big spending day</string>
@@ -461,7 +460,7 @@
     <string name="digest_spent_same">Spent %1$s this week, about the same as last week.</string>
     <string name="digest_spent_more">Spent %1$s this week, %2$s more than last week (%3$s).</string>
     <string name="digest_spent_less">Spent %1$s this week, %2$s less than last week (%3$s).</string>
-    <string name="digest_capture_quiet">No bank messages captured for %1$s days. Capture may have stopped.</string>
+    <string name="digest_capture_quiet">No bank messages captured for %1$s. Capture may have stopped.</string>
     <string name="digest_cap_over">%1$s is over its cap: %2$s of %3$s.</string>
     <string name="digest_cap_at">%1$s is at %2$s of its %3$s cap.</string>
     <string name="digest_unusual">Unusual: %1$s at %2$s, %3$s your usual.</string>
@@ -473,11 +472,11 @@
     <string name="digest_swing_up">%1$s: %2$s this week, up from %3$s.</string>
     <string name="digest_swing_new">%1$s: %2$s this week, nothing last week.</string>
     <string name="digest_coach">Money coach: %1$s</string>
-    <string name="digest_due_ago">was due %1$s days ago</string>
+    <string name="digest_due_ago">was due %1$s ago</string>
     <string name="digest_due_yesterday">was due yesterday</string>
     <string name="digest_due_today">is due today</string>
     <string name="digest_due_tomorrow">is due tomorrow</string>
-    <string name="digest_due_in">is due in %1$s days</string>
+    <string name="digest_due_in">is due in %1$s</string>
     <string name="digest_title">Your week in money</string>
     <string name="cd_selected">Selected</string>
     <string name="cd_choose_parent_category">Choose parent category</string>
@@ -569,11 +568,9 @@
     <string name="advice_card_due_why_typical">Your card\'s rate is not set, so a typical UAE rate of about 3%% a month was used.</string>
     <string name="advice_card_due_how">Statement still unpaid × the card\'s monthly rate (annual rate ÷ 12, or a typical 3%% a month when unknown).</string>
     <string name="advice_shortfall_title">You may be %1$s short before payday</string>
-    <string name="advice_shortfall_why">What is due in the next %1$s days is more than the cash you hold now.</string>
+    <string name="advice_shortfall_why">What is due in the next %1$s is more than the cash you hold now.</string>
     <string name="advice_shortfall_how">Everything due on or before payday (bills, subscriptions, card dues, instalments) minus your cash and savings.</string>
     <string name="advice_hi_debt_title">Pay down high-interest debt first</string>
-    <string name="advice_hi_debt_why_one">%1$s debt at 15%% a year or more, %2$s in all.</string>
-    <string name="advice_hi_debt_why_many">%1$s debts at 15%% a year or more, %2$s in all.</string>
     <string name="advice_hi_debt_avalanche">Putting extra money on the highest rate first saves about %1$s in interest.</string>
     <string name="advice_hi_debt_snowball">Starting with the smallest balance clears %1$s sooner.</string>
     <string name="advice_hi_debt_how">Both payoff orders simulated month by month with your minimums plus half of a typical month\'s surplus (%1$s a month).</string>
@@ -598,15 +595,15 @@
     <string name="advice_save_why">You keep about %1$s of your income. Moving %2$s to savings the day your salary arrives builds the habit before the month\'s spending starts.</string>
     <string name="advice_save_how">10%% of a typical month\'s income, rounded up to the next 50. Your typical month is the median of your last complete months.</string>
     <string name="advice_sink_title_now">%1$s: about %2$s due now</string>
-    <string name="advice_sink_title_days">%1$s: about %2$s due in %3$s days</string>
+    <string name="advice_sink_title_days">%1$s: about %2$s due in %3$s</string>
     <string name="advice_sink_why">It comes round regularly. Setting aside %1$s a month gets you there without a squeeze.</string>
     <string name="advice_sink_how">Your own past %1$s payments: charges within 10 days count as one, and the next date is the last one plus your usual gap. Shown when it is due within 5 months and your cash does not already cover it plus 3 months of needs.</string>
     <string name="advice_pace_title">You are %1$s above your usual pace this month</string>
     <string name="advice_pace_why">By day %1$s you have spent %2$s; a typical month is at %3$s by now. If the rest of the month is typical you would finish near %4$s, against a usual %5$s.</string>
     <string name="advice_pace_how">Your spending through the same day of the month in each of the last 6 complete months (median), against this month so far. Shown from day %1$s when you are over by 15%% and at least %2$s.</string>
     <string name="advice_income_title">%1$s is %2$s of your income</string>
-    <string name="advice_income_why">If it stopped, almost everything would stop with it. A cushion of %1$s months of essential spending is what covers that gap, so it is worth keeping the emergency fund on track.</string>
-    <string name="advice_income_how">Credits over the last %1$s months with income, grouped by who paid. Shown when one payer is 85%% or more of the total.</string>
+    <string name="advice_income_why">If it stopped, almost everything would stop with it. A cushion of %1$s of essential spending is what covers that gap, so it is worth keeping the emergency fund on track.</string>
+    <string name="advice_income_how">Credits over the last %1$s with income, grouped by who paid. Shown when one payer is 85%% or more of the total.</string>
     <string name="advice_close_title">Close %1$s</string>
     <string name="advice_close_why">Four quick steps: review its transactions, check your balances, confirm its bills and subscriptions, then read the report. A closed month is one you can trust.</string>
     <string name="advice_close_how">Suggested from the 1st to the %1$sth of the month while last month is still open and had transactions.</string>
@@ -614,8 +611,8 @@
     <string name="advice_creep_why">It is costing %1$s a year more than before. A monthly cap of %2$s brings it back.</string>
     <string name="advice_creep_how">The median of the last 3 months compared with the 6 months before: flagged when it is up by 25%% and by more than %1$s a month.</string>
     <string name="advice_weekday_title">%1$ss cost you about %2$s more</string>
-    <string name="advice_weekday_why">A typical %1$s is %2$s, against %3$s on other days, over the last %4$s weeks. That is about %5$s a year. Planning %1$ss ahead, or a weekly cap, keeps it in check.</string>
-    <string name="advice_weekday_how">The median spend of each weekday over the last %1$s weeks, days with no spending counted as zero. Flagged when one weekday is at least 1.5 times the other days and %2$s more, with at least %3$s weeks of history.</string>
+    <string name="advice_weekday_why">A typical %1$s is %2$s, against %3$s on other days, over the last %4$s. That is about %5$s a year. Planning %1$ss ahead, or a weekly cap, keeps it in check.</string>
+    <string name="advice_weekday_how">The median spend of each weekday over the last %1$s, days with no spending counted as zero. Flagged when one weekday is at least 1.5 times the other days and %2$s more, with at least %3$s of history.</string>
     <string name="advice_trap_title">Paying only the minimum on %1$s takes %2$s</string>
     <string name="advice_trap_title_never">The minimum payment on %1$s never clears it</string>
     <string name="advice_trap_cost">%1$s at the current minimum costs about %2$s in interest before it is gone.</string>
@@ -629,13 +626,11 @@
     <string name="advice_fix_income_why">Without income MMbank cannot judge saving or debt. Check that salary messages are captured and filed as income.</string>
     <string name="advice_fix_uncat_title">%1$s%% of recent spending has no category</string>
     <string name="advice_fix_uncat_why">Advice splits your spending into needs and wants. Review the uncategorised rows first.</string>
-    <string name="advice_fix_noacct_title">%1$s transactions belong to no account</string>
     <string name="advice_fix_noacct_why">Money in no account is in no balance, so cash and savings read too low.</string>
     <string name="advice_fix_capture_title">Bank messages may have stopped arriving</string>
     <string name="advice_fix_capture_why">Check that notification access or SMS is still allowed and the app is not being put to sleep.</string>
     <string name="advice_fix_kind_title">%1$s%% of spending is not marked need or want</string>
     <string name="advice_fix_kind_why">Open your categories and mark each one; the suggested kind is shown.</string>
-    <string name="advice_fix_fx_title">%1$s transactions could not be converted to your currency</string>
     <string name="advice_fix_fx_why">They are left out of every total until an exchange rate is available.</string>
     <string name="advice_fix_backup_title">Back up your data</string>
     <string name="advice_fix_backup_why">A recent encrypted backup protects your history and your answers here.</string>
@@ -643,7 +638,7 @@
     <string name="advice_em1_title">Build your first month of essentials: %1$s</string>
     <string name="advice_em1_why">Your cash covers about %1$s months of needs. Setting aside %2$s a month gets you there.</string>
     <string name="advice_em1_how">A typical month of needs (groceries, rent, bills, transport, health, loans) from your last complete months; the monthly amount is the larger of a quarter of your usual surplus and the gap spread over 12 months.</string>
-    <string name="advice_em2_title">Grow your emergency fund to %1$s months</string>
+    <string name="advice_em2_title">Grow your emergency fund to %1$s</string>
     <string name="advice_em2_why">Your cash covers about %1$s months of needs; %2$s is the target. %3$s a month closes the %4$s gap.</string>
     <string name="advice_em2_why_profile">The target comes from your Money profile.</string>
     <string name="advice_em2_why_ask">Answer a few questions in your Money profile to fit the target to you.</string>
@@ -668,15 +663,11 @@
     <string name="advice_act_report">Open the report</string>
     <string name="advice_act_close">Close the month</string>
     <string name="advice_act_data_health">Open data health</string>
-    <string name="advice_due_past">(was due %1$s days ago)</string>
+    <string name="advice_due_past">(was due %1$s ago)</string>
     <string name="advice_due_yesterday">(was due yesterday)</string>
     <string name="advice_due_today">today</string>
     <string name="advice_due_tomorrow">by tomorrow</string>
-    <string name="advice_due_later">by its due date in %1$s days</string>
-    <string name="advice_span_months">%1$s months</string>
-    <string name="advice_span_year">1 year</string>
-    <string name="advice_span_years">%1$s years</string>
-    <string name="advice_span_both">%1$s %2$s months</string>
+    <string name="advice_due_later">by its due date in %1$s</string>
     <string name="import_plain">Import</string>
     <plurals name="accounts_count">
         <item quantity="one">%d account</item>
@@ -738,17 +729,16 @@
     <string name="plan_status_bills_overdue_soon">%1$d overdue · %2$d due this week</string>
     <string name="plan_status_bills_overdue">%1$d overdue</string>
     <string name="plan_status_bills_soon">%1$d due this week</string>
-    <string name="plan_status_bills_next">Next: %1$s in %2$d days</string>
+    <string name="plan_status_bills_next">Next: %1$s in %2$s</string>
     <string name="plan_status_subs_active">%1$d active</string>
     <string name="plan_status_subs_active_month">%1$s · %2$s/month</string>
     <string name="plan_status_paylater_overdue">%1$d overdue</string>
     <string name="plan_status_paylater_today">today</string>
     <string name="plan_status_paylater_tomorrow">tomorrow</string>
-    <string name="plan_status_paylater_in_days">in %1$d days</string>
+    <string name="plan_status_paylater_in_days">in %1$s</string>
     <string name="plan_status_paylater_due">%1$s due %2$s</string>
     <string name="plan_status_goals_all_reached">All %1$d reached</string>
     <string name="plan_status_goals_one">1 goal · closest: %1$s %2$d%%</string>
-    <string name="plan_status_goals_many">%1$d goals · closest: %2$s %3$d%%</string>
     <plurals name="counted_exported_as">
         <item quantity="one">Exported %1$d transaction as %2$s</item>
         <item quantity="other">Exported %1$d transactions as %2$s</item>
@@ -795,7 +785,7 @@
     <string name="vm_exporting_csv">Exporting CSV…</string>
     <string name="vm_transactions_exported_to_csv">Transactions exported to CSV</string>
     <string name="vm_restoring_backup">Restoring backup…</string>
-    <string name="vm_backup_restored_accounts_transactions">Backup restored: %1$s accounts, %2$s transactions</string>
+    <string name="vm_backup_restored_accounts_transactions">Backup restored: %1$s, %2$s</string>
     <string name="vm_import_failed">Import failed: %1$s</string>
     <string name="vm_reading_your_messages">Reading your messages…</string>
     <string name="vm_no_bank_messages_found_in_the_last_90_da">No bank messages found in the last 90 days</string>
@@ -856,9 +846,6 @@
     <string name="settings_new_payment_alerts_about">When a payment arrives with no category, a notification offers up to two likely categories as buttons. One tap files it and teaches the app that shop.</string>
     <string name="vm_new_payment_alerts_on">New payment alerts on.</string>
     <string name="vm_new_payment_alerts_off">New payment alerts off.</string>
-    <string name="accounts_1_message_from">1 message from %1$s</string>
-    <string name="accounts_1_thing_to_check_against_your_bank">1 thing to check against your bank</string>
-    <string name="accounts_1_transaction_isn_t_in_any_account">1 transaction isn\'t in any account</string>
     <string name="accounts_account_card_number">Account/card number</string>
     <string name="accounts_account_number">Account number</string>
     <string name="accounts_account_title">Account title</string>
@@ -892,7 +879,7 @@
     <string name="accounts_debt_snowball_first">Snowball clears %1$s first, in month %2$s.</string>
     <string name="accounts_differs_from_bank">Differs from your bank by %1$s</string>
     <string name="accounts_differs_from_bank_as_of">Differs from your bank by %1$s (as of %2$s)</string>
-    <string name="accounts_due_d">due %1$s (in %2$s days)</string>
+    <string name="accounts_due_d">due %1$s (in %2$s)</string>
     <string name="accounts_due_day_1_31">Due day (1-31)</string>
     <string name="accounts_due_day_n">due day %1$s</string>
     <string name="accounts_error_currency">Choose a currency</string>
@@ -926,7 +913,6 @@
     <string name="accounts_matching">Matching</string>
     <string name="accounts_maturity">Maturity</string>
     <string name="accounts_maturity_date">Maturity date</string>
-    <string name="accounts_messages_from">%1$s messages from %2$s</string>
     <string name="accounts_minimums_add_up_to">Minimums add up to %1$s.</string>
     <string name="accounts_moves_to_archived_out_of_your_lists_and">“%1$s” moves to Archived: out of your lists and pickers, history kept. You can restore it any time.</string>
     <string name="accounts_negative_what_you_owe">Negative = what you owe.</string>
@@ -949,7 +935,7 @@
     <string name="accounts_outstanding">Outstanding</string>
     <string name="accounts_outstanding_balance">Outstanding balance</string>
     <string name="accounts_over">%1$s over %2$s</string>
-    <string name="accounts_overdue_by_d">overdue by %1$sd</string>
+    <string name="accounts_overdue_by_d">overdue by %1$s</string>
     <string name="accounts_owed_set_due_day">%1$s owed · set a payment due day to get reminders</string>
     <string name="accounts_owes">Owes %1$s</string>
     <string name="accounts_paid_off_in_month_interest">%1$s. %2$s: paid off in month %3$s (%4$s interest)</string>
@@ -994,9 +980,7 @@
     <string name="accounts_the_message_will_be_filed">The message will be filed here, and the opening balance set so it matches what the bank printed.</string>
     <string name="accounts_the_messages_will_be_filed">The %1$s messages will be filed here, and the opening balance set so it matches what the bank printed.</string>
     <string name="accounts_they_re_counted_in_analytics_but_in_no_b">Counted in Spent and Received but in no balance. Tap to choose an account.</string>
-    <string name="accounts_things_to_check_against_your_bank">%1$s things to check against your bank</string>
     <string name="accounts_this_account_no_longer_exists">This account no longer exists.</string>
-    <string name="accounts_transactions_aren_t_in_any_account">%1$s transactions aren\'t in any account</string>
     <string name="accounts_transactions_you_mark_stay_in_activity_a">Transactions you mark stay in Activity and in spending reports, in no account. The app stops asking you to assign them. You can undo it from the transaction.</string>
     <string name="accounts_type">Type</string>
     <string name="accounts_type_cash">Cash wallet</string>
@@ -1017,8 +1001,6 @@
     <string name="accounts_you_have_no_account_to_add_it_to_add_it">You have no %1$s account to add it to. Add it as a new account instead.</string>
     <string name="accounts_fx_tolerance_label">Foreign-charge tolerance (%1$s)</string>
     <string name="accounts_profit_rate_pa_label">Profit rate %1$s p.a.</string>
-    <string name="accounts_plan_paying_off_one">Plan paying off your debt</string>
-    <string name="accounts_plan_paying_off_n">Plan paying off your %1$s debts</string>
     <string name="accounts_debt_no_rate_known">No rate known for %1$s: treated as %2$s. Type the yearly rate above for a real plan.</string>
     <string name="activity_a_move_of_your_own_money_not_counted_as">A move of your own money: not counted as spent or received.</string>
     <string name="activity_ai_parse">Parse with AI</string>
@@ -1114,7 +1096,6 @@
     <string name="home_hide_balances">Hide balances</string>
     <string name="home_holdings_spot_funding_earn">HOLDINGS (SPOT · FUNDING · EARN)</string>
     <string name="home_in">In %1$s</string>
-    <string name="home_mo">%1$s mo</string>
     <string name="home_net_cash_flow">Net cash flow</string>
     <string name="home_net_per_month_last_six_months">Net per month, last six months</string>
     <string name="home_net_worth_excludes_both">Crypto and credit cards excluded · change in Settings</string>
@@ -1124,13 +1105,11 @@
     <string name="home_no_transactions_yet">No transactions captured yet. Enable notification access and SMS permission in Settings, then wait for a bank message.</string>
     <string name="home_out">Out %1$s</string>
     <string name="home_recent_activity">Recent activity</string>
-    <string name="home_safe_to_spend_until_payday_d_day">Safe to spend until payday (%1$s, %2$sd): %3$s (%4$s/day)</string>
+    <string name="home_safe_to_spend_until_payday_d_day">Safe to spend until payday (%1$s, in %2$s): %3$s (%4$s/day)</string>
     <string name="home_savings_rate">Savings rate</string>
     <string name="home_show_balances">Show balances</string>
     <string name="home_some_balances_lack_an_exchange_rate_refr">Some balances have no exchange rate yet. Tap the refresh button to get it.</string>
-    <string name="home_spot_assets">%1$s spot assets</string>
     <string name="home_unusually_quiet">Unusually quiet</string>
-    <string name="home_wallets">%1$s wallets</string>
     <string name="insights_a_month_s_statement_shareable_as_a_file">A month\'s statement, shareable as a file</string>
     <string name="insights_a_transaction_counts_under_every_label_i">A transaction counts under every label it carries, so these can add up to more than the total.</string>
     <string name="insights_amount_of">of</string>
@@ -1143,8 +1122,7 @@
     <string name="insights_chart_line">Line</string>
     <string name="insights_charts_appear_here_once_transactions_are">Charts appear here once transactions are captured.</string>
     <string name="insights_financial_copilot">Financial Copilot</string>
-    <string name="insights_goal_eta">≈ %1$s months to go (by %2$s, saving %3$s/month %4$s)</string>
-    <string name="insights_goal_eta_one">≈ 1 month to go (by %1$s, saving %2$s/month %3$s)</string>
+    <string name="insights_goal_eta">≈ %1$s to go (by %2$s, saving %3$s/month %4$s)</string>
     <string name="insights_goal_reached">Goal reached 🎉</string>
     <string name="insights_heatmap_category_donut_and_pacing_gauge">Heatmap, category donut and pacing gauge</string>
     <string name="insights_income">Income</string>
@@ -1226,10 +1204,6 @@
     <string name="appearance_follow_phone">Same as the phone</string>
     <string name="rule_editor_new_rule">New rule</string>
     <string name="rule_editor_edit_rule">Edit rule</string>
-    <string name="advice_fix_noacct_title_one">1 transaction belongs to no account</string>
-    <string name="advice_fix_fx_title_one">1 transaction could not be converted to your currency</string>
-    <string name="advice_span_month">1 month</string>
-    <string name="advice_span_both_one">%1$s 1 month</string>
     <string name="chart_show_in_centre">Show %1$s in the centre</string>
     <string name="chart_centre_total">total</string>
     <string name="chart_centre_spent">spent</string>
@@ -1283,9 +1257,8 @@
     <string name="tabby_split_upcoming">upcoming</string>
     <string name="upcoming_today">today</string>
     <string name="upcoming_tomorrow">tomorrow</string>
-    <string name="upcoming_in_days">in %1$s days</string>
-    <string name="upcoming_one_day_overdue">1 day overdue</string>
-    <string name="upcoming_days_overdue">%1$s days overdue</string>
+    <string name="upcoming_in_days">in %1$s</string>
+    <string name="upcoming_days_overdue">%1$s overdue</string>
     <string name="splits_title">Splits &amp; groups</string>
     <string name="splits_you_are_owed">You\'re owed %1$s</string>
     <string name="splits_you_owe">You owe %1$s</string>
@@ -1400,7 +1373,6 @@
     <string name="bills_usually">Usually %1$s</string>
     <string name="bills_usually_between">Usually %1$s to %2$s</string>
     <string name="bills_around_day">around day %1$s of the month</string>
-    <string name="bills_payments_a_month">%1$s payments a month</string>
     <string name="bills_paid">%1$s is marked paid</string>
     <string name="bills_paid_removed">%1$s is paid and off your list</string>
     <plurals name="bills_recorded_twice">
@@ -2195,14 +2167,14 @@
     <string name="dhealth_rates_body">They are left out of totals until a rate is available. Update the exchange rates in Currency &amp; preferences.</string>
     <string name="dhealth_backed_up_today">Backed up today</string>
     <string name="dhealth_backed_up_yesterday">Backed up yesterday</string>
-    <string name="dhealth_backed_up_days">Backed up %1$s days ago</string>
+    <string name="dhealth_backed_up_days">Backed up %1$s ago</string>
     <string name="dhealth_backed_up_body">Your history is safe in an encrypted backup.</string>
     <string name="dhealth_never_backed_up">Never backed up</string>
     <string name="dhealth_never_backed_up_body">An encrypted backup protects your history if the phone is lost or reset.</string>
     <string name="dhealth_last_backup_today">Last backup today</string>
     <string name="dhealth_last_backup_yesterday">Last backup yesterday</string>
-    <string name="dhealth_last_backup_days">Last backup %1$s days ago</string>
-    <string name="dhealth_last_backup_body">Back up again; a backup older than %1$s days misses a month of history.</string>
+    <string name="dhealth_last_backup_days">Last backup %1$s ago</string>
+    <string name="dhealth_last_backup_body">Back up again; a backup older than %1$s misses a month of history.</string>
     <string name="dhealth_level_high">Your data looks solid</string>
     <string name="dhealth_level_medium">A few things to fix</string>
     <string name="dhealth_level_low">Too thin for confident advice yet</string>
@@ -2326,7 +2298,7 @@
     <string name="onboarding_back_up_about">An encrypted copy you can restore from. Also what lets old history be pruned safely.</string>
     <string name="capture_no_access">MMbank can\'t see bank notifications or SMS. Turn on notification access or the SMS permission.</string>
     <string name="capture_disconnected">Notification capture seems to have stopped. Android may have disconnected MMbank: open notification access and switch MMbank off and on again.</string>
-    <string name="capture_quiet">No bank messages captured for %1$s days, longer than usual. If you\'ve been spending, capture may have stopped.</string>
+    <string name="capture_quiet">No bank messages captured for %1$s, longer than usual. If you\'ve been spending, capture may have stopped.</string>
     <string name="capture_working">Capture is working.</string>
     <string name="capture_battery_hint">Exempting MMbank from battery optimisation helps keep it running.</string>
     <string name="quickadd_need_amount">Enter an amount, like 12.50</string>
@@ -2378,7 +2350,7 @@
     <string name="retention_many">This would delete %1$s transactions from %2$s.</string>
     <string name="retention_back_up_first">Back up first if you want to keep them.</string>
     <string name="retention_fresh">Your last backup is recent, so the prune will run.</string>
-    <string name="retention_stale">Pruning is paused: your last backup is %1$s days old. Export a backup (Backup &amp; restore) to let it run.</string>
+    <string name="retention_stale">Pruning is paused: your last backup is %1$s old. Export a backup (Backup &amp; restore) to let it run.</string>
     <string name="retention_never">Pruning is paused until you export an encrypted backup (Backup &amp; restore).</string>
     <string name="sender_saved">%1$s saved</string>
     <string name="sender_duplicate">%1$s duplicate</string>
@@ -2386,10 +2358,6 @@
     <string name="sender_unmatched">%1$s unmatched</string>
     <string name="sender_errors">%1$s failed</string>
     <string name="sender_line">%1$s — %2$s</string>
-    <string name="duration_year">1 year</string>
-    <string name="duration_years">%1$s years</string>
-    <string name="duration_month">1 month</string>
-    <string name="duration_months">%1$s months</string>
     <string name="duration_both">%1$s %2$s</string>
     <string name="paylater_line_matched">Matched to %1$s payment %2$s of %3$s for %4$s</string>
     <string name="paylater_line_split">Split into %1$s payments with %2$s</string>
@@ -2406,7 +2374,7 @@
     <string name="never_pay_later">Pay Later installment, not a subscription</string>
     <string name="verdict_marked_not">You marked this as not a subscription</string>
     <string name="verdict_amounts">amounts differ by up to %1$s</string>
-    <string name="verdict_stopped_days">no charge for %1$s days</string>
+    <string name="verdict_stopped_days">no charge for %1$s</string>
     <string name="verdict_needed">%1$s of %2$s charges needed</string>
     <string name="verdict_gaps">gaps of %1$s days</string>
     <string name="verdict_others">%1$s other purchases at this merchant</string>
@@ -2438,10 +2406,8 @@
     <string name="cashback_cat_travel_fx_about">Flights, hotels abroad</string>
     <string name="cashback_cat_general_retail">General retail &amp; other (AED)</string>
     <string name="cashback_cat_general_retail_about">Electronics, malls, pharmacy</string>
-    <string name="copilot_range_last_days">in the last %1$s days</string>
-    <string name="copilot_range_last_weeks">in the last %1$s weeks</string>
-    <string name="copilot_range_last_months">in the last %1$s months</string>
-    <string name="copilot_range_days_before">in the %1$s days before</string>
+    <string name="copilot_range_last">in the last %1$s</string>
+    <string name="copilot_range_days_before">in the %1$s before</string>
     <string name="copilot_range_from_to">from %1$s to %2$s</string>
     <string name="copilot_range_since">since %1$s</string>
     <string name="copilot_range_same_days">in the same days of %1$s</string>
@@ -2490,8 +2456,7 @@
     <string name="copilot_a_rate_over">%1$s, you spent %2$s, %3$s more than the %4$s you received.</string>
     <string name="copilot_a_count_one">You made 1 purchase %1$s.</string>
     <string name="copilot_a_count_many">You made %1$s purchases %2$s.</string>
-    <string name="copilot_a_average_one">You spent %1$s a day on average %2$s (%3$s over 1 day).</string>
-    <string name="copilot_a_average_many">You spent %1$s a day on average %2$s (%3$s over %4$s days).</string>
+    <string name="copilot_a_average">You spent %1$s a day on average %2$s (%3$s over %4$s).</string>
     <string name="copilot_a_missing_one">1 %1$s transaction</string>
     <string name="copilot_a_missing_many">%1$s %2$s transactions</string>
     <string name="copilot_a_not_counted">Not counted: %1$s (no exchange rate yet).</string>
@@ -2574,4 +2539,74 @@
     <string name="rates_offline">Couldn\'t update the exchange rates. Check your internet connection and try again.</string>
     <string name="rates_failed">Couldn\'t update the exchange rates. Try again later.</string>
     <string name="binance_failed">Couldn\'t read your Binance balances, so the last ones are kept. Check your internet connection and the API key.</string>
+
+    <!-- A number with its noun. In Arabic the noun changes with the number, so a sentence takes both as one value. -->
+    <plurals name="count_days">
+        <item quantity="one">%s day</item>
+        <item quantity="other">%s days</item>
+    </plurals>
+    <plurals name="count_weeks">
+        <item quantity="one">%s week</item>
+        <item quantity="other">%s weeks</item>
+    </plurals>
+    <plurals name="count_months">
+        <item quantity="one">%s month</item>
+        <item quantity="other">%s months</item>
+    </plurals>
+    <plurals name="count_years">
+        <item quantity="one">%s year</item>
+        <item quantity="other">%s years</item>
+    </plurals>
+    <plurals name="home_runway_months">
+        <item quantity="one">%s mo</item>
+        <item quantity="other">%s mo</item>
+    </plurals>
+    <plurals name="accounts_things_to_check">
+        <item quantity="one">%s thing to check against your bank</item>
+        <item quantity="other">%s things to check against your bank</item>
+    </plurals>
+    <plurals name="accounts_transactions_in_no_account">
+        <item quantity="one">%s transaction isn\'t in any account</item>
+        <item quantity="other">%s transactions aren\'t in any account</item>
+    </plurals>
+    <plurals name="accounts_messages_from">
+        <item quantity="one">%1$s message from %2$s</item>
+        <item quantity="other">%1$s messages from %2$s</item>
+    </plurals>
+    <plurals name="accounts_plan_paying_off">
+        <item quantity="one">Plan paying off your debt</item>
+        <item quantity="other">Plan paying off your %s debts</item>
+    </plurals>
+    <plurals name="bills_payments_a_month">
+        <item quantity="one">%s payment a month</item>
+        <item quantity="other">%s payments a month</item>
+    </plurals>
+    <plurals name="sort_backlog_accept_all">
+        <item quantity="one">Accept all (%s payment)</item>
+        <item quantity="other">Accept all (%s payments)</item>
+    </plurals>
+    <plurals name="plan_status_goals_many">
+        <item quantity="one">%1$s goal · closest: %2$s %3$s%%</item>
+        <item quantity="other">%1$s goals · closest: %2$s %3$s%%</item>
+    </plurals>
+    <plurals name="advice_hi_debt_why">
+        <item quantity="one">%1$s debt at 15%% a year or more, %2$s in all.</item>
+        <item quantity="other">%1$s debts at 15%% a year or more, %2$s in all.</item>
+    </plurals>
+    <plurals name="advice_fix_noacct_title">
+        <item quantity="one">%s transaction belongs to no account</item>
+        <item quantity="other">%s transactions belong to no account</item>
+    </plurals>
+    <plurals name="advice_fix_fx_title">
+        <item quantity="one">%s transaction could not be converted to your currency</item>
+        <item quantity="other">%s transactions could not be converted to your currency</item>
+    </plurals>
+    <plurals name="home_spot_assets">
+        <item quantity="one">%s spot asset</item>
+        <item quantity="other">%s spot assets</item>
+    </plurals>
+    <plurals name="home_wallets">
+        <item quantity="one">%s wallet</item>
+        <item quantity="other">%s wallets</item>
+    </plurals>
 </resources>

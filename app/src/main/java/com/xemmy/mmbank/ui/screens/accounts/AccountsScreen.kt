@@ -60,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,7 +97,10 @@ import com.xemmy.mmbank.domain.ledger.IntegrityChecker
 import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator
 import com.xemmy.mmbank.ui.designsystem.MMAddButton
 import com.xemmy.mmbank.ui.designsystem.rememberAddButtonState
+import com.xemmy.mmbank.ui.util.days
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.spotlight
 
 @Composable
@@ -112,15 +116,18 @@ fun AccountsScreen(
     val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     // null = closed; an Account with id 0 = "new"; an existing Account = "edit".
-    var editing by remember { mutableStateOf<Account?>(null) }
+    // The blank one stands in for a new account when the form comes back after Android closed the app:
+    // the form itself remembers what was typed in it.
+    val editable = remember(rows) { rows.map { it.account } + Account(name = "", type = AccountType.CHECKING, currencyCode = "") }
+    var editing by rememberOpenRow(editable) { it.id }
     // The account row whose balance is being corrected; null = dialog closed.
-    var adjusting by remember { mutableStateOf<AccountWithBalance?>(null) }
-    var showArchived by remember { mutableStateOf(false) }
+    var adjusting by rememberOpenRow(rows) { it.account.id }
+    var showArchived by rememberSaveable { mutableStateOf(false) }
     // The quick-add sheet, and the full form's "this already exists" prompt (typed account + what matched).
-    var quickAdding by remember { mutableStateOf(false) }
+    var quickAdding by rememberSaveable { mutableStateOf(false) }
     var duplicate by remember { mutableStateOf<Pair<Account, AccountUpsertResolver.Result>?>(null) }
     // The unknown-ending suggestion being added as a new account / linked to an existing one.
-    var addingSuggestion by remember { mutableStateOf<com.xemmy.mmbank.domain.account.UnknownAccountSuggestions.Suggestion?>(null) }
+    var addingSuggestion by rememberOpenRow(state.suggestions) { "${it.digits}_${it.currencyCode}" }
     var linkingSuggestion by remember { mutableStateOf<com.xemmy.mmbank.domain.account.UnknownAccountSuggestions.Suggestion?>(null) }
     var historyDialogOpen by remember { mutableStateOf(false) }
 
@@ -581,10 +588,10 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
                         listOf(
                             if (card.estimated) stringResource(R.string.accounts_all_owed, money(card.amountDue)) else money(card.amountDue),
                             when {
-                                days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
+                                days < 0 -> stringResource(R.string.accounts_overdue_by_d, rememberSay().days(-days))
                                 days == 0L -> stringResource(R.string.due_when_today)
                                 days == 1L -> stringResource(R.string.due_when_tomorrow)
-                                else -> stringResource(R.string.accounts_due_d, card.dueDate?.let { rememberDateText().short(it) } ?: "—", days)
+                                else -> stringResource(R.string.accounts_due_d, card.dueDate?.let { rememberDateText().short(it) } ?: "—", rememberSay().days(days))
                             },
                         ),
                     ),
@@ -633,7 +640,7 @@ private fun IntegritySummaryCard(count: Int, onClick: () -> Unit) {
     MMCard(modifier = Modifier.fillMaxWidth(), onClick = onClick, tone = MMTone.DANGER) {
         Column {
             Text(
-                if (count == 1) stringResource(R.string.accounts_1_thing_to_check_against_your_bank) else stringResource(R.string.accounts_things_to_check_against_your_bank, count),
+                pluralStringResource(R.plurals.accounts_things_to_check, count, count),
                 style = MaterialTheme.typography.titleSmall,
                 color = MMTheme.colors.textPrimary,
             )
@@ -652,7 +659,7 @@ private fun DebtPlannerEntryCard(debts: Int, onClick: () -> Unit) {
     MMCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column {
             Text(
-                if (debts == 1) stringResource(R.string.accounts_plan_paying_off_one) else stringResource(R.string.accounts_plan_paying_off_n, debts),
+                pluralStringResource(R.plurals.accounts_plan_paying_off, debts, debts),
                 style = MaterialTheme.typography.titleSmall,
                 color = MMTheme.colors.textPrimary,
             )
@@ -700,11 +707,7 @@ private fun UnassignedCard(
     MMCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                if (unassigned.entryCount == 1) {
-                    stringResource(R.string.accounts_1_transaction_isn_t_in_any_account)
-                } else {
-                    stringResource(R.string.accounts_transactions_aren_t_in_any_account, unassigned.entryCount)
-                },
+                pluralStringResource(R.plurals.accounts_transactions_in_no_account, unassigned.entryCount, unassigned.entryCount),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MMTheme.colors.textPrimary,
             )
@@ -789,10 +792,10 @@ private fun AdjustBalanceDialog(
     val hidden = LocalHideBalances.current
     val account = row.account
     // With Hide balances on, the field starts empty: the figure in it is the one being hidden.
-    var text by remember { mutableStateOf(if (hidden) "" else AmountInput.fieldText(row.balance.setScale(2, RoundingMode.HALF_UP))) }
+    var text by rememberSaveable { mutableStateOf(if (hidden) "" else AmountInput.fieldText(row.balance.setScale(2, RoundingMode.HALF_UP))) }
     // The reason is required: it is what the account's history says about this correction.
-    var reason by remember { mutableStateOf<BalanceChangeReason?>(null) }
-    var note by remember { mutableStateOf("") }
+    var reason by rememberSaveable { mutableStateOf<BalanceChangeReason?>(null) }
+    var note by rememberSaveable { mutableStateOf("") }
     val target = parseMoneyInput(text)
     val current = row.balance.setScale(2, RoundingMode.HALF_UP)
     val delta = target?.setScale(2, RoundingMode.HALF_UP)?.subtract(current)

@@ -9,6 +9,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.dates
+import com.xemmy.mmbank.ui.util.days
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -340,11 +341,7 @@ object CopilotAnswerEngine {
             if (days <= 0L || total <= 0.0) return CopilotAnswer(say("copilot_a_nothing_spent_yet", "Nothing spent %1\$s yet.", scopeText), drill())
             val avg = total / days
             return CopilotAnswer(
-                if (days == 1L) {
-                    say("copilot_a_average_one", "You spent %1\$s a day on average %2\$s (%3\$s over 1 day).", money(avg), scopeText, money(total))
-                } else {
-                    say("copilot_a_average_many", "You spent %1\$s a day on average %2\$s (%3\$s over %4\$s days).", money(avg), scopeText, money(total), days.toString())
-                },
+                say("copilot_a_average", "You spent %1\$s a day on average %2\$s (%3\$s over %4\$s).", money(avg), scopeText, money(total), say.days(days)),
                 drill(),
             )
         }

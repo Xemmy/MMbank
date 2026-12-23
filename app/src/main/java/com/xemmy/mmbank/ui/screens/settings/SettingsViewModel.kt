@@ -900,7 +900,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             container.forceDemoModeOff()
             container.changeDefaultCurrency(container.preferences.defaultCurrency)
             container.reloadAdviceSettings()
-            container.say("vm_backup_restored_accounts_transactions", "Backup restored: %1\$s accounts, %2\$s transactions", accounts, transactions)
+            container.say(
+                "vm_backup_restored_accounts_transactions",
+                "Backup restored: %1\$s, %2\$s",
+                container.say.counted("accounts_count", accounts, "%1\$d account", "%1\$d accounts"),
+                container.say.counted("transactions_count", transactions, "%1\$d transaction", "%1\$d transactions"),
+            )
         }
     }
 

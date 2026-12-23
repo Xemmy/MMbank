@@ -15,7 +15,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -32,6 +32,7 @@ import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
@@ -51,7 +52,7 @@ internal fun UnknownAccountSuggestionCard(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 suggestion.label(rememberSay()).let { what ->
-                    if (suggestion.count == 1) stringResource(R.string.accounts_1_message_from, what) else stringResource(R.string.accounts_messages_from, suggestion.count, what)
+                    pluralStringResource(R.plurals.accounts_messages_from, suggestion.count, suggestion.count, what)
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MMTheme.colors.textPrimary,
@@ -87,9 +88,9 @@ internal fun AddFromSuggestionDialog(
     onDismiss: () -> Unit,
     onConfirm: (name: String, type: AccountType, creditLimit: BigDecimal?) -> Unit,
 ) {
-    var type by remember { mutableStateOf(suggestion.suggestedType) }
-    var name by remember { mutableStateOf(suggestion.suggestedName()) }
-    var limit by remember { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(suggestion.suggestedType) }
+    var name by rememberSaveable { mutableStateOf(suggestion.suggestedName()) }
+    var limit by rememberSaveable { mutableStateOf("") }
     val creditLimit = parseMoneyInput(limit)?.takeIf { it.signum() > 0 }
     val isCard = type == AccountType.CREDIT_CARD
     MMAlertDialog(

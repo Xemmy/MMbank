@@ -49,6 +49,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,29 +75,29 @@ internal fun AccountDialog(
     onSave: (Account) -> Unit,
 ) {
     val isNew = existing.id == 0L
-    var name by remember { mutableStateOf(existing.name) }
-    var type by remember { mutableStateOf(existing.type) }
-    var currency by remember { mutableStateOf(existing.currencyCode) }
-    var openingBalance by remember { mutableStateOf(if (isNew && existing.openingBalance.signum() == 0) "" else AmountInput.fieldText(existing.openingBalance)) }
-    var accountNumber by remember { mutableStateOf(existing.accountNumber.orEmpty()) }
-    var cardEndings by remember { mutableStateOf(existing.cardEndings.orEmpty()) }
-    var accentColor by remember { mutableStateOf(existing.accentColor) }
-    var bankName by remember { mutableStateOf(existing.bankName.orEmpty()) }
-    var accountTitle by remember { mutableStateOf(existing.accountTitle.orEmpty()) }
-    var iban by remember { mutableStateOf(existing.iban.orEmpty()) }
-    var swift by remember { mutableStateOf(existing.swift.orEmpty()) }
-    var notes by remember { mutableStateOf(existing.notes.orEmpty()) }
-    var creditLimit by remember { mutableStateOf(existing.creditLimit?.let(AmountInput::fieldText).orEmpty()) }
-    var statementDay by remember { mutableStateOf(existing.statementCycleDay?.toString().orEmpty()) }
-    var outstanding by remember { mutableStateOf(existing.outstandingBalance?.let(AmountInput::fieldText).orEmpty()) }
-    var nextInstallment by remember { mutableStateOf(existing.nextInstallmentAmount?.let(AmountInput::fieldText).orEmpty()) }
-    var dueDay by remember { mutableStateOf(existing.dueDayOfMonth?.toString().orEmpty()) }
-    var profitRate by remember { mutableStateOf(existing.profitRatePa?.let { AmountInput.fieldText(BigDecimal.valueOf(it)) }.orEmpty()) }
-    var maturity by remember { mutableStateOf(existing.maturityDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }) }
-    var loanNotes by remember { mutableStateOf(existing.loanNotes.orEmpty()) }
-    var fxTolerance by remember { mutableStateOf(existing.fxTolerancePercent?.let { AmountInput.fieldText(BigDecimal.valueOf(it)) }.orEmpty()) }
+    var name by rememberSaveable { mutableStateOf(existing.name) }
+    var type by rememberSaveable { mutableStateOf(existing.type) }
+    var currency by rememberSaveable { mutableStateOf(existing.currencyCode) }
+    var openingBalance by rememberSaveable { mutableStateOf(if (isNew && existing.openingBalance.signum() == 0) "" else AmountInput.fieldText(existing.openingBalance)) }
+    var accountNumber by rememberSaveable { mutableStateOf(existing.accountNumber.orEmpty()) }
+    var cardEndings by rememberSaveable { mutableStateOf(existing.cardEndings.orEmpty()) }
+    var accentColor by rememberSaveable { mutableStateOf(existing.accentColor) }
+    var bankName by rememberSaveable { mutableStateOf(existing.bankName.orEmpty()) }
+    var accountTitle by rememberSaveable { mutableStateOf(existing.accountTitle.orEmpty()) }
+    var iban by rememberSaveable { mutableStateOf(existing.iban.orEmpty()) }
+    var swift by rememberSaveable { mutableStateOf(existing.swift.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(existing.notes.orEmpty()) }
+    var creditLimit by rememberSaveable { mutableStateOf(existing.creditLimit?.let(AmountInput::fieldText).orEmpty()) }
+    var statementDay by rememberSaveable { mutableStateOf(existing.statementCycleDay?.toString().orEmpty()) }
+    var outstanding by rememberSaveable { mutableStateOf(existing.outstandingBalance?.let(AmountInput::fieldText).orEmpty()) }
+    var nextInstallment by rememberSaveable { mutableStateOf(existing.nextInstallmentAmount?.let(AmountInput::fieldText).orEmpty()) }
+    var dueDay by rememberSaveable { mutableStateOf(existing.dueDayOfMonth?.toString().orEmpty()) }
+    var profitRate by rememberSaveable { mutableStateOf(existing.profitRatePa?.let { AmountInput.fieldText(BigDecimal.valueOf(it)) }.orEmpty()) }
+    var maturity by rememberSaveable { mutableStateOf(existing.maturityDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }) }
+    var loanNotes by rememberSaveable { mutableStateOf(existing.loanNotes.orEmpty()) }
+    var fxTolerance by rememberSaveable { mutableStateOf(existing.fxTolerancePercent?.let { AmountInput.fieldText(BigDecimal.valueOf(it)) }.orEmpty()) }
     var typeMenuOpen by remember { mutableStateOf(false) }
-    var showPaste by remember { mutableStateOf(false) }
+    var showPaste by rememberSaveable { mutableStateOf(false) }
     var showCopy by remember { mutableStateOf(false) }
 
     val input = AccountFormInput(
@@ -424,7 +425,7 @@ internal fun PasteDetailsDialog(
     onDismiss: () -> Unit,
     onParsed: (com.xemmy.mmbank.domain.model.ParsedBankDetails) -> Unit,
 ) {
-    var text by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
     MMAlertDialog(
         onDismissRequest = onDismiss,
         form = true,

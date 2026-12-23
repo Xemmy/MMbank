@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Category
@@ -42,14 +43,14 @@ fun CategoryEditorDialog(
         com.xemmy.mmbank.domain.budget.CategoryHierarchy.validParents(allCategories, initial?.id)
     }
 
-    var state by remember(initial) {
+    var state by rememberSaveable {
         mutableStateOf(
             CategoryEditorFormState(
                 name = initial?.name.orEmpty(),
                 icon = initial?.icon ?: PRESET_ICONS.first(),
                 colorHex = initial?.colorHex ?: PRESET_COLORS.first(),
                 monthlyCapText = initial?.monthlyCap?.let(AmountInput::fieldText).orEmpty(),
-                parent = candidateParents.find { it.id == initial?.parentCategoryId },
+                parentId = candidateParents.find { it.id == initial?.parentCategoryId }?.id,
                 spendKind = initial?.spendKind,
             ),
         )
@@ -80,7 +81,7 @@ fun CategoryEditorDialog(
                         state.icon.trim().ifBlank { "🏷️" },
                         state.colorHex.trim(),
                         state.capValue(),
-                        state.parent?.id,
+                        state.parentId,
                         state.spendKind,
                     )
                 },

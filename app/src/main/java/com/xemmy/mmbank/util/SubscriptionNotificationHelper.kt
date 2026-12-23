@@ -12,7 +12,9 @@ import androidx.core.content.ContextCompat
 import com.xemmy.mmbank.domain.intelligence.SubscriptionReminders
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.notify.AlertKind
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.asMoney
+import com.xemmy.mmbank.ui.util.days
 
 /**
  * Posts the "this subscription renews soon" local notification for the opt-in
@@ -40,10 +42,10 @@ object SubscriptionNotificationHelper {
 
         val days = SubscriptionReminders.daysUntil(subscription, nowMillis)
         val title = when {
-            days < 0L -> context.sentence(R.string.alert_sub_overdue, subscription.merchant, -days)
+            days < 0L -> context.sentence(R.string.alert_sub_overdue, subscription.merchant, Say.of(context).days(-days))
             days == 0L -> context.sentence(R.string.alert_sub_today, subscription.merchant)
             days == 1L -> context.sentence(R.string.alert_sub_tomorrow, subscription.merchant)
-            else -> context.sentence(R.string.alert_sub_in_days, subscription.merchant, days)
+            else -> context.sentence(R.string.alert_sub_in_days, subscription.merchant, Say.of(context).days(days))
         }
         val amount = subscription.averageAmount.asMoney(subscription.currencyCode)
         val text = buildString {

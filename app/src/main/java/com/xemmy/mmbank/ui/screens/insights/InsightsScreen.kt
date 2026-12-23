@@ -87,6 +87,7 @@ import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -95,6 +96,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
+import com.xemmy.mmbank.ui.util.months
 import java.time.YearMonth
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -479,7 +481,7 @@ private fun PeriodStatTile(
  */
 @Composable
 private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Unit) {
-    var editOpen by remember { mutableStateOf(false) }
+    var editOpen by rememberSaveable { mutableStateOf(false) }
     val goal = state.goal
     val hidden = state.hideBalances
     val currency = state.baseCurrency
@@ -549,11 +551,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                         val eta = rememberDateText().monthShort(YearMonth.now().plusMonths(months.toLong()))
                         val paceLabel = if (goal.monthlySaving > 0.0) stringResource(R.string.insights_planned) else stringResource(R.string.insights_recent_average)
                         val paceMoney = moneyLabel(pace, currency, hidden)
-                        if (months == 1) {
-                            stringResource(R.string.insights_goal_eta_one, eta, paceMoney, paceLabel)
-                        } else {
-                            stringResource(R.string.insights_goal_eta, months.toString(), eta, paceMoney, paceLabel)
-                        }
+                        stringResource(R.string.insights_goal_eta, rememberSay().months(months), eta, paceMoney, paceLabel)
                     }
                     else -> stringResource(R.string.insights_set_a_monthly_saving_or_build_up_history)
                 }
@@ -586,11 +584,11 @@ private fun GoalEditDialog(
     onDismiss: () -> Unit,
     onSave: (Double, Double) -> Unit,
 ) {
-    var target by remember {
+    var target by rememberSaveable {
         // fieldText keeps cents: toLong() cut 1500.50 to 1500 and a plain Save stored that.
         mutableStateOf(if (goal.targetAmount > 0.0) AmountInput.fieldText(goal.targetAmount) else "")
     }
-    var monthly by remember {
+    var monthly by rememberSaveable {
         mutableStateOf(if (goal.monthlySaving > 0.0) AmountInput.fieldText(goal.monthlySaving) else "")
     }
     MMAlertDialog(

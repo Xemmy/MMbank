@@ -49,10 +49,10 @@ data class CategoryEditorFormState(
     val icon: String = PRESET_ICONS.first(),
     val colorHex: String = PRESET_COLORS.first(),
     val monthlyCapText: String = "",
-    val parent: Category? = null,
+    val parentId: Long? = null,
     /** The user's own pick of need or want; null = Auto (decided from the name). */
     val spendKind: SpendKind? = null,
-)
+) : java.io.Serializable // so what is typed is still there after Android closed the app in the background
 
 /** Blank name, or a non-blank cap that fails to parse as a number. */
 fun CategoryEditorFormState.isValid(): Boolean {
@@ -79,6 +79,7 @@ fun CategoryEditorFields(
     showSpendKind: Boolean = false,
 ) {
     var parentMenuOpen by remember { mutableStateOf(false) }
+    val parent = candidateParents.firstOrNull { it.id == state.parentId }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         OutlinedTextField(
@@ -128,7 +129,7 @@ fun CategoryEditorFields(
 
         if (showSpendKind) {
             val suggested = SpendKindResolver.fromName(state.name)
-                ?: state.parent?.let { SpendKindResolver.fromName(it.name) }
+                ?: parent?.let { SpendKindResolver.fromName(it.name) }
             Labelled(stringResource(R.string.category_counts_as)) {
                 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -171,7 +172,7 @@ fun CategoryEditorFields(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        state.parent?.let { stringResource(R.string.category_parent, "${it.icon} ${it.name}") } ?: stringResource(R.string.category_no_parent),
+                        parent?.let { stringResource(R.string.category_parent, "${it.icon} ${it.name}") } ?: stringResource(R.string.category_no_parent),
                         modifier = Modifier.weight(1f),
                     )
                     Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.cd_choose_parent_category))
@@ -180,12 +181,12 @@ fun CategoryEditorFields(
             DropdownMenu(expanded = parentMenuOpen, onDismissRequest = { parentMenuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.category_no_parent)) },
-                    onClick = { onStateChange(state.copy(parent = null)); parentMenuOpen = false },
+                    onClick = { onStateChange(state.copy(parentId = null)); parentMenuOpen = false },
                 )
                 candidateParents.forEach { option ->
                     DropdownMenuItem(
                         text = { Text("${option.icon} ${option.name}") },
-                        onClick = { onStateChange(state.copy(parent = option)); parentMenuOpen = false },
+                        onClick = { onStateChange(state.copy(parentId = option.id)); parentMenuOpen = false },
                     )
                 }
             }

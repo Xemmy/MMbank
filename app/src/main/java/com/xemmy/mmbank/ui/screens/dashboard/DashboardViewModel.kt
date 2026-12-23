@@ -606,11 +606,6 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         .recoverAndRetry("DashboardViewModel.financialHealth", container) { FinancialHealthState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FinancialHealthState())
 
-    /** Words the stats' period names in the app language (see [Say]). */
-    private val vmSay = object : Say {
-        override fun invoke(key: String, english: String, vararg args: Any?): String = container.say(key, english, *args)
-    }
-
     private val statsFlow = combine(
         transactions,
         container.ratesRepository.observeRates(),
@@ -625,7 +620,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             categories,
             showAll,
             dateRange = range,
-            say = vmSay,
+            say = container.say,
         )
     }.flowOn(Dispatchers.Default)
         .recoverAndRetry("DashboardViewModel.stats", container) { DashboardStats() }

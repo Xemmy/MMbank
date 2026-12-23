@@ -44,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,7 @@ import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
@@ -241,8 +243,8 @@ fun BillsScreen(
     viewModel: BillsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var addOpen by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Bill?>(null) }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberOpenRow(state.bills) { it.id }
     val snackbar = rememberUndoSnackbar(viewModel.paid.events)
     var historyFor by remember { mutableStateOf<Bill?>(null) }
     // A bill brought back by Undo at the top of the list has to be seen, not scrolled past.
@@ -528,12 +530,12 @@ private fun BillDialog(
     onDismiss: () -> Unit,
     onSave: (name: String, amount: BigDecimal, currency: String, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) -> Unit,
 ) {
-    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
-    var amount by remember { mutableStateOf(existing?.let { AmountInput.fieldText(it.amount) }.orEmpty()) }
-    var currency by remember { mutableStateOf(startCurrency) }
-    var due by remember { mutableStateOf(existing?.let { BillEdit.dueDate(it) } ?: LocalDate.now().plusWeeks(1)) }
-    var recurrence by remember { mutableStateOf(if (existing != null) existing.recurrence else BillRecurrence.MONTHLY) }
-    var keepPayee by remember { mutableStateOf(true) }
+    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var amount by rememberSaveable { mutableStateOf(existing?.let { AmountInput.fieldText(it.amount) }.orEmpty()) }
+    var currency by rememberSaveable { mutableStateOf(startCurrency) }
+    var due by rememberSaveable { mutableStateOf(existing?.let { BillEdit.dueDate(it) } ?: LocalDate.now().plusWeeks(1)) }
+    var recurrence by rememberSaveable { mutableStateOf(if (existing != null) existing.recurrence else BillRecurrence.MONTHLY) }
+    var keepPayee by rememberSaveable { mutableStateOf(true) }
     val payee = existing?.payee?.takeIf { existing.providerKey == null && keepPayee }
     val amountValue = parseMoneyInput(amount)
 
@@ -631,7 +633,7 @@ private fun SuggestedBillRow(suggestion: BillDetector.DetectedBill, otherLine: B
                     listOfNotNull(
                         usual,
                         stringResource(R.string.bills_around_day, suggestion.typicalDay.toString()),
-                        stringResource(R.string.bills_payments_a_month, suggestion.paymentsPerMonth.toString())
+                        pluralStringResource(R.plurals.bills_payments_a_month, suggestion.paymentsPerMonth, suggestion.paymentsPerMonth)
                             .takeIf { suggestion.paymentsPerMonth > 1 },
                     ),
                 ),

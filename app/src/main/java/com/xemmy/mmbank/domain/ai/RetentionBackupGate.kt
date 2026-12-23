@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.ai
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.days
 
 /**
  * The retention prune deletes transactions for good, so it must never run
@@ -35,7 +36,7 @@ object RetentionBackupGate {
     fun describe(status: Status, lastBackupAtMillis: Long, nowMillis: Long, say: Say = Say.English): String = when (status) {
         Status.FRESH -> say("retention_fresh", "Your last backup is recent, so the prune will run.")
         Status.STALE ->
-            say("retention_stale", "Pruning is paused: your last backup is %1\$s days old. Export a backup (Backup & restore) to let it run.", daysSince(lastBackupAtMillis, nowMillis).toString())
+            say("retention_stale", "Pruning is paused: your last backup is %1\$s old. Export a backup (Backup & restore) to let it run.", say.days(daysSince(lastBackupAtMillis, nowMillis)))
         Status.NEVER -> say("retention_never", "Pruning is paused until you export an encrypted backup (Backup & restore).")
     }
 }

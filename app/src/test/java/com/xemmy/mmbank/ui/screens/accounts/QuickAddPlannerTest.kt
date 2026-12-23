@@ -260,4 +260,12 @@ class QuickAddPlannerTest {
         val self = account(1, "Current", number = "1234", iban = "AE070331234567890123456")
         assertNull(QuickAddPlanner.guardFullForm(self, listOf(self)))
     }
+
+    /** Android keeps a half-filled form as bytes while the app is closed in the background. */
+    @Test
+    fun `a half-filled form survives being stored`() {
+        val typed = QuickAddInput(type = AccountType.CREDIT_CARD, name = "Visa", balance = "1,250.50", lastDigits = "4021", bankName = "Bank")
+        val bytes = java.io.ByteArrayOutputStream().also { java.io.ObjectOutputStream(it).writeObject(typed) }.toByteArray()
+        assertEquals(typed, java.io.ObjectInputStream(bytes.inputStream()).readObject())
+    }
 }

@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,8 +76,8 @@ fun CategoriesAndPeopleScreen(
     categoriesViewModel: CategoriesViewModel = viewModel(factory = AppViewModelProvider.Factory),
     settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    var tab by remember { mutableStateOf(initialTab) }
-    var creatingNewCategory by remember { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var creatingNewCategory by rememberSaveable { mutableStateOf(false) }
 
     val snackbar = rememberMessageSnackbar(settingsViewModel.statusMessage, settingsViewModel::clearStatus)
 
@@ -120,8 +121,8 @@ fun CategoriesAndPeopleScreen(
 /** Editable saved-people list: add, rename (updates every transaction), remove. */
 @Composable
 private fun PeopleSection(viewModel: SettingsViewModel) {
-    var newPerson by remember { mutableStateOf("") }
-    var renaming by remember { mutableStateOf<String?>(null) }
+    var newPerson by rememberSaveable { mutableStateOf("") }
+    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmingDelete by remember { mutableStateOf<String?>(null) }
     var fillingMissing by remember { mutableStateOf(false) }
 

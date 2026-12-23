@@ -6639,3 +6639,24 @@ Tests:
 
 Not covered by CI:
 - The scrolling and the light on a real phone.
+
+CI: runs 51418584618 (push) and 51418596118 (pull request) green; dev APK published.
+
+## 0.199.0 — A form keeps what you typed
+
+Android closes an app in the background when the phone needs the memory. Coming back from the bank's app or a message, a half-filled form was empty or gone, and a page had lost its filter, its search and its open section. In Arabic, the word after a number was often in the wrong form ("خلال 7 يوم").
+
+- **Forms come back as you left them,** still open and with everything you typed: accounts, bills, goals, categories, budgets, subscriptions, splits and their expenses, labels, renames, quick split, and the payment editor. PINs are never kept.
+- **Pages come back as you left them:** the chosen period, search words, open sections, picked charges, pasted messages and the question typed to the Copilot.
+- **Arabic counts:** days, weeks, months, years, payments, messages, goals and the rest now use the right form for each number (يوم واحد, يومين, 7 أيام, 11 يومًا, 100 يوم), on the screens, in alerts and widgets, in the advice and in the Copilot's answers.
+- **Plan tab:** each tool's line is worded the same way as everything else, in both languages.
+- **Home, Financial health:** "26 شهرًا" was drawn back to front in Arabic, and its label sat higher than its neighbours. TalkBack now reads each figure with its name.
+- Also right in English now: "1 thing to check", "1 wallet", "1 payment a month".
+
+Tests:
+- `CountTextTest`, `OpenRowTest`, `ChargeSearchSaverTest`, `FigureDirectionTest`; the category and account forms survive being stored; `PlanStatusTest` and `CardPaymentRemindersTest` updated.
+- `StringResourcesTest`: every Arabic plural has its six forms and uses only the values it gets, every counted sentence has its plural, and no Arabic sentence fixes the noun after its number.
+- In the scratch harness, with the app's state stored and brought back: about 25 forms and pages compared field by field before and after. Twelve Arabic screens drawn whole and read.
+
+Not covered by CI:
+- Android really closing the app (checked in the harness only). After it closes the app while the file picker is open, an Activity export can still say "Nothing to export"; tap Export again.

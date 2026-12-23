@@ -1,5 +1,10 @@
 package com.xemmy.mmbank.domain.advice
 
+import com.xemmy.mmbank.domain.account.DebtCandidates
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.days
+import com.xemmy.mmbank.ui.util.months
+import com.xemmy.mmbank.ui.util.weeks
 import com.xemmy.mmbank.util.BidiText
 import java.util.Locale
 
@@ -21,6 +26,8 @@ class AdviceWording(
     private val locale: Locale = Locale.US,
     /** The app's translation of an `advice_<key>` string, or null to use the English text kept here. */
     private val lookup: (String) -> String? = { null },
+    /** Words a number with its noun ("5 days") in the same language as [lookup]. */
+    private val say: Say = Say.English,
     private val money: (Double) -> String,
 ) {
 
@@ -46,18 +53,14 @@ class AdviceWording(
             )
             is AdviceFacts.CashShortfall -> RenderedAdvice(
                 title = t("shortfall_title", "You may be %1\$s short before payday", money(f.shortfall)),
-                why = t("shortfall_why", "What is due in the next %1\$s days is more than the cash you hold now.", f.daysToPayday),
+                why = t("shortfall_why", "What is due in the next %1\$s is more than the cash you hold now.", say.days(f.daysToPayday)),
                 actionLabel = label,
                 how = t("shortfall_how", "Everything due on or before payday (bills, subscriptions, card dues, instalments) minus your cash and savings."),
             )
             is AdviceFacts.EmergencyFund -> emergency(f, label)
             is AdviceFacts.HighInterestDebt -> RenderedAdvice(
                 title = t("hi_debt_title", "Pay down high-interest debt first"),
-                why = (if (f.debtCount == 1) {
-                    t("hi_debt_why_one", "%1\$s debt at 15%% a year or more, %2\$s in all.", f.debtCount, money(f.totalOwed))
-                } else {
-                    t("hi_debt_why_many", "%1\$s debts at 15%% a year or more, %2\$s in all.", f.debtCount, money(f.totalOwed))
-                }) +
+                why = say.counted("advice_hi_debt_why", f.debtCount, "%1\$s debt at 15%% a year or more, %2\$s in all.", "%1\$s debts at 15%% a year or more, %2\$s in all.", f.debtCount, money(f.totalOwed)) +
                     (f.avalancheSaves?.let { t("hi_debt_avalanche", " Putting extra money on the highest rate first saves about %1\$s in interest.", money(it)) } ?: "") +
                     (f.snowballFirst?.let { t("hi_debt_snowball", " Starting with the smallest balance clears %1\$s sooner.", it) } ?: ""),
                 actionLabel = label,
@@ -113,7 +116,7 @@ class AdviceWording(
                 title = if (f.daysUntil <= 0L) {
                     t("sink_title_now", "%1\$s: about %2\$s due now", f.name, money(f.amount))
                 } else {
-                    t("sink_title_days", "%1\$s: about %2\$s due in %3\$s days", f.name, money(f.amount), f.daysUntil)
+                    t("sink_title_days", "%1\$s: about %2\$s due in %3\$s", f.name, money(f.amount), say.days(f.daysUntil))
                 },
                 why = t("sink_why", "It comes round regularly. Setting aside %1\$s a month gets you there without a squeeze.", money(f.perMonth)),
                 actionLabel = label,
@@ -127,9 +130,9 @@ class AdviceWording(
             )
             is AdviceFacts.IncomeConcentration -> RenderedAdvice(
                 title = t("income_title", "%1\$s is %2\$s of your income", f.source, pct(f.share)),
-                why = t("income_why", "If it stopped, almost everything would stop with it. A cushion of %1\$s months of essential spending is what covers that gap, so it is worth keeping the emergency fund on track.", f.targetMonths),
+                why = t("income_why", "If it stopped, almost everything would stop with it. A cushion of %1\$s of essential spending is what covers that gap, so it is worth keeping the emergency fund on track.", say.months(f.targetMonths)),
                 actionLabel = label,
-                how = t("income_how", "Credits over the last %1\$s months with income, grouped by who paid. Shown when one payer is 85%% or more of the total.", f.months),
+                how = t("income_how", "Credits over the last %1\$s with income, grouped by who paid. Shown when one payer is 85%% or more of the total.", say.months(f.months)),
             )
             is AdviceFacts.MonthToClose -> RenderedAdvice(
                 title = t("close_title", "Close %1\$s", monthName(f.month)),
@@ -147,9 +150,9 @@ class AdviceWording(
                 val day = dayName(f.day)
                 RenderedAdvice(
                     title = t("weekday_title", "%1\$ss cost you about %2\$s more", day, money(f.extra)),
-                    why = t("weekday_why", "A typical %1\$s is %2\$s, against %3\$s on other days, over the last %4\$s weeks. That is about %5\$s a year. Planning %1\$ss ahead, or a weekly cap, keeps it in check.", day, money(f.dayMedian), money(f.otherMedian), f.weeks, money(f.extra * 52.0)),
+                    why = t("weekday_why", "A typical %1\$s is %2\$s, against %3\$s on other days, over the last %4\$s. That is about %5\$s a year. Planning %1\$ss ahead, or a weekly cap, keeps it in check.", day, money(f.dayMedian), money(f.otherMedian), say.weeks(f.weeks), money(f.extra * 52.0)),
                     actionLabel = label,
-                    how = t("weekday_how", "The median spend of each weekday over the last %1\$s weeks, days with no spending counted as zero. Flagged when one weekday is at least 1.5 times the other days and %2\$s more, with at least %3\$s weeks of history.", WeekdayPattern.WINDOW_DAYS / 7, money(WeekdayPattern.MIN_EXTRA), WeekdayPattern.MIN_WEEKS),
+                    how = t("weekday_how", "The median spend of each weekday over the last %1\$s, days with no spending counted as zero. Flagged when one weekday is at least 1.5 times the other days and %2\$s more, with at least %3\$s of history.", say.weeks(WeekdayPattern.WINDOW_DAYS / 7), money(WeekdayPattern.MIN_EXTRA), say.weeks(WeekdayPattern.MIN_WEEKS)),
                 )
             }
         }
@@ -162,7 +165,7 @@ class AdviceWording(
         val months = f.months
         val interest = f.interest
         val title = if (months != null) {
-            t("trap_title", "Paying only the minimum on %1\$s takes %2\$s", f.debtName, years(months))
+            t("trap_title", "Paying only the minimum on %1\$s takes %2\$s", f.debtName, DebtCandidates.durationLabel(months, say))
         } else {
             t("trap_title_never", "The minimum payment on %1\$s never clears it", f.debtName)
         }
@@ -191,19 +194,13 @@ class AdviceWording(
                 t("fix_income_why", "Without income MMbank cannot judge saving or debt. Check that salary messages are captured and filed as income.")
             FixKind.UNCATEGORISED -> t("fix_uncat_title", "%1\$s%% of recent spending has no category", f.count) to
                 t("fix_uncat_why", "Advice splits your spending into needs and wants. Review the uncategorised rows first.")
-            FixKind.NO_ACCOUNT -> (
-                if (f.count == 1) t("fix_noacct_title_one", "1 transaction belongs to no account")
-                else t("fix_noacct_title", "%1\$s transactions belong to no account", f.count)
-                ) to
+            FixKind.NO_ACCOUNT -> say.counted("advice_fix_noacct_title", f.count, "%1\$s transaction belongs to no account", "%1\$s transactions belong to no account") to
                 t("fix_noacct_why", "Money in no account is in no balance, so cash and savings read too low.")
             FixKind.CAPTURE -> t("fix_capture_title", "Bank messages may have stopped arriving") to
                 t("fix_capture_why", "Check that notification access or SMS is still allowed and the app is not being put to sleep.")
             FixKind.UNCLASSIFIED_KIND -> t("fix_kind_title", "%1\$s%% of spending is not marked need or want", f.count) to
                 t("fix_kind_why", "Open your categories and mark each one; the suggested kind is shown.")
-            FixKind.UNCONVERTED -> (
-                if (f.count == 1) t("fix_fx_title_one", "1 transaction could not be converted to your currency")
-                else t("fix_fx_title", "%1\$s transactions could not be converted to your currency", f.count)
-                ) to
+            FixKind.UNCONVERTED -> say.counted("advice_fix_fx_title", f.count, "%1\$s transaction could not be converted to your currency", "%1\$s transactions could not be converted to your currency") to
                 t("fix_fx_why", "They are left out of every total until an exchange rate is available.")
             FixKind.BACKUP -> t("fix_backup_title", "Back up your data") to
                 t("fix_backup_why", "A recent encrypted backup protects your history and your answers here.")
@@ -227,8 +224,8 @@ class AdviceWording(
             )
         } else {
             RenderedAdvice(
-                title = t("em2_title", "Grow your emergency fund to %1\$s months", f.targetMonths),
-                why = t("em2_why", "Your cash covers about %1\$s months of needs; %2\$s is the target. %3\$s a month closes the %4\$s gap.", held, f.targetMonths, money(f.perMonth), money(f.gap)) +
+                title = t("em2_title", "Grow your emergency fund to %1\$s", say.months(f.targetMonths)),
+                why = t("em2_why", "Your cash covers about %1\$s months of needs; %2\$s is the target. %3\$s a month closes the %4\$s gap.", held, say.months(f.targetMonths), money(f.perMonth), money(f.gap)) +
                     if (f.fromProfile) {
                         t("em2_why_profile", " The target comes from your Money profile.")
                     } else {
@@ -265,23 +262,11 @@ class AdviceWording(
     }
 
     private fun dueText(days: Long): String = when {
-        days < -1L -> t("due_past", "(was due %1\$s days ago)", -days)
+        days < -1L -> t("due_past", "(was due %1\$s ago)", say.days(-days))
         days == -1L -> t("due_yesterday", "(was due yesterday)")
         days == 0L -> t("due_today", "today")
         days == 1L -> t("due_tomorrow", "by tomorrow")
-        else -> t("due_later", "by its due date in %1\$s days", days)
-    }
-
-    private fun years(months: Int): String {
-        val y = months / 12
-        val m = months % 12
-        val yearsPart = if (y == 1) t("span_year", "1 year") else t("span_years", "%1\$s years", y)
-        return when {
-            y == 0 -> if (m == 1) t("span_month", "1 month") else t("span_months", "%1\$s months", m)
-            m == 0 -> yearsPart
-            m == 1 -> t("span_both_one", "%1\$s 1 month", yearsPart)
-            else -> t("span_both", "%1\$s %2\$s months", yearsPart, m)
-        }
+        else -> t("due_later", "by its due date in %1\$s", say.days(days))
     }
 
     private fun monthName(month: java.time.YearMonth): String =

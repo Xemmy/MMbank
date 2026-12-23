@@ -23,7 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -80,12 +80,12 @@ fun QuickSplitDialog(
 ) {
     val hidden = LocalHideBalances.current
     val looksLikeTabby = charge.matchedRuleName?.contains("tabby", ignoreCase = true) == true
-    var provider by remember { mutableStateOf("Tabby") }
-    var count by remember { mutableStateOf(4) }
-    var otherText by remember { mutableStateOf("") }
-    var otherSelected by remember { mutableStateOf(false) }
-    var oneInstallment by remember { mutableStateOf(looksLikeTabby) }
-    var cadence by remember { mutableStateOf(PayLaterCadence.MONTHLY) }
+    var provider by rememberSaveable { mutableStateOf("Tabby") }
+    var count by rememberSaveable { mutableStateOf(4) }
+    var otherText by rememberSaveable { mutableStateOf("") }
+    var otherSelected by rememberSaveable { mutableStateOf(false) }
+    var oneInstallment by rememberSaveable { mutableStateOf(looksLikeTabby) }
+    var cadence by rememberSaveable { mutableStateOf(PayLaterCadence.MONTHLY) }
     val zone = ZoneId.systemDefault()
     val plans by viewModel.plans.collectAsState()
 

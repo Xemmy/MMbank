@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.ui.theme.AedGlyph
 import com.xemmy.mmbank.ui.theme.AppFonts
 import com.xemmy.mmbank.ui.theme.ObsidianTokens
+import com.xemmy.mmbank.util.BidiText
 
 internal const val AED_GLYPH_ID = "aed_glyph"
 
@@ -102,12 +103,17 @@ internal fun aedGlyphContent(color: Color): InlineTextContent = InlineTextConten
     AedGlyph(color = color, modifier = Modifier.fillMaxSize())
 }
 
+/** The way a figure is read: left to right, unless it carries a word that is read from the right. */
+internal fun figureDirection(display: String): TextDirection =
+    if (BidiText.hasRtl(display)) TextDirection.Rtl else TextDirection.Ltr
+
 /**
  * [fitWidth] shrinks the text (down to 11sp, from [style]'s size) instead of
  * truncating when the container is narrow, e.g. a 1/3-width stat tile.
  *
  * An amount is always written left to right, in an Arabic screen too: sign, symbol, digits. The
- * drawn Dirham symbol has no direction of its own, so the order has to be set here.
+ * drawn Dirham symbol has no direction of its own, so the order has to be set here. A figure with
+ * an Arabic word after it ("26 months") is read from the right like the word ([figureDirection]).
  */
 @Composable
 fun AmountText(
@@ -119,13 +125,13 @@ fun AmountText(
 ) {
     val text = remember(display, color) { buildAnnotatedString { appendMoney(display, color) } }
     val inline = remember(color) { mapOf(AED_GLYPH_ID to aedGlyphContent(color)) }
-    val leftToRight = style.copy(textDirection = TextDirection.Ltr)
+    val ordered = style.copy(textDirection = figureDirection(display))
 
     if (fitWidth && style.fontSize.isSp) {
         BasicText(
             text,
             modifier = modifier,
-            style = leftToRight.copy(color = color),
+            style = ordered.copy(color = color),
             inlineContent = inline,
             maxLines = 1,
             softWrap = false,
@@ -136,7 +142,7 @@ fun AmountText(
     Text(
         text,
         inlineContent = inline,
-        style = leftToRight,
+        style = ordered,
         color = color,
         maxLines = 1,
         // In a narrow container a numeral too wide to fit after the inline AED

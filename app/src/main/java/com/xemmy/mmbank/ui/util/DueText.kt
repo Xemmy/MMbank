@@ -7,9 +7,8 @@ fun dueLabel(daysUntil: Long, date: LocalDate, today: LocalDate, say: Say = Say.
     val rel = when {
         daysUntil == 0L -> say("upcoming_today", "today")
         daysUntil == 1L -> say("upcoming_tomorrow", "tomorrow")
-        daysUntil > 1L -> say("upcoming_in_days", "in %1\$s days", daysUntil.toString())
-        daysUntil == -1L -> say("upcoming_one_day_overdue", "1 day overdue")
-        else -> say("upcoming_days_overdue", "%1\$s days overdue", (-daysUntil).toString())
+        daysUntil > 1L -> say("upcoming_in_days", "in %1\$s", say.days(daysUntil))
+        else -> say("upcoming_days_overdue", "%1\$s overdue", say.days(-daysUntil))
     }
     return say.join(listOf(rel, say.dates().short(date, today)))
 }

@@ -16,7 +16,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +59,7 @@ import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
@@ -176,7 +176,7 @@ fun IntegrityScreen(
     val dates = rememberDateText()
     val names = state.accounts.associate { it.id to it.name }
     val reconciled = state.report.reconciliations.values.count { it.status == IntegrityChecker.Status.MATCHES }
-    var editing by remember { mutableStateOf<Account?>(null) }
+    var editing by rememberOpenRow(state.accounts) { it.id }
     var allMovesShown by rememberSaveable { mutableStateOf(false) }
     // Moves without a partner share one explanation and one card: the same three sentences on twenty cards hid the rest.
     val moves = state.report.issues.filter { it.type == Type.UNPAIRED_MOVE }

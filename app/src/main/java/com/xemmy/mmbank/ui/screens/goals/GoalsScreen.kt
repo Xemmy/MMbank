@@ -85,6 +85,7 @@ import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
@@ -95,6 +96,7 @@ import com.xemmy.mmbank.ui.util.UndoEvent
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
@@ -229,10 +231,10 @@ fun GoalsScreen(
     viewModel: GoalsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var addOpen by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<SavingsGoal?>(null) }
-    var moneyFor by remember { mutableStateOf<SavingsGoal?>(null) }
-    var allocateOpen by remember { mutableStateOf(false) }
+    var addOpen by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberOpenRow(state.goals) { it.id }
+    var moneyFor by rememberOpenRow(state.goals) { it.id }
+    var allocateOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = rememberUndoSnackbar(viewModel.events)
     val haptic = LocalHapticFeedback.current
     val celebration = LocalCelebration.current
@@ -320,7 +322,7 @@ fun GoalsScreen(
         )
     }
 
-    if (allocateOpen) {
+    if (allocateOpen && state.loaded) {
         AllocateSurplusDialog(
             goals = state.goals,
             surplus = state.monthSurplus,
@@ -448,10 +450,10 @@ private fun GoalDialog(
     onDismiss: () -> Unit,
     onSave: (title: String, target: BigDecimal, icon: String, targetDate: LocalDate?) -> Unit,
 ) {
-    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
-    var target by remember { mutableStateOf(existing?.let { AmountInput.fieldText(it.targetAmount) }.orEmpty()) }
-    var icon by remember { mutableStateOf(existing?.icon ?: DEFAULT_ICON) }
-    var date by remember {
+    var title by rememberSaveable { mutableStateOf(existing?.title.orEmpty()) }
+    var target by rememberSaveable { mutableStateOf(existing?.let { AmountInput.fieldText(it.targetAmount) }.orEmpty()) }
+    var icon by rememberSaveable { mutableStateOf(existing?.icon ?: DEFAULT_ICON) }
+    var date by rememberSaveable {
         mutableStateOf(existing?.targetDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() })
     }
     val icons = remember { (listOfNotNull(existing?.icon) + GOAL_ICONS).distinct() }
@@ -507,8 +509,8 @@ private fun GoalDialog(
 /** Money into [goal], or back out of it. It only moves the goal's own count, not any account. */
 @Composable
 private fun GoalMoneyDialog(goal: SavingsGoal, currency: String, onDismiss: () -> Unit, onMove: (BigDecimal) -> Unit) {
-    var takeOut by remember { mutableStateOf(false) }
-    var amount by remember { mutableStateOf("") }
+    var takeOut by rememberSaveable { mutableStateOf(false) }
+    var amount by rememberSaveable { mutableStateOf("") }
     val value = parseMoneyInput(amount)
     val tooMuch = takeOut && value != null && value > goal.currentAmount
 
@@ -559,8 +561,9 @@ private fun AllocateSurplusDialog(
     onAllocate: (goalId: Long, amount: BigDecimal) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf(goals.firstOrNull()) }
-    var amount by remember { mutableStateOf(AmountInput.fieldText(surplus)) }
+    var selectedId by rememberSaveable { mutableStateOf(goals.firstOrNull()?.id) }
+    val selected = goals.firstOrNull { it.id == selectedId }
+    var amount by rememberSaveable { mutableStateOf(AmountInput.fieldText(surplus)) }
     val amountValue = parseMoneyInput(amount)
 
     MMAlertDialog(
@@ -590,7 +593,7 @@ private fun AllocateSurplusDialog(
                         goals.forEach { goal ->
                             DropdownMenuItem(
                                 text = { Text("${goal.icon} ${goal.title}") },
-                                onClick = { selected = goal; expanded = false },
+                                onClick = { selectedId = goal.id; expanded = false },
                             )
                         }
                     }

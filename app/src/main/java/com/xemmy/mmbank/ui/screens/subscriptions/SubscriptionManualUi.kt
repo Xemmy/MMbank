@@ -29,6 +29,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -90,7 +93,26 @@ internal class ChargeSearch {
         }
         return found
     }
+
+    companion object {
+        /** A search in progress is still there after Android closed the app in the background. */
+        val Saver: Saver<ChargeSearch, Any> = listSaver(
+            save = { listOf(it.query, it.preset.name, it.custom, it.from?.toEpochDay(), it.to?.toEpochDay()) },
+            restore = { kept ->
+                ChargeSearch().apply {
+                    query = kept[0] as String
+                    preset = ChargeFilter.Preset.valueOf(kept[1] as String)
+                    custom = kept[2] as Boolean
+                    from = (kept[3] as Long?)?.let(LocalDate::ofEpochDay)
+                    to = (kept[4] as Long?)?.let(LocalDate::ofEpochDay)
+                }
+            },
+        )
+    }
 }
+
+@Composable
+internal fun rememberChargeSearch(): ChargeSearch = rememberSaveable(saver = ChargeSearch.Saver) { ChargeSearch() }
 
 @Composable
 internal fun ChargeSearchBar(search: ChargeSearch) {
@@ -234,12 +256,12 @@ fun SubscriptionEditorDialog(
     onSave: (Subscription) -> Unit,
 ) {
     val zone = ZoneId.systemDefault()
-    var merchant by remember { mutableStateOf(initial?.merchant.orEmpty()) }
-    var amount by remember { mutableStateOf(initial?.averageAmount?.let(AmountInput::fieldText).orEmpty()) }
-    var currency by remember { mutableStateOf(initial?.currencyCode ?: defaultCurrency) }
-    var cadence by remember { mutableStateOf(initial?.cadence ?: SubscriptionCadence.MONTHLY) }
+    var merchant by rememberSaveable { mutableStateOf(initial?.merchant.orEmpty()) }
+    var amount by rememberSaveable { mutableStateOf(initial?.averageAmount?.let(AmountInput::fieldText).orEmpty()) }
+    var currency by rememberSaveable { mutableStateOf(initial?.currencyCode ?: defaultCurrency) }
+    var cadence by rememberSaveable { mutableStateOf(initial?.cadence ?: SubscriptionCadence.MONTHLY) }
     var cadenceOpen by remember { mutableStateOf(false) }
-    var nextDue by remember {
+    var nextDue by rememberSaveable {
         mutableStateOf(
             initial?.nextDueDateMillis?.takeIf { it > 0L }
                 ?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
@@ -318,7 +340,7 @@ fun AddSubscriptionChooser(onDismiss: () -> Unit, onFromTransaction: () -> Unit,
 @Composable
 fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit, onPick: (Transaction) -> Unit) {
     val hidden = LocalHideBalances.current
-    val search = remember { ChargeSearch() }
+    val search = rememberChargeSearch()
     val shown = search.found(transactions, limit = 100)
     MMAlertDialog(
         onDismissRequest = onDismiss,

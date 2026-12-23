@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +75,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.spotlight
 
 data class GroupDetailUiState(
@@ -196,8 +198,8 @@ fun GroupDetailScreen(
     viewModel: GroupDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var addExpenseOpen by remember { mutableStateOf(false) }
-    var editingExpense by remember { mutableStateOf<GroupExpense?>(null) }
+    var addExpenseOpen by rememberSaveable { mutableStateOf(false) }
+    var editingExpense by rememberOpenRow(state.expenses) { it.id }
 
     val listState = rememberLazyListState()
     val newRow = rememberNewRowSpotlight(listState, state.expenses.map { it.id }.takeIf { state.loaded })
@@ -269,7 +271,8 @@ fun GroupDetailScreen(
         }
     }
 
-    if (addExpenseOpen) {
+    // The form keeps shares per person, so it waits for the people.
+    if (addExpenseOpen && state.loaded) {
         ExpenseDialog(
             memberFriends = state.memberFriends,
             currency = state.currency,
@@ -441,13 +444,13 @@ private fun ExpenseDialog(
         splits: Map<Long?, BigDecimal>,
     ) -> Unit,
 ) {
-    var description by remember { mutableStateOf(existing?.description ?: "") }
-    var amountText by remember { mutableStateOf(existing?.amount?.let(AmountInput::fieldText).orEmpty()) }
-    var paidBy by remember { mutableStateOf(existing?.paidByFriendId) }
+    var description by rememberSaveable { mutableStateOf(existing?.description ?: "") }
+    var amountText by rememberSaveable { mutableStateOf(existing?.amount?.let(AmountInput::fieldText).orEmpty()) }
+    var paidBy by rememberSaveable { mutableStateOf(existing?.paidByFriendId) }
     var paidByMenuOpen by remember { mutableStateOf(false) }
     // A settlement isn't offered as a pick below (see the dropdown's fixed
     // list), so editing one starts from EQUAL like a brand-new expense would.
-    var splitType by remember {
+    var splitType by rememberSaveable {
         mutableStateOf(existing?.splitType?.takeIf { it != SplitType.SETTLEMENT } ?: SplitType.EQUAL)
     }
     var splitTypeMenuOpen by remember { mutableStateOf(false) }
@@ -463,8 +466,9 @@ private fun ExpenseDialog(
     // Which participants are included in an EQUAL split; per-participant text
     // for EXACT (amount)/PERCENTAGE (percent)/ADJUSTMENT (+/- amount) --
     // entering nothing (or 0) for a participant just leaves them out.
-    val storedIncluded = remember(participants) { if (existing != null) existingSplitByParticipant.keys else participants.toSet() }
-    var includedInEqual by remember(participants) { mutableStateOf(storedIncluded) }
+    // A set of its own: the keys of a map can't be kept when Android closes the app.
+    val storedIncluded = remember(participants) { if (existing != null) existingSplitByParticipant.keys.toSet() else participants.toSet() }
+    var includedInEqual by rememberSaveable(participants) { mutableStateOf(storedIncluded) }
     // Only pre-fills from the split type the expense actually used -- picking
     // a different type while editing starts that type's fields blank, same
     // as a brand-new expense, rather than guessing at a cross-type mapping.
@@ -482,7 +486,7 @@ private fun ExpenseDialog(
             participants.associateWith { "" }
         }
     }
-    var fieldValues by remember(participants, splitType) { mutableStateOf(storedFields) }
+    var fieldValues by rememberSaveable(participants, splitType) { mutableStateOf(storedFields) }
 
     val amount = AmountInput.parse(amountText)?.takeIf { it.signum() > 0 }
     // An edit that leaves the shares alone keeps them to the cent: percentages are shown rounded.
