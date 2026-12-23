@@ -6715,3 +6715,5 @@ Tests:
 
 Not covered by CI:
 - Leaving the app open past midnight on a real phone.
+
+CI: runs 51433690949 (push) and 51433701821 (pull request) green; dev APK published.
