@@ -6429,3 +6429,5 @@ Tests:
 
 Not covered by CI:
 - The user's own du, DEWA and Tabby messages: these wordings are likely ones, not copies.
+
+CI: runs 51347434031 (push) and 51347442400 (pull request) green; dev APK published.
