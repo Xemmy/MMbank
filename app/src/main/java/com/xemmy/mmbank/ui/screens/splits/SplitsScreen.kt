@@ -43,6 +43,7 @@ import com.xemmy.mmbank.domain.model.Friend
 import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -152,7 +153,7 @@ fun SplitsScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(state.groups, key = { it.id }) { group ->

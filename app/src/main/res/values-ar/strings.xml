@@ -283,7 +283,7 @@
     <string name="pay_later_editor_total">الإجمالي</string>
     <string name="pay_later_editor_first_payment_already_paid">الدفعة الأولى مدفوعة مسبقاً</string>
     <string name="pay_later_editor_each_payment_when_paid">كل دفعة عند سدادها</string>
-    <string name="search_search_transactions_merchants_or_jump">ابحث في المعاملات والمتاجر أو انتقل إلى ميزة…</string>
+    <string name="search_hint">ابحث في المعاملات والميزات</string>
     <string name="year_in_review_spent">المصروف</string>
     <string name="year_in_review_spending_by_month">الإنفاق حسب الشهر</string>
     <string name="security_app_lock">قفل التطبيق</string>
@@ -1381,4 +1381,16 @@
     <string name="chart_readout_hidden">القيم مخفية</string>
     <string name="chart_readout_empty">لا توجد بيانات</string>
     <string name="chart_readout_highest">الأعلى: %1$s، %2$s. اضغط على عمود لعرض قيمته.</string>
+    <string name="appearance_dark">داكن</string>
+    <string name="appearance_light">فاتح</string>
+    <string name="appearance_follow_phone">حسب إعداد الهاتف</string>
+    <string name="rule_editor_new_rule">قاعدة جديدة</string>
+    <string name="rule_editor_edit_rule">تعديل القاعدة</string>
+    <string name="advice_fix_noacct_title_one">معاملة واحدة لا تنتمي إلى أي حساب</string>
+    <string name="advice_fix_fx_title_one">تعذّر تحويل معاملة واحدة إلى عملتك</string>
+    <string name="advice_span_month">شهر واحد</string>
+    <string name="advice_span_both_one">%1$s وشهر واحد</string>
+    <string name="chart_show_in_centre">إظهار %1$s في الوسط</string>
+    <string name="chart_centre_total">الإجمالي</string>
+    <string name="chart_centre_spent">المصروف</string>
 </resources>

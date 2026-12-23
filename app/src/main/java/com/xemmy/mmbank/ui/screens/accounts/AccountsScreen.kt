@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.util.rememberSay
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
@@ -45,7 +46,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -91,7 +91,6 @@ import com.xemmy.mmbank.ui.theme.MetaLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.RowAvatar
 import com.xemmy.mmbank.ui.theme.glassSurface
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
 import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.asDate
 import com.xemmy.mmbank.ui.util.recoverAndRetry
@@ -175,6 +174,9 @@ fun AccountsScreen(
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+        // The app root paints the background (theme and Settings → Appearance).
+        containerColor = Color.Transparent,
+        contentColor = MMTheme.colors.textPrimary,
         floatingActionButton = {
             FloatingActionButton(onClick = { quickAdding = true }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_account))
@@ -184,7 +186,6 @@ fun AccountsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .obsidianCanvas()
                 .padding(padding),
             // Bottom clearance so the "+" FAB never floats over the last card's
             // adjust/delete actions (56dp FAB + 16dp margin + 16dp + extra buffer).
@@ -523,14 +524,13 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
     fun money(v: BigDecimal) = moneyLabel(v, currency, hidden)
     Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         card.utilisation?.let { used ->
-            LinearProgressIndicator(
-                progress = { used.toFloat().coerceIn(0f, 1f) },
-                color = when {
-                    used > 0.9 -> MMTheme.colors.danger
-                    used > 0.3 -> MaterialTheme.colorScheme.tertiary
-                    else -> MaterialTheme.colorScheme.primary
+            MMProgressBar(
+                fraction = used.toFloat(),
+                tone = when {
+                    used > 0.9 -> MMTone.DANGER
+                    used > 0.3 -> MMTone.WARNING
+                    else -> null
                 },
-                modifier = Modifier.fillMaxWidth(),
             )
             LoanLine(
                 stringResource(R.string.accounts_available),
@@ -806,8 +806,8 @@ private fun AdjustBalanceDialog(
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         unfocusedContainerColor = MMTheme.colors.surface,
                         focusedContainerColor = MMTheme.colors.surface,
-                        unfocusedBorderColor = MMTheme.colors.borderSubtle,
-                        focusedBorderColor = MMTheme.colors.borderStrong,
+                        unfocusedBorderColor = MMTheme.colors.borderControl,
+                        focusedBorderColor = MMTheme.colors.accent,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -828,8 +828,8 @@ private fun AdjustBalanceDialog(
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                         unfocusedContainerColor = MMTheme.colors.surface,
                         focusedContainerColor = MMTheme.colors.surface,
-                        unfocusedBorderColor = MMTheme.colors.borderSubtle,
-                        focusedBorderColor = MMTheme.colors.borderStrong,
+                        unfocusedBorderColor = MMTheme.colors.borderControl,
+                        focusedBorderColor = MMTheme.colors.accent,
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 )

@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import com.xemmy.mmbank.domain.ledger.StatementCsvParser
 import com.xemmy.mmbank.domain.ledger.StatementReconciler
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -150,10 +150,10 @@ fun StatementReconcileScreen(
             item(key = "accounts") {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.accounts.forEach { account ->
-                        FilterChip(
+                        MMFilterChip(
+                            label = account.name,
                             selected = account.id == state.accountId,
                             onClick = { viewModel.selectAccount(account.id) },
-                            label = { Text(account.name) },
                         )
                     }
                 }

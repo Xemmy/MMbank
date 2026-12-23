@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -185,7 +185,7 @@ fun PreferencesSettingsScreen(
             )
         }
 
-        OutlinedButton(onClick = viewModel::refreshRates, enabled = !viewModel.busy) {
+        MMOutlinedButton(onClick = viewModel::refreshRates, enabled = !viewModel.busy) {
             Text(stringResource(R.string.preferences_refresh_forex_rates_now))
         }
 

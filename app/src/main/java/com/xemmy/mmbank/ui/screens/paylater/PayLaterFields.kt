@@ -10,7 +10,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -21,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -35,7 +35,7 @@ internal fun DatePickField(label: String, date: LocalDate, onPick: (LocalDate) -
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+        MMOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
             Text(date.format(PAY_LATER_DATE_LABEL))
         }
     }
@@ -68,7 +68,7 @@ internal fun AccountPickField(
     val current = accounts.firstOrNull { it.id == selectedId }?.name ?: if (allowNone) "None" else "Choose an account"
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(current) }
+        MMOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(current) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (allowNone) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.pay_later_fields_none)) }, onClick = { onPick(null); open = false })

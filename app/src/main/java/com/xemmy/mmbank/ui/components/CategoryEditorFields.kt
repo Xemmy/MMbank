@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -19,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.advice.SpendKind
 import com.xemmy.mmbank.domain.advice.SpendKindResolver
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
@@ -193,7 +194,7 @@ fun CategoryEditorFields(
         )
 
         Box {
-            Card(Modifier.fillMaxWidth().clickable { parentMenuOpen = true }) {
+            MMCard(Modifier.fillMaxWidth(), onClick = { parentMenuOpen = true }, contentPadding = PaddingValues(0.dp)) {
                 Row(
                     Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

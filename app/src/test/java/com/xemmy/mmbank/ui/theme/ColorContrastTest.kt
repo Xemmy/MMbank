@@ -72,12 +72,10 @@ class ColorContrastTest {
     @Test
     fun `secondary and tertiary role pairs clear AA`() {
         assertTrue(contrastRatio(OnSecondaryDark, SecondaryDark) >= AAA)
-        assertTrue(contrastRatio(OnSecondaryContainerDark, SecondaryContainerDark) >= AA)
         assertTrue(contrastRatio(OnTertiaryDark, TertiaryDark) >= AAA)
         assertTrue(contrastRatio(OnTertiaryContainerDark, TertiaryContainerDark) >= AA)
 
         assertTrue(contrastRatio(OnSecondaryLight, SecondaryLight) >= AA)
-        assertTrue(contrastRatio(OnSecondaryContainerLight, SecondaryContainerLight) >= AAA)
         assertTrue(contrastRatio(OnTertiaryLight, TertiaryLight) >= AA)
         assertTrue(contrastRatio(OnTertiaryContainerLight, TertiaryContainerLight) >= AAA)
     }
@@ -147,6 +145,68 @@ class ColorContrastTest {
     fun `graphite primary container pairs clear AAA`() {
         for (c in listOf(graphiteDarkMMColors(), graphiteLightMMColors())) {
             assertTrue(contrastRatio(c.onPrimaryContainer, c.primaryContainer) >= 7f)
+        }
+    }
+
+    // -- Control and selection roles (0.185.1), all four palettes ----------------------------
+
+    private val palettes = mapOf(
+        "obsidian dark" to darkMMColors(),
+        "obsidian light" to lightMMColors(),
+        "graphite dark" to graphiteDarkMMColors(),
+        "graphite light" to graphiteLightMMColors(),
+    )
+
+    @Test
+    fun `text on the selected fill clears AA in every palette`() {
+        palettes.forEach { (name, c) ->
+            val fill = c.secondaryContainer
+            for ((tn, text) in listOf(
+                "onSecondaryContainer" to c.onSecondaryContainer,
+                "textPrimary" to c.textPrimary,
+                "textSecondary" to c.textSecondary,
+            )) {
+                val r = contrastRatio(text, fill)
+                assertTrue("$name $tn on secondaryContainer = $r", r >= AA)
+            }
+            // The navigation pill's icon (non-text, 3:1).
+            assertTrue("$name accent icon on the pill", contrastRatio(c.accent, fill) >= 3f)
+        }
+    }
+
+    @Test
+    fun `the selected fill shows against every surface a chip sits on`() {
+        // Light mode used to paint a chosen filter white on white.
+        palettes.forEach { (name, c) ->
+            for ((sn, surf) in listOf("canvas" to c.canvas, "surface" to c.surface, "surfaceOverlay" to c.surfaceOverlay)) {
+                val r = contrastRatio(c.secondaryContainer, surf)
+                assertTrue("$name secondaryContainer on $sn = $r", r >= 1.15f)
+            }
+        }
+    }
+
+    @Test
+    fun `control outlines clear 3 to 1 on every surface in every palette`() {
+        palettes.forEach { (name, c) ->
+            for ((sn, surf) in listOf(
+                "canvas" to c.canvas, "surface" to c.surface,
+                "surfaceRaised" to c.surfaceRaised, "surfaceOverlay" to c.surfaceOverlay,
+                "surfaceContainerHigh" to c.surfaceContainerHigh, "surfaceContainerHighest" to c.surfaceContainerHighest,
+            )) {
+                val r = contrastRatio(c.borderControl, surf)
+                assertTrue("$name borderControl on $sn = $r", r >= 3f)
+            }
+        }
+    }
+
+    @Test
+    fun `avatar initials clear AA on their tile in every palette`() {
+        palettes.forEach { (name, c) ->
+            val tile = c.toColorScheme().surfaceVariant
+            for (tone in GlowTone.entries) {
+                val r = contrastRatio(c.brandInk(tone), tile)
+                assertTrue("$name $tone on the avatar tile = $r", r >= AA)
+            }
         }
     }
 

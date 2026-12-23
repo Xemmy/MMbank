@@ -254,7 +254,7 @@ private fun CategoryDonutCard(state: AnalyticsUiState) {
                     centerLabel = moneyLabel(total, state.baseCurrency, state.hideBalances),
                     valueLabel = { moneyLabel(it, state.baseCurrency, state.hideBalances) },
                     modifier = Modifier.fillMaxWidth(),
-                    centerCaption = "total",
+                    centerCaption = stringResource(R.string.chart_centre_total),
                 )
             }
         }

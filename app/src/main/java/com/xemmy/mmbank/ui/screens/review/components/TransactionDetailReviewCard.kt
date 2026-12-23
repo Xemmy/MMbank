@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
+import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.util.messageText
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -119,7 +120,7 @@ fun TransactionDetailReviewCard(
     val amountDisplay = (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
         moneyLabel(transaction.amount, transaction.currencyCode, hidden)
 
-    Card(modifier.fillMaxWidth()) {
+    MMCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(14.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {

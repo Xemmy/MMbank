@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,6 +26,7 @@ import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.ReportedBalanceKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import java.math.BigDecimal
@@ -66,7 +66,7 @@ internal fun UnknownAccountSuggestionCard(
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onAddNew) { Text(stringResource(R.string.unknown_account_suggestion_card_add_it)) }
-                OutlinedButton(onClick = onLinkExisting) { Text(stringResource(R.string.unknown_account_suggestion_card_it_s_an_account_i)) }
+                MMOutlinedButton(onClick = onLinkExisting) { Text(stringResource(R.string.unknown_account_suggestion_card_it_s_an_account_i)) }
             }
         }
     }
@@ -156,7 +156,7 @@ internal fun LinkToExistingDialog(
                         color = MMTheme.colors.textSecondary,
                     )
                     candidates.forEach { account ->
-                        OutlinedButton(onClick = { onPick(account) }, modifier = Modifier.fillMaxWidth()) {
+                        MMOutlinedButton(onClick = { onPick(account) }, modifier = Modifier.fillMaxWidth()) {
                             Text(account.name)
                         }
                     }

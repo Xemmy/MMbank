@@ -98,12 +98,17 @@ class ChartMathTest {
     }
 
     @Test
-    fun `sharePercents sum to 100 with largest remainder`() {
-        val p = sharePercents(listOf(1.0, 1.0, 1.0))
-        assertEquals(100, p.sum())
-        assertEquals(listOf(34, 33, 33), p)
+    fun `sharePercents round each share to the nearest`() {
+        assertEquals(listOf(33, 33, 33), sharePercents(listOf(1.0, 1.0, 1.0)))
         assertEquals(listOf(0, 0), sharePercents(listOf(0.0, 0.0)))
         assertEquals(listOf(100, 0), sharePercents(listOf(5.0, -2.0)))
+    }
+
+    @Test
+    fun `a category has the same share whether the small ones are folded into Other or not`() {
+        val all = listOf(355.0, 312.0, 93.0, 84.0, 62.0, 33.0, 21.0, 18.0, 12.0, 10.0)
+        val folded = all.take(5) + all.drop(5).sum()
+        assertEquals(sharePercents(all).take(5), sharePercents(folded).take(5))
     }
 
     @Test
@@ -311,6 +316,7 @@ class ChartMathTest {
                 over = "OV", left = { a -> "L$a" }, overBy = { a -> "O$a" },
                 pacingDetail = { t, s, _, _, p, r -> "$t|$s|$p|$r" },
                 usedUp = "UU", spent = { a -> "S$a" }, spentOf = { a, b -> "S$a/$b" },
+                showInCentre = { l -> "C$l" },
             )
         }
         assertEquals("T|hidden", hiddenChartSummary("T", words))

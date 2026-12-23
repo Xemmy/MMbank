@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.util.Digits
 
@@ -48,7 +49,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -83,15 +83,7 @@ import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.BankDetailsParser
 import com.xemmy.mmbank.ui.AppViewModelProvider
-import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
-import com.xemmy.mmbank.ui.theme.GlowTone
-import com.xemmy.mmbank.ui.theme.GlowTones
 import com.xemmy.mmbank.ui.theme.MMShapes
-import com.xemmy.mmbank.ui.theme.MetaLabel
-import com.xemmy.mmbank.ui.theme.RowAvatar
-import com.xemmy.mmbank.ui.theme.glassSurface
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
-import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.asDate
@@ -315,10 +307,10 @@ internal fun AccountDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     // "No colour" first, then the same swatches categories use.
-                    androidx.compose.material3.FilterChip(
+                    MMFilterChip(
+                        label = stringResource(R.string.pay_later_fields_none),
                         selected = accentColor == null,
                         onClick = { accentColor = null },
-                        label = { Text(stringResource(R.string.pay_later_fields_none)) },
                     )
                     com.xemmy.mmbank.ui.components.PRESET_COLORS.forEach { hex ->
                         val argb = com.xemmy.mmbank.ui.components.categoryColor(hex).toArgb()

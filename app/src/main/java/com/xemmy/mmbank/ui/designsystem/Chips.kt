@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.designsystem
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.contentDescription
@@ -21,6 +22,14 @@ import androidx.compose.ui.semantics.semantics
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 
+/**
+ * Outline of a chip that can be tapped. Material draws it in the divider colour, which all but
+ * disappears on the page in both themes.
+ */
+@Composable
+private fun chipBorder(selected: Boolean = false): BorderStroke? =
+    if (selected) null else BorderStroke(1.dp, MMTheme.colors.borderControl)
+
 /** Selectable filter chip (checkbox semantics, at least 48dp touch target). */
 @Composable
 fun MMFilterChip(
@@ -40,10 +49,11 @@ fun MMFilterChip(
         colors = FilterChipDefaults.filterChipColors(
             containerColor = Color.Transparent,
             labelColor = colors.textSecondary,
-            selectedContainerColor = colors.surfaceRaised,
-            selectedLabelColor = colors.textPrimary,
+            selectedContainerColor = colors.secondaryContainer,
+            selectedLabelColor = colors.onSecondaryContainer,
+            selectedLeadingIconColor = colors.onSecondaryContainer,
         ),
-        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected),
+        border = chipBorder(selected),
         modifier = modifier
             .minimumInteractiveComponentSize()
             .semantics { role = Role.Checkbox },
@@ -74,10 +84,11 @@ fun MMIconFilterChip(
         colors = FilterChipDefaults.filterChipColors(
             containerColor = Color.Transparent,
             labelColor = colors.textSecondary,
-            selectedContainerColor = colors.surfaceRaised,
-            selectedLabelColor = colors.textPrimary,
+            selectedContainerColor = colors.secondaryContainer,
+            selectedLabelColor = colors.onSecondaryContainer,
+            selectedLeadingIconColor = colors.onSecondaryContainer,
         ),
-        border = FilterChipDefaults.filterChipBorder(enabled = true, selected = selected),
+        border = chipBorder(selected),
         modifier = modifier
             .minimumInteractiveComponentSize()
             .semantics {
@@ -105,6 +116,7 @@ fun MMAssistChip(
             containerColor = Color.Transparent,
             labelColor = colors.textPrimary,
         ),
+        border = chipBorder(),
         modifier = modifier.minimumInteractiveComponentSize(),
     )
 }

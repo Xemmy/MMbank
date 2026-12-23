@@ -25,13 +25,11 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material3.Card
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,6 +57,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -568,7 +567,7 @@ fun SubscriptionsScreen(
                         Text(stringResource(R.string.subscriptions_never_a_subscription), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 12.dp))
                     }
                     items(neverKeys.sorted(), key = { "n$it" }) { key ->
-                        Card(Modifier.fillMaxWidth()) {
+                        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text(key, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                                 androidx.compose.material3.TextButton(onClick = { viewModel.allow(key) }) { Text(stringResource(R.string.subscriptions_allow_again)) }
@@ -596,7 +595,7 @@ fun SubscriptionsScreen(
 @Composable
 private fun DismissedRow(subscription: Subscription, onRestore: () -> Unit) {
     val hidden = LocalHideBalances.current
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -631,7 +630,7 @@ private fun SubscriptionRow(subscription: Subscription, hidden: Boolean, onClick
                 modifier = Modifier.width(20.dp),
             )
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = MMSpacing.md)) {
                 Text(subscription.merchant, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
                     "${cadenceLabel(subscription.cadence)}${if (subscription.lines > 1) " ×${subscription.lines}" else ""} · " +
@@ -683,10 +682,10 @@ private fun renewalLabel(nextDueDateMillis: Long, zone: ZoneId = ZoneId.systemDe
 @Composable
 private fun PossibleRow(subscription: Subscription, onTrack: () -> Unit, onReject: () -> Unit, onNever: () -> Unit) {
     val hidden = LocalHideBalances.current
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
+                Column(Modifier.weight(1f).padding(end = MMSpacing.md)) {
                     Text(subscription.merchant, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
                         "${cadenceLabel(subscription.cadence)} · ${subscription.occurrenceCount} charges · ${renewalLabel(subscription.nextDueDateMillis)}",

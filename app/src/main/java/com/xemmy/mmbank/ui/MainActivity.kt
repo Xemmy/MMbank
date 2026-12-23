@@ -1,6 +1,9 @@
 package com.xemmy.mmbank.ui
 
 import android.net.Uri
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.R
 import androidx.compose.ui.res.stringResource
 import android.view.WindowManager
@@ -62,12 +65,14 @@ import com.xemmy.mmbank.ui.navigation.AdaptiveLayout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
@@ -322,6 +327,21 @@ private fun AppTab.labelRes(): Int = when (this) {
     AppTab.ACCOUNTS -> R.string.tab_accounts
 }
 
+/** A tab's name. A narrow phone with large text shrinks it a little instead of cutting it off ("Accoun"). */
+@Composable
+private fun TabLabel(label: String) {
+    val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = TextUnit.Unspecified)
+    Text(
+        label,
+        style = style,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minFontSize = TAB_LABEL_MIN_SIZE, maxFontSize = style.fontSize),
+    )
+}
+
+private val TAB_LABEL_MIN_SIZE = 9.sp
+
 // Five destinations, Material 3's sweet spot. Route ownership (which tab stays
 // highlighted for child screens) lives in ui/navigation/AppNavigation.kt.
 
@@ -419,9 +439,7 @@ fun MMbankApp(
                                     },
                                 )
                             },
-                            label = {
-                                Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                            },
+                            label = { TabLabel(label) },
                             // Pinned explicitly (Material3 1.4 changed the selected-label
                             // default to secondary) so the bottom bar's look is unaffected
                             // by the Compose BOM bump, in both Classic and Premium.
@@ -440,6 +458,9 @@ fun MMbankApp(
         Modifier
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
+            // Every screen ends above the keyboard, so a form can be scrolled to its last
+            // field and its Save button while typing.
+            .imePadding()
             .fillMaxSize(),
       ) {
         if (chrome == NavChrome.RAIL) {
@@ -462,7 +483,13 @@ fun MMbankApp(
                                 },
                             )
                         },
-                        label = { Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                        label = { TabLabel(label) },
+                        // The same highlight as the bottom bar.
+                        colors = NavigationRailItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                        ),
                     )
                 }
             }
@@ -833,7 +860,7 @@ private fun AppNavHost(
             RuleEditorScreen(onDone = { navController.goBack() })
         }
         composable("settings") {
-            SettingsScreen(onOpen = { route -> navController.navigate(route) })
+            SettingsScreen(onOpen = { route -> navController.navigate(route) }, onBack = { navController.goBack() })
         }
         composable(Routes.ADVICE) {
             AdviceScreen(onBack = { navController.goBack() }, onOpen = { route -> navController.navigate(route) })

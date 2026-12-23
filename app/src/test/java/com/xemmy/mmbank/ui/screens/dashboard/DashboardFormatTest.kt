@@ -27,9 +27,28 @@ class DashboardFormatTest {
     }
 
     @Test
-    fun `home rows map direction to income or spend`() {
-        assertEquals(TransactionKind.INCOME, homeRowKind(TransactionDirection.CREDIT))
-        assertEquals(TransactionKind.SPEND, homeRowKind(TransactionDirection.DEBIT))
+    fun `home rows read a payment by its own kind`() {
+        val credit = TransactionDirection.CREDIT
+        val debit = TransactionDirection.DEBIT
+        assertEquals(TransactionKind.INCOME, homeRowKind(TransactionKind.INCOME, credit))
+        assertEquals(TransactionKind.SPEND, homeRowKind(TransactionKind.SPEND, debit))
+        assertEquals(TransactionKind.REFUND, homeRowKind(TransactionKind.REFUND, credit))
+        // Both legs of a move between the user's own accounts stay neutral.
+        assertEquals(TransactionKind.TRANSFER, homeRowKind(TransactionKind.TRANSFER, debit))
+        assertEquals(TransactionKind.TRANSFER, homeRowKind(TransactionKind.TRANSFER, credit))
+        assertEquals(TransactionKind.CARD_PAYMENT, homeRowKind(TransactionKind.CARD_PAYMENT, debit))
+        // A kind that contradicts the direction never colours money out as money in.
+        assertEquals(TransactionKind.SPEND, homeRowKind(TransactionKind.INCOME, debit))
+        assertEquals(TransactionKind.INCOME, homeRowKind(TransactionKind.SPEND, credit))
+    }
+
+    @Test
+    fun `a correction shows the sign of its direction`() {
+        val ten = BigDecimal("10")
+        assertEquals(-10.0, homeRowAmount(ten, TransactionKind.ADJUSTMENT, TransactionDirection.DEBIT), 0.0)
+        assertEquals(10.0, homeRowAmount(ten, TransactionKind.ADJUSTMENT, TransactionDirection.CREDIT), 0.0)
+        assertEquals(10.0, homeRowAmount(ten, TransactionKind.SPEND, TransactionDirection.DEBIT), 0.0)
+        assertEquals(10.0, homeRowAmount(ten, TransactionKind.TRANSFER, TransactionDirection.DEBIT), 0.0)
     }
 
     @Test

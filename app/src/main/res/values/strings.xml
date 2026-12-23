@@ -283,7 +283,7 @@
     <string name="pay_later_editor_total">Total</string>
     <string name="pay_later_editor_first_payment_already_paid">First payment already paid</string>
     <string name="pay_later_editor_each_payment_when_paid">Each payment when paid</string>
-    <string name="search_search_transactions_merchants_or_jump">Search transactions, merchants, or jump to a feature…</string>
+    <string name="search_hint">Search payments or features</string>
     <string name="year_in_review_spent">Spent</string>
     <string name="year_in_review_spending_by_month">Spending by month</string>
     <string name="security_app_lock">App lock</string>
@@ -1284,4 +1284,16 @@
     <string name="chart_readout_hidden">Values hidden</string>
     <string name="chart_readout_empty">No data</string>
     <string name="chart_readout_highest">Highest: %1$s, %2$s. Tap a bar for its value.</string>
+    <string name="appearance_dark">Dark</string>
+    <string name="appearance_light">Light</string>
+    <string name="appearance_follow_phone">Same as the phone</string>
+    <string name="rule_editor_new_rule">New rule</string>
+    <string name="rule_editor_edit_rule">Edit rule</string>
+    <string name="advice_fix_noacct_title_one">1 transaction belongs to no account</string>
+    <string name="advice_fix_fx_title_one">1 transaction could not be converted to your currency</string>
+    <string name="advice_span_month">1 month</string>
+    <string name="advice_span_both_one">%1$s 1 month</string>
+    <string name="chart_show_in_centre">Show %1$s in the centre</string>
+    <string name="chart_centre_total">total</string>
+    <string name="chart_centre_spent">spent</string>
 </resources>

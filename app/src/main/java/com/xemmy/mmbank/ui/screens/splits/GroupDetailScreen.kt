@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.screens.splits
 
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -60,7 +58,9 @@ import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
@@ -206,7 +206,7 @@ fun GroupDetailScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (state.balancesByCurrency.isEmpty()) {
@@ -298,7 +298,7 @@ private fun BalancesCard(
     currency: String,
     showCurrency: Boolean,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (showCurrency) "Balances ($currency)" else "Balances", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             val participants = (listOf<Long?>(null) + friends.map { it.id }).distinct()
@@ -327,7 +327,7 @@ private fun SettlementRow(
     currency: String,
     onRecord: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -359,7 +359,7 @@ private fun ExpenseRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Row(
             Modifier.padding(16.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -586,7 +586,7 @@ private fun PickerRow(
     menuContent: @Composable ColumnScope.() -> Unit,
 ) {
     Box {
-        Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        MMCard(Modifier.fillMaxWidth(), onClick = onOpen, contentPadding = PaddingValues(0.dp)) {
             Row(
                 Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,

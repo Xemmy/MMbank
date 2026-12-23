@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,10 +47,10 @@ import com.xemmy.mmbank.domain.parser.AccountMatcher
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
 import com.xemmy.mmbank.ui.util.asDate
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
@@ -200,7 +199,6 @@ fun MerchantDetailScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .obsidianCanvas()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
@@ -313,7 +311,7 @@ fun MerchantDetailScreen(
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
-                    OutlinedButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.sort_backlog_change)) }
+                    MMOutlinedButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.sort_backlog_change)) }
                 }
             }
         }
@@ -346,7 +344,7 @@ private fun StatColumn(label: String, value: String, modifier: Modifier = Modifi
 
 @Composable
 private fun MerchantChartBar(fraction: Float) {
-    val barColor = MMTheme.colors.moneyOut
+    val barColor = MMTheme.colors.accent
     val barHeight = (fraction.coerceIn(0f, 1f) * 70).dp
     Box(
         Modifier

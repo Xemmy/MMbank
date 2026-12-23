@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.util.Digits
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -14,12 +16,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -145,15 +145,15 @@ fun AiSettingsScreen(
 
         Text(stringResource(R.string.ai_provider), style = MaterialTheme.typography.labelLarge)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            MMFilterChip(
+                label = stringResource(R.string.ai_on_device_local),
                 selected = isLocal,
                 onClick = { viewModel.updateAiProviderMode(AiProviderMode.LOCAL) },
-                label = { Text(stringResource(R.string.ai_on_device_local)) },
             )
-            FilterChip(
+            MMFilterChip(
+                label = stringResource(R.string.ai_online_cloud_api),
                 selected = !isLocal,
                 onClick = { viewModel.updateAiProviderMode(AiProviderMode.ONLINE) },
-                label = { Text(stringResource(R.string.ai_online_cloud_api)) },
             )
         }
 
@@ -231,7 +231,7 @@ fun AiSettingsScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = viewModel::saveAiEndpoint) { Text(stringResource(R.string.preferences_save)) }
-            OutlinedButton(onClick = viewModel::testAiConnection, enabled = !viewModel.aiTesting) {
+            MMOutlinedButton(onClick = viewModel::testAiConnection, enabled = !viewModel.aiTesting) {
                 Text(if (viewModel.aiTesting) "Testing…" else "Test connection")
             }
         }
@@ -248,7 +248,7 @@ fun AiSettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(
+            MMOutlinedButton(
                 onClick = viewModel::sendTestAiMessage,
                 enabled = !viewModel.sendingTestAiMessage,
             ) {

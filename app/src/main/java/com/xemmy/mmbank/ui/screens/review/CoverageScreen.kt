@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.review
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +14,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,6 +30,8 @@ import com.xemmy.mmbank.domain.categorize.CategoryCoverage
 import com.xemmy.mmbank.domain.categorize.CategoryCoverage.Step
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 
 /**
@@ -66,7 +67,7 @@ fun CoverageScreen(
             }
             if (report.total > 0) {
                 item(key = "steps") {
-                    Card(Modifier.fillMaxWidth()) {
+                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Step.values().forEach { step -> StepRow(report, step) }
                         }
@@ -83,7 +84,7 @@ fun CoverageScreen(
                     )
                 }
                 items(state.offers, key = { "offer-" + it.type.name }) { row ->
-                    Card(Modifier.fillMaxWidth()) {
+                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(row.line, style = MaterialTheme.typography.bodyMedium)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,7 +95,7 @@ fun CoverageScreen(
                     }
                 }
                 items(state.rules, key = { "rule-" + it.type.name }) { row ->
-                    Card(Modifier.fillMaxWidth()) {
+                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                         Row(
                             Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp, end = 6.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,7 +117,7 @@ fun CoverageScreen(
                     )
                 }
                 items(report.unrecognised, key = { "shop-" + it.merchant.lowercase() }) { shop ->
-                    Card(Modifier.fillMaxWidth()) {
+                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                         Row(
                             Modifier.padding(14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -148,9 +149,6 @@ fun CoverageScreen(
 private fun StepRow(report: CategoryCoverage.Report, step: Step) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(CategoryCoverage.stepLine(report, step), style = MaterialTheme.typography.bodyMedium)
-        LinearProgressIndicator(
-            progress = { report.percent(step) / 100f },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        MMProgressBar(fraction = report.percent(step) / 100f, tone = null)
     }
 }

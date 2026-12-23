@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.labels
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -51,10 +52,8 @@ fun LabelsScreen(
         actions = { TextButton(onClick = { adding = true }) { Text(stringResource(R.string.categories_and_people_add)) } },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             message?.let { msg ->

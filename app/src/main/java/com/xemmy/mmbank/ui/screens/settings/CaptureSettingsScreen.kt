@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import android.Manifest
@@ -12,9 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------
@@ -65,7 +66,7 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
         )
 
         if (!notificationAccessGranted) {
-            Card(Modifier.fillMaxWidth()) {
+            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         "⚠️ Sideload trap: toggle greyed out?",
@@ -81,7 +82,7 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
                             "4. Return here and enable notification access",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    OutlinedButton(onClick = {
+                    MMOutlinedButton(onClick = {
                         context.startActivity(
                             Intent(
                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

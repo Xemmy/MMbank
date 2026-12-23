@@ -924,9 +924,9 @@ fun RecentTransactionRow(
             )
         }
         MoneyText(
-            amount = tx.amount.toDouble(),
+            amount = homeRowAmount(tx.amount, tx.kind, tx.direction),
             currencyCode = tx.currencyCode,
-            kind = homeRowKind(tx.direction),
+            kind = homeRowKind(tx.kind, tx.direction),
             style = MaterialTheme.typography.bodyLarge,
             hidden = hidden,
         )

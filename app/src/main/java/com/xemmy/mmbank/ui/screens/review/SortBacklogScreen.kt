@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.review
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -13,11 +14,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +34,8 @@ import com.xemmy.mmbank.domain.categorize.label
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 
 /**
@@ -125,7 +126,7 @@ private fun GroupCard(
     onAccept: () -> Unit,
     onChange: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(BacklogSorter.title(group), style = MaterialTheme.typography.titleMedium)
             Text(
@@ -143,7 +144,7 @@ private fun GroupCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onChange) { Text(stringResource(R.string.sort_backlog_change)) }
+                MMOutlinedButton(onClick = onChange) { Text(stringResource(R.string.sort_backlog_change)) }
                 Button(onClick = onAccept) { Text(stringResource(R.string.sort_backlog_accept)) }
             }
         }

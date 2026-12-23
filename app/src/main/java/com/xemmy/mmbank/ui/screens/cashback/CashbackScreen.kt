@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.cashback
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import androidx.compose.ui.res.stringResource
@@ -115,7 +116,10 @@ fun CashbackScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+            Card(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+            ) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         "NET CASHBACK",
@@ -145,7 +149,7 @@ fun CashbackScreen(
 
         if (real.totalsByCurrencyAllTime.isNotEmpty()) {
             item {
-                Card(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(R.string.cashback_real_cashback_earned), style = MaterialTheme.typography.bodySmall)
                         real.totalsByCurrencyAllTime.forEach { (cur, total) ->
@@ -162,7 +166,7 @@ fun CashbackScreen(
                 }
             }
             items(real.recent, key = { "cashback_${it.id}" }) { tx ->
-                Card(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Row(
                         Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -207,7 +211,7 @@ fun CashbackScreen(
 
         items(plan.routings, key = { "routing_${it.category.key}" }) { routing ->
             val cat = routing.category
-            Card(Modifier.fillMaxWidth()) {
+            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(end = 10.dp)) {
@@ -246,7 +250,7 @@ fun CashbackScreen(
 
         if (plan.cardSummaries.isNotEmpty()) {
             item {
-                Card(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(stringResource(R.string.cashback_cards_in_the_plan), style = MaterialTheme.typography.bodySmall)
                         plan.cardSummaries.forEach { s ->

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.messageText
 
@@ -42,7 +43,6 @@ import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -208,8 +208,8 @@ fun TransactionDetailSheet(
                 }
                 if (onSplitClick != null || onAddToSubscriptionClick != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                        onSplitClick?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.transaction_detail_sheet_split_with_tabby)) } }
-                        onAddToSubscriptionClick?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) } }
+                        onSplitClick?.let { MMOutlinedButton(onClick = it) { Text(stringResource(R.string.transaction_detail_sheet_split_with_tabby)) } }
+                        onAddToSubscriptionClick?.let { MMOutlinedButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) } }
                     }
                 }
                 val assignedCategory = categories.firstOrNull { it.id == transaction.categoryId }
@@ -349,7 +349,7 @@ fun TransactionDetailSheet(
             }
         },
         confirmButton = {
-            OutlinedButton(onClick = onEditClick) {
+            MMOutlinedButton(onClick = onEditClick) {
                 Text(stringResource(R.string.subscription_manual_ui_edit))
             }
         },

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.year
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +14,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +31,10 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.report.YearInReview
 import com.xemmy.mmbank.domain.report.YearInReviewBuilder
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.moneyLabelWhole
+import com.xemmy.mmbank.ui.designsystem.progressFraction
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -120,7 +122,7 @@ fun YearInReviewScreen(
 
         LazyColumn(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item(key = "headline") {
-                Card(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(stringResource(R.string.year_in_review_spent), style = MaterialTheme.typography.labelMedium)
                         Text(money(review.spent), style = MaterialTheme.typography.headlineMedium)
@@ -141,7 +143,7 @@ fun YearInReviewScreen(
                 }
             }
             item(key = "facts") {
-                Card(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Fact("Transactions", review.transactionCount.toString())
                         review.busiestMonth?.let { Fact("Busiest month", it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)) }
@@ -152,7 +154,7 @@ fun YearInReviewScreen(
                 }
             }
             item(key = "months") {
-                Card(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.year_in_review_spending_by_month), style = MaterialTheme.typography.titleSmall)
                         val peak = (review.monthlySpend.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
@@ -163,10 +165,7 @@ fun YearInReviewScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.padding(end = 8.dp),
                                 )
-                                LinearProgressIndicator(
-                                    progress = { (value / peak).toFloat().coerceIn(0f, 1f) },
-                                    modifier = Modifier.weight(1f),
-                                )
+                                MMProgressBar(fraction = progressFraction(value, peak), modifier = Modifier.weight(1f), tone = null)
                                 Text(money(value), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
                             }
                         }
@@ -189,7 +188,7 @@ private fun Fact(label: String, value: String) {
 
 @Composable
 private fun RankedCard(title: String, rows: List<YearInReview.Ranked>, money: (Double) -> String) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             rows.forEach { Fact(if (it.count > 0) "${it.name} (${it.count})" else it.name, money(it.amount)) }

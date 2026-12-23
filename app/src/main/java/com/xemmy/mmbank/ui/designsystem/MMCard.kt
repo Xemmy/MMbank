@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.motion.pressSquish
@@ -28,8 +29,11 @@ import com.xemmy.mmbank.ui.theme.MMTheme
  * Card on the `surface` token with a 1dp hairline, medium shape and 16dp padding.
  * Pass [onClick] for the interactive variant (button role, clipped ripple) and
  * [tone] for the status variant (leading accent bar). [glow] paints a soft
- * radial wash of that colour from the top-left (the Home hero uses
- * `MMColors.heroGlow()`); a glowing card's body fills the card's width.
+ * radial wash of that colour from the top start corner (the Home hero uses
+ * `MMColors.heroGlow()`).
+ *
+ * A card always takes the width it is offered (the whole row, or its share of a weighted
+ * row). A card that shrinks to its text leaves a list with a ragged right edge.
  */
 @Composable
 fun MMCard(
@@ -54,10 +58,16 @@ fun MMCard(
         val barWidth = if (tone != null) MMSpacing.xs else 0.dp
         Column(
             Modifier
-                .then(if (glow != null) Modifier.fillMaxWidth().glowWash(glow) else Modifier)
+                .fillMaxWidth()
+                .then(if (glow != null) Modifier.glowWash(glow) else Modifier)
                 .then(
                     if (accent != null) {
-                        Modifier.drawBehind { drawRect(accent, size = Size(barWidth.toPx(), size.height)) }
+                        Modifier.drawBehind {
+                            // The bar sits at the start edge, so it moves to the right in Arabic.
+                            val bar = barWidth.toPx()
+                            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - bar else 0f
+                            drawRect(accent, topLeft = Offset(x, 0f), size = Size(bar, size.height))
+                        }
                     } else {
                         Modifier
                     },
@@ -91,14 +101,14 @@ fun MMCard(
 }
 
 /**
- * Radial wash of [glow] anchored near the top-left corner, fading to the same
+ * Radial wash of [glow] anchored near the top start corner, fading to the same
  * colour at zero alpha (not [Color.Transparent], which fades through black and
  * leaves a dark fringe). Brushes are rebuilt only when the size changes.
  */
 private fun Modifier.glowWash(glow: Color): Modifier = drawWithCache {
     val brush = Brush.radialGradient(
         colors = listOf(glow, glow.copy(alpha = 0f)),
-        center = Offset(size.width * 0.12f, 0f),
+        center = Offset(size.width * if (layoutDirection == LayoutDirection.Rtl) 0.88f else 0.12f, 0f),
         radius = size.maxDimension.coerceAtLeast(1f),
     )
     onDrawBehind { drawRect(brush) }

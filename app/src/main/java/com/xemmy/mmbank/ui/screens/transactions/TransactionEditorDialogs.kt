@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.Say
 
 import androidx.compose.ui.res.stringResource
@@ -61,14 +62,11 @@ import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -154,18 +152,8 @@ import com.xemmy.mmbank.ui.components.AiParsingIndicator
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.theme.AppFonts
-import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
-import com.xemmy.mmbank.ui.theme.GlowPalette
-import com.xemmy.mmbank.ui.theme.GlowTone
-import com.xemmy.mmbank.ui.theme.GlowTones
-import com.xemmy.mmbank.ui.theme.MetaLabel
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.theme.RowAvatar
-import com.xemmy.mmbank.ui.theme.dottedLeader
-import com.xemmy.mmbank.ui.theme.glassSurface
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
-import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MIN_LENGTH
@@ -249,7 +237,7 @@ internal fun TransferAccountPicker(
 ) {
     val selected = accounts.firstOrNull { it.id == selectedId }
     Box {
-        OutlinedButton(onClick = { onOpenChange(true) }, modifier = Modifier.fillMaxWidth()) {
+        MMOutlinedButton(onClick = { onOpenChange(true) }, modifier = Modifier.fillMaxWidth()) {
             Text("$label: " + (selected?.let { "${it.name} · ${it.currencyCode}" } ?: stringResource(R.string.transaction_editor_dialogs_outside_not_tracked)))
         }
         DropdownMenu(expanded = open, onDismissRequest = { onOpenChange(false) }) {

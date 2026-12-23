@@ -125,12 +125,22 @@ internal fun signedMoney(amount: BigDecimal, hidden: Boolean, format: (BigDecima
     if (hidden) AMOUNT_MASK else (if (amount.signum() < 0) "−" else "+") + format(amount.abs())
 
 /** A change line's old -> new values, masked while hidden when they carry amounts. */
-internal fun valuesLabel(from: String?, to: String?, sensitive: Boolean, hidden: Boolean): String? = when {
-    from == null && to == null -> null
-    sensitive && hidden -> AMOUNT_MASK
-    from != null && to != null -> "$from → $to"
-    to != null -> to
-    else -> from
+internal fun valuesLabel(
+    from: String?,
+    to: String?,
+    sensitive: Boolean,
+    hidden: Boolean,
+    money: (BigDecimal) -> String = { it.toPlainString() },
+): String? {
+    // Amounts are stored as plain numbers ("0", "1250.5"): a bare 0 under "Account created" says nothing.
+    fun shown(value: String?) = value?.let { v -> v.takeIf { sensitive }?.toBigDecimalOrNull()?.let(money) ?: v }
+    return when {
+        from == null && to == null -> null
+        sensitive && hidden -> AMOUNT_MASK
+        from != null && to != null -> "${shown(from)} → ${shown(to)}"
+        to != null -> shown(to)
+        else -> shown(from)
+    }
 }
 
 @Composable
@@ -273,7 +283,7 @@ private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hi
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(line.headline, style = MaterialTheme.typography.titleSmall, color = MMTheme.colors.textPrimary)
-                valuesLabel(line.from, line.to, line.sensitive, hidden)?.let {
+                valuesLabel(line.from, line.to, line.sensitive, hidden) { moneyLabel(it, currencyCode, hidden) }?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
                 }
                 line.extra?.takeIf { !(line.sensitive && hidden) }?.let {
@@ -285,7 +295,8 @@ private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hi
                     color = MMTheme.colors.textSecondary,
                 )
             }
-            item.delta?.let { d ->
+            // A change that moved nothing (an account opened at zero) has no figure to show.
+            item.delta?.takeIf { it.signum() != 0 }?.let { d ->
                 Text(
                     signedMoney(d, hidden) { moneyLabel(it, currencyCode, hidden) },
                     style = MaterialTheme.typography.titleSmall,

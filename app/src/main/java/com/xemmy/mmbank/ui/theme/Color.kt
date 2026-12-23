@@ -55,8 +55,6 @@ val OnPrimaryElectric = Color(0xFFFFFFFF)
 // -- Secondary / tertiary / error, dark theme ---------------------------------
 val SecondaryDark = Color(0xFF2DD4BF)
 val OnSecondaryDark = Color(0xFF00332E)
-val SecondaryContainerDark = Color(0xFF115E59)
-val OnSecondaryContainerDark = Color(0xFF99F6E4)
 
 val TertiaryDark = Color(0xFFF0BE5A)
 val OnTertiaryDark = Color(0xFF3F2E00)
@@ -74,8 +72,6 @@ val OnPrimaryContainerDark = Color(0xFFC7D2FE)
 // -- Secondary / tertiary / error, light theme ---------------------------------
 val SecondaryLight = Color(0xFF0F766E)
 val OnSecondaryLight = Color(0xFFFFFFFF)
-val SecondaryContainerLight = Color(0xFFCCFBF1)
-val OnSecondaryContainerLight = Color(0xFF042F2E)
 
 val TertiaryLight = Color(0xFF8A5A00)
 val OnTertiaryLight = Color(0xFFFFFFFF)

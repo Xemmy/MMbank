@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -41,7 +42,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -97,7 +97,6 @@ import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.designsystem.chartSeries
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.motion.rememberAnimatedFraction
 import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
@@ -560,15 +559,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                 val remaining = (goal.targetAmount - saved).coerceAtLeast(0.0)
                 val pace = if (goal.monthlySaving > 0.0) goal.monthlySaving else state.stats.avgMonthlyNet
 
-                val filled = rememberAnimatedFraction(progress)
-                LinearProgressIndicator(
-                    progress = { filled.value },
-                    color = MMTheme.colors.accent,
-                    trackColor = MMTheme.colors.borderSubtle,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp),
-                )
+                MMProgressBar(fraction = progress, modifier = Modifier.height(8.dp), tone = null)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
@@ -874,7 +865,7 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
                     centerLabel = moneyLabel(total, state.baseCurrency, hidden),
                     valueLabel = { moneyLabel(it, state.baseCurrency, hidden) },
                     modifier = Modifier.fillMaxWidth(),
-                    centerCaption = "total",
+                    centerCaption = stringResource(R.string.chart_centre_total),
                 )
             }
         }

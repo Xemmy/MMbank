@@ -7,6 +7,7 @@ import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 /**
  * Pure chart maths and accessibility summaries. Nothing here touches Compose,
@@ -106,21 +107,16 @@ fun donutArcs(values: List<Double>, gapDegrees: Float = 3f, startAngle: Float = 
     }
 }
 
-/** Whole-number percentages of [values] that sum to 100 (largest remainder); all 0 when the total is not positive. */
+/**
+ * Whole-number percentages of [values], each rounded to the nearest; all 0 when the total is not
+ * positive. They can add up to 99 or 101, on purpose: nudging them to 100 gave the same category a
+ * different share on screens that draw a different number of slices (35% in one, 36% in the other).
+ */
 fun sharePercents(values: List<Double>): List<Int> {
     val clean = values.map { max(it.finiteOrZero(), 0.0) }
     val total = clean.sum()
     if (total <= 0.0) return clean.map { 0 }
-    val raw = clean.map { it / total * 100.0 }
-    val result = raw.map { floor(it).toInt() }.toMutableList()
-    var left = 100 - result.sum()
-    val order = raw.indices.sortedByDescending { raw[it] - floor(raw[it]) }
-    for (i in order) {
-        if (left <= 0) break
-        result[i] = result[i] + 1
-        left--
-    }
-    return result
+    return clean.map { (it / total * 100.0).roundToInt() }
 }
 
 /** "34%", or "<1%" for a positive value that rounds to nothing. */

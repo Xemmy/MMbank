@@ -35,5 +35,8 @@ fun MMProgressBar(
         modifier = modifier.fillMaxWidth(),
         color = if (tone != null) colors.toneColor(tone) else colors.accent,
         trackColor = colors.borderSubtle,
+        // Material ends every bar with a dot in the accent colour; on a budget or a goal it reads
+        // as a stray mark, or as a sliver of progress that isn't there.
+        drawStopIndicator = {},
     )
 }

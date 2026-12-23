@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.auth.PinPad
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 
 /**
  * App PIN and screenshot blocking, under Security.
@@ -55,7 +55,7 @@ fun SecurityPinSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { settingPin = true }) { Text(if (hasAppPin) "Change PIN" else "Set PIN") }
+            MMOutlinedButton(onClick = { settingPin = true }) { Text(if (hasAppPin) "Change PIN" else "Set PIN") }
             if (hasAppPin) {
                 TextButton(onClick = { confirmRemove = true }) { Text(stringResource(R.string.security_pin_section_remove_pin)) }
             }

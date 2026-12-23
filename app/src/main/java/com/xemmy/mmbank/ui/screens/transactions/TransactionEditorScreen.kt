@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.util.messageText
@@ -27,7 +28,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -239,8 +239,8 @@ private fun EditorBody(
         Column(
             Modifier
                 .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -252,10 +252,10 @@ private fun EditorBody(
 
             if (existing != null && isSplittable(existing)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(onClick = { onSplitWithPayLater(existing.id) }, modifier = Modifier.weight(1f)) {
+                    MMOutlinedButton(onClick = { onSplitWithPayLater(existing.id) }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.transaction_editor_split_with_pay_later))
                     }
-                    OutlinedButton(onClick = { subscriptionPickerOpen = true }, modifier = Modifier.weight(1f)) {
+                    MMOutlinedButton(onClick = { subscriptionPickerOpen = true }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.subscription_manual_ui_add_to_subscription))
                     }
                 }
@@ -391,7 +391,7 @@ private fun EditorBody(
                     Text(stringResource(R.string.transaction_editor_original_message), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     Text(messageText(raw, LocalHideBalances.current), style = MaterialTheme.typography.bodySmall)
                 }
-                OutlinedButton(onClick = { deleteOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                MMOutlinedButton(onClick = { deleteOpen = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.transaction_editor_delete_transaction), color = MMTheme.colors.danger)
                 }
             }
@@ -612,7 +612,7 @@ private fun AiPasteSection(
         minLines = 2, modifier = Modifier.fillMaxWidth(),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(
+        MMOutlinedButton(
             enabled = raw.isNotBlank() && !parsing,
             onClick = {
                 parsing = true

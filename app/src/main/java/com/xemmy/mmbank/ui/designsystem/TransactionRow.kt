@@ -199,7 +199,7 @@ private fun TransactionRowLeadingTile(initial: String) {
     Box(
         modifier = Modifier
             .size(40.dp)
-            .background(colors.surfaceRaised, MaterialTheme.shapes.small),
+            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small),
         contentAlignment = Alignment.Center,
     ) {
         Text(text = initial, style = MaterialTheme.typography.titleMedium, color = colors.textSecondary)

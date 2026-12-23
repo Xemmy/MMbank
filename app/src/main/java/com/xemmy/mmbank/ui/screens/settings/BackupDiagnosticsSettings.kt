@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import android.Manifest
@@ -11,7 +12,6 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,24 +52,19 @@ import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -108,6 +103,9 @@ import com.xemmy.mmbank.domain.model.BackgroundStyle
 import com.xemmy.mmbank.domain.parser.CaptureSenderStats
 import com.xemmy.mmbank.domain.people.PersonCounts
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.util.CaptureAccess
 import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
 import com.xemmy.mmbank.ui.screens.budgets.CategoriesTabContent
@@ -242,7 +240,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
             enabled = BackupPasswordRules.canExport(viewModel.backupPassword, viewModel.backupPasswordConfirm) &&
                 !viewModel.busy,
         ) { Text(stringResource(R.string.backup_diagnostics_export)) }
-        OutlinedButton(
+        MMOutlinedButton(
             onClick = { confirmImport = true },
             enabled = BackupPasswordRules.canImport(viewModel.backupPassword) && !viewModel.busy,
         ) { Text(stringResource(R.string.backup_diagnostics_import)) }
@@ -276,7 +274,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        OutlinedButton(onClick = { folderLauncher.launch(null) }) {
+        MMOutlinedButton(onClick = { folderLauncher.launch(null) }) {
             Text(
                 androidx.compose.ui.res.stringResource(
                     if (viewModel.autoBackupFolder.isBlank()) com.xemmy.mmbank.R.string.auto_backup_choose_folder
@@ -306,7 +304,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    OutlinedButton(
+    MMOutlinedButton(
         onClick = {
             val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US)
                 .format(java.util.Date())
@@ -335,10 +333,10 @@ private fun RetentionSection(viewModel: SettingsViewModel) {
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TRANSACTION_RETENTION_OPTIONS_MONTHS.forEach { months ->
-            FilterChip(
+            MMFilterChip(
+                label = transactionRetentionLabel(months),
                 selected = viewModel.transactionRetentionMonths == months,
                 onClick = { viewModel.updateTransactionRetentionMonths(months) },
-                label = { Text(transactionRetentionLabel(months)) },
             )
         }
     }
@@ -389,7 +387,7 @@ private fun DiagnosticsSection() {
     captureText?.let { log ->
         val senders = remember(log) { CaptureSenderStats.fromLog(log) }
         if (senders.isNotEmpty()) {
-            Card(Modifier.fillMaxWidth()) {
+            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(R.string.backup_diagnostics_capture_by_sender), style = MaterialTheme.typography.titleSmall)
                     Text(
@@ -433,7 +431,7 @@ private fun DiagnosticsSection() {
 @Composable
 internal fun DiagnosticsLogCard(title: String, text: String, onClear: () -> Unit) {
     val context = LocalContext.current
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
             androidx.compose.foundation.text.selection.SelectionContainer {
@@ -445,14 +443,14 @@ internal fun DiagnosticsLogCard(title: String, text: String, onClear: () -> Unit
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = {
+                MMOutlinedButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, text)
                     }
                     context.startActivity(Intent.createChooser(send, "Share log"))
                 }) { Text(stringResource(R.string.backup_diagnostics_share)) }
-                OutlinedButton(onClick = onClear) { Text(stringResource(R.string.backup_diagnostics_clear)) }
+                MMOutlinedButton(onClick = onClear) { Text(stringResource(R.string.backup_diagnostics_clear)) }
             }
         }
     }
@@ -466,7 +464,7 @@ internal fun PermissionCard(
     buttonLabel: String,
     onClick: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(
@@ -478,7 +476,7 @@ internal fun PermissionCard(
             }
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!granted) {
-                OutlinedButton(onClick = onClick) { Text(buttonLabel) }
+                MMOutlinedButton(onClick = onClick) { Text(buttonLabel) }
             }
         }
     }

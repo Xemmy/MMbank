@@ -62,9 +62,9 @@ import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -285,8 +285,8 @@ fun CategoriesTabContent(
     val allIds = remember(state.categories) { state.categories.map { it.id } }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize().obsidianCanvas(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "flow_tabs") {

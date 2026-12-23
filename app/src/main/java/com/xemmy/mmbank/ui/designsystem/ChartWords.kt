@@ -33,6 +33,7 @@ class ChartWords(
     val usedUp: String,
     val spent: (amount: String) -> String,
     val spentOf: (spent: String, budget: String) -> String,
+    val showInCentre: (label: String) -> String,
 ) {
     companion object {
         val EN = ChartWords(
@@ -60,6 +61,7 @@ class ChartWords(
             usedUp = "Budget used up",
             spent = { "Spent $it" },
             spentOf = { spent, budget -> "Spent $spent of $budget" },
+            showInCentre = { "Show $it in the centre" },
         )
     }
 }
@@ -89,6 +91,7 @@ fun chartWordsFrom(res: Resources): ChartWords = ChartWords(
     usedUp = res.getString(R.string.chart_used_up),
     spent = { res.getString(R.string.chart_spent, it) },
     spentOf = { spent, budget -> res.getString(R.string.chart_spent_of, spent, budget) },
+    showInCentre = { res.getString(R.string.chart_show_in_centre, it) },
 )
 
 @Composable

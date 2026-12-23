@@ -82,20 +82,15 @@ fun AppearanceSettingsScreen(
                     RadioButton(selected = mode == themeMode, onClick = null)
                     Text(
                         when (mode) {
-                            ThemeMode.DARK -> "Dark"
-                            ThemeMode.LIGHT -> "Light (beta)"
-                            ThemeMode.SYSTEM -> "Follow system"
+                            ThemeMode.DARK -> stringResource(R.string.appearance_dark)
+                            ThemeMode.LIGHT -> stringResource(R.string.appearance_light)
+                            ThemeMode.SYSTEM -> stringResource(R.string.appearance_follow_phone)
                         },
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
             }
         }
-        Text(
-            "Light is a beta: screens move over to it one by one, so some may still look dark.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         Text(stringResource(R.string.appearance_colours), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             ColorPalette.entries.forEach { option ->
@@ -223,7 +218,11 @@ private fun BackgroundStyleCard(
                 MaterialTheme.colorScheme.surface
             },
         ),
-        border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+        border = if (selected) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        },
     ) {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),

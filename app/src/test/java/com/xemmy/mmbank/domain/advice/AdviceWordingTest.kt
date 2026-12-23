@@ -82,6 +82,9 @@ class AdviceWordingTest {
         assertEquals("Paying only the minimum on Card A takes 1 year", title(12))
         assertEquals("Paying only the minimum on Card A takes 2 years", title(24))
         assertEquals("Paying only the minimum on Card A takes 5 months", title(5))
+        assertEquals("Paying only the minimum on Card A takes 1 month", title(1))
+        assertEquals("Paying only the minimum on Card A takes 1 year 1 month", title(13))
+        assertEquals("Paying only the minimum on Card A takes 3 years 1 month", title(37))
         assertEquals("The minimum payment on Card A never clears it", title(null))
         val why = wording.render(advice(AdviceFacts.MinimumTrap("Card A", 10_000.0, 31, 5_500.0))).why
         assertTrue(why.contains("AED 10,000 at the current minimum costs about AED 5,500"))
@@ -134,6 +137,15 @@ class AdviceWordingTest {
         )
         assertTrue(wording.render(advice(AdviceFacts.FixData(FixKind.HISTORY, 1))).why.contains("there is 1 so far"))
         assertTrue(wording.render(advice(AdviceFacts.FixData(FixKind.UNCATEGORISED, 40))).title.startsWith("40%"))
+    }
+
+    @Test
+    fun `one payment is one payment, not one payments`() {
+        fun title(kind: FixKind, count: Int) = wording.render(advice(AdviceFacts.FixData(kind, count))).title
+        assertEquals("1 transaction belongs to no account", title(FixKind.NO_ACCOUNT, 1))
+        assertEquals("3 transactions belong to no account", title(FixKind.NO_ACCOUNT, 3))
+        assertEquals("1 transaction could not be converted to your currency", title(FixKind.UNCONVERTED, 1))
+        assertEquals("2 transactions could not be converted to your currency", title(FixKind.UNCONVERTED, 2))
     }
 
     @Test

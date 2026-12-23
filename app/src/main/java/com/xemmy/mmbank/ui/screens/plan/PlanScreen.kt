@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.plan
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
 
 /** Plan tab root: one card per planning tool, the upcoming summary first, then two headed sections. */
 @Composable
@@ -53,7 +54,7 @@ fun PlanScreen(
 
 @Composable
 private fun PlanEntryCard(entry: PlanEntry, status: String?, onOpen: (String) -> Unit) {
-    Card(onClick = { onOpen(entry.route) }, modifier = Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), onClick = { onOpen(entry.route) }, contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.title, style = MaterialTheme.typography.titleMedium)
             Text(

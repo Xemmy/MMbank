@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
@@ -13,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -106,13 +106,13 @@ fun QuickSplitDialog(
                 Text(stringResource(R.string.quick_split_dialog_payments_x), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PRESET_COUNTS.forEach { n ->
-                        FilterChip(
+                        MMFilterChip(
+                            label = "$n",
                             selected = !otherSelected && count == n,
                             onClick = { otherSelected = false; count = n },
-                            label = { Text("$n") },
                         )
                     }
-                    FilterChip(selected = otherSelected, onClick = { otherSelected = true }, label = { Text(stringResource(R.string.quick_split_dialog_other)) })
+                    MMFilterChip(label = stringResource(R.string.quick_split_dialog_other), selected = otherSelected, onClick = { otherSelected = true })
                 }
                 if (otherSelected) {
                     OutlinedTextField(
@@ -128,14 +128,14 @@ fun QuickSplitDialog(
                 }
                 Text(stringResource(R.string.quick_split_dialog_this_charge_is), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = oneInstallment, onClick = { oneInstallment = true }, label = { Text(stringResource(R.string.quick_split_dialog_one_payment_of_x)) })
-                    FilterChip(selected = !oneInstallment, onClick = { oneInstallment = false }, label = { Text(stringResource(R.string.quick_split_dialog_the_full_price)) })
+                    MMFilterChip(label = stringResource(R.string.quick_split_dialog_one_payment_of_x), selected = oneInstallment, onClick = { oneInstallment = true })
+                    MMFilterChip(label = stringResource(R.string.quick_split_dialog_the_full_price), selected = !oneInstallment, onClick = { oneInstallment = false })
                 }
                 Text(stringResource(R.string.quick_split_dialog_every), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(selected = cadence == PayLaterCadence.WEEKLY, onClick = { cadence = PayLaterCadence.WEEKLY }, label = { Text(stringResource(R.string.quick_split_dialog_week)) })
-                    FilterChip(selected = cadence == PayLaterCadence.BIWEEKLY, onClick = { cadence = PayLaterCadence.BIWEEKLY }, label = { Text(stringResource(R.string.quick_split_dialog_2_weeks)) })
-                    FilterChip(selected = cadence == PayLaterCadence.MONTHLY, onClick = { cadence = PayLaterCadence.MONTHLY }, label = { Text(stringResource(R.string.quick_split_dialog_month)) })
+                    MMFilterChip(label = stringResource(R.string.quick_split_dialog_week), selected = cadence == PayLaterCadence.WEEKLY, onClick = { cadence = PayLaterCadence.WEEKLY })
+                    MMFilterChip(label = stringResource(R.string.quick_split_dialog_2_weeks), selected = cadence == PayLaterCadence.BIWEEKLY, onClick = { cadence = PayLaterCadence.BIWEEKLY })
+                    MMFilterChip(label = stringResource(R.string.quick_split_dialog_month), selected = cadence == PayLaterCadence.MONTHLY, onClick = { cadence = PayLaterCadence.MONTHLY })
                 }
                 if (split != null) {
                     val each = split.installments.getOrNull(1)?.amount ?: split.installments.first().amount

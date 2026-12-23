@@ -38,9 +38,11 @@ import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.designsystem.shareLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.colorFromHexOrNull
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** Where the period's spending went: a donut / bars / line and every category, tappable. */
 @Composable
@@ -57,10 +59,8 @@ fun SpendingDetailScreen(
 
     MMScaffold(title = stringResource(R.string.insights_spending), onBack = onBack) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 24.dp,
-            ),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
@@ -91,7 +91,7 @@ fun SpendingDetailScreen(
                                     centerLabel = moneyLabel(b.spendTotal, currency, hidden),
                                     valueLabel = { moneyLabel(it, currency, hidden) },
                                     modifier = Modifier.fillMaxWidth(),
-                                    centerCaption = "spent",
+                                    centerCaption = stringResource(R.string.chart_centre_spent),
                                 )
                                 DetailChart.BARS -> BarChart(
                                     entries = b.buckets.toBars { it.spend },
@@ -160,7 +160,7 @@ internal fun CategoryRow(share: CategoryShare, currency: String, hidden: Boolean
     MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
         ListRow(
             title = share.category.name,
-            subtitle = pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()) + " · ${String.format(Locale.US, "%.0f", share.share)}%",
+            subtitle = pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()) + " · " + shareLabel(share.share.roundToInt(), share.amount),
             leading = { Text(share.category.icon) },
             trailing = { MoneySentenceText(listOf(money(share.amount, currency)), hidden = hidden, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary) },
         )

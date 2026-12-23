@@ -75,7 +75,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -165,16 +164,11 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.components.AiParsingIndicator
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
-import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
 import com.xemmy.mmbank.ui.theme.GlowPalette
 import com.xemmy.mmbank.ui.theme.GlowTone
 import com.xemmy.mmbank.ui.theme.GlowTones
-import com.xemmy.mmbank.ui.theme.MetaLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.RowAvatar
-import com.xemmy.mmbank.ui.theme.dottedLeader
-import com.xemmy.mmbank.ui.theme.glassSurface
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
 import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
@@ -406,6 +400,9 @@ fun TransactionsScreen(
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         modifier = Modifier.nestedScroll(heroScrollBehavior.nestedScrollConnection),
+        // The app root paints the background (theme and Settings → Appearance).
+        containerColor = Color.Transparent,
+        contentColor = MMTheme.colors.textPrimary,
         floatingActionButton = {
             FloatingActionButton(onClick = { onOpenEditor(null) }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_transaction))
@@ -415,7 +412,6 @@ fun TransactionsScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .obsidianCanvas()
                 .padding(padding)
                 .nestedScroll(feedScrollConnection),
         ) {
@@ -592,14 +588,10 @@ fun TransactionsScreen(
                                         labelNames = labelNamesByTx[tx.id].orEmpty(),
                                     )
                                 }
-                                // White base, not DividerDefaults: the theme's divider
-                                // gray at 10% alpha would vanish on the obsidian canvas.
                                 HorizontalDivider(
-                                    modifier = Modifier
-                                        .padding(vertical = 8.dp)
-                                        .alpha(0.1f),
+                                    modifier = Modifier.padding(vertical = 8.dp),
                                     thickness = 1.dp,
-                                    color = Color.White,
+                                    color = MMTheme.colors.borderSubtle,
                                 )
                             }
                         }
@@ -1104,9 +1096,9 @@ internal fun FilterBarChip(
 ) {
     val colors = MMTheme.colors
     val shape = MaterialTheme.shapes.extraSmall
-    val background = if (selected) colors.surfaceRaised else Color.Transparent
-    val border = if (selected) colors.borderStrong else colors.borderSubtle
-    val labelColor = if (selected) colors.textPrimary else colors.textSecondary
+    val background = if (selected) colors.secondaryContainer else Color.Transparent
+    val border = if (selected) colors.secondaryContainer else colors.borderStrong
+    val labelColor = if (selected) colors.onSecondaryContainer else colors.textSecondary
     Row(
         modifier = Modifier
             .height(28.dp)
@@ -1144,13 +1136,13 @@ internal fun SecondaryActionChip(
 ) {
     val colors = MMTheme.colors
     val shape = MaterialTheme.shapes.extraSmall
-    val labelColor = if (selected) colors.textPrimary else colors.textSecondary
+    val labelColor = if (selected) colors.onSecondaryContainer else colors.textSecondary
     Row(
         modifier = Modifier
             .height(24.dp)
             .clip(shape)
-            .background(if (selected) colors.surfaceRaised else Color.Transparent, shape)
-            .border(0.5.dp, if (selected) colors.borderStrong else colors.borderSubtle, shape)
+            .background(if (selected) colors.secondaryContainer else Color.Transparent, shape)
+            .border(0.5.dp, if (selected) colors.secondaryContainer else colors.borderStrong, shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1194,7 +1186,7 @@ internal fun CompactSearchField(
             .background(colors.surface, shape)
             .border(
                 1.dp,
-                if (focused) colors.borderStrong else colors.borderSubtle,
+                if (focused) colors.accent else colors.borderControl,
                 shape,
             )
             .onFocusChanged { focused = it.isFocused },
@@ -1239,12 +1231,12 @@ internal fun CompactSearchField(
     )
 }
 
-/** Field colors: surface fill, subtle/accent border — shared by every OutlinedTextField in the glass dialogs. */
+/** Field colors: surface fill, control/accent border — shared by every OutlinedTextField in the glass dialogs. */
 @Composable
 internal fun glassFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = MMTheme.colors.surface,
     focusedContainerColor = MMTheme.colors.surface,
-    unfocusedBorderColor = MMTheme.colors.borderSubtle,
+    unfocusedBorderColor = MMTheme.colors.borderControl,
     focusedBorderColor = MMTheme.colors.accent,
 )
 
@@ -1458,7 +1450,7 @@ private fun TransactionCard(
                     RowAvatar(name = avatarName, tone = originTone)
                 }
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f, fill = false)) {
+                Column(Modifier.weight(1f).padding(end = 12.dp)) {
                     // Primary line: merchant if we have one, else the friendly bank name.
                     // Excluded rows also get a strikethrough here, on top of the
                     // existing card-wide dimming and trailing icon (additive, not
@@ -1496,13 +1488,6 @@ private fun TransactionCard(
                         modifier = Modifier.clickable(enabled = tx.sender != null) { renameOpen = true },
                     )
                 }
-                Spacer(
-                    Modifier
-                        .weight(1f)
-                        .widthIn(min = 12.dp)
-                        .padding(horizontal = 6.dp)
-                        .dottedLeader(),
-                )
                 AmountText(
                     display = if (hidden) moneyLabel(0.0, tx.currencyCode, true) else (if (isCredit) "+" else "-") + moneyLabel(tx.amount.toDouble(), tx.currencyCode, hidden),
                     // A transfer, card payment or correction is neither money
@@ -1679,11 +1664,11 @@ private fun MetaChip(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     emoji: String? = null,
 ) {
-    // Pill: idle transparent/subtle border/secondary label; active raised
-    // surface/strong border/primary label.
+    // Pill: idle transparent/subtle border/secondary label; active a quiet
+    // fill/strong border/primary label.
     val colors = MMTheme.colors
     val shape = CircleShape
-    val background = if (active) colors.surfaceRaised else Color.Transparent
+    val background = if (active) colors.surfaceContainer else Color.Transparent
     val border = if (active) colors.borderStrong else colors.borderSubtle
     // Assigned values stay full-bright so set/unset chips remain distinguishable.
     val labelColor = if (active) colors.textPrimary else colors.textSecondary

@@ -1,7 +1,11 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.pluralStringResource
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTabs
 import com.xemmy.mmbank.ui.util.messageText
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -15,15 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,10 +58,11 @@ fun ImportMessagesSettingsScreen(
     var tab by remember { mutableIntStateOf(0) }
 
     SettingsSubpage(title = "Import & ignore messages", onBack = onBack) {
-        TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.backup_diagnostics_import)) })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.import_messages_ignored)) })
-        }
+        MMTabs(
+            labels = listOf(stringResource(R.string.backup_diagnostics_import), stringResource(R.string.import_messages_ignored)),
+            selected = tab,
+            onSelect = { tab = it },
+        )
         when (tab) {
             0 -> ImportTab(viewModel)
             else -> IgnoredTab(viewModel)
@@ -107,7 +109,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    androidx.compose.material3.OutlinedButton(
+    MMOutlinedButton(
         onClick = {
             val granted = androidx.core.content.ContextCompat.checkSelfPermission(
                 context, android.Manifest.permission.READ_SMS,
@@ -121,7 +123,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
 
 @Composable
 private fun ImportSummaryCard(summary: ImportPastedMessagesUseCase.Summary) {
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.import_messages_last_import), style = MaterialTheme.typography.titleSmall)
             SummaryLine("Imported", summary.imported)
@@ -181,7 +183,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        Card(Modifier.fillMaxWidth()) {
+        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
             Column {
                 ignored.forEachIndexed { index, pattern ->
                     if (index > 0) HorizontalDivider()

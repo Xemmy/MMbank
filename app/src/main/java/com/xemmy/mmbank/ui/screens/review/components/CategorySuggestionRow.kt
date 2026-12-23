@@ -9,13 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.parser.CategorySuggestion
+import com.xemmy.mmbank.ui.designsystem.MMAssistChip
 
 /**
  * Top AI-recommended category chips (up to 3, from [com.xemmy.mmbank.domain.parser.CategorySuggestionEngine])
@@ -37,14 +37,14 @@ fun CategorySuggestionRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         suggestions.forEach { suggestion ->
-            AssistChip(
+            MMAssistChip(
+                label = "${suggestion.icon} ${suggestion.name}",
                 onClick = { onSelect(suggestion) },
-                label = { Text("${suggestion.icon} ${suggestion.name}") },
             )
         }
-        AssistChip(
+        MMAssistChip(
+            label = stringResource(R.string.category_suggestion_row_more_categories),
             onClick = onMoreCategories,
-            label = { Text(stringResource(R.string.category_suggestion_row_more_categories)) },
             leadingIcon = { Icon(Icons.Filled.MoreHoriz, contentDescription = null) },
         )
     }

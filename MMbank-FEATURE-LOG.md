@@ -6178,3 +6178,24 @@ Not covered by CI:
 - Everything on a real device: the + on Accounts, Home's position after a cold start, an alert or widget tap after the app was killed, and the one-time loan pass on the user's own loans.
 
 CI: run 51253157127 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## 0.185.1 — Light mode, visible buttons and one look for every part (Part M8–M10)
+
+**What changed**
+- **Light mode works on every screen.** Activity, Accounts, Merchant, the monthly report, the debt planner and Categories painted a fixed near-black page, and their labels, avatars and dialogs used dark-only colours, so Light was a mix of black pages and dark text. They now read the theme and show the background chosen in Settings → Appearance. The dark-only tokens are gone, "Light (beta)" is just "Light", and "Follow system" is "Same as the phone".
+- **You can see what can be tapped.** Off switches looked disabled, outlined buttons read as plain text and unselected chips had no visible edge. Everything you operate is outlined with one colour (`borderControl`) that reaches at least 3:1 in every palette. Selected chips, the navigation pill and progress tracks were teal whatever the palette; they now follow it.
+- **One card, button, chip, progress bar and tab row.** 43 plain Material cards became `MMCard` (it always fills its row, so lists no longer have a ragged right edge), 54 outlined buttons `MMOutlinedButton`, and every chip, progress bar and tab row the shared one. Progress bars lose the stray dot at their end.
+- **Typing.** On long forms (payment, bill, goal, rule, Pay Later, account) the last fields and Save sat under the keyboard. Every screen now ends above it. The quick-add sheet does too, scrolls on a small phone, uses the same number rules as the rest of the app and is translated.
+- **Titles and lists.** Text no longer slides under the title on the editor, Pay Later, Labels, Budgets, Cash flow and Spending. The + no longer covers the last row on Bills, Goals, Splits, a group, Rules and Categories.
+- **Same percentage everywhere.** Loans was 35% in Analytics and 36% in Spending, because one screen nudged its shares to add up to 100. Each share is now simply rounded, on every screen.
+- **Smaller faults.** Settings and the rule editor have a top bar with a back arrow; the donut's total shrinks to fit its ring; a transfer between your own accounts is no longer coloured as income or spending on Home; Account history shows "0.00 AED" instead of a bare "0"; names no longer touch amounts in Upcoming, Subscriptions and the report; the coloured bar of a card sits at the right in Arabic; Settings subtitles take two lines instead of being cut; the advice says "1 transaction", "1 month", and promises no saving when there is only one debt; "Accounts" in the bottom bar is no longer cut off on a small phone with large text.
+
+Tests:
+- `ColorContrastTest` (text on the selected fill, the selected fill against every surface, control outlines, avatar initials, in all four palettes), `GlassSpecTest` (dialogs with and without blur, in dark and light), `MMColorsTest`.
+- `DesignLintTest`: new ratchets for plain cards, outlined buttons, chips, progress bars and tab rows, for lists that slide under the title, and for a + without room at the end of its list.
+- `ChartMathTest` (plain rounding; the same share whether small categories are folded or not), `AccountHistoryFormatTest`, `DashboardFormatTest`, `AdviceEngineTest`, `AdviceWordingTest`. `MAX_SCREEN_LITERALS` 224 → 223.
+- In the scratch harness: all 55 routes drawn in light and dark and looked at, then Arabic, a small phone with large text and a tablet; six long forms typed into with the keyboard open (Save stays visible).
+
+Not covered by CI:
+- Colours, outlines and the keyboard on a real phone, in all four palettes; blur behind dialogs (Android 12+, and with battery saver on); the quick-add sheet from the launcher shortcut, which the harness does not draw.
+- Arabic still scrambles dates and amounts inside a line; that is older than this release and is next (0.185.2).

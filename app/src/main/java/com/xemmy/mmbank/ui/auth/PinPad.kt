@@ -64,7 +64,7 @@ fun PinPad(
                     Modifier
                         .size(12.dp)
                         .background(
-                            if (i < digits.length) MMTheme.colors.textPrimary else MMTheme.colors.borderStrong,
+                            if (i < digits.length) MMTheme.colors.textPrimary else MMTheme.colors.borderControl,
                             CircleShape,
                         ),
                 )

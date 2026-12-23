@@ -47,10 +47,9 @@ class DesignLintTest {
             mapOf(
                 "ui/components/CanvasCharts.kt" to 5,
                 "ui/components/DonutChart.kt" to 2,
-                "ui/theme/Glass.kt" to 5,
                 "ui/theme/Glow.kt" to 3,
-                "ui/theme/ObsidianTokens.kt" to 6,
-                "ui/theme/RowComponents.kt" to 7,
+                "ui/theme/ObsidianTokens.kt" to 3,
+                "ui/theme/RowComponents.kt" to 2,
                 "ui/theme/Theme.kt" to 5,
                 "ui/theme/Typography.kt" to 10,
                 "ui/util/AmountText.kt" to 2,
@@ -72,6 +71,61 @@ class DesignLintTest {
                 "ui/components/GlassWalletCard.kt" to 1,
             ),
         ),
+        // Material's own card is slate-grey in Light, next to the app's white MMCard. The
+        // ones left are coloured on purpose (banners, a chat bubble, a selected option).
+        Rule(
+            "RAW_CARD",
+            Regex("(?<![A-Za-z])Card\\("),
+            { !it.startsWith("ui/designsystem/") },
+            mapOf(
+                "ui/MainActivity.kt" to 1,
+                "ui/screens/cashback/CashbackScreen.kt" to 1,
+                "ui/screens/copilot/CopilotChatScreen.kt" to 1,
+                "ui/screens/paylater/TabbySplitReview.kt" to 1,
+                "ui/screens/review/ReviewTransactionsScreen.kt" to 1,
+                "ui/screens/review/components/BatchApprovalBanner.kt" to 1,
+                "ui/screens/settings/AiSettingsScreen.kt" to 1,
+                "ui/screens/settings/AppearanceSettingsScreen.kt" to 1,
+                "ui/screens/transactions/CaptureDuplicatesReview.kt" to 1,
+                "ui/screens/transactions/TransactionsScreen.kt" to 1,
+            ),
+        ),
+        // The title bar is see-through: content padded inside the scroll (contentPadding, or
+        // padding after verticalScroll) slides behind the title and the two overlap. Put the
+        // scaffold's whole padding on the scrolling area instead: Modifier.padding(padding).
+        Rule(
+            "SCROLLS_BEHIND_TITLE",
+            Regex(
+                "calculateTopPadding\\(" +
+                    "|contentPadding\\s*=\\s*(padding|innerPadding|inner)\\b" +
+                    "|verticalScroll\\([^\\n]*\\)(\\s*\\.\\w+\\([^\\n]*\\))*?\\s*\\.padding\\((padding|innerPadding|inner)\\)",
+            ),
+            { it.startsWith("ui/screens/") },
+            emptyMap(),
+        ),
+        // Material outlines a chip in the divider colour too, and writes its label smaller; use
+        // MMFilterChip / MMAssistChip.
+        Rule(
+            "RAW_CHIP",
+            Regex("(?<![A-Za-z])(FilterChip|AssistChip|SuggestionChip|InputChip)\\("),
+            { !it.startsWith("ui/designsystem/") },
+            emptyMap(),
+        ),
+        // Material's bar ends in a stray dot and its tabs are all in the accent; use
+        // MMProgressBar / MMTabs. (Glance widgets have their own bar of the same name.)
+        Rule(
+            "RAW_PROGRESS_OR_TABS",
+            Regex("(?<![A-Za-z])(LinearProgressIndicator|TabRow)\\("),
+            { !it.startsWith("ui/designsystem/") && !it.startsWith("ui/widgets/") },
+            emptyMap(),
+        ),
+        // Material's own outlined button is drawn in the divider colour; use MMOutlinedButton.
+        Rule(
+            "RAW_OUTLINED_BUTTON",
+            Regex("(?<![A-Za-z])OutlinedButton\\("),
+            { !it.startsWith("ui/designsystem/") },
+            emptyMap(),
+        ),
     )
 
     private fun uiRoot(): File =
@@ -86,6 +140,21 @@ class DesignLintTest {
             .map { (rel, f) -> rel to rule.regex.findAll(f.readText()).count() }
             .filter { it.second > 0 }
             .toMap()
+
+    /** A list that ends at the usual 16dp leaves its last row under the plus button for good. */
+    @Test
+    fun `a screen with a plus button leaves room for it at the end of its list`() {
+        val root = uiRoot()
+        // The categories list is its own composable, shown under the Categories & People plus button.
+        val listOf = mapOf("CategoriesAndPeopleScreen.kt" to "CategoriesScreen.kt")
+        val byName = File(root, "ui/screens").walkTopDown().filter { it.extension == "kt" }.associateBy { it.name }
+        val covered = byName.values
+            .filter { Regex("(?<![A-Za-z.])FloatingActionButton\\(").containsMatchIn(it.readText()) }
+            .map { byName.getValue(listOf[it.name] ?: it.name) }
+            .filterNot { "MMSpacing.fabClearance" in it.readText() }
+            .map { it.name }
+        assertTrue("The plus button covers the last row of: $covered", covered.isEmpty())
+    }
 
     @Test
     fun `design drift never grows and baselines stay tight`() {

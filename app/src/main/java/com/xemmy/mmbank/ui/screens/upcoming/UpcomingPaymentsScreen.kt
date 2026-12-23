@@ -34,6 +34,7 @@ import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.navigation.Routes
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -132,7 +133,7 @@ fun UpcomingPaymentsScreen(
                                 Modifier.fillMaxWidth().clickable { onOpen(routeFor(item.kind)) }.padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column(Modifier.weight(1f)) {
+                                Column(Modifier.weight(1f).padding(end = MMSpacing.md)) {
                                     Text(item.name, style = MaterialTheme.typography.bodyLarge)
                                     Text(
                                         "${item.kind.label} · ${whenLabel(item)}",

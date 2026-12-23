@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -15,9 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.BugReport
@@ -33,10 +32,8 @@ import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +55,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.diagnostics.Diagnostics
 import com.xemmy.mmbank.domain.ai.AiPrivacyStatus
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.LedgerColors
 import com.xemmy.mmbank.ui.theme.displayName
 
@@ -67,6 +67,7 @@ import com.xemmy.mmbank.ui.theme.displayName
 @Composable
 fun SettingsScreen(
     onOpen: (String) -> Unit,
+    onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val context = LocalContext.current
@@ -83,18 +84,18 @@ fun SettingsScreen(
         onPauseOrDispose { }
     }
 
+    MMScaffold(title = stringResource(R.string.settings_settings), onBack = onBack) { padding ->
     Column(
         Modifier
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(stringResource(R.string.settings_settings), style = MaterialTheme.typography.headlineSmall)
-
         SettingsGroup.entries.forEach { group ->
             MenuSectionLabel(stringResource(group.titleRes()))
-            Card(Modifier.fillMaxWidth()) {
+            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column {
                     group.entries.forEachIndexed { index, entry ->
                         if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp))
@@ -219,6 +220,7 @@ fun SettingsScreen(
                 .padding(top = 8.dp),
         )
     }
+    }
 }
 
 /** "2 of 4 on" -- the menu's at-a-glance summary of the notification switches. */
@@ -279,7 +281,8 @@ private fun MenuRow(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Icon(
@@ -290,27 +293,24 @@ private fun MenuRow(
     }
 }
 
-/** Shared subpage chrome: back arrow + title, then scrollable content. */
+/** Shared subpage chrome: the app's top bar (it stays put while the page scrolls), then the content. */
 @Composable
 fun SettingsSubpage(
     title: String,
     onBack: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-            }
-            Text(title, style = MaterialTheme.typography.titleLarge)
+    MMScaffold(title = title, onBack = onBack) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            content()
         }
-        content()
     }
 }
 

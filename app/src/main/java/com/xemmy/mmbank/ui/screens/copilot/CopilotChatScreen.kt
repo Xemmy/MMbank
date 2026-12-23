@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -58,6 +57,7 @@ import com.xemmy.mmbank.domain.intelligence.copilot.CopilotResponder
 import com.xemmy.mmbank.domain.intelligence.copilot.CopilotSuggestions
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMAssistChip
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.dashboard.resolveCategory
 import com.xemmy.mmbank.ui.util.CurrencyMath
@@ -314,10 +314,7 @@ fun CopilotChatScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(state.suggestions) { chip ->
-                        SuggestionChip(
-                            onClick = { viewModel.ask(chip) },
-                            label = { Text(chip) },
-                        )
+                        MMAssistChip(label = chip, onClick = { viewModel.ask(chip) })
                     }
                 }
             }

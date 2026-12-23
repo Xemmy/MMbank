@@ -24,7 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,7 +89,7 @@ fun ErrorState(
         Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textPrimary, textAlign = TextAlign.Center)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, textAlign = TextAlign.Center)
         if (onRetry != null) {
-            OutlinedButton(onClick = onRetry) { Text(retryLabel) }
+            MMOutlinedButton(onClick = onRetry) { Text(retryLabel) }
         }
     }
 }
@@ -114,7 +113,8 @@ fun LoadingState(
         label = "pulse",
     )
     val alpha = if (reduceMotion) 1f else pulse
-    val block = MMTheme.colors.surfaceRaised
+    // surfaceRaised is white in Light mode, which would vanish on a card.
+    val block = MMTheme.colors.surfaceContainerHigh
     Column(
         modifier = modifier
             .fillMaxWidth()

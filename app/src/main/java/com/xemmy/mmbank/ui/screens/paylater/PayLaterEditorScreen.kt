@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.util.Digits
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -15,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -180,8 +180,8 @@ fun PayLaterEditorScreen(
         Column(
             Modifier
                 .fillMaxSize()
+                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -216,7 +216,7 @@ fun PayLaterEditorScreen(
                     )
                     Column(Modifier.weight(0.6f)) {
                         Text(stringResource(R.string.subscription_manual_ui_repeats), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
-                        OutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                        MMOutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(cadenceValue.name.lowercase().replaceFirstChar(Char::uppercase))
                         }
                         DropdownMenu(expanded = cadenceOpen, onDismissRequest = { cadenceOpen = false }) {

@@ -190,13 +190,19 @@ class AdviceWording(
                 t("fix_income_why", "Without income MMbank cannot judge saving or debt. Check that salary messages are captured and filed as income.")
             FixKind.UNCATEGORISED -> t("fix_uncat_title", "%1\$s%% of recent spending has no category", f.count) to
                 t("fix_uncat_why", "Advice splits your spending into needs and wants. Review the uncategorised rows first.")
-            FixKind.NO_ACCOUNT -> t("fix_noacct_title", "%1\$s transactions belong to no account", f.count) to
+            FixKind.NO_ACCOUNT -> (
+                if (f.count == 1) t("fix_noacct_title_one", "1 transaction belongs to no account")
+                else t("fix_noacct_title", "%1\$s transactions belong to no account", f.count)
+                ) to
                 t("fix_noacct_why", "Money in no account is in no balance, so cash and savings read too low.")
             FixKind.CAPTURE -> t("fix_capture_title", "Bank messages may have stopped arriving") to
                 t("fix_capture_why", "Check that notification access or SMS is still allowed and the app is not being put to sleep.")
             FixKind.UNCLASSIFIED_KIND -> t("fix_kind_title", "%1\$s%% of spending is not marked need or want", f.count) to
                 t("fix_kind_why", "Open your categories and mark each one; the suggested kind is shown.")
-            FixKind.UNCONVERTED -> t("fix_fx_title", "%1\$s transactions could not be converted to your currency", f.count) to
+            FixKind.UNCONVERTED -> (
+                if (f.count == 1) t("fix_fx_title_one", "1 transaction could not be converted to your currency")
+                else t("fix_fx_title", "%1\$s transactions could not be converted to your currency", f.count)
+                ) to
                 t("fix_fx_why", "They are left out of every total until an exchange rate is available.")
             FixKind.BACKUP -> t("fix_backup_title", "Back up your data") to
                 t("fix_backup_why", "A recent encrypted backup protects your history and your answers here.")
@@ -268,10 +274,12 @@ class AdviceWording(
     private fun years(months: Int): String {
         val y = months / 12
         val m = months % 12
+        val yearsPart = if (y == 1) t("span_year", "1 year") else t("span_years", "%1\$s years", y)
         return when {
-            y == 0 -> t("span_months", "%1\$s months", m)
-            m == 0 -> if (y == 1) t("span_year", "1 year") else t("span_years", "%1\$s years", y)
-            else -> t("span_both", "%1\$s %2\$s months", if (y == 1) t("span_year", "1 year") else t("span_years", "%1\$s years", y), m)
+            y == 0 -> if (m == 1) t("span_month", "1 month") else t("span_months", "%1\$s months", m)
+            m == 0 -> yearsPart
+            m == 1 -> t("span_both_one", "%1\$s 1 month", yearsPart)
+            else -> t("span_both", "%1\$s %2\$s months", yearsPart, m)
         }
     }
 

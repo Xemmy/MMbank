@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -21,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -91,7 +91,8 @@ internal fun ChargeSearchBar(search: ChargeSearch) {
         )
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ChargeFilter.Preset.entries.forEach { preset ->
-                FilterChip(
+                MMFilterChip(
+                    label = preset.label,
                     selected = !search.custom && search.preset == preset,
                     onClick = {
                         search.custom = false
@@ -100,17 +101,16 @@ internal fun ChargeSearchBar(search: ChargeSearch) {
                         search.from = f
                         search.to = t
                     },
-                    label = { Text(preset.label) },
                 )
             }
-            FilterChip(
+            MMFilterChip(
+                label = stringResource(R.string.subscription_manual_ui_custom),
                 selected = search.custom,
                 onClick = {
                     search.custom = true
                     if (search.from == null) search.from = LocalDate.now().minusMonths(1)
                     if (search.to == null) search.to = LocalDate.now()
                 },
-                label = { Text(stringResource(R.string.subscription_manual_ui_custom)) },
             )
         }
         if (search.custom) {
@@ -270,7 +270,7 @@ fun SubscriptionEditorDialog(
                 }
                 Column {
                     Text(stringResource(R.string.subscription_manual_ui_repeats), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) { Text(cadenceName(cadence)) }
+                    MMOutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) { Text(cadenceName(cadence)) }
                     DropdownMenu(expanded = cadenceOpen, onDismissRequest = { cadenceOpen = false }) {
                         SubscriptionCadence.entries.forEach { option ->
                             DropdownMenuItem(text = { Text(cadenceName(option)) }, onClick = { cadence = option; cadenceOpen = false })
@@ -433,8 +433,8 @@ fun AddSubscriptionChooser(onDismiss: () -> Unit, onFromTransaction: () -> Unit,
         title = { Text(stringResource(R.string.subscription_manual_ui_add_subscription)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onFromTransaction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.subscription_manual_ui_from_an_existing_transaction)) }
-                OutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.subscription_manual_ui_add_new)) }
+                MMOutlinedButton(onClick = onFromTransaction, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.subscription_manual_ui_from_an_existing_transaction)) }
+                MMOutlinedButton(onClick = onManual, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.subscription_manual_ui_add_new)) }
             }
         },
         confirmButton = {},

@@ -115,7 +115,9 @@ fun SearchScreen(
                 onValueChange = { viewModel.query.value = it },
                 modifier = Modifier.weight(1f).focusRequester(focus),
                 singleLine = true,
-                placeholder = { Text(stringResource(R.string.search_search_transactions_merchants_or_jump)) },
+                placeholder = {
+                    Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.query.value = "" }) {

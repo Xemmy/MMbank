@@ -22,7 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +44,7 @@ import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.TabbySplitDetector
 import com.xemmy.mmbank.domain.paylater.TabbySplitPlan
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.time.Instant
@@ -307,7 +307,7 @@ fun TabbySplitReviewDialog(
                 Text(stringResource(R.string.tabby_split_review_payments), style = MaterialTheme.typography.labelLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     counts.forEach { n ->
-                        FilterChip(selected = count == n, onClick = { count = n }, label = { Text("$n") })
+                        MMFilterChip(label = "$n", selected = count == n, onClick = { count = n })
                     }
                 }
                 schedule.forEachIndexed { i, inst ->

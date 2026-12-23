@@ -185,7 +185,7 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 224
+        const val MAX_SCREEN_LITERALS = 223
 
         private val UI_LITERAL = Regex(
             """(?:\bText\(\s*|\b(?:title|label|subtitle|text|placeholder|message|supportingText|actionLabel|confirmLabel|description)\s*=\s*|\bDetailRow\(\s*)"((?:[^"\\\n]|\\.)*)""""

@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
@@ -75,7 +75,7 @@ fun PayLaterDetailScreen(
         },
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding()),
+            Modifier.fillMaxSize().padding(padding),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -134,7 +134,7 @@ fun PayLaterDetailScreen(
                             }
                         }
                         if (installment.isPaid) {
-                            OutlinedButton(onClick = { viewModel.undo(installment.id) }) { Text(stringResource(R.string.pay_later_detail_undo)) }
+                            MMOutlinedButton(onClick = { viewModel.undo(installment.id) }) { Text(stringResource(R.string.pay_later_detail_undo)) }
                         } else if (row != null) {
                             Button(onClick = { paying = row }) { Text(stringResource(R.string.pay_later_detail_pay)) }
                         }

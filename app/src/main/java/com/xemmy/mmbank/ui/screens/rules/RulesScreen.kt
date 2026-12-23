@@ -1,11 +1,14 @@
 package com.xemmy.mmbank.ui.screens.rules
 
 import androidx.compose.ui.res.pluralStringResource
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTone
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.messageText
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,12 +22,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -176,7 +176,7 @@ fun RulesScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (suggested.isNotEmpty()) {
@@ -215,11 +215,7 @@ fun RulesScreen(
                 )
             }
             items(custom, key = { it.id }) { rule ->
-                Card(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { onEditRule(rule.id) },
-                ) {
+                MMCard(Modifier.fillMaxWidth(), onClick = { onEditRule(rule.id) }, contentPadding = PaddingValues(0.dp)) {
                     Row(
                         Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -303,12 +299,7 @@ private fun SuggestedRuleCard(
     val scope = rememberCoroutineScope()
     var matchCount by remember(rule.id) { mutableStateOf<Int?>(null) }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onEdit() },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
+    MMCard(Modifier.fillMaxWidth(), onClick = onEdit, tone = MMTone.INFO, contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(
@@ -350,7 +341,7 @@ private fun SuggestedRuleCard(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { scope.launch { matchCount = onTest() } }) { Text(stringResource(R.string.rules_test_against_history)) }
+                MMOutlinedButton(onClick = { scope.launch { matchCount = onTest() } }) { Text(stringResource(R.string.rules_test_against_history)) }
                 Button(onClick = onApprove) { Text(stringResource(R.string.rules_approve)) }
                 TextButton(onClick = onDiscard) { Text(stringResource(R.string.transaction_editor_discard)) }
             }

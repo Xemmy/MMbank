@@ -57,14 +57,16 @@ import com.xemmy.mmbank.domain.report.MonthlyReportHtmlFormatter
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.designsystem.shareLabel
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
 import java.math.BigDecimal
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -276,7 +278,7 @@ fun MonthlyReportScreen(
     ) { padding ->
         val report = state.report
         LazyColumn(
-            modifier = Modifier.fillMaxSize().obsidianCanvas().padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -326,7 +328,7 @@ fun MonthlyReportScreen(
                         SectionCard("Where it went") {
                             report.topCategories.forEach { line ->
                                 AmountRow(
-                                    "${line.name}  ${(line.shareOfSpend * 100).toInt()}%",
+                                    "${line.name}  ${shareLabel((line.shareOfSpend * 100).roundToInt(), line.amount.toDouble())}",
                                     line.amount,
                                     report.currency,
                                 )
@@ -421,7 +423,7 @@ private fun AmountRow(
     higherIsBetter: Boolean = true,
 ) {
     val hidden = LocalHideBalances.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
         Column(Modifier.weight(1f)) {
             Text(
                 label,

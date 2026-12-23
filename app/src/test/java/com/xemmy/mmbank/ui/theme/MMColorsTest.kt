@@ -15,7 +15,7 @@ class MMColorsTest {
 
     @Test
     fun `color scheme is derived from the semantic tokens`() {
-        for (c in listOf(darkMMColors(), lightMMColors())) {
+        for (c in listOf(darkMMColors(), lightMMColors(), graphiteDarkMMColors(), graphiteLightMMColors())) {
             val scheme = c.toColorScheme()
             assertEquals(c.accent, scheme.primary)
             assertEquals(c.onAccent, scheme.onPrimary)
@@ -23,6 +23,10 @@ class MMColorsTest {
             assertEquals(c.surface, scheme.surface)
             assertEquals(c.textPrimary, scheme.onSurface)
             assertEquals(c.danger, scheme.error)
+            // Material draws switches, checkboxes, fields and outlined buttons with `outline`.
+            assertEquals(c.borderControl, scheme.outline)
+            assertEquals(c.secondaryContainer, scheme.secondaryContainer)
+            assertEquals(c.onSecondaryContainer, scheme.onSecondaryContainer)
         }
     }
 

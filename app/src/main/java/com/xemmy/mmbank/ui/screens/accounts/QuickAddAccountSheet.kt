@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.util.Digits
 
@@ -19,7 +20,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -122,8 +122,8 @@ internal fun QuickAddAccountSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(onClick = { showPaste = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details)) }
-                OutlinedButton(
+                MMOutlinedButton(onClick = { showPaste = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details)) }
+                MMOutlinedButton(
                     onClick = { onMoreDetails(QuickAddPlanner.draftForFullForm(input, defaultCurrency)) },
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.quick_add_account_sheet_more_details)) }
@@ -242,7 +242,7 @@ internal fun DuplicateAccountDialog(
                     if (action.primary) {
                         FilledTonalButton(onClick = action.onClick, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
                     } else {
-                        OutlinedButton(onClick = action.onClick, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
+                        MMOutlinedButton(onClick = action.onClick, modifier = Modifier.fillMaxWidth()) { Text(action.label) }
                     }
                 }
                 TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.backup_diagnostics_cancel)) }

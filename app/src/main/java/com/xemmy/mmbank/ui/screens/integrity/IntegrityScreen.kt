@@ -14,12 +14,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,9 +42,13 @@ import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.accounts.AccountDialog
 import com.xemmy.mmbank.ui.screens.accounts.buildBalanceAdjustment
+import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.asDate
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import kotlinx.coroutines.flow.SharingStarted
@@ -199,7 +200,7 @@ fun IntegrityScreen(
                 )
             }
             item(key = "statement") {
-                androidx.compose.material3.OutlinedButton(onClick = onOpenStatement) {
+                MMOutlinedButton(onClick = onOpenStatement) {
                     Text(stringResource(R.string.integrity_compare_with_a_bank_statement))
                 }
             }
@@ -254,19 +255,19 @@ fun IntegrityScreen(
 
 @Composable
 private fun IssueCard(severity: Severity, title: String, detail: String, actions: @Composable () -> Unit) {
-    Card(
+    MMCard(
         Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = when (severity) {
-                Severity.PROBLEM -> MaterialTheme.colorScheme.errorContainer
-                Severity.WARNING -> MaterialTheme.colorScheme.secondaryContainer
-                Severity.INFO -> MaterialTheme.colorScheme.surfaceVariant
-            },
-        ),
+        tone = when (severity) {
+            Severity.PROBLEM -> MMTone.DANGER
+            Severity.WARNING -> MMTone.WARNING
+            Severity.INFO -> MMTone.INFO
+        },
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
-            if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall)
+            if (detail.isNotBlank()) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) { actions() }
         }
     }
@@ -286,20 +287,20 @@ private fun IssueActions(
     when (issue.type) {
         Type.BALANCE_DRIFT -> {
             Button(onClick = onRecordDifference) { Text(stringResource(R.string.integrity_record_the_difference)) }
-            OutlinedButton(onClick = onSeeWhatChanged) { Text(stringResource(R.string.integrity_see_what_changed)) }
+            MMOutlinedButton(onClick = onSeeWhatChanged) { Text(stringResource(R.string.integrity_see_what_changed)) }
         }
         Type.UNPAIRED_MOVE -> {
-            OutlinedButton(onClick = onMarkCorrect) { Text(stringResource(R.string.integrity_it_s_correct)) }
-            OutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_it_s_an_ordinary_one)) }
+            MMOutlinedButton(onClick = onMarkCorrect) { Text(stringResource(R.string.integrity_it_s_correct)) }
+            MMOutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_it_s_an_ordinary_one)) }
         }
-        Type.BROKEN_LINK -> OutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_unlink)) }
-        Type.UNASSIGNED -> OutlinedButton(onClick = onOpenUnassigned) { Text(stringResource(R.string.integrity_assign_accounts)) }
+        Type.BROKEN_LINK -> MMOutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_unlink)) }
+        Type.UNASSIGNED -> MMOutlinedButton(onClick = onOpenUnassigned) { Text(stringResource(R.string.integrity_assign_accounts)) }
         Type.CURRENCY_MISMATCH -> {
             Button(onClick = onMute) { Text(stringResource(R.string.integrity_it_s_expected)) }
-            OutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_edit_account)) }
+            MMOutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_edit_account)) }
         }
         Type.CARD_SETUP -> {
-            OutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_set_up_card)) }
+            MMOutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_set_up_card)) }
             if (IntegrityChecker.muteKeyFor(issue) != null) TextButton(onClick = onMute) { Text(stringResource(R.string.integrity_no_due_day)) }
         }
     }

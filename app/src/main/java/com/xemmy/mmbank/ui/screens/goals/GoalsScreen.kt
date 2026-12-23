@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.goals
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import androidx.compose.ui.res.stringResource
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,7 +25,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -220,7 +221,7 @@ fun GoalsScreen(
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if (state.monthSurplus > 0.0 && state.goals.isNotEmpty()) {
-                Card(Modifier.fillMaxWidth().padding(16.dp)) {
+                MMCard(Modifier.fillMaxWidth().padding(16.dp), contentPadding = PaddingValues(0.dp)) {
                     Row(
                         Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -261,7 +262,7 @@ fun GoalsScreen(
                 }
             } else {
                 LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(state.goals, key = { it.id }) { goal ->
@@ -316,7 +317,7 @@ private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaste
             dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(goal.icon, style = MaterialTheme.typography.titleLarge)
@@ -464,9 +465,7 @@ private fun AllocateSurplusDialog(
                     )
                 }
                 Box {
-                    Card(
-                        Modifier.fillMaxWidth().clickable { expanded = true },
-                    ) {
+                    MMCard(Modifier.fillMaxWidth(), onClick = { expanded = true }, contentPadding = PaddingValues(0.dp)) {
                         Row(
                             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,

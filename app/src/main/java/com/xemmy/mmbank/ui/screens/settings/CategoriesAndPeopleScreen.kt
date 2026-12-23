@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
@@ -25,19 +26,15 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +53,9 @@ import com.xemmy.mmbank.domain.people.PersonBackfill
 import com.xemmy.mmbank.domain.people.PersonCounts
 import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTabs
 import com.xemmy.mmbank.ui.screens.budgets.CategoriesTabContent
 import com.xemmy.mmbank.ui.screens.budgets.CategoriesViewModel
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
@@ -92,10 +92,14 @@ fun CategoriesAndPeopleScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            TabRow(selectedTabIndex = tab) {
-                Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.categories_and_people_categories)) })
-                Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.categories_and_people_people)) })
-            }
+            MMTabs(
+                labels = listOf(
+                    stringResource(R.string.categories_and_people_categories),
+                    stringResource(R.string.categories_and_people_people),
+                ),
+                selected = tab,
+                onSelect = { tab = it },
+            )
             when (tab) {
                 0 -> CategoriesTabContent(
                     creatingNew = creatingNewCategory,
@@ -134,7 +138,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
     )
 
     if (viewModel.persons.isNotEmpty()) {
-        Card(Modifier.fillMaxWidth()) {
+        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
             Column {
                 val ordered = PersonLists.activeFirst(viewModel.persons, viewModel.inactivePersons)
                 val firstInactive = ordered.indexOfFirst { !viewModel.isPersonActive(it) }
@@ -220,7 +224,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(
+            MMOutlinedButton(
                 enabled = viewModel.persons.isNotEmpty(),
                 onClick = { fillingMissing = true },
             ) { Text(stringResource(R.string.categories_and_people_assign_to)) }
@@ -259,7 +263,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Card(Modifier.fillMaxWidth()) {
+        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
             Column {
                 viewModel.unlistedPersons.forEachIndexed { index, person ->
                     Row(

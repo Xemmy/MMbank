@@ -42,6 +42,17 @@ class AccountHistoryFormatTest {
     }
 
     @Test
+    fun `stored amounts are shown as money, names are left alone`() {
+        assertEquals("0 AED", valuesLabel(null, "0", sensitive = true, hidden = false, money = fmt))
+        assertEquals("1000 AED → 1250.5 AED", valuesLabel("1000", "1250.5", sensitive = true, hidden = false, money = fmt))
+        // A row that was edited describes itself in words; it is not a plain number.
+        assertEquals("120 AED debit → 150 AED debit", valuesLabel("120 AED debit", "150 AED debit", sensitive = true, hidden = false, money = fmt))
+        // An account can be called by a number, and that is still its name.
+        assertEquals("4821 → 9930", valuesLabel("4821", "9930", sensitive = false, hidden = false, money = fmt))
+        assertEquals(AMOUNT_MASK, valuesLabel(null, "0", sensitive = true, hidden = true, money = fmt))
+    }
+
+    @Test
     fun `the empty state says why`() {
         assertTrue(emptyMessage(AccountTimeline.Filter.ALL, 0).startsWith("Nothing here yet"))
         assertTrue(emptyMessage(AccountTimeline.Filter.BALANCE, 0).contains("Earlier changes weren't recorded"))

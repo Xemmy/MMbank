@@ -126,7 +126,8 @@ object AdviceRules {
         val (avalanche, snowball) = DebtPayoffSimulator.compare(open, budget)
         val bothPay = avalanche.outcome == DebtPayoffSimulator.Outcome.PAID_OFF &&
             snowball.outcome == DebtPayoffSimulator.Outcome.PAID_OFF
-        val saves = if (bothPay) (snowball.totalInterest - avalanche.totalInterest).toDouble().coerceAtLeast(0.0) else null
+        // With one debt, or rates that hardly differ, both orders cost the same: nothing to promise then.
+        val saves = if (bothPay) (snowball.totalInterest - avalanche.totalInterest).toDouble().takeIf { it >= 1.0 } else null
         val avalancheFirst = avalanche.debts.firstOrNull()
         val snowballFirst = snowball.debts.firstOrNull()?.takeIf { it.id != avalancheFirst?.id }?.name
         return Advice(

@@ -1,10 +1,12 @@
 package com.xemmy.mmbank.ui.screens.bills
 
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +25,6 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -31,7 +32,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -243,12 +243,12 @@ fun BillsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (state.duplicateCount > 0) {
                     item(key = "duplicates") {
-                        Card(Modifier.fillMaxWidth()) {
+                        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
                                     "${state.duplicateCount} bill payments were recorded twice (bank SMS + provider SMS)",
@@ -360,7 +360,11 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
     }
     val repeats = bill.recurrence?.let { it.name.lowercase().replaceFirstChar(Char::uppercase) } ?: "One-off"
 
-    Card(Modifier.fillMaxWidth().clickable(enabled = bill.providerKey != null, onClick = onOpen)) {
+    MMCard(
+        Modifier.fillMaxWidth(),
+        onClick = onOpen.takeIf { bill.providerKey != null },
+        contentPadding = PaddingValues(0.dp),
+    ) {
         Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Filled.Receipt, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -402,7 +406,7 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onLogPayment) { Text(stringResource(R.string.bills_log_payment)) }
+                MMOutlinedButton(onClick = onLogPayment) { Text(stringResource(R.string.bills_log_payment)) }
                 FilledTonalButton(onClick = onMarkPaid) { Text(stringResource(R.string.bills_mark_paid)) }
             }
         }
@@ -506,7 +510,7 @@ private fun AddBillDialog(
                     singleLine = true,
                 )
                 Box {
-                    Card(Modifier.fillMaxWidth()) {
+                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                         Row(
                             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -558,7 +562,7 @@ private fun SuggestedBillRow(suggestion: BillDetector.DetectedBill, otherLine: B
     } else {
         "${money(suggestion.minAmount)}–${money(suggestion.maxAmount)}"
     }
-    Card(Modifier.fillMaxWidth()) {
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Text(
                 suggestion.displayName + (suggestion.accountRef?.let { " · line …$it" } ?: if (otherLine) " · other line (no number in SMS)" else ""),

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +15,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 
 // ---------------------------------------------------------------------------
 // Subpage: Binance
@@ -58,12 +58,12 @@ fun BinanceSettingsScreen(
                 onClick = viewModel::saveBinanceKeys,
                 enabled = viewModel.apiKeyInput.isNotBlank() && viewModel.secretKeyInput.isNotBlank(),
             ) { Text(stringResource(R.string.binance_save_keys)) }
-            OutlinedButton(
+            MMOutlinedButton(
                 onClick = viewModel::testBinanceConnection,
                 enabled = viewModel.hasBinanceKeys && !viewModel.busy,
             ) { Text(stringResource(R.string.binance_test_sync)) }
             if (viewModel.hasBinanceKeys) {
-                OutlinedButton(onClick = viewModel::clearBinanceKeys) { Text(stringResource(R.string.categories_and_people_remove)) }
+                MMOutlinedButton(onClick = viewModel::clearBinanceKeys) { Text(stringResource(R.string.categories_and_people_remove)) }
             }
         }
 

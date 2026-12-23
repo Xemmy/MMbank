@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import androidx.compose.foundation.layout.PaddingValues
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.ui.res.stringResource
@@ -18,7 +21,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +48,7 @@ import com.xemmy.mmbank.domain.parser.RuleCompiler
 import com.xemmy.mmbank.domain.parser.TransactionParser
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.LedgerColors
 import kotlinx.coroutines.flow.first
@@ -169,22 +172,21 @@ fun RuleEditorScreen(
     viewModel: RuleEditorViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val hidden = LocalHideBalances.current
-    if (!viewModel.loaded) return
-
     val mono = TextStyle(fontFamily = FontFamily.Monospace)
 
+    MMScaffold(
+        title = stringResource(if (viewModel.isEditing) R.string.rule_editor_edit_rule else R.string.rule_editor_new_rule),
+        onBack = onDone,
+    ) { padding ->
+    if (!viewModel.loaded) return@MMScaffold
     Column(
         Modifier
             .fillMaxSize()
+            .padding(padding)
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            if (viewModel.isEditing) "Edit rule" else "New rule",
-            style = MaterialTheme.typography.headlineSmall,
-        )
-
         OutlinedTextField(
             value = viewModel.name,
             onValueChange = { viewModel.name = it },
@@ -237,7 +239,7 @@ fun RuleEditorScreen(
         // an account number (e.g. Tabby Card vs Tabby Cash).
         var accountMenuOpen by remember { mutableStateOf(false) }
         Box {
-            OutlinedButton(onClick = { accountMenuOpen = true }) {
+            MMOutlinedButton(onClick = { accountMenuOpen = true }) {
                 Text("Assign matches to: " + (viewModel.assignedAccountName ?: "detect from message"))
             }
             DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
@@ -265,7 +267,7 @@ fun RuleEditorScreen(
         // spending. Wins over the automatic classification.
         var kindMenuOpen by remember { mutableStateOf(false) }
         Box {
-            OutlinedButton(onClick = { kindMenuOpen = true }) {
+            MMOutlinedButton(onClick = { kindMenuOpen = true }) {
                 Text("Matches are: " + (viewModel.assignKind?.label ?: "detect automatically"))
             }
             DropdownMenu(expanded = kindMenuOpen, onDismissRequest = { kindMenuOpen = false }) {
@@ -325,7 +327,7 @@ fun RuleEditorScreen(
         }
 
         if (viewModel.sampleText.isNotBlank()) {
-            Card(Modifier.fillMaxWidth()) {
+            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (result == null) {
                         Text(stringResource(R.string.rule_editor_no_match), color = MaterialTheme.colorScheme.error)
@@ -347,13 +349,14 @@ fun RuleEditorScreen(
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(R.string.rule_editor_save_rule)) }
             if (viewModel.isEditing) {
-                OutlinedButton(
+                MMOutlinedButton(
                     onClick = { viewModel.delete(onDone) },
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.bills_delete)) }
             } else {
-                OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
+                MMOutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
             }
         }
+    }
     }
 }

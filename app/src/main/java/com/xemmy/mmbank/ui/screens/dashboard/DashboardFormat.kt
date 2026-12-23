@@ -20,9 +20,16 @@ internal fun netWorthExclusionNote(cryptoExcluded: Boolean, creditCardExcluded: 
     else -> null
 }
 
-/** Home rows only know credit vs debit, so credits read as income and debits as spending. */
-internal fun homeRowKind(direction: TransactionDirection): TransactionKind =
-    if (direction == TransactionDirection.CREDIT) TransactionKind.INCOME else TransactionKind.SPEND
+/**
+ * How a short payment row reads its amount: by the payment's own kind, so a transfer between your accounts is
+ * neither income nor spending. A kind that contradicts the direction falls back to the direction's plain kind.
+ */
+internal fun homeRowKind(kind: TransactionKind, direction: TransactionDirection): TransactionKind =
+    if (kind.fixedDirection == null || kind.fixedDirection == direction) kind else TransactionKind.defaultFor(direction)
+
+/** The amount to show for that row: a correction takes its sign from the direction, everything else is a plain size. */
+internal fun homeRowAmount(amount: BigDecimal, kind: TransactionKind, direction: TransactionDirection): Double =
+    if (kind == TransactionKind.ADJUSTMENT && direction == TransactionDirection.DEBIT) -amount.abs().toDouble() else amount.toDouble()
 
 /** A Binance USD value: the mask when hidden, an em dash when the asset has no USD price. */
 internal fun usdValueLabel(valueUsd: BigDecimal?, hidden: Boolean): String =

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.FilterChip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------
@@ -131,10 +131,10 @@ private fun AppLockSection(viewModel: SettingsViewModel) {
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             APP_LOCK_TIMEOUT_OPTIONS_MIN.forEach { minutes ->
-                FilterChip(
+                MMFilterChip(
+                    label = appLockTimeoutLabel(minutes),
                     selected = viewModel.appLockTimeoutMinutes == minutes,
                     onClick = { viewModel.updateAppLockTimeout(minutes) },
-                    label = { Text(appLockTimeoutLabel(minutes)) },
                 )
             }
         }

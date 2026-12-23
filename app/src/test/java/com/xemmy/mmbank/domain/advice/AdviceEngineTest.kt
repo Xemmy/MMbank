@@ -158,6 +158,14 @@ class AdviceEngineTest {
     }
 
     @Test
+    fun `one debt promises no saving, because there is no order to choose`() {
+        val one = listOf(DebtPayoffSimulator.Debt(1, "Card A", BigDecimal("10000"), 36.0, BigDecimal("500")))
+        val f = AdviceRules.highInterestDebt(snapshot(debts = one))!!.facts as AdviceFacts.HighInterestDebt
+        assertNull(f.avalancheSaves)
+        assertNull(f.snowballFirst)
+    }
+
+    @Test
     fun `cheap debt or none is not flagged`() {
         assertNull(AdviceRules.highInterestDebt(snapshot()))
         val cheap = listOf(DebtPayoffSimulator.Debt(1, "Car loan", BigDecimal("20000"), 5.0, BigDecimal("900")))

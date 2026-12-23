@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
@@ -50,6 +52,9 @@ data class DonutSlice(
     val color: Color? = null,
     val neutral: Boolean = false,
 )
+
+/** The smallest the centre total may shrink to before it is cut short. */
+private val CENTER_MIN_SIZE = 9.sp
 
 /**
  * Ring chart with real angular gaps between slices, a centre total and a
@@ -124,17 +129,21 @@ fun DonutChart(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
+                val centerStyle = MaterialTheme.typography.titleMedium
                 Text(
                     text = when {
                         hidden -> AMOUNT_MASK
                         picked != null -> valueLabel(picked.value)
                         else -> centerLabel
                     },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = centerStyle,
                     color = colors.textPrimary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
+                    softWrap = false,
                     overflow = TextOverflow.Ellipsis,
+                    // The hole is only so wide: a long total shrinks to fit instead of losing its last digits.
+                    autoSize = TextAutoSize.StepBased(minFontSize = CENTER_MIN_SIZE, maxFontSize = centerStyle.fontSize),
                 )
                 val caption = if (picked != null && !hidden) picked.label else centerCaption
                 if (caption != null) {
@@ -155,7 +164,7 @@ fun DonutChart(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clickable(onClickLabel = "Show ${slice.label} in the centre") {
+                    .clickable(onClickLabel = words.showInCentre(slice.label)) {
                         selected = if (isSelected) null else i
                     }
                     .padding(vertical = MMSpacing.xs),

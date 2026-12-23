@@ -35,7 +35,7 @@ sealed interface AdviceFacts {
     data class HighInterestDebt(
         val debtCount: Int,
         val totalOwed: Double,
-        /** Interest saved by avalanche over snowball; null when either plan does not pay off. */
+        /** Interest saved by avalanche over snowball; null when either plan does not pay off or the saving is under one unit. */
         val avalancheSaves: Double?,
         /** The debt snowball would clear first, when it differs from avalanche's first. */
         val snowballFirst: String?,
