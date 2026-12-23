@@ -32,7 +32,14 @@ fun Double.asMoney(currencyCode: String): String {
         maximumFractionDigits = max
         roundingMode = java.math.RoundingMode.HALF_UP
     }
-    return "${nf.format(this)} $currencyCode"
+    return "${withMinus(nf.format(this))} $currencyCode"
+}
+
+/** The minus every other amount in the app has ("−", not "-"), and none on a figure that rounds to 0. */
+private fun withMinus(number: String): String = when {
+    !number.startsWith("-") -> number
+    number.none { it in '1'..'9' } -> number.drop(1)
+    else -> "−" + number.drop(1)
 }
 
 /**
@@ -42,7 +49,7 @@ fun Double.asMoney(currencyCode: String): String {
  * only: the underlying amount stays full-precision everywhere else.
  */
 fun Double.asMoneyWhole(currencyCode: String): String =
-    String.format(Locale.US, "%,.0f %s", this, currencyCode)
+    "${withMinus(String.format(Locale.US, "%,.0f", this))} $currencyCode"
 
 /** What the hide-balances toggle shows instead of any amount. */
 const val AMOUNT_MASK = "••••••"

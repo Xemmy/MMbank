@@ -16,7 +16,7 @@ class DashboardFormatTest {
     fun `net worth shows amount, approximate prefix and mask`() {
         assertEquals("1,234.50 AED", netWorthDisplay(1234.5, "AED", approximate = false, hidden = false))
         assertEquals("≈ 1,234.50 AED", netWorthDisplay(1234.5, "AED", approximate = true, hidden = false))
-        assertEquals("-10.00 USD", netWorthDisplay(-10.0, "USD", approximate = false, hidden = false))
+        assertEquals("−10.00 USD", netWorthDisplay(-10.0, "USD", approximate = false, hidden = false))
     }
 
     @Test
@@ -62,14 +62,14 @@ class DashboardFormatTest {
     @Test
     fun `unassigned totals list one entry per currency`() {
         val totals = linkedMapOf("AED" to BigDecimal("10"), "USD" to BigDecimal("-5.5"))
-        assertEquals("10.00 AED  -5.50 USD", unassignedTotalsLabel(totals, hidden = false))
+        assertEquals("10.00 AED  −5.50 USD", unassignedTotalsLabel(totals, hidden = false))
         assertEquals("$AMOUNT_MASK  $AMOUNT_MASK", unassignedTotalsLabel(totals, hidden = true))
         assertEquals("", unassignedTotalsLabel(emptyMap(), hidden = false))
     }
 
     @Test
     fun `money labels keep sign, whole rounding and masking`() {
-        assertEquals("-3.25 AED", moneyLabel(-3.25, "AED"))
+        assertEquals("−3.25 AED", moneyLabel(-3.25, "AED"))
         assertEquals("3.25 AED", moneyLabel(BigDecimal("3.25"), "AED", hidden = false))
         assertEquals(AMOUNT_MASK, moneyLabel(3.25, "AED", hidden = true))
         assertEquals("1,235 AED", moneyLabelWhole(1234.6, "AED"))

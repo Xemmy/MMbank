@@ -6490,3 +6490,18 @@ Tests:
 
 Not covered by CI:
 - How the pop-ups feel on a phone, above all with the keyboard open and with a phone's own font.
+
+CI: runs 51384425324 (push) and 51384439449 (pull request) green; dev APK published.
+
+## 0.193.1 — Forms make room for the keyboard
+
+- A pop-up gets shorter when the keyboard opens, so the field in use and the Save button are both above the keys. Android used to slide the whole pop-up up instead, and Save ended up behind the keyboard.
+- A negative balance has the same minus as every other amount ("−23,690.05 AED"), and an amount that rounds to 0 is never "-0.00".
+- With Hide balances on, "Adjust balance" no longer shows the balance in its field.
+
+Tests:
+- `FormatTest` (the minus, and amounts that round to 0); three Home tests updated for the minus.
+- In the scratch harness: with a third of the screen taken away, the credit card form scrolls the field with the cursor to just above the buttons. All 56 pages redrawn at normal size and on a small phone with large text and compared with the pictures from before 0.193.0: only the intended changes. The Pay Later, du and bank-message checks and the restore give the same results as before. 1,350 more random actions in Light: no crash.
+
+Not covered by CI:
+- The keyboard itself: Android decides how much room it takes.

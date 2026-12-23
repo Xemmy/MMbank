@@ -778,7 +778,8 @@ private fun AdjustBalanceDialog(
 ) {
     val hidden = LocalHideBalances.current
     val account = row.account
-    var text by remember { mutableStateOf(AmountInput.fieldText(row.balance.setScale(2, RoundingMode.HALF_UP))) }
+    // With Hide balances on, the field starts empty: the figure in it is the one being hidden.
+    var text by remember { mutableStateOf(if (hidden) "" else AmountInput.fieldText(row.balance.setScale(2, RoundingMode.HALF_UP))) }
     // The reason is required: it is what the account's history says about this correction.
     var reason by remember { mutableStateOf<BalanceChangeReason?>(null) }
     var note by remember { mutableStateOf("") }
@@ -807,7 +808,7 @@ private fun AdjustBalanceDialog(
                     onValueChange = { text = it },
                     label = stringResource(R.string.accounts_actual_balance, account.currencyCode),
                     supporting = stringResource(R.string.accounts_use_a_negative_number_for),
-                    isError = target == null,
+                    isError = text.isNotBlank() && target == null,
                     colors = glassFieldColors(),
                 )
                 MetaLabel(stringResource(R.string.accounts_why_is_it_different))

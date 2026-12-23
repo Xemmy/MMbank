@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.designsystem
 
+import android.view.WindowManager
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,13 +11,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 
@@ -31,6 +35,8 @@ import com.xemmy.mmbank.ui.theme.MMTheme
  *   twice on every pass, first at 320 dp and then at its real width. A field label that fits on one
  *   line at one of them and wraps at the other then asks for another pass, for ever: the form
  *   jumped between two heights and kept the phone busy until it was closed.
+ * - **It gets shorter when the keyboard opens** ([RoomForKeyboard]), so the field being typed in and
+ *   the buttons are both above the keys.
  * - **A [form] stays open** when the screen beside it is touched. People do that to put the keyboard
  *   away, and lost everything they had typed. Cancel and Back still close it.
  */
@@ -49,7 +55,10 @@ fun MMAlertDialog(
     val scroll = rememberScrollState()
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = {
+            RoomForKeyboard()
+            confirmButton()
+        },
         modifier = Modifier
             .padding(horizontal = MMSpacing.gutter, vertical = MMSpacing.xl)
             .widthIn(max = MAX_WIDTH)
@@ -72,6 +81,21 @@ fun MMAlertDialog(
         textContentColor = MMTheme.colors.textSecondary,
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = !form),
     )
+}
+
+/**
+ * Asks Android to lay this pop-up out above the keyboard. Unasked, it looks for a scrolling View, finds
+ * none (Compose scrolls by itself) and slides the pop-up up at its full height instead: Save ended up
+ * behind the keys, and so did the fields after the one in use.
+ */
+@Composable
+private fun RoomForKeyboard() {
+    val view = LocalView.current
+    SideEffect {
+        // The replacement (insets) is for windows that draw behind the bars; a pop-up doesn't.
+        @Suppress("DEPRECATION")
+        (view.parent as? DialogWindowProvider)?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
 }
 
 /** Material's widest dialog; on a tablet the pop-up stays this wide. */

@@ -13,8 +13,17 @@ class FormatTest {
     }
 
     @Test
-    fun `asMoneyWhole keeps a negative sign`() {
-        assertEquals("-4,470 AED", (-4470.32).asMoneyWhole("AED"))
+    fun `a negative amount has the same minus as every other amount`() {
+        assertEquals("−4,470 AED", (-4470.32).asMoneyWhole("AED"))
+        assertEquals("−23,690.05 AED", (-23690.05).asMoney("AED"))
+    }
+
+    @Test
+    fun `an amount that rounds to 0 is not negative`() {
+        assertEquals("0.00 AED", (-0.001).asMoney("AED"))
+        assertEquals("0 AED", (-0.4).asMoneyWhole("AED"))
+        assertEquals("−0.01 AED", (-0.01).asMoney("AED"))
+        assertEquals("−0.00001 BTC", (-0.00001).asMoney("BTC"))
     }
 
     @Test

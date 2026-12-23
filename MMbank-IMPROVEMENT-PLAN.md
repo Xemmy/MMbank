@@ -1046,7 +1046,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M16 | Pay Later by purchase: one card per purchase ("1 of 4 paid · next 3 Jan · 1,200 left"), "Left to pay" instead of "Total due"; Upcoming rows open their own item | 0.188.0 | ✅ |
 | M17 | A subscription's own page with "It ended" (kept under Ended) and "Not a subscription"; any bill can mark itself paid once linked to a payee | 0.189.0 | ✅ |
 | M13 | One card style, one top bar, one date style (also in Arabic), one notifications notice instead of seven, plain names in Preferences, amounts in chart legends, a readable heatmap, a useful Search start page | 0.190.0 | ✅ |
-| M18 | Pop-ups and forms: two forms never stopped being laid out again, the last fields of long forms had no height on a small phone, touching beside a form lost what was typed. One pop-up everywhere (one width, scrolls, forms stay open), whole-row choices, the right keyboard for every field, "What you owe" when adding a card or a loan, shared expenses that say why Save is off, merges that ask first, and turning the phone keeps an open form | 0.193.0 | ✅ |
+| M18 | Pop-ups and forms: two forms never stopped being laid out again, the last fields of long forms had no height on a small phone, touching beside a form lost what was typed. One pop-up everywhere (one width, scrolls, forms stay open), whole-row choices, the right keyboard for every field, "What you owe" when adding a card or a loan, shared expenses that say why Save is off, merges that ask first, and turning the phone keeps an open form. Forms make room for the keyboard (0.193.1) | 0.193.0, 0.193.1 | ✅ |
 
 ## Where things stand after 0.99.0
 
