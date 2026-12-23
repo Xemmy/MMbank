@@ -1,7 +1,7 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import androidx.compose.material3.ButtonDefaults
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,16 +10,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,8 +42,13 @@ import com.xemmy.mmbank.domain.budget.CategoryHierarchy
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
@@ -280,7 +280,7 @@ fun CategoriesTabContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "flow_tabs") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MMButtonRow {
                 com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = stringResource(R.string.group_detail_expenses), selected = !showIncome, onClick = { showIncome = false })
                 com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = stringResource(R.string.insights_income), selected = showIncome, onClick = { showIncome = true })
             }
@@ -361,24 +361,25 @@ fun CategoriesTabContent(
     }
 
     mergingFrom?.let { from ->
-        AlertDialog(
+        // There is no undo, so a tap on a name only picks it.
+        var into by remember(from.id) { mutableStateOf<Long?>(null) }
+        MMAlertDialog(
             onDismissRequest = { mergingFrom = null },
             title = { Text(stringResource(R.string.categories_screen_merge_into, from.name)) },
             text = {
-                // The list can be long, so it scrolls inside the dialog instead of running off screen.
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(
-                        stringResource(R.string.categories_merge_about, from.name),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
+                Column {
+                    Text(stringResource(R.string.categories_merge_about, from.name), style = MaterialTheme.typography.bodyMedium)
                     state.categories.filter { it.id != from.id }.forEach { target ->
-                        TextButton(onClick = { viewModel.merge(from.id, target.id); mergingFrom = null }) {
-                            Text("${target.icon} ${target.name}")
-                        }
+                        MMRadioRow("${target.icon} ${target.name}", selected = into == target.id, onClick = { into = target.id })
                     }
                 }
             },
-            confirmButton = {},
+            confirmButton = {
+                TextButton(
+                    enabled = into != null,
+                    onClick = { into?.let { viewModel.merge(from.id, it) }; mergingFrom = null },
+                ) { Text(stringResource(R.string.bills_merge)) }
+            },
             dismissButton = { TextButton(onClick = { mergingFrom = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
@@ -400,17 +401,16 @@ fun CategoriesTabContent(
         val directCount = state.directCount(category.id)
         val descendantCount = state.descendantCount(category.id)
         if (directCount == 0 && descendantCount == 0) {
-            AlertDialog(
-                onDismissRequest = { confirmingDelete = null },
-                title = { Text(stringResource(R.string.categories_delete_this_category)) },
-                text = { Text(stringResource(R.string.categories_screen_will_be_removed, category.name)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.delete(category, reassignTo = null)
-                        confirmingDelete = null
-                    }) { Text(stringResource(R.string.bills_delete)) }
+            MMDialog(
+                title = stringResource(R.string.categories_delete_this_category),
+                text = stringResource(R.string.categories_screen_will_be_removed, category.name),
+                confirmLabel = stringResource(R.string.bills_delete),
+                onConfirm = {
+                    viewModel.delete(category, reassignTo = null)
+                    confirmingDelete = null
                 },
-                dismissButton = { TextButton(onClick = { confirmingDelete = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+                onDismiss = { confirmingDelete = null },
+                kind = DialogKind.DESTRUCTIVE,
             )
         } else {
             CategoryReassignDialog(
@@ -450,8 +450,9 @@ private fun CategoryReassignDialog(
     onConfirm: (Long?) -> Unit,
 ) {
     var selected by remember { mutableStateOf<Long?>(null) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.categories_screen_delete, category.name)) },
         text = {
             Column {
@@ -472,19 +473,16 @@ private fun CategoryReassignDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 280.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                LazyColumn {
                     item {
-                        ReassignOptionRow(
+                        MMRadioRow(
                             label = stringResource(R.string.categories_leave_uncategorized),
                             selected = selected == null,
                             onClick = { selected = null },
                         )
                     }
                     items(otherCategories, key = { it.id }) { other ->
-                        ReassignOptionRow(
+                        MMRadioRow(
                             label = "${other.icon} ${other.name}",
                             selected = selected == other.id,
                             onClick = { selected = other.id },
@@ -494,25 +492,13 @@ private fun CategoryReassignDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.bills_delete)) }
+            TextButton(
+                onClick = { onConfirm(selected) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MMTheme.colors.danger),
+            ) { Text(stringResource(R.string.bills_delete)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
-}
-
-@Composable
-private fun ReassignOptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }
 
 /**

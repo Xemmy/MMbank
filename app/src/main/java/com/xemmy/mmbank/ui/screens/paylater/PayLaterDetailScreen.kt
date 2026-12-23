@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -26,7 +25,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +40,10 @@ import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.PickDateDialog
+import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -133,21 +134,22 @@ fun PayLaterDetailScreen(
         )
     }
     unpaying?.let { row ->
-        Confirm(
+        MMDialog(
             title = stringResource(R.string.pay_later_not_paid_title),
-            body = stringResource(R.string.pay_later_not_paid_body),
-            action = stringResource(R.string.pay_later_mark_not_paid),
-            onConfirm = { viewModel.undo(row.installment.id) },
+            text = stringResource(R.string.pay_later_not_paid_body),
+            confirmLabel = stringResource(R.string.pay_later_mark_not_paid),
+            onConfirm = { unpaying = null; viewModel.undo(row.installment.id) },
             onDismiss = { unpaying = null },
         )
     }
     if (confirmDelete) {
-        Confirm(
+        MMDialog(
             title = stringResource(R.string.pay_later_detail_delete_plan),
-            body = stringResource(R.string.pay_later_delete_body),
-            action = stringResource(R.string.bills_delete),
-            onConfirm = { viewModel.deletePlan(plan.id) },
+            text = stringResource(R.string.pay_later_delete_body),
+            confirmLabel = stringResource(R.string.bills_delete),
+            onConfirm = { confirmDelete = false; viewModel.deletePlan(plan.id) },
             onDismiss = { confirmDelete = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
 }
@@ -239,15 +241,4 @@ private fun PaymentRow(
             }
         }
     }
-}
-
-@Composable
-private fun Confirm(title: String, body: String, action: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(action) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-    )
 }

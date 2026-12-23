@@ -25,6 +25,7 @@ import com.xemmy.mmbank.domain.categorize.CategoryCoverage
 import com.xemmy.mmbank.domain.categorize.CategoryCoverage.Step
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMSpacing
@@ -84,7 +85,7 @@ fun CoverageScreen(
                     MMCard(Modifier.fillMaxWidth()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(typeRuleOffer(row, say), style = MaterialTheme.typography.bodyMedium)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            MMButtonRow {
                                 Button(onClick = { viewModel.acceptOffer(row) }) { Text(stringResource(R.string.coverage_always)) }
                                 TextButton(onClick = { viewModel.dismissOffer(row) }) { Text(stringResource(R.string.coverage_not_now)) }
                             }

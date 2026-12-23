@@ -1,6 +1,9 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -23,6 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
 import com.xemmy.mmbank.ui.util.stringResource
+
+/** How small a title may get: still larger than the text under it. */
+private const val MIN_TITLE_SP = 16f
 
 /**
  * Screen header. Tab roots (no [onBack]) get a large title that collapses on
@@ -48,7 +54,18 @@ fun MMTopBar(
         actionIconContentColor = c.textSecondary,
     )
     val titleContent: @Composable () -> Unit = {
-        Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // A long title, or large text, gets smaller letters before it loses any.
+        val size = LocalTextStyle.current.fontSize
+        Text(
+            title,
+            autoSize = if (size.isSp) {
+                TextAutoSize.StepBased(minFontSize = minOf(MIN_TITLE_SP, size.value).sp, maxFontSize = size, stepSize = 0.5.sp)
+            } else {
+                null
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
     if (onBack == null) {
         LargeTopAppBar(

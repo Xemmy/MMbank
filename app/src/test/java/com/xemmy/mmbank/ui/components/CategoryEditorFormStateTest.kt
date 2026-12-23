@@ -29,6 +29,13 @@ class CategoryEditorFormStateTest {
         assertFalse(CategoryEditorFormState(name = "Groceries", monthlyCapText = "12.34.56").isValid())
     }
 
+    /** The field says "Amount must be greater than 0", so Save has to agree. */
+    @Test
+    fun `a cap of nothing is a mistake, an empty one is no cap`() {
+        assertFalse(CategoryEditorFormState(name = "Groceries", monthlyCapText = "0").isValid())
+        assertTrue(CategoryEditorFormState(name = "Groceries", monthlyCapText = " ").isValid())
+    }
+
     @Test
     fun `capValue parses a trimmed numeric string`() {
         assertEquals(BigDecimal("100"), CategoryEditorFormState(monthlyCapText = " 100 ").capValue())

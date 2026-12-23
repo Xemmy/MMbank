@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -25,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -279,11 +279,11 @@ fun DebtPlannerScreen(
             item(key = "budget") {
                 OutlinedTextField(
                     value = state.budgetInput,
-                    onValueChange = viewModel::setBudget,
+                    onValueChange = { viewModel.setBudget(sanitizeMoneyInput(it)) },
                     label = { Text(stringResource(R.string.debt_planner_screen_monthly_budget_for_debts, base)) },
                     supportingText = { Text(stringResource(R.string.accounts_minimums_add_up_to, money(state.minimumBudget))) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = MMKeyboard.Decimal.last(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -342,15 +342,15 @@ private fun DebtRowCard(row: PlannerDebtRow, onApr: (String) -> Unit, onMinimum:
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = row.aprInput,
-                    onValueChange = onApr,
+                    onValueChange = { onApr(sanitizeMoneyInput(it)) },
                     label = { Text(stringResource(R.string.debt_planner_yearly_rate)) },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = MMKeyboard.Decimal,
                     modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = row.minimumInput,
-                    onValueChange = onMinimum,
+                    onValueChange = { onMinimum(sanitizeMoneyInput(it)) },
                     label = { Text(stringResource(R.string.debt_planner_monthly_minimum)) },
                     supportingText = if (c.minimumIsEstimate) {
                         { Text(stringResource(R.string.debt_planner_estimated)) }
@@ -358,7 +358,7 @@ private fun DebtRowCard(row: PlannerDebtRow, onApr: (String) -> Unit, onMinimum:
                         null
                     },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = MMKeyboard.Decimal.last(),
                     modifier = Modifier.weight(1f),
                 )
             }

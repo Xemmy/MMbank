@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.review.components
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.screens.transactions.signOf
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.messageText
 import com.xemmy.mmbank.R
@@ -37,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.parser.CategorySuggestion
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.review.ConfidenceLevel
@@ -115,8 +115,7 @@ fun TransactionDetailReviewCard(
 ) {
     val hidden = LocalHideBalances.current
     var smsExpanded by remember { mutableStateOf(false) }
-    val amountDisplay = (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
-        moneyLabel(transaction.amount, transaction.currencyCode, hidden)
+    val amountDisplay = signOf(transaction) + moneyLabel(transaction.amount, transaction.currencyCode, hidden)
 
     MMCard(modifier.fillMaxWidth()) {
         Column {
@@ -127,7 +126,7 @@ fun TransactionDetailReviewCard(
                             ?: stringResource(R.string.unknown_name),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(

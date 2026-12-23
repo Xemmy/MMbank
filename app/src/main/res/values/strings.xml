@@ -147,11 +147,7 @@
     <string name="transaction_editor_dialogs_display_name">Display name</string>
     <string name="transaction_editor_dialogs_reset_to_default">Reset to default</string>
     <string name="transaction_editor_dialogs_this_can_t_be_undone">This can\'t be undone.</string>
-    <string name="transaction_editor_dialogs_ignore_messages_containing">Ignore messages containing</string>
     <string name="transaction_editor_dialogs_must_appear_in_this_message">Must appear in this message (3+ characters)</string>
-    <string name="transaction_editor_dialogs_delete_ignore_similar">Delete &amp; ignore similar</string>
-    <string name="transaction_editor_dialogs_delete_ignore_containing">Delete &amp; ignore containing…</string>
-    <string name="transaction_editor_dialogs_delete_only">Delete only</string>
     <string name="insights_customize_insights">Customize Insights</string>
     <string name="insights_smart_insights">Smart insights</string>
     <string name="insights_plan_tools_title">Plan tools</string>
@@ -187,11 +183,11 @@
     <string name="accounts_adjust_balance">Adjust balance</string>
     <string name="accounts_use_a_negative_number_for">Use a negative number for money owed.</string>
     <string name="accounts_adjust">Adjust</string>
-    <string name="quick_split_dialog_payments_x">Payments (X)</string>
+    <string name="quick_split_dialog_payments_x">How many payments?</string>
     <string name="quick_split_dialog_other">Other</string>
     <string name="quick_split_dialog_number_of_payments">Number of payments</string>
     <string name="quick_split_dialog_this_charge_is">This charge is…</string>
-    <string name="quick_split_dialog_one_payment_of_x">One payment of X</string>
+    <string name="quick_split_dialog_one_payment_of_x">One of the payments</string>
     <string name="quick_split_dialog_the_full_price">The full price</string>
     <string name="quick_split_dialog_every">Every</string>
     <string name="quick_split_dialog_week">Week</string>
@@ -221,7 +217,7 @@
     <string name="dashboard_this_month">This month</string>
     <string name="dashboard_cash_flow">Cash flow ›</string>
     <string name="more_filters_dialog_more_filters">More filters</string>
-    <string name="more_filters_dialog_inbox_zero">Inbox Zero</string>
+    <string name="more_filters_dialog_inbox_zero">Needs review</string>
     <string name="more_filters_dialog_clear_all">Clear all</string>
     <string name="transaction_filter_bar_any_account">Any account</string>
     <string name="transaction_filter_bar_history_only">History only</string>
@@ -318,7 +314,6 @@
     <string name="quick_add_account_sheet_more_details">More details</string>
     <string name="unknown_account_suggestion_card_add_it">Add it</string>
     <string name="unknown_account_suggestion_card_it_s_an_account_i">It\'s an account I have</string>
-    <string name="unknown_account_suggestion_card_credit_limit_needed_to_start">Credit limit (needed to start matching the bank)</string>
     <string name="account_form_pasted_text">Pasted text</string>
     <string name="account_form_fill_fields">Fill fields</string>
     <string name="account_form_copy_details">Copy details</string>
@@ -365,7 +360,7 @@
     <string name="budgets_screen_budget_for">Budget for %1$s</string>
     <string name="budgets_screen_monthly_amount">Monthly amount (%1$s)</string>
     <string name="unknown_account_suggestion_card_add">Add %1$s</string>
-    <string name="unknown_account_suggestion_card_which_account_is">Which account is %1$s?</string>
+    <string name="unknown_account_suggestion_card_which_account_is">Where does %1$s belong?</string>
     <string name="accounts_screen_will_be_removed_from_your">“%1$s” will be removed from your accounts list. Its captured transactions are kept but unlinked from it.</string>
     <string name="debt_planner_screen_monthly_budget_for_debts">Monthly budget for debts (%1$s)</string>
     <string name="subscription_manual_ui_linked_to">Linked to %1$s</string>
@@ -545,7 +540,6 @@
     <string name="cd_period_label">Period: %1$s</string>
     <string name="cd_delete_digit">Delete digit</string>
     <string name="cd_loading">Loading</string>
-    <string name="cd_account_colour">Account colour %1$s</string>
     <string name="chart_no_data">%1$s: no data</string>
     <string name="chart_values_hidden">%1$s: values hidden</string>
     <string name="chart_highest">. Highest: %1$s</string>
@@ -892,8 +886,6 @@
     <string name="accounts_actual_balance">Actual balance (%1$s)</string>
     <string name="accounts_add_it_again_later_and_it_updates_what_y">Add it again later and it updates what you have instead of making a copy.</string>
     <string name="accounts_add_ons_early_settlement_notes">Add-ons / early-settlement notes</string>
-    <string name="accounts_adds_a_credit_of">Adds a credit of +</string>
-    <string name="accounts_adds_a_debit_of">Adds a debit of −</string>
     <string name="accounts_all_owed">%1$s (all owed)</string>
     <string name="accounts_already_matches_no_adjustment_needed">Already matches — no adjustment needed.</string>
     <string name="accounts_available">Available</string>
@@ -954,7 +946,6 @@
     <string name="accounts_matching">Matching</string>
     <string name="accounts_maturity">Maturity</string>
     <string name="accounts_maturity_date">Maturity date</string>
-    <string name="accounts_maturity_date_yyyy_mm_dd">Maturity date (YYYY-MM-DD)</string>
     <string name="accounts_messages_from">%1$s messages from %2$s</string>
     <string name="accounts_minimums_add_up_to">Minimums add up to %1$s.</string>
     <string name="accounts_moves_to_archived_out_of_your_lists_and">“%1$s” moves to Archived: out of your lists and pickers, history kept. You can restore it any time.</string>
@@ -1044,7 +1035,7 @@
     <string name="accounts_why_is_it_different">Why is it different?</string>
     <string name="accounts_you_already_have">You already have “%1$s”</string>
     <string name="accounts_you_have_no_account_to_add_it_to_add_it">You have no %1$s account to add it to. Add it as a new account instead.</string>
-    <string name="accounts_fx_tolerance_label">Foreign-charge price tolerance %1$s (blank = %2$s)</string>
+    <string name="accounts_fx_tolerance_label">Foreign-charge tolerance (%1$s)</string>
     <string name="accounts_profit_rate_pa_label">Profit rate %1$s p.a.</string>
     <string name="accounts_plan_paying_off_one">Plan paying off your debt</string>
     <string name="accounts_plan_paying_off_n">Plan paying off your %1$s debts</string>
@@ -1063,14 +1054,12 @@
     <string name="activity_any_source">Any source</string>
     <string name="activity_auto">auto</string>
     <string name="activity_before_i_started_tracking_mark_as_histor">Before I started tracking: mark as history only</string>
-    <string name="activity_captured_wrongly_you_can_also_stop_simil">Captured wrongly? You can also stop similar messages from being captured again.</string>
     <string name="activity_category">Category: %1$s  ✕</string>
     <string name="activity_category_and_more">%1$s + %2$s more</string>
     <string name="activity_counted_as_spent_or_received_so_it_shows">Counted as Spent or Received, so it shows in your totals.</string>
     <string name="activity_custom">Custom…</string>
     <string name="activity_date">Date</string>
     <string name="activity_date_time">Date &amp; time</string>
-    <string name="activity_delete_ignore">Delete &amp; ignore \"%1$s\"</string>
     <string name="activity_description_optional">Description (optional)</string>
     <string name="activity_direction_received">Received</string>
     <string name="activity_direction_spent">Spent</string>
@@ -1106,7 +1095,7 @@
     <string name="activity_no_transactions_match_your_filters">No transactions match your filters.</string>
     <string name="activity_not_selected">Not selected</string>
     <string name="activity_one_payment_reached_the_app_through_two">One payment was recorded twice: it reached the app through two apps (for example Messages and your bank\'s app), or you added it yourself and the bank\'s message came later. Merging keeps one row and moves the account balance back by the extra amount.</string>
-    <string name="activity_only_rows_still_needing_review">Only rows still needing review.</string>
+    <string name="activity_only_rows_still_needing_review">Only payments that are missing something.</string>
     <string name="activity_only_the_rows_you_ticked">Only the rows you ticked.</string>
     <string name="activity_range_all_time">All time</string>
     <string name="activity_range_past_30_days">Past 30 days</string>
@@ -1349,7 +1338,6 @@
     <string name="group_split_adjustment">Equally, then +/- each</string>
     <string name="group_field_percent">%1$s (%%)</string>
     <string name="group_field_adjustment">%1$s (+/-)</string>
-    <string name="group_field_amount">%1$s (%2$s)</string>
     <string name="goals_available">%1$s more came in than went out so far</string>
     <string name="cashback_net">Net cashback</string>
     <string name="cashback_a_month">%1$s a month</string>
@@ -1454,7 +1442,6 @@
         <item quantity="other">About %s months if everything you save goes here</item>
     </plurals>
     <string name="goals_target">Target amount</string>
-    <string name="goals_set_date">Set a target date</string>
     <string name="goals_target_date">Target date</string>
     <string name="goals_remove_date">Remove the date</string>
     <string name="goals_icon">Icon</string>
@@ -2517,4 +2504,51 @@
     <string name="afford_tight">Possible, but tight. You hold %1$s and %2$s; after %3$s only %4$s would remain, less than a typical month of needs.</string>
     <string name="afford_short">Not yet. You hold %1$s, but with %2$s, %3$s would leave you %4$s short before payday.</string>
     <string name="afford_no">Not from what you hold: %1$s is more than the %2$s in your cash and savings.</string>
+    <string name="cd_change_sign">Plus or minus</string>
+    <string name="colour_green">Green</string>
+    <string name="colour_orange_red">Orange red</string>
+    <string name="colour_sky_blue">Sky blue</string>
+    <string name="colour_yellow">Yellow</string>
+    <string name="colour_purple">Purple</string>
+    <string name="colour_pink">Pink</string>
+    <string name="colour_teal">Teal</string>
+    <string name="colour_light_green">Light green</string>
+    <string name="colour_brown">Brown</string>
+    <string name="colour_blue_grey">Blue grey</string>
+    <string name="colour_red">Red</string>
+    <string name="colour_violet">Violet</string>
+    <string name="colour_indigo">Indigo</string>
+    <string name="colour_turquoise">Turquoise</string>
+    <string name="colour_apple_green">Apple green</string>
+    <string name="colour_lime">Lime</string>
+    <string name="colour_orange">Orange</string>
+    <string name="colour_coral">Coral</string>
+    <string name="colour_light_brown">Light brown</string>
+    <string name="colour_grey">Grey</string>
+    <string name="colour_other">Colour</string>
+    <string name="merge_choose_first">Choose where it goes</string>
+    <string name="labels_merge_about">Its payments get the label you pick, then “%1$s” is deleted.</string>
+    <string name="cd_use_rule">Use the rule %1$s</string>
+    <string name="accounts_show_on_home">Show on Home</string>
+    <string name="accounts_due_day">Due day</string>
+    <string name="accounts_fx_tolerance_about">How far a subscription’s price in another currency may move and still be the same one. Empty means %1$s.</string>
+    <string name="group_shares_nobody">Tick at least one person.</string>
+    <string name="group_shares_fill">Fill in at least one share.</string>
+    <string name="group_shares_unreadable">One of the shares isn’t a number.</string>
+    <string name="group_shares_assigned">%1$s of %2$s shared out so far.</string>
+    <string name="group_shares_percent">The percentages come to %1$s, not %2$s.</string>
+    <string name="group_shares_changes">The changes must cancel out. They come to %1$s.</string>
+    <string name="group_shares_below_zero">Someone’s share would be below 0.</string>
+    <string name="accounts_adjust_adds">Adds an entry of %1$s to its history.</string>
+    <string name="accounts_limit_starts_matching">Needed to start from the bank’s own figure.</string>
+    <string name="delete_similar_title">And later messages like this one?</string>
+    <string name="delete_similar_keep">Keep adding them</string>
+    <string name="delete_similar_ignore">Ignore messages worded like it</string>
+    <string name="delete_similar_word">Ignore messages with a certain word</string>
+    <string name="delete_similar_word_label">Word or phrase</string>
+    <string name="accounts_quick_owed">What you owe</string>
+    <string name="accounts_quick_owed_about">A plain number, no minus. Leave it empty if you owe nothing.</string>
+    <string name="merge_field_outstanding">amount still owed</string>
+    <string name="accounts_ending_card">card %1$s</string>
+    <string name="accounts_ending_account">account %1$s</string>
 </resources>

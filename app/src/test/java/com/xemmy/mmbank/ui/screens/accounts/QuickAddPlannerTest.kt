@@ -61,6 +61,49 @@ class QuickAddPlannerTest {
         assertEquals(0L, created.id)
     }
 
+    /** "What you owe" is asked as people say it; typed 3000 used to become 3,000 of their own money. */
+    @Test
+    fun `what is owed on a card is kept below zero, however it is typed`() {
+        listOf("3,000", "-3000").forEach { typed ->
+            val plan = QuickAddPlanner.plan(input(name = "Visa", type = AccountType.CREDIT_CARD, balance = typed), emptyList(), emptyMap())
+            assertEquals(typed, 0, BigDecimal("-3000").compareTo((plan as QuickAddPlan.Create).account.openingBalance))
+        }
+        val nothing = QuickAddPlanner.plan(input(name = "Visa", type = AccountType.CREDIT_CARD, balance = "0"), emptyList(), emptyMap())
+        assertEquals(0, BigDecimal.ZERO.compareTo((nothing as QuickAddPlan.Create).account.openingBalance))
+        val unreadable = QuickAddPlanner.plan(input(name = "Visa", type = AccountType.CREDIT_CARD, balance = "lots"), emptyList(), emptyMap())
+        assertTrue(unreadable is QuickAddPlan.Invalid)
+    }
+
+    @Test
+    fun `an existing card is compared with what is owed`() {
+        val card = account(7, "Visa", type = AccountType.CREDIT_CARD, number = "4821")
+        val typed = input(name = "Visa", type = AccountType.CREDIT_CARD, balance = "500", digits = "4821")
+        assertFalse((QuickAddPlanner.plan(typed, listOf(card), mapOf(7L to BigDecimal("-500"))) as QuickAddPlan.Update).balanceDiffers)
+        val plan = QuickAddPlanner.plan(typed, listOf(card), mapOf(7L to BigDecimal("-200"))) as QuickAddPlan.Update
+        assertEquals(0, BigDecimal("-500").compareTo(plan.enteredBalance))
+        assertTrue(plan.balanceDiffers)
+    }
+
+    @Test
+    fun `what is owed on a loan is its outstanding amount, not a balance`() {
+        val typed = input(name = "Car loan", type = AccountType.LOAN, balance = "40,000", digits = "9911")
+        val created = (QuickAddPlanner.plan(typed, emptyList(), emptyMap()) as QuickAddPlan.Create).account
+        assertEquals(0, BigDecimal("40000").compareTo(created.outstandingBalance))
+        assertEquals(0, BigDecimal.ZERO.compareTo(created.openingBalance))
+        val draft = QuickAddPlanner.draftForFullForm(typed, "AED")
+        assertEquals(0, BigDecimal("40000").compareTo(draft.outstandingBalance))
+        assertEquals(0, BigDecimal.ZERO.compareTo(draft.openingBalance))
+
+        val loan = account(7, "Car loan", type = AccountType.LOAN, number = "9911").copy(outstandingBalance = BigDecimal("42000"))
+        val plan = QuickAddPlanner.plan(typed, listOf(loan), emptyMap()) as QuickAddPlan.Update
+        assertNull("no correction is posted to its balance", plan.enteredBalance)
+        assertEquals(0, BigDecimal("40000").compareTo(plan.merge.account.outstandingBalance))
+        assertTrue(plan.merge.changed)
+        assertTrue(QuickAddPlanner.summary(plan) { it.toPlainString() }.any { it == "Adds: amount still owed." })
+        val same = QuickAddPlanner.plan(typed.copy(balance = "42000"), listOf(loan), emptyMap()) as QuickAddPlan.Update
+        assertFalse(same.merge.changed)
+    }
+
     @Test
     fun `a blank balance creates with zero`() {
         val created = (QuickAddPlanner.plan(input(), emptyList(), emptyMap()) as QuickAddPlan.Create).account

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.components.PickDateRangeDialog
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -214,10 +215,12 @@ internal fun TransactionFilterBar(
     }
 
     if (customRangeOpen) {
-        CustomDateRangeDialog(
-            initial = f.dateRange as? DateRangeFilter.Custom,
+        val picked = f.dateRange as? DateRangeFilter.Custom
+        PickDateRangeDialog(
+            start = picked?.start,
+            end = picked?.end,
             onDismiss = { customRangeOpen = false },
-            onSelect = { start, end ->
+            onPick = { start, end ->
                 onDateRange(DateRangeFilter.Custom(start, end))
                 customRangeOpen = false
             },

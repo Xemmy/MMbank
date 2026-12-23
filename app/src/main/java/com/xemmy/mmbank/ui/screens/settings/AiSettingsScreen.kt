@@ -2,10 +2,13 @@ package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.Digits
@@ -31,8 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -141,7 +142,7 @@ private fun AiProviderSettings(
                 )
             },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardOptions = MMKeyboard.Whole.last(),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
@@ -193,6 +194,7 @@ private fun AiProviderSettings(
             },
             isError = !endpointValid,
             singleLine = true,
+            keyboardOptions = MMKeyboard.Address,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -204,6 +206,7 @@ private fun AiProviderSettings(
                 Text(stringResource(if (isLocal) R.string.ai_model_local_hint else R.string.ai_model_online_hint))
             },
             singleLine = true,
+            keyboardOptions = MMKeyboard.Exact.last(),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -214,16 +217,17 @@ private fun AiProviderSettings(
                 label = { Text(stringResource(R.string.ai_api_key)) },
                 supportingText = { Text(stringResource(R.string.ai_stored_encrypted_on_this_device)) },
                 singleLine = true,
+                keyboardOptions = MMKeyboard.Secret.last(),
                 visualTransformation = PasswordVisualTransformation(),
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MMButtonRow {
                 Button(onClick = viewModel::saveAiApiKey) { Text(stringResource(R.string.ai_save_key)) }
                 TextButton(onClick = viewModel::clearAiApiKey) { Text(stringResource(R.string.backup_diagnostics_clear), color = MaterialTheme.colorScheme.error) }
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        MMButtonRow {
             Button(onClick = viewModel::saveAiEndpoint) { Text(stringResource(R.string.preferences_save)) }
             MMOutlinedButton(onClick = viewModel::testAiConnection, enabled = !viewModel.aiTesting) {
                 Text(stringResource(if (viewModel.aiTesting) R.string.vm_testing else R.string.ai_test_connection))

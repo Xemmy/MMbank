@@ -1,6 +1,10 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.compose.foundation.layout.FlowRow
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
@@ -9,13 +13,8 @@ import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -27,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -93,17 +91,18 @@ fun QuickSplitDialog(
     val valid = count in PayLaterSchedule.MIN_COUNT..PayLaterSchedule.MAX_COUNT
     val split = if (valid) PayLaterSplit.fromCharge(charge, count, oneInstallment, cadence, zone, provider, plans = plans) else null
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.quick_split_dialog_split_with, provider)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = provider, onValueChange = { provider = it }, label = { Text(stringResource(R.string.ai_provider)) },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    singleLine = true, keyboardOptions = MMKeyboard.Name.last(), modifier = Modifier.fillMaxWidth(),
                 )
                 Text(stringResource(R.string.quick_split_dialog_payments_x), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PRESET_COUNTS.forEach { n ->
                         MMFilterChip(
                             label = "$n",
@@ -121,17 +120,17 @@ fun QuickSplitDialog(
                             count = otherText.toIntOrNull() ?: 0
                         },
                         label = { Text(stringResource(R.string.quick_split_dialog_number_of_payments)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = MMKeyboard.Whole.last(),
                         singleLine = true, modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Text(stringResource(R.string.quick_split_dialog_this_charge_is), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MMFilterChip(label = stringResource(R.string.quick_split_dialog_one_payment_of_x), selected = oneInstallment, onClick = { oneInstallment = true })
                     MMFilterChip(label = stringResource(R.string.quick_split_dialog_the_full_price), selected = !oneInstallment, onClick = { oneInstallment = false })
                 }
                 Text(stringResource(R.string.quick_split_dialog_every), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MMFilterChip(label = stringResource(R.string.quick_split_dialog_week), selected = cadence == PayLaterCadence.WEEKLY, onClick = { cadence = PayLaterCadence.WEEKLY })
                     MMFilterChip(label = stringResource(R.string.quick_split_dialog_2_weeks), selected = cadence == PayLaterCadence.BIWEEKLY, onClick = { cadence = PayLaterCadence.BIWEEKLY })
                     MMFilterChip(label = stringResource(R.string.quick_split_dialog_month), selected = cadence == PayLaterCadence.MONTHLY, onClick = { cadence = PayLaterCadence.MONTHLY })
@@ -166,10 +165,9 @@ fun QuickSplitDialog(
             TextButton(enabled = split != null, onClick = { split?.let { viewModel.create(it, onDismiss) } }) { Text(stringResource(R.string.splits_create)) }
         },
         dismissButton = {
-            Row {
-                TextButton(onClick = onMoreOptions) { Text(stringResource(R.string.quick_split_dialog_more_options)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
-            }
+            // Two buttons, not a row of two: the pop-up wraps what doesn't fit.
+            TextButton(onClick = onMoreOptions) { Text(stringResource(R.string.quick_split_dialog_more_options)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
         },
     )
 }

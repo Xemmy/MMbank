@@ -1,8 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -11,10 +9,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.stringResource
 
 // ---------------------------------------------------------------------------
@@ -41,6 +41,7 @@ fun BinanceSettingsScreen(
             onValueChange = { viewModel.apiKeyInput = it },
             label = { Text(stringResource(R.string.ai_api_key)) },
             singleLine = true,
+            keyboardOptions = MMKeyboard.Secret,
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
@@ -48,10 +49,11 @@ fun BinanceSettingsScreen(
             onValueChange = { viewModel.secretKeyInput = it },
             label = { Text(stringResource(R.string.binance_secret_key)) },
             singleLine = true,
+            keyboardOptions = MMKeyboard.Secret.last(),
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        MMButtonRow {
             Button(
                 onClick = viewModel::saveBinanceKeys,
                 enabled = viewModel.apiKeyInput.isNotBlank() && viewModel.secretKeyInput.isNotBlank(),

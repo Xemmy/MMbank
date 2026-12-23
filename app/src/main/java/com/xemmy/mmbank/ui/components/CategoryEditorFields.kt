@@ -2,21 +2,20 @@ package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -31,16 +30,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.advice.SpendKind
 import com.xemmy.mmbank.domain.advice.SpendKindResolver
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
-import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.EmojiInput
 import java.math.BigDecimal
 
 /** Hoisted state for [CategoryEditorFields] -- shared by [CategoryEditorDialog] and [CategoryPickerBottomSheet]'s create form. */
@@ -57,7 +57,7 @@ data class CategoryEditorFormState(
 /** Blank name, or a non-blank cap that fails to parse as a number. */
 fun CategoryEditorFormState.isValid(): Boolean {
     val cap = monthlyCapText.trim()
-    val capValid = cap.isBlank() || parseMoneyInput(cap) != null
+    val capValid = cap.isBlank() || (capValue()?.signum() ?: 0) > 0
     return name.isNotBlank() && capValid
 }
 
@@ -79,116 +79,89 @@ fun CategoryEditorFields(
     showSpendKind: Boolean = false,
 ) {
     var parentMenuOpen by remember { mutableStateOf(false) }
-    val capValue = state.capValue()
-    val capValid = state.monthlyCapText.isBlank() || capValue != null
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         OutlinedTextField(
             value = state.name,
             onValueChange = { onStateChange(state.copy(name = it)) },
             label = { Text(stringResource(R.string.categories_and_people_name)) },
             singleLine = true,
+            keyboardOptions = MMKeyboard.Name,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text(stringResource(R.string.goals_icon), style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.height(6.dp))
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            PRESET_ICONS.forEach { emoji ->
-                val selected = emoji == state.icon
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        )
-                        .clickable { onStateChange(state.copy(icon = emoji)) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(emoji, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        OutlinedTextField(
-            value = state.icon,
-            onValueChange = { onStateChange(state.copy(icon = it)) },
-            label = { Text(stringResource(R.string.category_type_emoji)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        Text(stringResource(R.string.accounts_colour), style = MaterialTheme.typography.labelMedium)
-        Spacer(Modifier.height(6.dp))
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            PRESET_COLORS.forEach { hex ->
-                val selected = hex == state.colorHex
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(categoryColor(hex))
-                        .clickable { onStateChange(state.copy(colorHex = hex)) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (selected) {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = stringResource(R.string.cd_selected),
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp),
-                        )
+        Labelled(stringResource(R.string.goals_icon)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PRESET_ICONS.forEach { emoji ->
+                    val selected = emoji == state.icon
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                            .selectable(selected = selected, role = Role.RadioButton, onClick = { onStateChange(state.copy(icon = emoji)) }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(emoji, style = MaterialTheme.typography.titleMedium)
                     }
                 }
             }
+        }
+        OutlinedTextField(
+            value = state.icon,
+            onValueChange = { onStateChange(state.copy(icon = EmojiInput.lastSymbol(it))) },
+            label = { Text(stringResource(R.string.category_type_emoji)) },
+            singleLine = true,
+            keyboardOptions = MMKeyboard.Name,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Labelled(stringResource(R.string.accounts_colour)) {
+            ColourSwatches(isSelected = { it == state.colorHex }, onSelect = { onStateChange(state.copy(colorHex = it)) })
         }
 
         if (showSpendKind) {
             val suggested = SpendKindResolver.fromName(state.name)
                 ?: state.parent?.let { SpendKindResolver.fromName(it.name) }
-            Text(stringResource(R.string.category_counts_as), style = MaterialTheme.typography.labelMedium)
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MMFilterChip(
-                    label = suggested?.let { stringResource(R.string.category_kind_auto_as, spendKindLabel(it)) } ?: stringResource(R.string.category_kind_auto),
-                    selected = state.spendKind == null,
-                    onClick = { onStateChange(state.copy(spendKind = null)) },
-                )
-                MMFilterChip(
-                    label = spendKindLabel(SpendKind.NEED),
-                    selected = state.spendKind == SpendKind.NEED,
-                    onClick = { onStateChange(state.copy(spendKind = SpendKind.NEED)) },
-                )
-                MMFilterChip(
-                    label = spendKindLabel(SpendKind.WANT),
-                    selected = state.spendKind == SpendKind.WANT,
-                    onClick = { onStateChange(state.copy(spendKind = SpendKind.WANT)) },
+            Labelled(stringResource(R.string.category_counts_as)) {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MMFilterChip(
+                        label = suggested?.let { stringResource(R.string.category_kind_auto_as, spendKindLabel(it)) } ?: stringResource(R.string.category_kind_auto),
+                        selected = state.spendKind == null,
+                        onClick = { onStateChange(state.copy(spendKind = null)) },
+                    )
+                    MMFilterChip(
+                        label = spendKindLabel(SpendKind.NEED),
+                        selected = state.spendKind == SpendKind.NEED,
+                        onClick = { onStateChange(state.copy(spendKind = SpendKind.NEED)) },
+                    )
+                    MMFilterChip(
+                        label = spendKindLabel(SpendKind.WANT),
+                        selected = state.spendKind == SpendKind.WANT,
+                        onClick = { onStateChange(state.copy(spendKind = SpendKind.WANT)) },
+                    )
+                }
+                Text(
+                    stringResource(R.string.category_kind_about),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
-                stringResource(R.string.category_kind_about),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
-        OutlinedTextField(
+        MoneyField(
             value = state.monthlyCapText,
-            onValueChange = { input -> onStateChange(state.copy(monthlyCapText = sanitizeMoneyInput(input))) },
-            label = { Text(stringResource(R.string.category_monthly_cap, currency)) },
-            supportingText = { Text(stringResource(R.string.category_monthly_cap_about, "80%")) },
-            singleLine = true,
-            isError = !capValid,
-            modifier = Modifier.fillMaxWidth(),
+            onValueChange = { onStateChange(state.copy(monthlyCapText = it)) },
+            label = stringResource(R.string.category_monthly_cap, currency),
+            supporting = stringResource(R.string.category_monthly_cap_about, "80%"),
+            imeAction = ImeAction.Done,
         )
 
         Box {
@@ -217,6 +190,15 @@ fun CategoryEditorFields(
                 }
             }
         }
+    }
+}
+
+/** A label and, close under it, what it names. */
+@Composable
+private fun Labelled(label: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        content()
     }
 }
 

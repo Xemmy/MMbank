@@ -4,14 +4,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,11 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.layout.ScreenLayout
 import com.xemmy.mmbank.domain.layout.SectionSpec
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
 import com.xemmy.mmbank.ui.designsystem.ReorderHandle
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -46,8 +44,9 @@ fun CustomizeLayoutSheet(
     onDismiss: () -> Unit,
 ) {
     val byId = remember(specs) { specs.associateBy { it.id } }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(title) },
         text = {
             Column {
@@ -57,7 +56,7 @@ fun CustomizeLayoutSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     items(layout.order, key = { it }) { id ->
@@ -69,24 +68,16 @@ fun CustomizeLayoutSheet(
                                 .animateItem()
                                 .fillMaxWidth()
                                 .liftWhileDragging(lifted)
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ReorderHandle(onMove = { onMove(id, it) }, onDragStateChange = { lifted = it })
-                            Column(Modifier.weight(1f).alpha(if (shown) 1f else 0.5f)) {
-                                Text(spec.name(rememberSay()), style = MaterialTheme.typography.titleMedium)
-                                if (!spec.removable) {
-                                    Text(
-                                        stringResource(R.string.layout_always_shown),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                            Switch(
+                            MMSwitchRow(
+                                spec.name(rememberSay()),
                                 checked = shown,
                                 onCheckedChange = { onToggle(id) },
                                 enabled = spec.removable,
+                                supporting = if (spec.removable) null else stringResource(R.string.layout_always_shown),
                             )
                         }
                         HorizontalDivider(Modifier.animateItem())

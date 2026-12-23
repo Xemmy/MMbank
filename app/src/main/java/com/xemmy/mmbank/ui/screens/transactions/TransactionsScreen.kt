@@ -1,6 +1,16 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.last
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.util.OnTabReselected
 import com.xemmy.mmbank.ui.util.backToTop
@@ -46,11 +56,8 @@ import androidx.compose.material.icons.filled.Label
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,7 +68,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -97,6 +103,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.AmountInput
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -105,7 +112,6 @@ import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.domain.filter.AccountFilter
 import com.xemmy.mmbank.domain.filter.ActivityDrillDown
 import com.xemmy.mmbank.domain.filter.ActivityFilters
-import com.xemmy.mmbank.domain.filter.DateRangeFilter
 import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.Category
@@ -879,7 +885,7 @@ private fun ExportDialog(
     onConfirm: (com.xemmy.mmbank.domain.export.ExportFormat) -> Unit,
 ) {
     var format by remember { mutableStateOf(initialFormat) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(R.plurals.export_transactions_title, count, count)) },
         text = {
@@ -890,26 +896,15 @@ private fun ExportDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 com.xemmy.mmbank.domain.export.ExportFormat.entries.forEach { option ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { format = option }
-                            .padding(vertical = 4.dp),
-                    ) {
-                        androidx.compose.material3.RadioButton(selected = format == option, onClick = { format = option })
-                        Column(Modifier.padding(start = 4.dp)) {
-                            Text(option.label, style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                when (option) {
-                                    com.xemmy.mmbank.domain.export.ExportFormat.CSV -> stringResource(R.string.export_csv_about)
-                                    com.xemmy.mmbank.domain.export.ExportFormat.JSON -> stringResource(R.string.export_json_about)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                    MMRadioRow(
+                        label = option.label,
+                        selected = format == option,
+                        onClick = { format = option },
+                        supporting = when (option) {
+                            com.xemmy.mmbank.domain.export.ExportFormat.CSV -> stringResource(R.string.export_csv_about)
+                            com.xemmy.mmbank.domain.export.ExportFormat.JSON -> stringResource(R.string.export_json_about)
+                        },
+                    )
                 }
                 Text(
                     stringResource(R.string.activity_the_file_is_not_encrypted_or_password_pr),
@@ -1007,10 +1002,14 @@ internal fun CompactSearchField(
     val colors = MMTheme.colors
     val shape = MaterialTheme.shapes.small
     var focused by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     BasicTextField(
         value = query,
         onValueChange = onQuery,
         singleLine = true,
+        // The list follows every letter, so the key only puts the keyboard away.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         textStyle = MaterialTheme.typography.bodySmall.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.textPrimary),
         modifier = modifier
@@ -1029,7 +1028,7 @@ internal fun CompactSearchField(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp),
+                    .padding(start = 12.dp, end = if (query.isEmpty()) 12.dp else 0.dp),
             ) {
                 Icon(
                     Icons.Filled.Search,
@@ -1050,14 +1049,17 @@ internal fun CompactSearchField(
                     innerTextField()
                 }
                 if (query.isNotEmpty()) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.cd_clear_search),
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clickable { onQuery("") },
-                        tint = colors.textSecondary,
-                    )
+                    Box(
+                        Modifier.size(40.dp).clickable(role = Role.Button) { onQuery("") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.cd_clear_search),
+                            modifier = Modifier.size(18.dp),
+                            tint = colors.textSecondary,
+                        )
+                    }
                 }
             }
         },
@@ -1077,47 +1079,6 @@ internal fun glassFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 internal fun sourceLabel(source: TransactionSource): String = stringResource(sourceLabelRes(source))
 
-/** Twin-calendar picker for an arbitrary inclusive Start→End window. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun CustomDateRangeDialog(
-    initial: DateRangeFilter.Custom?,
-    onDismiss: () -> Unit,
-    onSelect: (java.time.LocalDate, java.time.LocalDate) -> Unit,
-) {
-    // The Material picker works in UTC day-millis, so conversions stay in UTC.
-    fun java.time.LocalDate.toUtcMillis() =
-        atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
-    fun Long.toUtcDate() =
-        java.time.Instant.ofEpochMilli(this).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-
-    val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initial?.start?.toUtcMillis(),
-        initialSelectedEndDateMillis = initial?.end?.toUtcMillis(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = pickerState.selectedStartDateMillis != null &&
-                    pickerState.selectedEndDateMillis != null,
-                onClick = {
-                    val start = pickerState.selectedStartDateMillis
-                    val end = pickerState.selectedEndDateMillis
-                    if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
-                },
-            ) { Text(stringResource(R.string.transactions_apply)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-    ) {
-        DateRangePicker(
-            state = pickerState,
-            modifier = Modifier.weight(1f),
-            showModeToggle = false,
-        )
-    }
-}
-
 /** Min/max amount bounds; either side may be left blank for an open threshold. */
 @Composable
 internal fun AmountRangeDialog(
@@ -1126,15 +1087,16 @@ internal fun AmountRangeDialog(
     onDismiss: () -> Unit,
     onApply: (java.math.BigDecimal?, java.math.BigDecimal?) -> Unit,
 ) {
-    var minText by remember { mutableStateOf(currentMin?.toPlainString().orEmpty()) }
-    var maxText by remember { mutableStateOf(currentMax?.toPlainString().orEmpty()) }
-    val min = com.xemmy.mmbank.util.AmountInput.parse(minText)
-    val max = com.xemmy.mmbank.util.AmountInput.parse(maxText)
+    var minText by remember { mutableStateOf(currentMin?.let(AmountInput::fieldText).orEmpty()) }
+    var maxText by remember { mutableStateOf(currentMax?.let(AmountInput::fieldText).orEmpty()) }
+    val min = AmountInput.parse(minText)
+    val max = AmountInput.parse(maxText)
     val minValid = minText.isBlank() || min != null
     val maxValid = maxText.isBlank() || max != null
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.transactions_filter_by_amount)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1146,17 +1108,19 @@ internal fun AmountRangeDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = minText,
-                        onValueChange = { minText = it },
+                        onValueChange = { minText = sanitizeMoneyInput(it) },
                         label = { Text(stringResource(R.string.transactions_min)) },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Decimal,
                         isError = !minValid,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = maxText,
-                        onValueChange = { maxText = it },
+                        onValueChange = { maxText = sanitizeMoneyInput(it) },
                         label = { Text(stringResource(R.string.transactions_max)) },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Decimal.last(),
                         isError = !maxValid,
                         modifier = Modifier.weight(1f),
                     )

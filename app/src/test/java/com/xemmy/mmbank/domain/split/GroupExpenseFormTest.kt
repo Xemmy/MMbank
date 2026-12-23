@@ -61,6 +61,44 @@ class GroupExpenseFormTest {
         assertNull(GroupExpenseForm.parseFields(mapOf<Long?, String>(null to "10", 2L to "abc")))
     }
 
+    private val three = listOf<Long?>(null, 2L, 3L)
+    private fun shares(type: SplitType, total: String?, included: Set<Long?> = three.toSet(), vararg typed: Pair<Long?, String>) =
+        GroupExpenseForm.shares(type, total?.let(::BigDecimal), three, included, mapOf(*typed))
+
+    private fun assertOwed(expected: Map<Long?, String>, actual: GroupExpenseForm.Shares) {
+        val owed = (actual as GroupExpenseForm.Shares.Ready).owed
+        assertEquals(expected.keys, owed.keys)
+        expected.forEach { (id, amount) -> assertEquals("$id", 0, BigDecimal(amount).compareTo(owed.getValue(id))) }
+    }
+
+    @Test
+    fun `shares that add up are ready to save`() {
+        assertOwed(mapOf(null to "33.34", 2L to "33.33", 3L to "33.33"), shares(SplitType.EQUAL, "100"))
+        assertOwed(mapOf(null to "50", 3L to "50"), shares(SplitType.EQUAL, "100", setOf(null, 3L)))
+        assertOwed(mapOf(null to "60", 2L to "40"), shares(SplitType.EXACT, "100", three.toSet(), null to "60", 2L to "40", 3L to ""))
+        assertOwed(mapOf(null to "75", 2L to "25"), shares(SplitType.PERCENTAGE, "100", three.toSet(), null to "75", 2L to "25", 3L to "0"))
+        assertOwed(mapOf(null to "40", 2L to "20", 3L to "30"), shares(SplitType.ADJUSTMENT, "90", three.toSet(), null to "10", 2L to "-10"))
+    }
+
+    /** The form keeps Save off and says which of these it is; it used to say nothing. */
+    @Test
+    fun `shares that don't add up say why`() {
+        assertEquals(GroupExpenseForm.Shares.NoAmount, shares(SplitType.EQUAL, null))
+        assertEquals(GroupExpenseForm.Shares.Nobody, shares(SplitType.EQUAL, "100", emptySet()))
+        assertEquals(GroupExpenseForm.Shares.Nobody, shares(SplitType.EXACT, "100"))
+        assertEquals(GroupExpenseForm.Shares.Nobody, shares(SplitType.PERCENTAGE, "100", three.toSet(), null to "0"))
+        assertEquals(GroupExpenseForm.Shares.Unreadable, shares(SplitType.ADJUSTMENT, "100", three.toSet(), null to "-"))
+
+        val off = shares(SplitType.EXACT, "100", three.toSet(), null to "30", 2L to "40") as GroupExpenseForm.Shares.AmountsOff
+        assertEquals(0, BigDecimal("70").compareTo(off.assigned))
+        assertEquals(0, BigDecimal("100").compareTo(off.total))
+        val percent = shares(SplitType.PERCENTAGE, "100", three.toSet(), null to "50", 2L to "40,5") as GroupExpenseForm.Shares.PercentOff
+        assertEquals(0, BigDecimal("90.5").compareTo(percent.percent))
+        val changes = shares(SplitType.ADJUSTMENT, "90", three.toSet(), null to "10", 2L to "-4") as GroupExpenseForm.Shares.ChangesOff
+        assertEquals(0, BigDecimal("6").compareTo(changes.off))
+        assertEquals(GroupExpenseForm.Shares.BelowZero, shares(SplitType.ADJUSTMENT, "90", three.toSet(), null to "40", 2L to "-40"))
+    }
+
     @Test
     fun `an edit keeps the stored date and currency, a new expense takes the default`() {
         val stored = expense(7, "30", null, "EUR")

@@ -1,22 +1,18 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,6 +26,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.screens.accounts.accountTypeLabel
 import com.xemmy.mmbank.ui.screens.dashboard.AccountRow
@@ -55,8 +56,9 @@ fun ManageAccountsBottomSheet(
     onToggleNetWorth: (Account) -> Unit = {},
     onMove: (Account, Int) -> Unit = { _, _ -> },
 ) {
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.cd_manage_accounts)) },
         text = {
             if (accounts.isEmpty()) {
@@ -73,9 +75,7 @@ fun ManageAccountsBottomSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     items(accounts, key = { it.account.id }) { row ->
@@ -123,6 +123,7 @@ private fun ManageAccountRow(
                         value = draftName,
                         onValueChange = { draftName = it },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Name.last(),
                         label = { Text(stringResource(R.string.accounts_nickname)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -146,26 +147,19 @@ private fun ManageAccountRow(
                 row.balance.asMoneyOrMask(row.account.currencyCode, hidden),
                 style = MaterialTheme.typography.titleSmall,
             )
-            Spacer(Modifier.width(8.dp))
-            Switch(
-                checked = !row.account.hiddenFromDashboard,
-                onCheckedChange = { onToggleVisibility() },
-            )
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.accounts_count_in_net_worth),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Switch(checked = !row.account.excludeFromTotals, onCheckedChange = { onToggleNetWorth() })
-        }
+        MMSwitchRow(
+            stringResource(R.string.accounts_show_on_home),
+            checked = !row.account.hiddenFromDashboard,
+            onCheckedChange = { onToggleVisibility() },
+        )
+        MMSwitchRow(
+            stringResource(R.string.accounts_count_in_net_worth),
+            checked = !row.account.excludeFromTotals,
+            onCheckedChange = { onToggleNetWorth() },
+        )
         if (editing) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-            ) {
+            MMButtonRow(atEnd = true) {
                 TextButton(onClick = { draftName = row.account.name; editing = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
                 TextButton(
                     onClick = {

@@ -6451,3 +6451,42 @@ Not covered by CI:
 Also checked in the scratch harness: a backup, 50 payments deleted, and a restore that brought everything back.
 
 CI: runs 51349586837 (push) and 51349597731 (pull request) green; dev APK published.
+
+## 0.193.0 — Pop-ups and forms
+
+A test that used the app at random for thousands of steps kept freezing in two forms. Measuring why, and then looking at every pop-up, gave this release.
+
+**What was wrong**
+- The credit card form and the new-category form never stopped being laid out again (about 1,240 pieces of work every half second, for as long as they were open). Android measures a pop-up twice, at two widths; a field label that fits on one line at one width and wraps at the other asked for another round, for ever. It cost battery, and the form jumped by a few lines.
+- On a small phone, or with large text, the last fields of a long form had no height: "Monthly cap" was 33 dp high and the parent category 0 dp. The date-range picker's title was cut.
+- Touching beside a form, often just to put the keyboard away, closed it and lost what was typed. So did turning the phone, or the phone switching to dark at sunset.
+- Quick "Add an account" wanted a card's debt as a negative number, so 3000 typed as people say it became 3,000 of their own money.
+- Fields for amounts, days and card numbers opened the letters; on many fields the keyboard's bottom-right key did nothing.
+- Switches, tick boxes, colours and icons had small targets and no name for TalkBack.
+- Merging a category or a label happened on one tap, with no way back.
+- Two or three buttons in a row on a small phone: the last one was squeezed to a strip ("Not for me" on the Money coach was 20 dp wide and 281 dp high).
+
+**What changed: every pop-up**
+- One pop-up (`MMAlertDialog`): one width, a body that scrolls with a line where there is more, and forms that stay open until Cancel, Back or Save. Confirmations (`MMDialog`), one-line questions (`MMTextDialog`: the cursor is in the field, the old name is selected, Done saves) and date pickers (`DateDialogs`) are built on it.
+- Whole-row radio buttons, tick boxes and switches (`MMRadioRow`, `MMCheckRow`, `MMSwitchRow`), at least a finger high and read as one.
+- Turning the phone, dark mode and text size no longer rebuild the app (`configChanges`), so an open form stays as it is.
+- Buttons wrap whole (`MMButtonRow`), and a long title gets smaller letters before it is cut.
+- The right keyboard for every field (`MMKeyboard`), with Next or Done; passwords and keys are not learned by the keyboard; rule patterns are not "corrected". A comma is a decimal mark everywhere ("12,50").
+
+**What changed: single forms**
+- Account form: amounts with a ± button, the loan's end date picked from a calendar instead of typed as YYYY-MM-DD, the loan section next to the balance, named colours.
+- Add an account: "What you owe" for a card or a loan; a loan's figure is its outstanding amount.
+- Shared expenses: the form says why Save is off ("30 of 100 shared out so far", "The percentages come to 95%, not 100%"); 33.33 three times is accepted; a friend added while making a group is in it; saving an edit without touching the shares keeps them to the cent; a flag works as the group's icon.
+- Delete a payment: one Delete button, and a choice of what happens to later messages like it.
+- Merging a category or label: pick it, then press Merge.
+- A new account from bank messages starts with a name ("ADIB ••4821"). Budgets and quick add use the same form pop-up as the rest. Labels has the + button and the ⋮ menu of the other lists. Pay Later's quick split asks "How many payments?".
+- Adjust balance says in one sentence what it adds. "Remember for ..." is no longer offered on the app's own balance corrections, where it would have turned the next one into spending.
+- Leaving a screen while it works is no longer written to the error log.
+
+Tests:
+- `MoneyInputTest` (signed amounts, ±, decimal commas), `EmojiInputTest`, `GroupExpenseFormTest` and `SplitAllocatorTest` (why the shares don't add up, thirds and sevenths), `QuickAddPlannerTest` (what is owed on a card and on a loan), `ColourSwatchesTest`, `SideBySideTest`, `DiagnosticsTest`, `CategoryEditorFormStateTest`, `UnknownAccountSuggestionsTest` (the name to start from).
+- `DesignLintTest` fails on a raw dialog, date picker, radio button, tick box or switch in a screen, on a one-line field that doesn't say which keyboard it opens, on a form that closes when touched beside, and on two buttons in a plain Row.
+- In the scratch harness: both forms now settle within half a second (0 further changes, before about 1,240 pieces of work every half second). About 14,000 random actions with an inspector, on a normal phone, a small phone with large text, a tablet on its side and in Arabic: no crash and no freeze (one run stopped because the test tool itself scrolled a list that had just closed). Every pop-up those runs opened was looked at. In the real `MainActivity`, a half-typed bill survives turning the phone, dark mode and larger text.
+
+Not covered by CI:
+- How the pop-ups feel on a phone, above all with the keyboard open and with a phone's own font.

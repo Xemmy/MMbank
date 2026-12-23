@@ -22,6 +22,11 @@ private val titleStyle = TextStyle(
  * entirely — see [com.xemmy.mmbank.ui.util.AmountText] and [MetaLabel].
  */
 val ObsidianTypography = Typography(
+    // Only Material's calendar and clock use these; left out, they came in the phone's own font.
+    displayLarge = titleStyle.copy(fontSize = 52.sp, lineHeight = 60.sp),
+    displayMedium = titleStyle.copy(fontSize = 44.sp, lineHeight = 52.sp),
+    displaySmall = titleStyle.copy(fontSize = 36.sp, lineHeight = 44.sp),
+    headlineLarge = titleStyle.copy(fontSize = 32.sp, lineHeight = 40.sp),
     headlineMedium = titleStyle.copy(fontSize = 28.sp, lineHeight = 36.sp),
     headlineSmall = titleStyle,
     titleLarge = titleStyle,

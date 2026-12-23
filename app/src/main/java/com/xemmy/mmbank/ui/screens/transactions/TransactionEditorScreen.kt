@@ -1,5 +1,15 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.components.PickDateDialog
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
+import com.xemmy.mmbank.ui.designsystem.MMTextDialog
+import com.xemmy.mmbank.ui.designsystem.last
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.util.assignmentReason
@@ -23,22 +33,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,7 +58,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -76,11 +79,10 @@ import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.stringResource
-import java.time.Instant
+import com.xemmy.mmbank.util.AmountInput
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.launch
 
 /**
@@ -271,11 +273,11 @@ private fun EditorBody(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 OutlinedTextField(
                     value = form.amount,
-                    onValueChange = { form = form.copy(amount = it) },
+                    onValueChange = { form = form.copy(amount = sanitizeMoneyInput(it)) },
                     label = { Text(stringResource(R.string.subscription_manual_ui_amount)) },
                     textStyle = MaterialTheme.typography.headlineSmall,
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    keyboardOptions = MMKeyboard.Decimal,
                     isError = form.amount.isNotBlank() && form.amountValue == null,
                     modifier = Modifier.weight(if (transferMode) 1f else 0.62f),
                 )
@@ -285,6 +287,7 @@ private fun EditorBody(
                         onValueChange = { form = form.copy(currency = it.uppercase().take(CURRENCY_CODE_MAX_LENGTH)) },
                         label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Code,
                         modifier = Modifier.weight(0.38f),
                     )
                 }
@@ -294,6 +297,7 @@ private fun EditorBody(
                 onValueChange = { form = form.copy(merchant = it) },
                 label = { Text(if (transferMode) stringResource(R.string.activity_description_optional) else stringResource(R.string.activity_merchant_description_optional)) },
                 singleLine = true,
+                keyboardOptions = MMKeyboard.Name.last(),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -306,6 +310,7 @@ private fun EditorBody(
                 onValueChange = { form = form.copy(note = it) },
                 label = { Text(stringResource(R.string.transaction_editor_note_optional)) },
                 minLines = 2,
+                keyboardOptions = MMKeyboard.Sentence,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (!transferMode) {
@@ -387,13 +392,12 @@ private fun EditorBody(
 
             if (!transferMode) {
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.transaction_editor_exclude_from_analytics), style = MaterialTheme.typography.bodyLarge)
-                        Text(stringResource(R.string.transaction_editor_kept_in_the_ledger_hidden), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
-                    }
-                    Switch(checked = form.excludeFromStats, onCheckedChange = { form = form.copy(excludeFromStats = it) })
-                }
+                MMSwitchRow(
+                    stringResource(R.string.transaction_editor_exclude_from_analytics),
+                    checked = form.excludeFromStats,
+                    onCheckedChange = { form = form.copy(excludeFromStats = it) },
+                    supporting = stringResource(R.string.transaction_editor_kept_in_the_ledger_hidden),
+                )
             }
 
             if (existing != null) {
@@ -417,23 +421,13 @@ private fun EditorBody(
     }
 
     if (datePickerOpen) {
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = form.date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-        DatePickerDialog(
-            onDismissRequest = { datePickerOpen = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let { form = form.copy(date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
-                    datePickerOpen = false
-                }) { Text(stringResource(R.string.transaction_editor_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { datePickerOpen = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-        ) { DatePicker(state = pickerState) }
+        PickDateDialog(date = form.date, onPick = { form = form.copy(date = it) }, onDismiss = { datePickerOpen = false })
     }
     if (timePickerOpen) {
         val timeState = rememberTimePickerState(initialHour = form.time.hour, initialMinute = form.time.minute, is24Hour = true)
-        AlertDialog(
+        MMAlertDialog(
             onDismissRequest = { timePickerOpen = false },
-            text = { TimePicker(state = timeState) },
+            text = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TimePicker(state = timeState) } },
             confirmButton = {
                 TextButton(onClick = { form = form.copy(time = LocalTime.of(timeState.hour, timeState.minute)); timePickerOpen = false }) { Text(stringResource(R.string.transaction_editor_ok)) }
             },
@@ -457,12 +451,14 @@ private fun EditorBody(
         )
     }
     if (discardOpen) {
-        AlertDialog(
-            onDismissRequest = { discardOpen = false },
-            title = { Text(stringResource(R.string.transaction_editor_discard_changes)) },
-            text = { Text(stringResource(R.string.transaction_editor_what_you_entered_here_has)) },
-            confirmButton = { TextButton(onClick = { discardOpen = false; onClose() }) { Text(stringResource(R.string.transaction_editor_discard)) } },
-            dismissButton = { TextButton(onClick = { discardOpen = false }) { Text(stringResource(R.string.transaction_editor_keep_editing)) } },
+        MMDialog(
+            title = stringResource(R.string.transaction_editor_discard_changes),
+            text = stringResource(R.string.transaction_editor_what_you_entered_here_has),
+            confirmLabel = stringResource(R.string.transaction_editor_discard),
+            onConfirm = { discardOpen = false; onClose() },
+            onDismiss = { discardOpen = false },
+            kind = DialogKind.DESTRUCTIVE,
+            dismissLabel = stringResource(R.string.transaction_editor_keep_editing),
         )
     }
     if (deleteOpen && existing != null) {
@@ -506,16 +502,11 @@ internal fun LabelPicker(
         }
     }
     if (creating) {
-        AlertDialog(
-            onDismissRequest = { creating = false },
-            title = { Text(stringResource(R.string.transaction_editor_new_label)) },
-            text = {
-                OutlinedTextField(value = newName, onValueChange = { newName = it }, label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true)
-            },
-            confirmButton = {
-                TextButton(enabled = newName.isNotBlank(), onClick = { onCreate(newName); newName = ""; creating = false }) { Text(stringResource(R.string.categories_and_people_add)) }
-            },
-            dismissButton = { TextButton(onClick = { creating = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMTextDialog(
+            title = stringResource(R.string.transaction_editor_new_label),
+            confirmLabel = stringResource(R.string.categories_and_people_add),
+            onConfirm = { onCreate(it); creating = false },
+            onDismiss = { creating = false },
         )
     }
 }
@@ -569,17 +560,17 @@ private fun TransferSection(
     if (form.crossCurrency(accounts, isEdit)) {
         OutlinedTextField(
             value = form.toAmount,
-            onValueChange = { onChange(form.copy(toAmount = it)) },
+            onValueChange = { onChange(form.copy(toAmount = sanitizeMoneyInput(it))) },
             label = { Text(stringResource(R.string.activity_amount_received, to?.currencyCode.orEmpty())) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = MMKeyboard.Decimal.last(),
             isError = form.toAmount.isNotBlank() && form.toAmountValue == null,
             modifier = Modifier.fillMaxWidth(),
         )
     }
     if (from == null || to == null) {
         Text(stringResource(R.string.transaction_editor_whose_account_is_the_other), style = MaterialTheme.typography.labelLarge)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        MMButtonRow {
             MMFilterChip(
                 label = stringResource(R.string.activity_mine_not_tracked),
                 selected = form.outside == TransferLegs.OutsideParty.MY_OTHER_ACCOUNT,
@@ -635,7 +626,7 @@ private fun AiPasteSection(
                 scope.launch {
                     val fill = viewModel.parseWithAi(raw)
                     if (fill != null) {
-                        onFill(fill.amount.stripTrailingZeros().toPlainString(), fill.currency, fill.merchant.orEmpty(), TransactionKind.defaultFor(fill.direction))
+                        onFill(AmountInput.fieldText(fill.amount), fill.currency, fill.merchant.orEmpty(), TransactionKind.defaultFor(fill.direction))
                     } else {
                         error = parseFailed
                     }

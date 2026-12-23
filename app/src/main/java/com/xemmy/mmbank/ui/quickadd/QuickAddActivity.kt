@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +44,10 @@ import androidx.lifecycle.lifecycleScope
 import com.xemmy.mmbank.MMBankApp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.usecase.QuickAdd
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.theme.MMbankTheme
 import com.xemmy.mmbank.ui.util.stringResource
@@ -121,9 +123,10 @@ private fun QuickAddSheet(
         }
     }
 
-    // A scrim over the launcher: tapping outside the card dismisses, like a dialog.
+    // A scrim over the launcher: tapping outside the card dismisses it, unless something was typed.
+    val empty = amount.isBlank() && merchant.isBlank()
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(onClick = onCancel),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable(enabled = empty, onClick = onCancel),
         contentAlignment = Alignment.Center,
     ) {
         // Clear of the keyboard: on Android 15 the window no longer shrinks for it by itself,
@@ -156,11 +159,11 @@ private fun QuickAddSheet(
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     label = { Text(stringResource(R.string.activity_merchant_description_optional)) },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardOptions = MMKeyboard.Name.last(),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                MMButtonRow(atEnd = true) {
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
                     Button(enabled = !saving, onClick = save) { Text(stringResource(R.string.preferences_save)) }
                 }

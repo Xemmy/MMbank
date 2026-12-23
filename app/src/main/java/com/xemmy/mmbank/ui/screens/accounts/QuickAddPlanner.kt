@@ -10,12 +10,15 @@ import com.xemmy.mmbank.domain.model.AccountType
 import java.math.BigDecimal
 import java.math.RoundingMode
 
-/** What the quick-add sheet collects, as typed. */
+/** What the quick-add form collects, as typed. */
 internal data class QuickAddInput(
     val type: AccountType = AccountType.CHECKING,
     val name: String = "",
     val currency: String = "",
-    /** The balance the bank (or wallet) shows right now; blank = not entered. */
+    /**
+     * The balance the bank (or wallet) shows right now; blank = not entered. For a card or a loan it
+     * is what is owed, as a plain number: [QuickAddPlanner] gives it its sign.
+     */
     val balance: String = "",
     /** Last digits of the account or card; optional, but the strongest way to recognise it later. */
     val lastDigits: String = "",
@@ -66,13 +69,29 @@ private fun BigDecimal.money(): BigDecimal = setScale(2, RoundingMode.HALF_UP)
 
 internal object QuickAddPlanner {
 
+    /**
+     * The balance as the app keeps it. The form used to ask for a card's debt as a negative number, and
+     * 3000 typed as people say it became 3,000 of their own. A loan's figure isn't a balance at all: it
+     * is what is still owed ([owedOnLoan]).
+     */
+    fun entered(input: QuickAddInput): BigDecimal? = when {
+        input.balance.isBlank() || input.type.isLoan() -> null
+        input.type.isCreditCard() -> parseMoneyInput(input.balance)?.abs()?.negate()
+        else -> parseMoneyInput(input.balance)
+    }
+
+    private fun owedOnLoan(input: QuickAddInput): BigDecimal? =
+        if (input.type.isLoan()) parseMoneyInput(input.balance)?.abs() else null
+
     private fun toFormInput(input: QuickAddInput): AccountFormInput {
         val digits = Digits.only(input.lastDigits)
         return AccountFormInput(
             name = input.name,
             type = input.type,
             currency = input.currency,
-            openingBalance = input.balance,
+            // Something typed that can't be read goes through as it is, so the form can say so.
+            openingBalance = entered(input)?.toPlainString() ?: if (input.type.isLoan()) "" else input.balance,
+            outstanding = if (input.type.isLoan()) input.balance else "",
             accountNumber = input.accountNumber.ifBlank { digits },
             // Card endings are only kept for types that have cards; the number covers the rest.
             cardEndings = if (input.accountNumber.isNotBlank()) digits else "",
@@ -93,7 +112,8 @@ internal object QuickAddPlanner {
             name = input.name.trim(),
             type = input.type,
             currencyCode = input.currency.trim().uppercase().ifEmpty { fallbackCurrency },
-            openingBalance = parseMoneyInput(input.balance) ?: BigDecimal.ZERO,
+            openingBalance = entered(input) ?: BigDecimal.ZERO,
+            outstandingBalance = owedOnLoan(input),
             accountNumber = form.accountNumber.trim().ifEmpty { null },
             cardEndings = if (input.type.hasCards()) AccountFormValidator.normalizeCardEndings(form.cardEndings) else null,
             bankName = input.bankName.trim().ifEmpty { null },
@@ -112,12 +132,11 @@ internal object QuickAddPlanner {
         val errors = AccountFormValidator.errors(form)
         if (errors.isNotEmpty()) return QuickAddPlan.Invalid(errors)
         val draft = AccountFormValidator.apply(Account(name = "", type = input.type, currencyCode = "AED"), form)
-        val entered = if (input.balance.isBlank()) null else parseMoneyInput(input.balance)
 
         return when (val found = AccountUpsertResolver.resolve(AccountUpsertResolver.draftOf(draft), accounts)) {
             AccountUpsertResolver.Result.New -> QuickAddPlan.Create(draft)
             is AccountUpsertResolver.Result.Ambiguous -> QuickAddPlan.Choose(found.accounts, found.matchedOn, draft)
-            is AccountUpsertResolver.Result.Existing -> updateOf(found.account, found.matchedOn, draft, entered, balances)
+            is AccountUpsertResolver.Result.Existing -> updateOf(found.account, found.matchedOn, draft, entered(input), balances)
         }
     }
 
@@ -136,11 +155,18 @@ internal object QuickAddPlanner {
         } else {
             AccountUpsertResolver.Strength.STRONG
         },
-        merge = AccountMerge.merge(existing, draft),
+        merge = withLoanFigure(AccountMerge.merge(existing, draft), draft),
         currentBalance = balances[existing.id] ?: existing.openingBalance,
         enteredBalance = entered,
         draft = draft,
     )
+
+    /** What is still owed on a loan is a figure that changes, so the one typed now replaces the old one. */
+    private fun withLoanFigure(merge: AccountMerge.Result, draft: Account): AccountMerge.Result {
+        val owed = draft.outstandingBalance ?: return merge
+        if (!merge.account.type.isLoan() || merge.account.outstandingBalance?.compareTo(owed) == 0) return merge
+        return merge.copy(account = merge.account.copy(outstandingBalance = owed), filled = merge.filled + AccountMerge.OUTSTANDING)
+    }
 
     /**
      * The duplicate guard for the full form's Save: null when [saved] is fine

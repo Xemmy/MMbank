@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.auth.PinPad
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.stringResource
 
@@ -82,16 +84,13 @@ fun SecurityPinSection(
         )
     }
     if (confirmRemove) {
-        AlertDialog(
-            onDismissRequest = { confirmRemove = false },
-            title = { Text(stringResource(R.string.security_pin_section_remove_the_app_pin)) },
-            text = {
-                Text(stringResource(R.string.security_remove_pin_about))
-            },
-            confirmButton = {
-                TextButton(onClick = { confirmRemove = false; onRemovePin() }) { Text(stringResource(R.string.categories_and_people_remove)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.security_pin_section_remove_the_app_pin),
+            text = stringResource(R.string.security_remove_pin_about),
+            confirmLabel = stringResource(R.string.categories_and_people_remove),
+            onConfirm = { confirmRemove = false; onRemovePin() },
+            onDismiss = { confirmRemove = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
 }
@@ -102,7 +101,7 @@ private fun SetPinDialog(onDone: (String) -> Unit, onDismiss: () -> Unit) {
     var first by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val mismatch = stringResource(R.string.security_pin_mismatch)
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },

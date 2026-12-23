@@ -1,23 +1,21 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MoneyField
+import com.xemmy.mmbank.ui.designsystem.SignedMoneyField
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.Digits
-
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -32,9 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
 import com.xemmy.mmbank.domain.model.Account
-import com.xemmy.mmbank.ui.designsystem.MMBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.theme.MMTheme
 import java.math.BigDecimal
 
@@ -47,7 +45,7 @@ import java.math.BigDecimal
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun QuickAddAccountSheet(
+internal fun QuickAddAccountDialog(
     defaultCurrency: String,
     hidden: Boolean,
     plan: (QuickAddInput) -> QuickAddPlan,
@@ -63,73 +61,90 @@ internal fun QuickAddAccountSheet(
     var pending by remember { mutableStateOf<QuickAddPlan?>(null) }
     val say = rememberSay()
     val errors = AccountFormValidator.errors(AccountFormInput(input.name, input.type, input.currency, input.balance), say)
-    val owed = input.type.isCreditCard() || input.type.isLoan()
 
-    MMBottomSheet(onDismiss = onDismiss, skipPartiallyExpanded = true) {
-        Column(
-            Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 16.dp)
-                .navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(stringResource(R.string.quick_add_account_sheet_add_an_account), style = MaterialTheme.typography.titleLarge, color = MMTheme.colors.textPrimary)
-            Text(
-                stringResource(R.string.accounts_add_it_again_later_and_it_updates_what_y),
-                style = MaterialTheme.typography.bodySmall,
-                color = MMTheme.colors.textSecondary,
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                com.xemmy.mmbank.domain.model.AccountType.entries.forEach { type ->
-                    MMFilterChip(label = accountTypeLabel(type, say), selected = type == input.type, onClick = { input = input.copy(type = type) })
+    MMAlertDialog(
+        onDismissRequest = onDismiss,
+        form = true,
+        title = { Text(stringResource(R.string.quick_add_account_sheet_add_an_account)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    stringResource(R.string.accounts_add_it_again_later_and_it_updates_what_y),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MMTheme.colors.textSecondary,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    com.xemmy.mmbank.domain.model.AccountType.entries.forEach { type ->
+                        MMFilterChip(
+                            label = accountTypeLabel(type, say),
+                            selected = type == input.type,
+                            onClick = {
+                                // What is owed has no minus, so one typed for a balance goes.
+                                val typed = if (type.isOwed()) sanitizeMoneyInput(input.balance) else input.balance
+                                input = input.copy(type = type, balance = typed)
+                            },
+                        )
+                    }
                 }
-            }
-            OutlinedTextField(
-                value = input.name,
-                onValueChange = { input = input.copy(name = it) },
-                label = { Text(stringResource(R.string.categories_and_people_name)) },
-                isError = showErrors && errors.containsKey(AccountField.NAME),
-                supportingText = (if (showErrors) errors[AccountField.NAME] else null)?.let { { Text(it) } },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    value = input.name,
+                    onValueChange = { input = input.copy(name = it) },
+                    label = { Text(stringResource(R.string.categories_and_people_name)) },
+                    isError = showErrors && errors.containsKey(AccountField.NAME),
+                    supportingText = (if (showErrors) errors[AccountField.NAME] else null)?.let { { Text(it) } },
+                    singleLine = true,
+                    keyboardOptions = MMKeyboard.Name,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (input.type.isOwed()) {
+                    MoneyField(
+                        value = input.balance,
+                        onValueChange = { input = input.copy(balance = it) },
+                        label = stringResource(R.string.accounts_quick_owed),
+                        currencyCode = input.currency.trim().ifEmpty { null },
+                        allowZero = true,
+                        supporting = stringResource(R.string.accounts_quick_owed_about),
+                    )
+                } else {
+                    SignedMoneyField(
+                        value = input.balance,
+                        onValueChange = { input = input.copy(balance = it) },
+                        label = stringResource(R.string.quick_add_account_sheet_current_balance),
+                        currencyCode = input.currency.trim().ifEmpty { null },
+                        supporting = stringResource(R.string.accounts_what_it_shows_right_now),
+                        isError = showErrors && errors.containsKey(AccountField.OPENING),
+                    )
+                }
                 OutlinedTextField(
                     value = input.currency,
                     onValueChange = { input = input.copy(currency = it.uppercase().take(3)) },
                     label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
                     isError = showErrors && errors.containsKey(AccountField.CURRENCY),
+                    supportingText = (if (showErrors) errors[AccountField.CURRENCY] else null)?.let { { Text(it) } },
                     singleLine = true,
-                    modifier = Modifier.weight(0.4f),
+                    keyboardOptions = MMKeyboard.Code,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    value = input.balance,
-                    onValueChange = { input = input.copy(balance = it) },
-                    label = { Text(stringResource(R.string.quick_add_account_sheet_current_balance)) },
-                    isError = showErrors && errors.containsKey(AccountField.OPENING),
-                    supportingText = { Text(if (owed) stringResource(R.string.accounts_negative_what_you_owe) else stringResource(R.string.accounts_what_it_shows_right_now)) },
+                    value = input.lastDigits,
+                    onValueChange = { input = input.copy(lastDigits = Digits.only(it).take(24)) },
+                    label = { Text(stringResource(R.string.quick_add_account_sheet_last_digits_optional)) },
+                    supportingText = { Text(stringResource(R.string.quick_add_account_sheet_lets_the_app_recognise_it)) },
                     singleLine = true,
-                    modifier = Modifier.weight(0.6f),
+                    keyboardOptions = MMKeyboard.Whole.last(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                MMButtonRow {
+                    MMOutlinedButton(onClick = { showPaste = true }) { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details)) }
+                    MMOutlinedButton(onClick = { onMoreDetails(QuickAddPlanner.draftForFullForm(input, defaultCurrency)) }) {
+                        Text(stringResource(R.string.quick_add_account_sheet_more_details))
+                    }
+                }
             }
-            OutlinedTextField(
-                value = input.lastDigits,
-                onValueChange = { input = input.copy(lastDigits = Digits.only(it).take(24)) },
-                label = { Text(stringResource(R.string.quick_add_account_sheet_last_digits_optional)) },
-                supportingText = { Text(stringResource(R.string.quick_add_account_sheet_lets_the_app_recognise_it)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                MMOutlinedButton(onClick = { showPaste = true }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details)) }
-                MMOutlinedButton(
-                    onClick = { onMoreDetails(QuickAddPlanner.draftForFullForm(input, defaultCurrency)) },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.quick_add_account_sheet_more_details)) }
-            }
-            Button(
-                modifier = Modifier.fillMaxWidth(),
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        confirmButton = {
+            TextButton(
                 onClick = {
                     when (val result = plan(input)) {
                         is QuickAddPlan.Invalid -> showErrors = true
@@ -141,8 +156,8 @@ internal fun QuickAddAccountSheet(
                     }
                 },
             ) { Text(stringResource(R.string.preferences_save)) }
-        }
-    }
+        },
+    )
 
     if (showPaste) {
         PasteDetailsDialog(
@@ -183,8 +198,7 @@ internal fun QuickAddAccountSheet(
             lines = listOf(stringResource(R.string.accounts_several_accounts_match_the_you_typed, p.matchedOn.label(rememberSay()))),
             actions = p.accounts.map { account ->
                 DuplicateAction(stringResource(R.string.accounts_update, account.name), primary = true) {
-                    val entered = if (input.balance.isBlank()) null else parseMoneyInput(input.balance)
-                    onUpdate(planUpdateOf(p, account, entered), true)
+                    onUpdate(planUpdateOf(p, account, QuickAddPlanner.entered(input)), true)
                     pending = null
                     onDismiss()
                 }
@@ -230,7 +244,7 @@ internal fun DuplicateAccountDialog(
     actions: List<DuplicateAction>,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onCancel,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = {

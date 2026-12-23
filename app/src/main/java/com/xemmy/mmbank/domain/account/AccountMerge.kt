@@ -98,6 +98,9 @@ object AccountMerge {
 
     private const val CARD_ENDING = "card ending "
 
+    /** What is still owed on a loan, filled in by whoever has the newer figure. */
+    const val OUTSTANDING = "amount still owed"
+
     /** The name of a field in [Result.filled] or [Conflict.field], in the app language. */
     fun fieldName(field: String, say: Say = Say.English): String = when (field) {
         "bank name" -> say("merge_field_bank_name", "bank name")
@@ -108,6 +111,7 @@ object AccountMerge {
         "notes" -> say("merge_field_notes", "notes")
         "type" -> say("merge_field_type", "type")
         "currency" -> say("merge_field_currency", "currency")
+        OUTSTANDING -> say("merge_field_outstanding", "amount still owed")
         else ->
             if (field.startsWith(CARD_ENDING)) {
                 say("merge_field_card_ending", "card ending %1\$s", field.removePrefix(CARD_ENDING))

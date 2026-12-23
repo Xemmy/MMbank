@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.util.OnTabReselected
 import com.xemmy.mmbank.ui.util.backToTop
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -452,7 +454,7 @@ private fun CardsDueCard(
                 Modifier
                     .fillMaxWidth()
                     .clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpen(card.accountId) }
-                    .padding(vertical = MMSpacing.xs),
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -542,7 +544,7 @@ private fun OnboardingCard(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            MMButtonRow(atEnd = true) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_dismiss)) }
                 checklist.next?.let { next ->
                     TextButton(onClick = { onAct(next.id) }) { Text(stringResource(R.string.dashboard_do_this)) }

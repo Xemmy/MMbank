@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.splits
 
+import androidx.compose.ui.text.input.ImeAction
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,8 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -51,15 +50,23 @@ import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMCheckRow
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.designsystem.MoneyField
+import com.xemmy.mmbank.ui.designsystem.MoneySegment
 import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
+import com.xemmy.mmbank.ui.designsystem.SignedMoneyField
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneySlot
+import com.xemmy.mmbank.ui.designsystem.text
 import com.xemmy.mmbank.ui.designsystem.withMoney
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -428,7 +435,7 @@ private fun ExpenseDialog(
     ) -> Unit,
 ) {
     var description by remember { mutableStateOf(existing?.description ?: "") }
-    var amountText by remember { mutableStateOf(existing?.amount?.toPlainString() ?: "") }
+    var amountText by remember { mutableStateOf(existing?.amount?.let(AmountInput::fieldText).orEmpty()) }
     var paidBy by remember { mutableStateOf(existing?.paidByFriendId) }
     var paidByMenuOpen by remember { mutableStateOf(false) }
     // A settlement isn't offered as a pick below (see the dropdown's fixed
@@ -449,62 +456,41 @@ private fun ExpenseDialog(
     // Which participants are included in an EQUAL split; per-participant text
     // for EXACT (amount)/PERCENTAGE (percent)/ADJUSTMENT (+/- amount) --
     // entering nothing (or 0) for a participant just leaves them out.
-    var includedInEqual by remember(participants) {
-        mutableStateOf(if (existing != null) existingSplitByParticipant.keys else participants.toSet())
-    }
+    val storedIncluded = remember(participants) { if (existing != null) existingSplitByParticipant.keys else participants.toSet() }
+    var includedInEqual by remember(participants) { mutableStateOf(storedIncluded) }
     // Only pre-fills from the split type the expense actually used -- picking
     // a different type while editing starts that type's fields blank, same
     // as a brand-new expense, rather than guessing at a cross-type mapping.
-    var fieldValues by remember(participants, splitType) {
-        mutableStateOf(
-            if (existing != null && splitType == existing.splitType) {
-                val derived = when (splitType) {
-                    SplitType.PERCENTAGE -> SplitAllocator.derivePercentages(
-                        existing.amount,
-                        existingSplitByParticipant.mapValues { it.value.owedAmount },
-                    ).mapValues { it.value.toString() }
-                    SplitType.ADJUSTMENT -> SplitAllocator.deriveAdjustments(
-                        existing.amount,
-                        participants,
-                        existingSplitByParticipant.mapValues { it.value.owedAmount },
-                    ).mapValues { it.value.toPlainString() }
-                    else -> existingSplitByParticipant.mapValues { it.value.owedAmount.toPlainString() }
-                }
-                participants.associateWith { derived[it] ?: "" }
-            } else {
-                participants.associateWith { "" }
+    val storedFields = remember(participants, splitType) {
+        if (existing != null && splitType == existing.splitType) {
+            val owed = existingSplitByParticipant.mapValues { it.value.owedAmount }
+            val shown = when (splitType) {
+                SplitType.PERCENTAGE -> SplitAllocator.derivePercentages(existing.amount, owed).mapValues { AmountInput.fieldText(it.value) }
+                SplitType.ADJUSTMENT ->
+                    SplitAllocator.deriveAdjustments(existing.amount, participants, owed).mapValues { AmountInput.fieldText(it.value) }
+                else -> owed.mapValues { AmountInput.fieldText(it.value) }
             }
-        )
-    }
-
-    val amount = com.xemmy.mmbank.util.AmountInput.parse(amountText)?.takeIf { it.signum() > 0 }
-
-    val splits: Map<Long?, BigDecimal>? = amount?.let { total ->
-        when (splitType) {
-            SplitType.EQUAL -> {
-                val chosen = participants.filter { it in includedInEqual }
-                if (chosen.isEmpty()) null else SplitAllocator.splitEqually(total, chosen)
-            }
-            // Read like every other amount field ("12,50"); a filled-in field that doesn't parse
-            // leaves splits null, so Save stays off instead of saving an equal split.
-            SplitType.EXACT -> GroupExpenseForm.parseFields(fieldValues)?.let { parsed ->
-                SplitAllocator.splitByExactAmounts(total, parsed.filterValues { it.signum() > 0 })
-            }
-            SplitType.PERCENTAGE -> GroupExpenseForm.parseFields(fieldValues)?.let { parsed ->
-                SplitAllocator.splitByPercentages(
-                    total,
-                    parsed.filterValues { it.signum() > 0 }.mapValues { it.value.toDouble() },
-                )
-            }
-            SplitType.ADJUSTMENT -> GroupExpenseForm.parseFields(fieldValues)?.let { parsed ->
-                SplitAllocator.splitByAdjustments(total, participants, parsed)
-            }
-            SplitType.SETTLEMENT -> null // never offered here -- settlements are recorded from the Settle up section
+            participants.associateWith { shown[it].orEmpty() }
+        } else {
+            participants.associateWith { "" }
         }
     }
+    var fieldValues by remember(participants, splitType) { mutableStateOf(storedFields) }
 
-    AlertDialog(
+    val amount = AmountInput.parse(amountText)?.takeIf { it.signum() > 0 }
+    // An edit that leaves the shares alone keeps them to the cent: percentages are shown rounded.
+    val sharesUntouched = existing != null && amount != null && amount.compareTo(existing.amount) == 0 &&
+        splitType == existing.splitType && fieldValues == storedFields && includedInEqual == storedIncluded
+    val shares = if (sharesUntouched) {
+        GroupExpenseForm.Shares.Ready(existingSplitByParticipant.mapValues { it.value.owedAmount })
+    } else {
+        GroupExpenseForm.shares(splitType, amount, participants, includedInEqual, fieldValues)
+    }
+    val splits = (shares as? GroupExpenseForm.Shares.Ready)?.owed
+
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(if (existing != null) R.string.group_edit_expense else R.string.group_new_expense)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -513,14 +499,14 @@ private fun ExpenseDialog(
                     onValueChange = { description = it },
                     label = { Text(stringResource(R.string.group_detail_description)) },
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Sentence.copy(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                MoneyField(
                     value = amountText,
                     onValueChange = { amountText = it },
-                    label = { Text(stringResource(R.string.group_detail_screen_amount, currency)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    label = stringResource(R.string.group_detail_screen_amount, currency),
+                    maxFractionDigits = 3,
                 )
                 PickerRow(
                     label = stringResource(R.string.group_paid_by_label, friendName(paidBy, memberFriends)),
@@ -550,35 +536,32 @@ private fun ExpenseDialog(
                 }
                 when (splitType) {
                     SplitType.EQUAL -> participants.forEach { id ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(
-                                checked = id in includedInEqual,
-                                onCheckedChange = { checked ->
-                                    includedInEqual = if (checked) includedInEqual + id else includedInEqual - id
-                                },
-                            )
-                            Text(friendName(id, memberFriends))
-                        }
-                    }
-                    else -> participants.forEach { id ->
-                        OutlinedTextField(
-                            value = fieldValues[id].orEmpty(),
-                            onValueChange = { fieldValues = fieldValues + (id to it) },
-                            label = {
-                                val name = friendName(id, memberFriends)
-                                Text(
-                                    when (splitType) {
-                                        SplitType.PERCENTAGE -> stringResource(R.string.group_field_percent, name)
-                                        SplitType.ADJUSTMENT -> stringResource(R.string.group_field_adjustment, name)
-                                        else -> stringResource(R.string.group_field_amount, name, currency)
-                                    },
-                                )
-                            },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
+                        MMCheckRow(
+                            friendName(id, memberFriends),
+                            checked = id in includedInEqual,
+                            onCheckedChange = { checked -> includedInEqual = if (checked) includedInEqual + id else includedInEqual - id },
                         )
                     }
+                    else -> participants.forEach { id ->
+                        val name = friendName(id, memberFriends)
+                        val onChange: (String) -> Unit = { fieldValues = fieldValues + (id to it) }
+                        val action = if (id == participants.last()) ImeAction.Done else ImeAction.Next
+                        if (splitType == SplitType.ADJUSTMENT) {
+                            SignedMoneyField(fieldValues[id].orEmpty(), onChange, stringResource(R.string.group_field_adjustment, name), imeAction = action)
+                        } else {
+                            MoneyField(
+                                fieldValues[id].orEmpty(),
+                                onChange,
+                                label = if (splitType == SplitType.PERCENTAGE) stringResource(R.string.group_field_percent, name) else name,
+                                currencyCode = currency.takeIf { splitType == SplitType.EXACT },
+                                maxFractionDigits = 4,
+                                allowZero = true,
+                                imeAction = action,
+                            )
+                        }
+                    }
                 }
+                SharesNote(shares, equal = splitType == SplitType.EQUAL, currency = currency)
             }
         },
         confirmButton = {
@@ -589,6 +572,28 @@ private fun ExpenseDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
+}
+
+/** Why Save is off, for the shares: one line that follows the typing, and nothing once they add up. */
+@Composable
+private fun SharesNote(shares: GroupExpenseForm.Shares, equal: Boolean, currency: String) {
+    val line: List<MoneySegment> = when (shares) {
+        is GroupExpenseForm.Shares.Ready, GroupExpenseForm.Shares.NoAmount -> return
+        GroupExpenseForm.Shares.Nobody ->
+            listOf(text(stringResource(if (equal) R.string.group_shares_nobody else R.string.group_shares_fill)))
+        GroupExpenseForm.Shares.Unreadable -> listOf(text(stringResource(R.string.group_shares_unreadable)))
+        GroupExpenseForm.Shares.BelowZero -> listOf(text(stringResource(R.string.group_shares_below_zero)))
+        is GroupExpenseForm.Shares.PercentOff ->
+            listOf(text(stringResource(R.string.group_shares_percent, "${AmountInput.fieldText(shares.percent)}%", "100%")))
+        is GroupExpenseForm.Shares.AmountsOff -> withMoney(
+            stringResource(R.string.group_shares_assigned, moneySlot(0), moneySlot(1)),
+            money(shares.assigned.toDouble(), currency),
+            money(shares.total.toDouble(), currency),
+        )
+        is GroupExpenseForm.Shares.ChangesOff ->
+            withMoney(stringResource(R.string.group_shares_changes, moneySlot(0)), money(shares.off.toDouble(), currency))
+    }
+    MoneySentenceText(line, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
 }
 
 @Composable

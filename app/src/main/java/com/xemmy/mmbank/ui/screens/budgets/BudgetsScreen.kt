@@ -1,22 +1,23 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMAssistChip
+import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,10 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -35,9 +34,7 @@ import com.xemmy.mmbank.domain.budget.BudgetListBuilder
 import com.xemmy.mmbank.domain.budget.BudgetListRow
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.ListRow
-import com.xemmy.mmbank.ui.designsystem.MMBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMCard
-import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -115,7 +112,7 @@ fun BudgetsScreen(
     }
 
     if (editingOverall) {
-        CapSheet(
+        CapDialog(
             title = stringResource(R.string.budgets_all_spending),
             hint = null,
             current = state.overallBudget.takeIf { it > 0.0 }?.let { BigDecimal.valueOf(it) },
@@ -126,7 +123,7 @@ fun BudgetsScreen(
     }
     val say = rememberSay()
     editing?.let { row ->
-        CapSheet(
+        CapDialog(
             title = row.category.name,
             hint = BudgetListBuilder.suggestedCap(row)?.let { suggestion ->
                 val basis = if (row.monthlyAverage.signum() > 0) row.monthlyAverage else row.spent
@@ -189,7 +186,7 @@ private fun UncategorizedLine(spent: Double, currency: String, hidden: Boolean, 
 }
 
 @Composable
-private fun CapSheet(
+private fun CapDialog(
     title: String,
     hint: CapHint?,
     current: BigDecimal?,
@@ -197,30 +194,36 @@ private fun CapSheet(
     onDismiss: () -> Unit,
     onSave: (BigDecimal?) -> Unit,
 ) {
-    var text by remember { mutableStateOf(current?.stripTrailingZeros()?.toPlainString() ?: "") }
+    var text by remember { mutableStateOf(current?.let(AmountInput::fieldText).orEmpty()) }
     val value = AmountInput.parse(text)
-    MMBottomSheet(onDismiss = onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(R.string.budgets_screen_budget_for, title), style = MaterialTheme.typography.titleMedium)
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                label = { Text(stringResource(R.string.budgets_screen_monthly_amount, currency)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                isError = text.isNotBlank() && value == null,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (hint != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(hint.message, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { text = hint.suggestion.toPlainString() }) { Text(hint.buttonLabel) }
+    MMAlertDialog(
+        onDismissRequest = onDismiss,
+        form = true,
+        title = { Text(stringResource(R.string.budgets_screen_budget_for, title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+                MoneyField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = stringResource(R.string.budgets_screen_monthly_amount, currency),
+                    maxFractionDigits = 3,
+                    imeAction = ImeAction.Done,
+                )
+                if (hint != null) {
+                    Text(hint.message, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
+                    MMAssistChip(label = hint.buttonLabel, onClick = { text = AmountInput.fieldText(hint.suggestion) })
+                }
+                if (current != null) {
+                    TextButton(
+                        onClick = { onSave(null) },
+                        colors = ButtonDefaults.textButtonColors(contentColor = MMTheme.colors.danger),
+                    ) { Text(stringResource(R.string.budgets_remove_budget)) }
                 }
             }
-            Button(enabled = value != null && value.signum() > 0, onClick = { onSave(value) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.preferences_save)) }
-            if (current != null) {
-                MMOutlinedButton(onClick = { onSave(null) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.budgets_remove_budget)) }
-            }
-        }
-    }
+        },
+        confirmButton = {
+            TextButton(enabled = value != null && value.signum() > 0, onClick = { onSave(value) }) { Text(stringResource(R.string.preferences_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+    )
 }

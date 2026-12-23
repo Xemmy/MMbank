@@ -1,6 +1,11 @@
 package com.xemmy.mmbank.ui.screens.bills
 
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.recurrenceLabelRes
@@ -13,8 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Receipt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -356,12 +358,13 @@ private fun BillRow(
     var confirming by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.bills_delete_bill)) },
-            text = { Text(stringResource(R.string.bills_this_removes_the_bill_permanently)) },
-            confirmButton = { TextButton(onClick = { confirming = false; onDelete() }) { Text(stringResource(R.string.bills_delete)) } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.bills_delete_bill),
+            text = stringResource(R.string.bills_this_removes_the_bill_permanently),
+            confirmLabel = stringResource(R.string.bills_delete),
+            onConfirm = { confirming = false; onDelete() },
+            onDismiss = { confirming = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
     // Re-read when the date changes (midnight, or back from the background), so "due today" moves on.
@@ -450,8 +453,9 @@ private fun BillHistoryDialog(
 ) {
     val dates = rememberDateText()
     fun day(t: com.xemmy.mmbank.domain.model.Transaction) = dates.date(t.timestampMillis)
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(bill.name) },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -514,16 +518,18 @@ private fun BillDialog(
     val payee = existing?.payee?.takeIf { existing.providerKey == null && keepPayee }
     val amountValue = parseMoneyInput(amount)
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(if (existing == null) R.string.bills_new_bill else R.string.bills_edit_bill)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.categories_and_people_name)) },
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Name,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 MoneyField(
@@ -532,6 +538,7 @@ private fun BillDialog(
                     label = stringResource(R.string.bills_amount),
                     currencyCode = currency,
                     maxFractionDigits = 3,
+                    imeAction = ImeAction.Done,
                 )
                 DatePickField(stringResource(R.string.bills_due_date), due, onPick = { due = it })
                 Column {

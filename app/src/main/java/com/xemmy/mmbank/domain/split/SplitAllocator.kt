@@ -20,6 +20,9 @@ object SplitAllocator {
 
     private val CENT = BigDecimal("0.01")
 
+    /** "33.33" three times is 99.99, and "14.3" seven times is 100.1. */
+    private val PERCENT_TOLERANCE = BigDecimal("0.1")
+
     /**
      * Equal shares, each rounded down to the cent, with the leftover cents
      * from that rounding (there's always at most [participantIds].size - 1 of
@@ -53,14 +56,15 @@ object SplitAllocator {
 
     /**
      * Percentage shares (0-100 each), accepted only if they sum to 100
-     * within a hundredth of a percent. Every share but the last is rounded to
+     * within a tenth of a percent, which is what thirds and sevenths typed
+     * with a decimal or two leave over. Every share but the last is rounded to
      * the cent; the last absorbs whatever's left so the total always lands
      * on exactly [totalAmount] instead of drifting from independent rounding.
      */
     fun <T> splitByPercentages(totalAmount: BigDecimal, percentages: Map<T, Double>): Map<T, BigDecimal>? {
         if (percentages.isEmpty()) return null
-        val totalPercent = percentages.values.sum()
-        if (kotlin.math.abs(totalPercent - 100.0) > 0.01) return null
+        val totalPercent = percentages.values.fold(BigDecimal.ZERO) { sum, percent -> sum + BigDecimal.valueOf(percent) }
+        if ((totalPercent - BigDecimal(100)).abs() > PERCENT_TOLERANCE) return null
 
         val entries = percentages.entries.toList()
         val result = LinkedHashMap<T, BigDecimal>(entries.size)

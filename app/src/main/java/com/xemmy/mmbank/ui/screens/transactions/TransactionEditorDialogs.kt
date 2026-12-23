@@ -1,20 +1,24 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.MMTextDialog
+import com.xemmy.mmbank.ui.designsystem.last
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.Say
-
 import com.xemmy.mmbank.R
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.xemmy.mmbank.domain.model.Label
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Label
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -27,9 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.TransactionKind
@@ -41,22 +43,11 @@ internal fun NewPersonDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.transaction_editor_dialogs_assign_person)) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(stringResource(R.string.categories_and_people_name)) },
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text(stringResource(R.string.categories_and_people_assign)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+    MMTextDialog(
+        title = stringResource(R.string.transaction_editor_dialogs_assign_person),
+        confirmLabel = stringResource(R.string.categories_and_people_assign),
+        onConfirm = onSave,
+        onDismiss = onDismiss,
     )
 }
 
@@ -126,29 +117,16 @@ internal fun RenameSenderDialog(
     onSave: (String) -> Unit,
     onReset: () -> Unit,
 ) {
-    var label by remember { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.transaction_editor_dialogs_rename_bank)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(R.string.activity_show_a_friendly_name_for_everywhere_it_a, sender),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text(stringResource(R.string.transaction_editor_dialogs_display_name)) },
-                    singleLine = true,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = label.isNotBlank(), onClick = { onSave(label.trim()) }) { Text(stringResource(R.string.preferences_save)) }
-        },
-        dismissButton = { TextButton(onClick = onReset) { Text(stringResource(R.string.transaction_editor_dialogs_reset_to_default)) } },
+    MMTextDialog(
+        title = stringResource(R.string.transaction_editor_dialogs_rename_bank),
+        initial = current,
+        label = stringResource(R.string.transaction_editor_dialogs_display_name),
+        body = stringResource(R.string.activity_show_a_friendly_name_for_everywhere_it_a, sender),
+        confirmLabel = stringResource(R.string.preferences_save),
+        onConfirm = onSave,
+        onDismiss = onDismiss,
+        dismissLabel = stringResource(R.string.transaction_editor_dialogs_reset_to_default),
+        onSecondary = onReset,
     )
 }
 
@@ -169,62 +147,82 @@ internal fun DeleteWithIgnoreDialog(
     onDeleteIgnoreKeyword: ((String) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
-    var keywordMode by remember { mutableStateOf(false) }
+    var later by remember { mutableStateOf(LaterMessages.KEEP) }
     var keyword by remember(rawMessage, merchant) {
         mutableStateOf(IgnoreKeywordSuggester.suggest(rawMessage, merchant))
     }
-    val canIgnore = !rawMessage.isNullOrBlank()
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(title) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column {
                 Text(stringResource(R.string.transaction_editor_dialogs_this_can_t_be_undone))
-                if (canIgnore) {
+                if (!rawMessage.isNullOrBlank()) {
                     Text(
-                        stringResource(R.string.activity_captured_wrongly_you_can_also_stop_simil),
-                        style = MaterialTheme.typography.bodySmall,
+                        stringResource(R.string.delete_similar_title),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MMTheme.colors.textPrimary,
+                        modifier = Modifier.padding(top = MMSpacing.lg),
                     )
-                }
-                if (keywordMode && onDeleteIgnoreKeyword != null) {
-                    OutlinedTextField(
-                        value = keyword,
-                        onValueChange = { keyword = it },
-                        label = { Text(stringResource(R.string.transaction_editor_dialogs_ignore_messages_containing)) },
-                        supportingText = { Text(stringResource(R.string.transaction_editor_dialogs_must_appear_in_this_message)) },
-                        singleLine = true,
+                    MMRadioRow(
+                        stringResource(R.string.delete_similar_keep),
+                        selected = later == LaterMessages.KEEP,
+                        onClick = { later = LaterMessages.KEEP },
                     )
+                    MMRadioRow(
+                        stringResource(R.string.delete_similar_ignore),
+                        selected = later == LaterMessages.IGNORE_SIMILAR,
+                        onClick = { later = LaterMessages.IGNORE_SIMILAR },
+                    )
+                    if (onDeleteIgnoreKeyword != null) {
+                        MMRadioRow(
+                            stringResource(R.string.delete_similar_word),
+                            selected = later == LaterMessages.IGNORE_WORD,
+                            onClick = { later = LaterMessages.IGNORE_WORD },
+                        )
+                    }
+                    if (later == LaterMessages.IGNORE_WORD) {
+                        OutlinedTextField(
+                            value = keyword,
+                            onValueChange = { keyword = it },
+                            label = { Text(stringResource(R.string.delete_similar_word_label)) },
+                            supportingText = { Text(stringResource(R.string.transaction_editor_dialogs_must_appear_in_this_message)) },
+                            singleLine = true,
+                            keyboardOptions = MMKeyboard.Exact.last(),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         },
         confirmButton = {
-            Column(horizontalAlignment = Alignment.End) {
-                if (canIgnore) {
-                    if (keywordMode && onDeleteIgnoreKeyword != null) {
-                        TextButton(
-                            enabled = IgnoreKeywordSuggester.isValid(keyword, rawMessage),
-                            onClick = { onDeleteIgnoreKeyword(keyword.trim()) },
-                        ) { Text(stringResource(R.string.activity_delete_ignore, keyword.trim())) }
-                    } else {
-                        TextButton(onClick = onDeleteIgnoreSimilar) { Text(stringResource(R.string.transaction_editor_dialogs_delete_ignore_similar)) }
-                        if (onDeleteIgnoreKeyword != null) {
-                            TextButton(onClick = { keywordMode = true }) { Text(stringResource(R.string.transaction_editor_dialogs_delete_ignore_containing)) }
-                        }
+            TextButton(
+                enabled = later != LaterMessages.IGNORE_WORD || IgnoreKeywordSuggester.isValid(keyword, rawMessage),
+                onClick = {
+                    when (later) {
+                        LaterMessages.KEEP -> onDelete()
+                        LaterMessages.IGNORE_SIMILAR -> onDeleteIgnoreSimilar()
+                        LaterMessages.IGNORE_WORD -> onDeleteIgnoreKeyword?.invoke(keyword.trim())
                     }
-                }
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.transaction_editor_dialogs_delete_only)) }
-            }
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = MMTheme.colors.danger),
+            ) { Text(stringResource(R.string.bills_delete)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
+/** What a delete does about later messages worded like the deleted one. */
+private enum class LaterMessages { KEEP, IGNORE_SIMILAR, IGNORE_WORD }
+
 /** Edits one payment's note from its detail sheet; saving it empty removes the note. */
 @Composable
 internal fun NoteDialog(current: String, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
     var note by rememberSaveable { mutableStateOf(current) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.transaction_detail_note)) },
         text = {
             OutlinedTextField(
@@ -232,6 +230,7 @@ internal fun NoteDialog(current: String, onDismiss: () -> Unit, onSave: (String?
                 onValueChange = { note = it },
                 label = { Text(stringResource(R.string.transaction_editor_note_optional)) },
                 maxLines = 5,
+                keyboardOptions = MMKeyboard.Sentence,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
@@ -252,11 +251,12 @@ internal fun LabelsDialog(
 ) {
     var selected by remember { mutableStateOf(current) }
     val scope = rememberCoroutineScope()
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.transaction_editor_labels)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 LabelPicker(
                     allLabels = allLabels,
                     selected = selected,

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.copilot
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +58,7 @@ import com.xemmy.mmbank.domain.intelligence.copilot.CopilotSuggestions
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMAssistChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.dashboard.resolveCategory
 import com.xemmy.mmbank.ui.util.CurrencyMath
@@ -317,6 +320,12 @@ fun CopilotChatScreen(
                 }
             }
 
+            val send = {
+                if (input.isNotBlank() && !state.sending) {
+                    viewModel.ask(input)
+                    input = ""
+                }
+            }
             Row(
                 Modifier.fillMaxWidth().imePadding().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -327,15 +336,11 @@ fun CopilotChatScreen(
                     placeholder = { Text(stringResource(R.string.copilot_chat_ask_about_your_money)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Sentence.copy(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { send() }),
                 )
                 Spacer(Modifier.width(8.dp))
-                IconButton(
-                    enabled = input.isNotBlank() && !state.sending,
-                    onClick = {
-                        viewModel.ask(input)
-                        input = ""
-                    },
-                ) {
+                IconButton(enabled = input.isNotBlank() && !state.sending, onClick = send) {
                     Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.cd_send))
                 }
             }

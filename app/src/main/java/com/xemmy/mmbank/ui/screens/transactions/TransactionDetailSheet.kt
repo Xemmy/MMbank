@@ -1,10 +1,12 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialogShape
+import com.xemmy.mmbank.ui.designsystem.MMCheckRow
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.messageText
-
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import androidx.compose.animation.core.Animatable
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -39,9 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.xemmy.mmbank.domain.model.TransactionKind
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -140,11 +138,11 @@ fun TransactionDetailSheet(
     onUndo: (QuickField) -> Unit = {},
 ) {
     val hidden = LocalHideBalances.current
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         // Glass overlay: translucent container + hairline border, with a real
         // backdrop blur on API 31+ (falls back to a more opaque surface below).
-        modifier = Modifier.glassSurface(AlertDialogDefaults.shape),
+        modifier = Modifier.glassSurface(MMAlertDialogShape),
         containerColor = Color.Transparent,
         title = {
             Row(
@@ -158,7 +156,7 @@ fun TransactionDetailSheet(
                     merchant ?: bankName ?: transaction.sender ?: sourceLabel(transaction.source),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MMTheme.colors.textPrimary,
-                    maxLines = 3,
+                    maxLines = 5,
                     overflow = TextOverflow.Ellipsis,
                     modifier = titleModifier,
                 )
@@ -195,12 +193,10 @@ fun TransactionDetailSheet(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 460.dp)
                     .graphicsLayer {
                         scaleX = entranceScale.value
                         scaleY = entranceScale.value
-                    }
-                    .verticalScroll(rememberScrollState()),
+                    },
             ) {
                 anomaly?.let { a ->
                     Text(
@@ -262,7 +258,7 @@ fun TransactionDetailSheet(
                             )
                             accounts.forEach { account ->
                                 DropdownMenuItem(
-                                    text = { Text(account.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                    text = { Text(account.name, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                                     onClick = {
                                         accountMenuOpen = false
                                         if (account.id != transaction.accountId) onAccountChange(account.id)
@@ -411,7 +407,8 @@ fun TransactionDetailSheet(
  */
 @Composable
 private fun KindPicker(transaction: Transaction, onKindChange: (TransactionKind, Boolean) -> Unit) {
-    val merchant = transaction.merchant?.trim()?.takeIf { it.isNotEmpty() }
+    // The app names its own balance corrections; a rule for that name would turn the next one into spending.
+    val merchant = transaction.merchant?.trim()?.takeIf { it.isNotEmpty() && transaction.kind != TransactionKind.ADJUSTMENT }
     var rememberForMerchant by remember(transaction.id) { mutableStateOf(merchant != null) }
     Column(Modifier.padding(vertical = 4.dp)) {
         Row(
@@ -430,16 +427,11 @@ private fun KindPicker(transaction: Transaction, onKindChange: (TransactionKind,
                 }
         }
         if (merchant != null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = rememberForMerchant, onCheckedChange = { rememberForMerchant = it })
-                Text(
-                    stringResource(R.string.activity_remember_for, merchant),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MMTheme.colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            MMCheckRow(
+                stringResource(R.string.activity_remember_for, merchant),
+                checked = rememberForMerchant,
+                onCheckedChange = { rememberForMerchant = it },
+            )
         }
     }
 }
@@ -455,7 +447,7 @@ private fun EditableDetailRow(
     onClick: (() -> Unit)?,
     canUndo: Boolean = false,
     onUndo: () -> Unit = {},
-    maxLines: Int = 2,
+    maxLines: Int = 3,
     menu: @Composable () -> Unit = {},
 ) {
     val changeLabel = stringResource(R.string.transaction_detail_change, label)
@@ -465,7 +457,7 @@ private fun EditableDetailRow(
                 .fillMaxWidth()
                 .then(
                     if (onClick != null) {
-                        Modifier.clickable(onClickLabel = changeLabel, role = Role.Button, onClick = onClick)
+                        Modifier.clickable(onClickLabel = changeLabel, role = Role.Button, onClick = onClick).heightIn(min = 48.dp)
                     } else {
                         Modifier
                     },

@@ -20,16 +20,13 @@ import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.HelpOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,9 +60,12 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
+import com.xemmy.mmbank.ui.designsystem.SearchField
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
@@ -498,24 +498,19 @@ private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>
         (query.isNotBlank() || showBlocked || !isBlocked(it)) &&
             (query.isBlank() || it.merchant.contains(query.trim(), ignoreCase = true))
     }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.subscriptions_why_isn_t_it_detected)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    label = { Text(stringResource(R.string.subscriptions_search_merchant)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
+                SearchField(query, { query = it }, placeholder = stringResource(R.string.subscriptions_search_merchant))
                 if (blockedCount > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            pluralStringResource(R.plurals.subscriptions_show_blocked, blockedCount, blockedCount.toString()),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Switch(checked = showBlocked, onCheckedChange = { showBlocked = it })
-                    }
+                    MMSwitchRow(
+                        pluralStringResource(R.plurals.subscriptions_show_blocked, blockedCount, blockedCount.toString()),
+                        checked = showBlocked,
+                        onCheckedChange = { showBlocked = it },
+                    )
                 }
                 if (shown.isEmpty()) {
                     Text(
@@ -524,7 +519,7 @@ private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>
                         color = MMTheme.colors.textSecondary,
                     )
                 }
-                LazyColumn(Modifier.heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
                     items(shown, key = { "${it.merchant}|${it.currencyCode}|${it.amount}" }) { v ->
                         Column {
                             Text(

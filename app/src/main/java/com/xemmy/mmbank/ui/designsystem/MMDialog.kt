@@ -1,19 +1,18 @@
 package com.xemmy.mmbank.ui.designsystem
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
- * Confirmation dialog. Dialogs are for confirmations only (pickers and filters
- * belong in [MMBottomSheet]); a [DialogKind.DESTRUCTIVE] dialog paints its
- * confirm button in the danger colour.
+ * Asks before something happens: a title, one paragraph and two buttons. A [DialogKind.DESTRUCTIVE]
+ * one (delete, remove, discard) paints its confirm button in the danger colour, everywhere the same.
  */
 @Composable
 fun MMDialog(
@@ -24,20 +23,16 @@ fun MMDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     kind: DialogKind = DialogKind.CONFIRM,
-    dismissLabel: String = "Cancel",
+    dismissLabel: String = stringResource(R.string.backup_diagnostics_cancel),
 ) {
     val colors = MMTheme.colors
     val confirmColor = when (kind.confirmRole()) {
         ConfirmButtonRole.PRIMARY -> colors.accent
         ConfirmButtonRole.DANGER -> colors.danger
     }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
-        containerColor = colors.surfaceOverlay,
-        titleContentColor = colors.textPrimary,
-        textContentColor = colors.textSecondary,
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = {
@@ -47,10 +42,7 @@ fun MMDialog(
             ) { Text(confirmLabel) }
         },
         dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.textSecondary),
-            ) { Text(dismissLabel) }
+            TextButton(onClick = onDismiss) { Text(dismissLabel) }
         },
     )
 }

@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.screens.settings.title
 import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
 import com.xemmy.mmbank.ui.util.directionLabel
@@ -245,9 +248,11 @@ fun RulesScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        val use = stringResource(R.string.cd_use_rule, rule.name)
                         Switch(
                             checked = rule.enabled,
                             onCheckedChange = { viewModel.toggleEnabled(rule) },
+                            modifier = Modifier.semantics { contentDescription = use },
                         )
                     }
                 }
@@ -349,7 +354,7 @@ private fun SuggestedRuleCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MMButtonRow {
                 MMOutlinedButton(onClick = { scope.launch { matchCount = onTest() } }) { Text(stringResource(R.string.rules_test_against_history)) }
                 Button(onClick = onApprove) { Text(stringResource(R.string.rules_approve)) }
                 TextButton(onClick = onDiscard) { Text(stringResource(R.string.transaction_editor_discard)) }

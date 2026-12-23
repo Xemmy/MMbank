@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +26,7 @@ import com.xemmy.mmbank.domain.categorize.BacklogSorter
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
@@ -136,7 +136,7 @@ private fun GroupCard(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MMButtonRow {
                 MMOutlinedButton(onClick = onChange) { Text(stringResource(R.string.sort_backlog_change)) }
                 Button(onClick = onAccept) { Text(stringResource(R.string.sort_backlog_accept)) }
             }

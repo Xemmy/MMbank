@@ -1,8 +1,10 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialogShape
+import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -11,14 +13,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,18 +64,15 @@ internal fun MoreFiltersDialog(
     val f = state.filters
     var amountDialogOpen by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
-        modifier = Modifier.glassSurface(AlertDialogDefaults.shape),
+        modifier = Modifier.glassSurface(MMAlertDialogShape),
         containerColor = Color.Transparent,
         title = { Text(stringResource(R.string.more_filters_dialog_more_filters), style = MaterialTheme.typography.titleLarge) },
         text = {
             GlassDialogBackdrop()
             Column(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.transaction_detail_person))
@@ -106,21 +99,12 @@ internal fun MoreFiltersDialog(
 
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
 
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.more_filters_dialog_inbox_zero), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            stringResource(R.string.activity_only_rows_still_needing_review),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = f.triageOnly, onCheckedChange = onTriageOnly)
-                }
+                MMSwitchRow(
+                    stringResource(R.string.more_filters_dialog_inbox_zero),
+                    checked = f.triageOnly,
+                    onCheckedChange = onTriageOnly,
+                    supporting = stringResource(R.string.activity_only_rows_still_needing_review),
+                )
 
                 HorizontalDivider(color = MMTheme.colors.borderSubtle)
 

@@ -147,11 +147,7 @@
     <string name="transaction_editor_dialogs_display_name">الاسم المعروض</string>
     <string name="transaction_editor_dialogs_reset_to_default">إعادة إلى الافتراضي</string>
     <string name="transaction_editor_dialogs_this_can_t_be_undone">لا يمكن التراجع عن هذا.</string>
-    <string name="transaction_editor_dialogs_ignore_messages_containing">تجاهل الرسائل التي تحتوي على</string>
     <string name="transaction_editor_dialogs_must_appear_in_this_message">يجب أن تظهر في هذه الرسالة (3 أحرف فأكثر)</string>
-    <string name="transaction_editor_dialogs_delete_ignore_similar">حذف وتجاهل المشابه</string>
-    <string name="transaction_editor_dialogs_delete_ignore_containing">حذف وتجاهل ما يحتوي على…</string>
-    <string name="transaction_editor_dialogs_delete_only">حذف فقط</string>
     <string name="insights_customize_insights">تخصيص الرؤى</string>
     <string name="insights_smart_insights">تحليلات ذكية</string>
     <string name="insights_plan_tools_title">أدوات التخطيط</string>
@@ -187,11 +183,11 @@
     <string name="accounts_adjust_balance">تعديل الرصيد</string>
     <string name="accounts_use_a_negative_number_for">استخدم رقمًا سالبًا للمبالغ المستحقة عليك.</string>
     <string name="accounts_adjust">تعديل</string>
-    <string name="quick_split_dialog_payments_x">الدفعات (X)</string>
+    <string name="quick_split_dialog_payments_x">كم دفعة؟</string>
     <string name="quick_split_dialog_other">أخرى</string>
     <string name="quick_split_dialog_number_of_payments">عدد الدفعات</string>
     <string name="quick_split_dialog_this_charge_is">هذه العملية هي…</string>
-    <string name="quick_split_dialog_one_payment_of_x">دفعة واحدة من X</string>
+    <string name="quick_split_dialog_one_payment_of_x">إحدى الدفعات</string>
     <string name="quick_split_dialog_the_full_price">السعر الكامل</string>
     <string name="quick_split_dialog_every">كل</string>
     <string name="quick_split_dialog_week">أسبوع</string>
@@ -221,7 +217,7 @@
     <string name="dashboard_this_month">هذا الشهر</string>
     <string name="dashboard_cash_flow">التدفق النقدي ‹</string>
     <string name="more_filters_dialog_more_filters">مزيد من الفلاتر</string>
-    <string name="more_filters_dialog_inbox_zero">صندوق وارد فارغ</string>
+    <string name="more_filters_dialog_inbox_zero">تحتاج إلى مراجعة</string>
     <string name="more_filters_dialog_clear_all">مسح الكل</string>
     <string name="transaction_filter_bar_any_account">أي حساب</string>
     <string name="transaction_filter_bar_history_only">السجل فقط</string>
@@ -318,7 +314,6 @@
     <string name="quick_add_account_sheet_more_details">مزيد من التفاصيل</string>
     <string name="unknown_account_suggestion_card_add_it">أضفه</string>
     <string name="unknown_account_suggestion_card_it_s_an_account_i">هذا حساب أملكه</string>
-    <string name="unknown_account_suggestion_card_credit_limit_needed_to_start">الحد الائتماني (مطلوب لبدء المطابقة مع البنك)</string>
     <string name="account_form_pasted_text">النص الملصق</string>
     <string name="account_form_fill_fields">تعبئة الحقول</string>
     <string name="account_form_copy_details">نسخ التفاصيل</string>
@@ -365,7 +360,7 @@
     <string name="budgets_screen_budget_for">ميزانية %1$s</string>
     <string name="budgets_screen_monthly_amount">المبلغ الشهري (%1$s)</string>
     <string name="unknown_account_suggestion_card_add">إضافة %1$s</string>
-    <string name="unknown_account_suggestion_card_which_account_is">ما هو الحساب %1$s؟</string>
+    <string name="unknown_account_suggestion_card_which_account_is">إلى أي حساب ينتمي %1$s؟</string>
     <string name="accounts_screen_will_be_removed_from_your">ستتم إزالة «%1$s» من قائمة حساباتك. تبقى معاملاتها الملتقطة لكن دون ربط بها.</string>
     <string name="debt_planner_screen_monthly_budget_for_debts">الميزانية الشهرية للديون (%1$s)</string>
     <string name="subscription_manual_ui_linked_to">مرتبط بـ %1$s</string>
@@ -573,7 +568,6 @@
     <string name="cd_period_label">الفترة: %1$s</string>
     <string name="cd_delete_digit">حذف رقم</string>
     <string name="cd_loading">جارٍ التحميل</string>
-    <string name="cd_account_colour">لون الحساب %1$s</string>
     <string name="chart_no_data">%1$s: لا توجد بيانات</string>
     <string name="chart_values_hidden">%1$s: القيم مخفية</string>
     <string name="chart_highest">. الأعلى: %1$s</string>
@@ -988,8 +982,6 @@
     <string name="accounts_actual_balance">الرصيد الفعلي (%1$s)</string>
     <string name="accounts_add_it_again_later_and_it_updates_what_y">أضفه مرة أخرى لاحقًا وسيُحدَّث ما لديك بدلًا من إنشاء نسخة.</string>
     <string name="accounts_add_ons_early_settlement_notes">الإضافات / ملاحظات السداد المبكر</string>
-    <string name="accounts_adds_a_credit_of">يضيف قيدًا دائنًا بقيمة +</string>
-    <string name="accounts_adds_a_debit_of">يضيف قيدًا مدينًا بقيمة −</string>
     <string name="accounts_all_owed">%1$s (كامل المستحق)</string>
     <string name="accounts_already_matches_no_adjustment_needed">مطابق بالفعل — لا حاجة للتعديل.</string>
     <string name="accounts_available">المتاح</string>
@@ -1050,7 +1042,6 @@
     <string name="accounts_matching">المطابقة</string>
     <string name="accounts_maturity">الاستحقاق النهائي</string>
     <string name="accounts_maturity_date">تاريخ الاستحقاق النهائي</string>
-    <string name="accounts_maturity_date_yyyy_mm_dd">تاريخ الاستحقاق النهائي (YYYY-MM-DD)</string>
     <string name="accounts_messages_from">%1$s رسائل من %2$s</string>
     <string name="accounts_minimums_add_up_to">مجموع الحدود الدنيا %1$s.</string>
     <string name="accounts_moves_to_archived_out_of_your_lists_and">ينتقل «%1$s» إلى الأرشيف: يختفي من قوائمك وخيارات الاختيار، ويبقى سجله. يمكنك استعادته في أي وقت.</string>
@@ -1140,7 +1131,7 @@
     <string name="accounts_why_is_it_different">لماذا يختلف؟</string>
     <string name="accounts_you_already_have">لديك بالفعل «%1$s»</string>
     <string name="accounts_you_have_no_account_to_add_it_to_add_it">ليس لديك حساب %1$s لإضافته إليه. أضفه كحساب جديد بدلًا من ذلك.</string>
-    <string name="accounts_fx_tolerance_label">هامش سعر المصاريف الأجنبية %1$s (اتركه فارغًا = %2$s)</string>
+    <string name="accounts_fx_tolerance_label">هامش المصاريف الأجنبية (%1$s)</string>
     <string name="accounts_profit_rate_pa_label">نسبة الربح %1$s سنويًا</string>
     <string name="accounts_plan_paying_off_one">خطّط لسداد دينك</string>
     <string name="accounts_plan_paying_off_n">خطّط لسداد ديونك الـ%1$s</string>
@@ -1159,14 +1150,12 @@
     <string name="activity_any_source">أي مصدر</string>
     <string name="activity_auto">تلقائي</string>
     <string name="activity_before_i_started_tracking_mark_as_histor">قبل أن أبدأ التتبع: اجعلها في السجل فقط</string>
-    <string name="activity_captured_wrongly_you_can_also_stop_simil">التُقطت خطأً؟ يمكنك أيضًا منع التقاط رسائل مشابهة مرة أخرى.</string>
     <string name="activity_category">الفئة: %1$s  ✕</string>
     <string name="activity_category_and_more">%1$s و%2$s غيرها</string>
     <string name="activity_counted_as_spent_or_received_so_it_shows">تُحسب مصروفًا أو دخلًا، فتظهر في مجاميعك.</string>
     <string name="activity_custom">مخصص…</string>
     <string name="activity_date">التاريخ</string>
     <string name="activity_date_time">التاريخ والوقت</string>
-    <string name="activity_delete_ignore">حذف وتجاهل «%1$s»</string>
     <string name="activity_description_optional">الوصف (اختياري)</string>
     <string name="activity_direction_received">المستلم</string>
     <string name="activity_direction_spent">المصروف</string>
@@ -1202,7 +1191,7 @@
     <string name="activity_no_transactions_match_your_filters">لا توجد معاملات تطابق عوامل التصفية.</string>
     <string name="activity_not_selected">غير محدد</string>
     <string name="activity_one_payment_reached_the_app_through_two">سُجلت دفعة واحدة مرتين: وصلت إلى التطبيق عبر تطبيقين (مثل الرسائل وتطبيق بنكك)، أو أضفتها بنفسك ثم وصلت رسالة البنك لاحقًا. الدمج يُبقي صفًا واحدًا ويعيد رصيد الحساب بمقدار المبلغ الزائد.</string>
-    <string name="activity_only_rows_still_needing_review">الصفوف التي ما زالت تحتاج إلى مراجعة فقط.</string>
+    <string name="activity_only_rows_still_needing_review">المعاملات التي ينقصها شيء فقط.</string>
     <string name="activity_only_the_rows_you_ticked">الصفوف التي حدّدتها فقط.</string>
     <string name="activity_range_all_time">كل الوقت</string>
     <string name="activity_range_past_30_days">آخر 30 يومًا</string>
@@ -1449,7 +1438,6 @@
     <string name="group_split_adjustment">بالتساوي ثم زيادة أو نقص لكل شخص</string>
     <string name="group_field_percent">%1$s (%%)</string>
     <string name="group_field_adjustment">%1$s (+/-)</string>
-    <string name="group_field_amount">%1$s (%2$s)</string>
     <string name="goals_available">دخل %1$s أكثر مما خرج حتى الآن</string>
     <string name="cashback_net">صافي الاسترداد النقدي</string>
     <string name="cashback_a_month">%1$s شهرياً</string>
@@ -1562,7 +1550,6 @@
         <item quantity="other">حوالي %s شهر إذا ذهب كل ما تدّخره إلى هذا الهدف</item>
     </plurals>
     <string name="goals_target">المبلغ المستهدف</string>
-    <string name="goals_set_date">تحديد تاريخ للهدف</string>
     <string name="goals_target_date">تاريخ الهدف</string>
     <string name="goals_remove_date">إزالة التاريخ</string>
     <string name="goals_icon">الرمز</string>
@@ -2696,4 +2683,51 @@
     <string name="afford_tight">ممكن، لكنه ضيّق. لديك %1$s، و%2$s؛ وبعد %3$s يبقى %4$s فقط، أي أقل من احتياجات شهر معتاد.</string>
     <string name="afford_short">ليس الآن. لديك %1$s، لكن مع الأخذ في الحسبان: %2$s، فإن %3$s سيتركك بنقص %4$s قبل يوم الراتب.</string>
     <string name="afford_no">ليس مما لديك: %1$s أكثر من %2$s الموجودة في نقدك ومدخراتك.</string>
+    <string name="cd_change_sign">موجب أو سالب</string>
+    <string name="colour_green">أخضر</string>
+    <string name="colour_orange_red">أحمر برتقالي</string>
+    <string name="colour_sky_blue">أزرق سماوي</string>
+    <string name="colour_yellow">أصفر</string>
+    <string name="colour_purple">بنفسجي</string>
+    <string name="colour_pink">وردي</string>
+    <string name="colour_teal">أزرق مخضر</string>
+    <string name="colour_light_green">أخضر فاتح</string>
+    <string name="colour_brown">بني</string>
+    <string name="colour_blue_grey">رمادي مزرق</string>
+    <string name="colour_red">أحمر</string>
+    <string name="colour_violet">بنفسجي داكن</string>
+    <string name="colour_indigo">نيلي</string>
+    <string name="colour_turquoise">فيروزي</string>
+    <string name="colour_apple_green">أخضر تفاحي</string>
+    <string name="colour_lime">ليموني</string>
+    <string name="colour_orange">برتقالي</string>
+    <string name="colour_coral">مرجاني</string>
+    <string name="colour_light_brown">بني فاتح</string>
+    <string name="colour_grey">رمادي</string>
+    <string name="colour_other">لون</string>
+    <string name="merge_choose_first">اختر الوجهة</string>
+    <string name="labels_merge_about">تحصل معاملاته على التصنيف الذي تختاره، ثم يُحذف “%1$s”.</string>
+    <string name="cd_use_rule">استخدام القاعدة %1$s</string>
+    <string name="accounts_show_on_home">إظهار في الرئيسية</string>
+    <string name="accounts_due_day">يوم الاستحقاق</string>
+    <string name="accounts_fx_tolerance_about">إلى أي حد يمكن أن يتغير سعر اشتراك بعملة أخرى ويبقى الاشتراك نفسه. فارغ يعني %1$s.</string>
+    <string name="group_shares_nobody">حدد شخصًا واحدًا على الأقل.</string>
+    <string name="group_shares_fill">أدخل حصة واحدة على الأقل.</string>
+    <string name="group_shares_unreadable">إحدى الحصص ليست رقمًا.</string>
+    <string name="group_shares_assigned">وُزّع %1$s من %2$s حتى الآن.</string>
+    <string name="group_shares_percent">مجموع النسب %1$s وليس %2$s.</string>
+    <string name="group_shares_changes">يجب أن تلغي التغييرات بعضها. مجموعها الآن %1$s.</string>
+    <string name="group_shares_below_zero">ستصبح حصة أحدهم أقل من 0.</string>
+    <string name="accounts_adjust_adds">يُضاف قيد بقيمة %1$s إلى سجله.</string>
+    <string name="accounts_limit_starts_matching">مطلوب للبدء من الرقم الذي يعرضه البنك.</string>
+    <string name="delete_similar_title">وماذا عن الرسائل المشابهة لاحقًا؟</string>
+    <string name="delete_similar_keep">الاستمرار في إضافتها</string>
+    <string name="delete_similar_ignore">تجاهل الرسائل ذات الصيغة نفسها</string>
+    <string name="delete_similar_word">تجاهل الرسائل التي تحتوي على كلمة معينة</string>
+    <string name="delete_similar_word_label">كلمة أو عبارة</string>
+    <string name="accounts_quick_owed">ما عليك</string>
+    <string name="accounts_quick_owed_about">رقم عادي بلا علامة سالب. اتركه فارغًا إن لم يكن عليك شيء.</string>
+    <string name="merge_field_outstanding">المبلغ المتبقي</string>
+    <string name="accounts_ending_card">البطاقة %1$s</string>
+    <string name="accounts_ending_account">الحساب %1$s</string>
 </resources>

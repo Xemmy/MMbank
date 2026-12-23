@@ -1,8 +1,16 @@
 package com.xemmy.mmbank.ui.screens.labels
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.MMTextDialog
 import com.xemmy.mmbank.ui.theme.MMSpacing
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import com.xemmy.mmbank.ui.screens.settings.title
 import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
@@ -15,10 +23,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,17 +54,20 @@ fun LabelsScreen(
     var adding by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<LabelRow?>(null) }
     var deleting by remember { mutableStateOf<LabelRow?>(null) }
-    var menuFor by remember { mutableStateOf<Long?>(null) }
     var mergeFrom by remember { mutableStateOf<LabelRow?>(null) }
 
     MMScaffold(
         title = SettingsEntry.LABELS.title(rememberSay()),
         onBack = onBack,
-        actions = { TextButton(onClick = { adding = true }) { Text(stringResource(R.string.categories_and_people_add)) } },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { adding = true }) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.labels_new))
+            }
+        },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             message?.let { msg ->
@@ -76,21 +83,19 @@ fun LabelsScreen(
                 }
             }
             items(rows, key = { it.label.id }) { row ->
-                MMCard(Modifier.fillMaxWidth(), onClick = { menuFor = row.label.id }, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
+                MMCard(Modifier.fillMaxWidth(), onClick = { renaming = row }, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
                     ListRow(
                         title = row.label.name,
                         subtitle = pluralStringResource(R.plurals.transactions_count, row.uses, row.uses),
                         trailing = {
-                            androidx.compose.foundation.layout.Box {
-                                TextButton(onClick = { menuFor = row.label.id }) { Text(stringResource(R.string.subscription_manual_ui_edit)) }
-                                DropdownMenu(expanded = menuFor == row.label.id, onDismissRequest = { menuFor = null }) {
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.categories_and_people_rename)) }, onClick = { menuFor = null; renaming = row })
-                                    if (rows.size > 1) {
-                                        DropdownMenuItem(text = { Text(stringResource(R.string.labels_merge_into)) }, onClick = { menuFor = null; mergeFrom = row })
-                                    }
-                                    DropdownMenuItem(text = { Text(stringResource(R.string.bills_delete)) }, onClick = { menuFor = null; deleting = row })
-                                }
-                            }
+                            MMMoreMenu(
+                                of = row.label.name,
+                                actions = listOfNotNull(
+                                    stringResource(R.string.categories_and_people_rename) to { renaming = row },
+                                    (stringResource(R.string.labels_merge_into) to { mergeFrom = row }).takeIf { rows.size > 1 },
+                                    stringResource(R.string.bills_delete) to { deleting = row },
+                                ),
+                            )
                         },
                     )
                 }
@@ -98,42 +103,54 @@ fun LabelsScreen(
         }
     }
 
-    if (adding) NameDialog(stringResource(R.string.labels_new), "", { adding = false }) { viewModel.create(it); adding = false }
-    renaming?.let { row -> NameDialog(stringResource(R.string.labels_rename), row.label.name, { renaming = null }) { viewModel.rename(row.label.id, it); renaming = null } }
+    if (adding) {
+        MMTextDialog(
+            title = stringResource(R.string.labels_new),
+            confirmLabel = stringResource(R.string.categories_and_people_add),
+            onConfirm = { viewModel.create(it); adding = false },
+            onDismiss = { adding = false },
+        )
+    }
+    renaming?.let { row ->
+        MMTextDialog(
+            title = stringResource(R.string.labels_rename),
+            initial = row.label.name,
+            confirmLabel = stringResource(R.string.preferences_save),
+            onConfirm = { viewModel.rename(row.label.id, it); renaming = null },
+            onDismiss = { renaming = null },
+        )
+    }
     deleting?.let { row ->
-        AlertDialog(
-            onDismissRequest = { deleting = null },
-            title = { Text(stringResource(R.string.labels_screen_delete, row.label.name)) },
-            text = { Text(pluralStringResource(R.plurals.label_removed_from, row.uses, row.uses)) },
-            confirmButton = { TextButton(onClick = { viewModel.delete(row.label.id); deleting = null }) { Text(stringResource(R.string.bills_delete)) } },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.labels_screen_delete, row.label.name),
+            text = pluralStringResource(R.plurals.label_removed_from, row.uses, row.uses),
+            confirmLabel = stringResource(R.string.bills_delete),
+            onConfirm = { viewModel.delete(row.label.id); deleting = null },
+            onDismiss = { deleting = null },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
     mergeFrom?.let { from ->
-        AlertDialog(
+        // There is no undo, so a tap on a name only picks it.
+        var into by remember(from.label.id) { mutableStateOf<Long?>(null) }
+        MMAlertDialog(
             onDismissRequest = { mergeFrom = null },
             title = { Text(stringResource(R.string.labels_screen_merge_into, from.label.name)) },
             text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+                Column {
+                    Text(stringResource(R.string.labels_merge_about, from.label.name), style = MaterialTheme.typography.bodyMedium)
                     rows.filter { it.label.id != from.label.id }.forEach { target ->
-                        TextButton(onClick = { viewModel.merge(from.label.id, target.label.id); mergeFrom = null }) { Text(target.label.name) }
+                        MMRadioRow(target.label.name, selected = into == target.label.id, onClick = { into = target.label.id })
                     }
                 }
             },
-            confirmButton = {},
+            confirmButton = {
+                TextButton(
+                    enabled = into != null,
+                    onClick = { into?.let { viewModel.merge(from.label.id, it) }; mergeFrom = null },
+                ) { Text(stringResource(R.string.bills_merge)) }
+            },
             dismissButton = { TextButton(onClick = { mergeFrom = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
-}
-
-@Composable
-private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var name by remember { mutableStateOf(initial) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true) },
-        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text(stringResource(R.string.preferences_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-    )
 }

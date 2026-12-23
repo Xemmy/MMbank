@@ -124,6 +124,35 @@ class DesignLintTest {
             { !it.startsWith("ui/designsystem/") },
             emptyMap(),
         ),
+        // Android lays a dialog out twice, at two widths, and a form whose labels wrap at one of them
+        // never settled; its last fields also had no height on a small phone. MMAlertDialog has one
+        // width and scrolls; MMDialog confirms, MMTextDialog asks for a name.
+        Rule(
+            "RAW_DIALOG",
+            Regex("(?<![A-Za-z])(AlertDialog|BasicAlertDialog|Dialog)\\("),
+            { !it.startsWith("ui/designsystem/") },
+            mapOf(
+                "ui/auth/LockScreen.kt" to 1,
+            ),
+        ),
+        Rule(
+            "RAW_DATE_PICKER",
+            Regex("(?<![A-Za-z])(DatePickerDialog|DatePicker|DateRangePicker)\\("),
+            { it != "ui/components/DateDialogs.kt" },
+            emptyMap(),
+        ),
+        // A bare control beside a Text is a small target that TalkBack can't name: MMRadioRow,
+        // MMCheckRow and MMSwitchRow make the whole line the control. The ones left are one part of
+        // a row that is itself the control, or carry their own name.
+        Rule(
+            "RAW_CHOICE_CONTROL",
+            Regex("(?<![A-Za-z])(RadioButton|Checkbox|Switch)\\("),
+            { !it.startsWith("ui/designsystem/") },
+            mapOf(
+                "ui/screens/rules/RulesScreen.kt" to 1,
+                "ui/screens/settings/CategoriesAndPeopleScreen.kt" to 1,
+            ),
+        ),
         // Dates are written one way, in the app's language: rememberDateText() / say.dates().
         // The ones left write file names and the exported HTML report, which stay English.
         Rule(
@@ -164,6 +193,73 @@ class DesignLintTest {
             .filterNot { "MMSpacing.fabClearance" in it.readText() }
             .map { it.name }
         assertTrue("The plus button covers the last row of: $covered", covered.isEmpty())
+    }
+
+    /**
+     * Left to itself, a one-line field opens the letters for a number, and the key at the bottom right
+     * of the keyboard does nothing. MMKeyboard has one for each kind of text; money is MoneyField.
+     */
+    @Test
+    fun `a one-line field says which keyboard it opens and what its key does`() {
+        val root = uiRoot()
+        val bare = File(root, "ui").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            val code = file.readText()
+            Regex("(?<![A-Za-z])(OutlinedTextField|BasicTextField|TextField)\\(").findAll(code).mapNotNull { m ->
+                val call = callAt(code, m.range.last)
+                val oneLine = "singleLine = true" in call
+                // `keyboardOptions = keyboard`: the caller chose it, and is checked where it does.
+                val says = "MMKeyboard." in call || "imeAction" in call || Regex("keyboardOptions = [a-z]") in call
+                "${file.name}:${code.substring(0, m.range.first).count { it == '\n' } + 1}".takeIf { oneLine && !says }
+            }
+        }.toList()
+        assertTrue("No keyboardOptions with MMKeyboard or an imeAction: $bare", bare.isEmpty())
+    }
+
+    /** The last of two buttons in a Row gets what is left over: on a small phone, a strip one letter wide. */
+    @Test
+    fun `buttons next to each other are an MMButtonRow, or share the width`() {
+        val button = Regex("(?<![A-Za-z])(TextButton|Button|FilledTonalButton|MMOutlinedButton|MMFilterChip|MMAssistChip|MMTextAction)\\(")
+        val squeezed = File(uiRoot(), "ui").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            val code = file.readText()
+            Regex("(?<![A-Za-z])Row(\\(|\\s*\\{)").findAll(code).mapNotNull { m ->
+                val args = if (code[m.range.last] == '(') callAt(code, m.range.last) else ""
+                val open = code.indexOfFirst(m.range.first + 3 + args.length) { it == '{' } ?: return@mapNotNull null
+                if (code.substring(m.range.first + 3 + args.length, open).isNotBlank()) return@mapNotNull null
+                val body = callAt(code, open)
+                val loose = button.findAll(body).count { "weight(" !in callAt(body, it.range.last) }
+                "${file.name}:${code.substring(0, m.range.first).count { it == '\n' } + 1}".takeIf { loose >= 2 && "horizontalScroll" !in args }
+            }
+        }.toList()
+        assertTrue("Use MMButtonRow: $squeezed", squeezed.isEmpty())
+    }
+
+    private inline fun String.indexOfFirst(from: Int, predicate: (Char) -> Boolean): Int? =
+        (from until length).firstOrNull { predicate(this[it]) }
+
+    /** Touching beside a pop-up, to put the keyboard away, closed it and lost what was typed. */
+    @Test
+    fun `a pop-up people type in is a form and stays open`() {
+        val field = Regex("(?<![A-Za-z])(OutlinedTextField|MoneyField|SignedMoneyField|CompactField|CategoryEditorFields|LabelPicker|DatePickField)\\(")
+        val loses = File(uiRoot(), "ui").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            val code = file.readText()
+            Regex("(?<![A-Za-z])MMAlertDialog\\(").findAll(code).mapNotNull { m ->
+                val call = callAt(code, m.range.last)
+                "${file.name}:${code.substring(0, m.range.first).count { it == '\n' } + 1}".takeIf { field.containsMatchIn(call) && "form = " !in call }
+            }
+        }.toList()
+        assertTrue("Pass form = true: $loses", loses.isEmpty())
+    }
+
+    /** The argument list that opens at [open], up to its closing bracket. */
+    private fun callAt(code: String, open: Int): String {
+        var depth = 0
+        for (i in open until code.length) {
+            when (code[i]) {
+                '(', '{', '[' -> depth++
+                ')', '}', ']' -> if (--depth == 0) return code.substring(open, i + 1)
+            }
+        }
+        return code.substring(open)
     }
 
     @Test

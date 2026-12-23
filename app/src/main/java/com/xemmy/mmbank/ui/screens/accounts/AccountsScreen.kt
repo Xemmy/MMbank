@@ -1,14 +1,22 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialogShape
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.SignedMoneyField
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.navigation.AppTab
+import com.xemmy.mmbank.ui.screens.transactions.glassFieldColors
 import com.xemmy.mmbank.ui.util.OnTabReselected
 import com.xemmy.mmbank.ui.util.backToTop
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -42,8 +50,6 @@ import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -81,6 +87,7 @@ import com.xemmy.mmbank.ui.theme.RowAvatar
 import com.xemmy.mmbank.ui.theme.glassSurface
 import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 import java.math.RoundingMode
 import com.xemmy.mmbank.domain.account.HistoryOnlyPlanner
@@ -276,7 +283,7 @@ fun AccountsScreen(
     }
 
     if (quickAdding) {
-        QuickAddAccountSheet(
+        QuickAddAccountDialog(
             defaultCurrency = viewModel.defaultCurrency,
             hidden = hidden,
             plan = viewModel::planQuickAdd,
@@ -428,36 +435,27 @@ private fun AccountCard(
     }
 
     if (confirmingArchive) {
-        AlertDialog(
-            onDismissRequest = { confirmingArchive = false },
-            title = { Text(stringResource(R.string.accounts_archive_this_account)) },
-            text = {
-                Text(
-                    if (row.balance.signum() == 0) {
-                        stringResource(R.string.accounts_moves_to_archived_out_of_your_lists_and, a.name)
-                    } else {
-                        stringResource(R.string.accounts_still_shows_archiving_keeps_that_in_your, a.name, moneyLabel(row.balance, a.currencyCode, hidden))
-                    },
-                )
+        MMDialog(
+            title = stringResource(R.string.accounts_archive_this_account),
+            text = if (row.balance.signum() == 0) {
+                stringResource(R.string.accounts_moves_to_archived_out_of_your_lists_and, a.name)
+            } else {
+                stringResource(R.string.accounts_still_shows_archiving_keeps_that_in_your, a.name, moneyLabel(row.balance, a.currencyCode, hidden))
             },
-            confirmButton = {
-                TextButton(onClick = { onArchive(); confirmingArchive = false }) { Text(stringResource(R.string.goals_archive)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmingArchive = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+            confirmLabel = stringResource(R.string.goals_archive),
+            onConfirm = { onArchive(); confirmingArchive = false },
+            onDismiss = { confirmingArchive = false },
         )
     }
 
     if (confirmingDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmingDelete = false },
-            title = { Text(stringResource(R.string.accounts_delete_this_account)) },
-            text = {
-                Text(stringResource(R.string.accounts_screen_will_be_removed_from_your, a.name))
-            },
-            confirmButton = {
-                TextButton(onClick = { onDelete(); confirmingDelete = false }) { Text(stringResource(R.string.bills_delete)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.accounts_delete_this_account),
+            text = stringResource(R.string.accounts_screen_will_be_removed_from_your, a.name),
+            confirmLabel = stringResource(R.string.bills_delete),
+            onConfirm = { onDelete(); confirmingDelete = false },
+            onDismiss = { confirmingDelete = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
 }
@@ -730,7 +728,7 @@ private fun HistoryOnlyDialog(
 ) {
     var picked by remember { mutableStateOf(HistoryOnlyPlanner.default(options)?.scope) }
     val chosen = options.firstOrNull { it.scope == picked }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.accounts_before_i_started_tracking_2)) },
         text = {
@@ -741,18 +739,7 @@ private fun HistoryOnlyDialog(
                     color = MMTheme.colors.textSecondary,
                 )
                 options.forEach { option ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { picked = option.scope },
-                    ) {
-                        androidx.compose.material3.RadioButton(
-                            selected = picked == option.scope,
-                            onClick = { picked = option.scope },
-                        )
-                        Text(historyOptionLabel(option), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    MMRadioRow(historyOptionLabel(option), selected = picked == option.scope, onClick = { picked = option.scope })
                 }
             }
         },
@@ -791,7 +778,7 @@ private fun AdjustBalanceDialog(
 ) {
     val hidden = LocalHideBalances.current
     val account = row.account
-    var text by remember { mutableStateOf(row.balance.setScale(2, RoundingMode.HALF_UP).toPlainString()) }
+    var text by remember { mutableStateOf(AmountInput.fieldText(row.balance.setScale(2, RoundingMode.HALF_UP))) }
     // The reason is required: it is what the account's history says about this correction.
     var reason by remember { mutableStateOf<BalanceChangeReason?>(null) }
     var note by remember { mutableStateOf("") }
@@ -799,11 +786,12 @@ private fun AdjustBalanceDialog(
     val current = row.balance.setScale(2, RoundingMode.HALF_UP)
     val delta = target?.setScale(2, RoundingMode.HALF_UP)?.subtract(current)
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         // Glass overlay: translucent container + hairline border, with a real
         // backdrop blur on API 31+ (falls back to a more opaque surface below).
-        modifier = Modifier.glassSurface(AlertDialogDefaults.shape),
+        modifier = Modifier.glassSurface(MMAlertDialogShape),
         containerColor = Color.Transparent,
         title = { Text(stringResource(R.string.accounts_adjust_balance), style = MaterialTheme.typography.titleLarge) },
         text = {
@@ -814,20 +802,13 @@ private fun AdjustBalanceDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
+                SignedMoneyField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { MetaLabel(stringResource(R.string.accounts_actual_balance, account.currencyCode)) },
-                    supportingText = { Text(stringResource(R.string.accounts_use_a_negative_number_for)) },
-                    singleLine = true,
+                    label = stringResource(R.string.accounts_actual_balance, account.currencyCode),
+                    supporting = stringResource(R.string.accounts_use_a_negative_number_for),
                     isError = target == null,
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = MMTheme.colors.surface,
-                        focusedContainerColor = MMTheme.colors.surface,
-                        unfocusedBorderColor = MMTheme.colors.borderControl,
-                        focusedBorderColor = MMTheme.colors.accent,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
+                    colors = glassFieldColors(),
                 )
                 MetaLabel(stringResource(R.string.accounts_why_is_it_different))
                 androidx.compose.foundation.layout.FlowRow(
@@ -841,14 +822,10 @@ private fun AdjustBalanceDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
-                    label = { MetaLabel(stringResource(R.string.transaction_editor_note_optional)) },
+                    label = { Text(stringResource(R.string.transaction_editor_note_optional)) },
                     singleLine = true,
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = MMTheme.colors.surface,
-                        focusedContainerColor = MMTheme.colors.surface,
-                        unfocusedBorderColor = MMTheme.colors.borderControl,
-                        focusedBorderColor = MMTheme.colors.accent,
-                    ),
+                    keyboardOptions = MMKeyboard.Sentence.last(),
+                    colors = glassFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 when {
@@ -860,9 +837,9 @@ private fun AdjustBalanceDialog(
                     )
                     else -> {
                         val credit = delta.signum() > 0
+                        val change = moneyLabel(delta.abs(), account.currencyCode, hidden)
                         Text(
-                            (if (credit) stringResource(R.string.accounts_adds_a_credit_of) else stringResource(R.string.accounts_adds_a_debit_of)) +
-                                moneyLabel(delta.abs(), account.currencyCode, hidden) + ".",
+                            stringResource(R.string.accounts_adjust_adds, if (hidden) change else (if (credit) "+" else "−") + change),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (credit) MMTheme.colors.moneyIn else MMTheme.colors.danger,
                         )

@@ -1,12 +1,12 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.ui.text.input.ImeAction
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -23,9 +23,12 @@ import com.xemmy.mmbank.domain.account.UnknownAccountSuggestions
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.ReportedBalanceKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
@@ -47,7 +50,9 @@ internal fun UnknownAccountSuggestionCard(
     MMCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (suggestion.count == 1) stringResource(R.string.accounts_1_message_from, suggestion.label) else stringResource(R.string.accounts_messages_from, suggestion.count, suggestion.label),
+                suggestion.label(rememberSay()).let { what ->
+                    if (suggestion.count == 1) stringResource(R.string.accounts_1_message_from, what) else stringResource(R.string.accounts_messages_from, suggestion.count, what)
+                },
                 style = MaterialTheme.typography.bodyLarge,
                 color = MMTheme.colors.textPrimary,
             )
@@ -83,13 +88,14 @@ internal fun AddFromSuggestionDialog(
     onConfirm: (name: String, type: AccountType, creditLimit: BigDecimal?) -> Unit,
 ) {
     var type by remember { mutableStateOf(suggestion.suggestedType) }
-    var name by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(suggestion.suggestedName()) }
     var limit by remember { mutableStateOf("") }
     val creditLimit = parseMoneyInput(limit)?.takeIf { it.signum() > 0 }
     val isCard = type == AccountType.CREDIT_CARD
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unknown_account_suggestion_card_add, suggestion.label)) },
+        form = true,
+        title = { Text(stringResource(R.string.unknown_account_suggestion_card_add, suggestion.label(rememberSay()))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -102,16 +108,17 @@ internal fun AddFromSuggestionDialog(
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.categories_and_people_name)) },
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Name,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (isCard) {
-                    OutlinedTextField(
+                    MoneyField(
                         value = limit,
                         onValueChange = { limit = it },
-                        label = { Text(stringResource(R.string.unknown_account_suggestion_card_credit_limit_needed_to_start)) },
-                        singleLine = true,
-                        isError = limit.isNotBlank() && creditLimit == null,
-                        modifier = Modifier.fillMaxWidth(),
+                        label = stringResource(R.string.accounts_credit_limit),
+                        currencyCode = suggestion.currencyCode,
+                        supporting = stringResource(R.string.accounts_limit_starts_matching),
+                        imeAction = ImeAction.Done,
                     )
                 }
                 Text(
@@ -141,9 +148,9 @@ internal fun LinkToExistingDialog(
     onPick: (Account) -> Unit,
 ) {
     val candidates = accounts.filter { it.currencyCode.equals(suggestion.currencyCode, ignoreCase = true) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.unknown_account_suggestion_card_which_account_is, suggestion.label)) },
+        title = { Text(stringResource(R.string.unknown_account_suggestion_card_which_account_is, suggestion.label(rememberSay()))) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (candidates.isEmpty()) {

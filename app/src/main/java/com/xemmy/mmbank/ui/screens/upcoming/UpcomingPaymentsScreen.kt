@@ -44,6 +44,7 @@ import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.fitsSideBySide
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.screens.paid.PaidDialogHost
@@ -190,7 +191,7 @@ private fun SectionHeading(section: UpcomingPayments.Section, items: List<Upcomi
 @Composable
 private fun UpcomingRow(item: UpcomingPayments.Item, hidden: Boolean, onOpen: (String) -> Unit, onPaid: (UpcomingPayments.Item) -> Unit) {
     val amount = item.amount?.let { moneyLabel(it, item.currencyCode, hidden) }
-    val amountBeside = amountFitsBeside(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)
+    val amountBeside = fitsSideBySide(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)
     val parts = buildList {
         if (amount != null && !amountBeside) add(amount)
         add(stringResource(item.kind.labelRes()))
@@ -228,11 +229,6 @@ private fun UpcomingRow(item: UpcomingPayments.Item, hidden: Boolean, onOpen: (S
         onClick = { onOpen(routeFor(item)) },
     )
 }
-
-/** Whether a name still has room next to its amount and the circle; if not, the amount goes under the name. */
-internal fun amountFitsBeside(widthDp: Int, fontScale: Float): Boolean = widthDp / fontScale >= MIN_BESIDE_DP
-
-private const val MIN_BESIDE_DP = 340f
 
 private fun UpcomingPayments.Section.titleRes(): Int = when (this) {
     UpcomingPayments.Section.OVERDUE -> R.string.upcoming_section_overdue

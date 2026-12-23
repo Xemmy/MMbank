@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
@@ -52,10 +51,13 @@ import com.xemmy.mmbank.domain.intelligence.SubscriptionTotals
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -247,14 +249,13 @@ fun SubscriptionDetailScreen(
         )
     }
     if (removing) {
-        AlertDialog(
-            onDismissRequest = { removing = false },
-            title = { Text(stringResource(R.string.subscription_detail_remove_title, row.merchant)) },
-            text = { Text(stringResource(R.string.subscription_detail_remove_body)) },
-            confirmButton = {
-                TextButton(onClick = { removing = false; actions.remove(row) }) { Text(stringResource(R.string.categories_and_people_remove)) }
-            },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.subscription_detail_remove_title, row.merchant),
+            text = stringResource(R.string.subscription_detail_remove_body),
+            confirmLabel = stringResource(R.string.categories_and_people_remove),
+            onConfirm = { removing = false; actions.remove(row) },
+            onDismiss = { removing = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
 }
@@ -505,7 +506,7 @@ internal fun renewalText(row: Subscription, today: LocalDate, zone: ZoneId, stop
 /** "Not a subscription": this one, or anything at the merchant. */
 @Composable
 internal fun NotASubscriptionDialog(merchant: String, onDismiss: () -> Unit, onHide: () -> Unit, onNever: () -> Unit) {
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.subscriptions_not_a_subscription)) },
         text = {

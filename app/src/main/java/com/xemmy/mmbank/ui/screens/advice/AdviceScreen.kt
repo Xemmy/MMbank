@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -171,7 +172,7 @@ private fun AdviceCard(
             if (showHow) {
                 Text(text.how, style = MaterialTheme.typography.bodySmall, color = colors.textTertiary)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MMSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+            MMButtonRow {
                 if (text.actionLabel.isNotEmpty()) {
                     Button(
                         onClick = onAct,

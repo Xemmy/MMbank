@@ -87,8 +87,16 @@ class SplitAllocatorTest {
     }
 
     @Test
-    fun `percentages within a hundredth of a percent of 100 are still accepted`() {
+    fun `thirds and sevenths typed with a decimal or two are close enough to 100`() {
         assertTrue(SplitAllocator.splitByPercentages(BigDecimal("100.00"), mapOf("a" to 50.005, "b" to 49.995)) != null)
+        fun each(percent: Double, people: Int) =
+            SplitAllocator.splitByPercentages(BigDecimal("1000.00"), (1..people).associateWith { percent })
+        // 99.99 was refused: the difference, worked out in binary, came to a hair over 0.01.
+        listOf(each(33.33, 3), each(33.3, 3), each(16.67, 6), each(14.3, 7)).forEach { shares ->
+            assertEquals(0, BigDecimal("1000.00").compareTo(shares!!.values.reduce { a, b -> a + b }))
+        }
+        assertNull("33 three times is 99", each(33.0, 3))
+        assertNull("100.2", each(16.7, 6))
     }
 
     // -- splitByAdjustments ---------------------------------------------------

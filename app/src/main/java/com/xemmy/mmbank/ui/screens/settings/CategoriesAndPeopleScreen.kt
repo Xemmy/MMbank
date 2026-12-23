@@ -1,7 +1,14 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.SnackbarHost
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.MMTextDialog
+import com.xemmy.mmbank.ui.designsystem.last
+import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberSay
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,17 +21,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -32,7 +36,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,7 +48,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.people.PersonBackfill
@@ -199,6 +201,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
             onValueChange = { newPerson = it },
             label = { Text(stringResource(R.string.categories_and_people_add_a_person)) },
             singleLine = true,
+            keyboardOptions = MMKeyboard.Name.last(),
             modifier = Modifier.weight(1f),
         )
         Button(
@@ -286,29 +289,17 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
     }
 
     renaming?.let { oldName ->
-        var newName by remember(oldName) { mutableStateOf(oldName) }
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            title = { Text(stringResource(R.string.categories_and_people_rename_person)) },
-            text = {
-                OutlinedTextField(
-                    value = newName,
-                    onValueChange = { newName = it },
-                    label = { Text(stringResource(R.string.categories_and_people_name)) },
-                    supportingText = { Text(stringResource(R.string.categories_and_people_screen_every_transaction_assigned_to_will, oldName)) },
-                    singleLine = true,
-                )
+        MMTextDialog(
+            title = stringResource(R.string.categories_and_people_rename_person),
+            initial = oldName,
+            supporting = stringResource(R.string.categories_and_people_screen_every_transaction_assigned_to_will, oldName),
+            isValid = { it != oldName },
+            confirmLabel = stringResource(R.string.categories_and_people_rename),
+            onConfirm = {
+                viewModel.renamePersonEverywhere(oldName, it)
+                renaming = null
             },
-            confirmButton = {
-                TextButton(
-                    enabled = newName.isNotBlank() && newName.trim() != oldName,
-                    onClick = {
-                        viewModel.renamePersonEverywhere(oldName, newName)
-                        renaming = null
-                    },
-                ) { Text(stringResource(R.string.categories_and_people_rename)) }
-            },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+            onDismiss = { renaming = null },
         )
     }
 
@@ -342,8 +333,9 @@ private fun PersonReassignDialog(
     onConfirm: (String?) -> Unit,
 ) {
     var selected by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.categories_and_people_screen_remove, person)) },
         text = {
             Column {
@@ -354,19 +346,16 @@ private fun PersonReassignDialog(
                     )
                     Spacer(Modifier.height(12.dp))
                 }
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 280.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                LazyColumn {
                     item {
-                        PersonReassignOptionRow(
+                        MMRadioRow(
                             label = stringResource(R.string.people_leave_unassigned),
                             selected = selected == null,
                             onClick = { selected = null },
                         )
                     }
                     items(otherPersons) { other ->
-                        PersonReassignOptionRow(
+                        MMRadioRow(
                             label = other,
                             selected = selected == other,
                             onClick = { selected = other },
@@ -376,7 +365,10 @@ private fun PersonReassignDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.categories_and_people_remove)) }
+            TextButton(
+                onClick = { onConfirm(selected) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MMTheme.colors.danger),
+            ) { Text(stringResource(R.string.categories_and_people_remove)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
@@ -392,8 +384,9 @@ private fun FillMissingPersonDialog(
     onConfirm: (String) -> Unit,
 ) {
     var selected by remember { mutableStateOf(PersonBackfill.preselect(choices, defaultPerson)) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.categories_and_people_assign_a_person)) },
         text = {
             Column {
@@ -402,12 +395,9 @@ private fun FillMissingPersonDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(12.dp))
-                LazyColumn(
-                    modifier = Modifier.heightIn(max = 280.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
+                LazyColumn {
                     items(choices) { name ->
-                        PersonReassignOptionRow(
+                        MMRadioRow(
                             label = name,
                             selected = selected == name,
                             onClick = { selected = name },
@@ -424,19 +414,4 @@ private fun FillMissingPersonDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
-}
-
-@Composable
-private fun PersonReassignOptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
 }

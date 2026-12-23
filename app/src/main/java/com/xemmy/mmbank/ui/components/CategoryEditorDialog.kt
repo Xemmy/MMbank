@@ -1,9 +1,6 @@
 package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -12,10 +9,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 
 /**
@@ -50,19 +48,20 @@ fun CategoryEditorDialog(
                 name = initial?.name.orEmpty(),
                 icon = initial?.icon ?: PRESET_ICONS.first(),
                 colorHex = initial?.colorHex ?: PRESET_COLORS.first(),
-                monthlyCapText = initial?.monthlyCap?.toPlainString().orEmpty(),
+                monthlyCapText = initial?.monthlyCap?.let(AmountInput::fieldText).orEmpty(),
                 parent = candidateParents.find { it.id == initial?.parentCategoryId },
                 spendKind = initial?.spendKind,
             ),
         )
     }
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(if (initial == null) stringResource(R.string.cd_new_category) else stringResource(R.string.cd_edit_category), style = MaterialTheme.typography.titleLarge) },
         text = {
             // The form is taller than most dialogs: scroll it so the Parent box and the rest stay reachable.
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 CategoryEditorFields(
                     state = state,
                     onStateChange = { state = it },

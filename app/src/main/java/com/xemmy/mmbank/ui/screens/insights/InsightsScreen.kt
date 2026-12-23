@@ -1,6 +1,11 @@
 package com.xemmy.mmbank.ui.screens.insights
 
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.components.PickDateRangeDialog
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
+import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.util.OnTabReselected
 import com.xemmy.mmbank.ui.util.backToTop
@@ -10,7 +15,6 @@ import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,17 +40,11 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Insights
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -70,7 +68,6 @@ import com.xemmy.mmbank.ui.screens.dashboard.NetWorthTrend
 import com.xemmy.mmbank.ui.screens.budgets.CategoryBudgetSummaryCard
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.ui.designsystem.PeriodBar
-import com.xemmy.mmbank.ui.screens.dashboard.DashboardDateRange
 import com.xemmy.mmbank.ui.screens.dashboard.DashboardUiState
 import com.xemmy.mmbank.ui.screens.dashboard.DashboardViewModel
 import com.xemmy.mmbank.ui.screens.dashboard.GoalState
@@ -84,14 +81,12 @@ import com.xemmy.mmbank.ui.designsystem.DonutChart
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMAssistChip
 import com.xemmy.mmbank.ui.designsystem.MMCard
-import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.MoneyTone
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Switch
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -100,10 +95,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
-import java.time.Instant
-import java.time.LocalDate
 import java.time.YearMonth
-import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -165,16 +157,12 @@ fun InsightsScreen(
                     sheetOptions = {
                         // "Clean" analytics (excluded rows filtered out) is the default;
                         // raw ledger counts every transaction.
-                        ListRow(
-                            title = stringResource(R.string.insights_raw_ledger),
-                            subtitle = stringResource(R.string.insights_raw_ledger_hint),
-                            trailing = {
-                                Switch(
-                                    checked = state.showAllLedgerTransactions,
-                                    onCheckedChange = { viewModel.toggleShowAllLedgerTransactions() },
-                                )
-                            },
-                            onClick = viewModel::toggleShowAllLedgerTransactions,
+                        MMSwitchRow(
+                            stringResource(R.string.insights_raw_ledger),
+                            checked = state.showAllLedgerTransactions,
+                            onCheckedChange = { viewModel.toggleShowAllLedgerTransactions() },
+                            supporting = stringResource(R.string.insights_raw_ledger_hint),
+                            contentPadding = PaddingValues(horizontal = MMSpacing.gutter, vertical = MMSpacing.sm),
                         )
                     },
                 )
@@ -189,10 +177,12 @@ fun InsightsScreen(
                 }
             }
             if (customOpen) {
-                DashboardCustomDateRangeDialog(
-                    initial = period.range()?.let { DashboardDateRange.Custom(it.start, it.end) },
+                val shown = period.range()
+                PickDateRangeDialog(
+                    start = shown?.start,
+                    end = shown?.end,
                     onDismiss = { customOpen = false },
-                    onSelect = { start, end ->
+                    onPick = { start, end ->
                         viewModel.setPeriod(PeriodWindow.custom(start, end, viewModel.firstDayOfWeek()))
                         customOpen = false
                     },
@@ -376,40 +366,6 @@ private fun NavigationRow(
                 tint = MMTheme.colors.textSecondary,
             )
         }
-    }
-}
-
-/** Twin-calendar picker for the Dashboard's custom date range. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DashboardCustomDateRangeDialog(
-    initial: DashboardDateRange.Custom?,
-    onDismiss: () -> Unit,
-    onSelect: (LocalDate, LocalDate) -> Unit,
-) {
-    // The Material picker works in UTC day-millis, so conversions stay in UTC.
-    fun LocalDate.toUtcMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    fun Long.toUtcDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
-    val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initial?.start?.toUtcMillis(),
-        initialSelectedEndDateMillis = initial?.end?.toUtcMillis(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = pickerState.selectedStartDateMillis != null && pickerState.selectedEndDateMillis != null,
-                onClick = {
-                    val start = pickerState.selectedStartDateMillis
-                    val end = pickerState.selectedEndDateMillis
-                    if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
-                },
-            ) { Text(stringResource(R.string.transactions_apply)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-    ) {
-        DateRangePicker(state = pickerState, modifier = Modifier.weight(1f), showModeToggle = false)
     }
 }
 
@@ -637,23 +593,23 @@ private fun GoalEditDialog(
     var monthly by remember {
         mutableStateOf(if (goal.monthlySaving > 0.0) AmountInput.fieldText(goal.monthlySaving) else "")
     }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.insights_savings_goal)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
+                MoneyField(
                     value = target,
                     onValueChange = { target = it },
-                    label = { Text(stringResource(R.string.insights_screen_target_amount, currency)) },
-                    singleLine = true,
+                    label = stringResource(R.string.insights_screen_target_amount, currency),
                 )
-                OutlinedTextField(
+                MoneyField(
                     value = monthly,
                     onValueChange = { monthly = it },
-                    label = { Text(stringResource(R.string.insights_saving_per_month_optional)) },
-                    supportingText = { Text(stringResource(R.string.insights_empty_estimate_from_your_recent)) },
-                    singleLine = true,
+                    label = stringResource(R.string.insights_saving_per_month_optional),
+                    supporting = stringResource(R.string.insights_empty_estimate_from_your_recent),
+                    imeAction = ImeAction.Done,
                 )
             }
         },

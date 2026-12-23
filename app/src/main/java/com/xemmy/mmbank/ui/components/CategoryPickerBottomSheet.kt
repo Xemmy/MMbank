@@ -7,16 +7,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.SearchField
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
@@ -59,8 +58,11 @@ fun CategoryPickerBottomSheet(
         if (query.isBlank()) ordered else ordered.filter { it.name.contains(query, ignoreCase = true) }
     }
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = creating,
+        // The new-category form is long; the list of categories scrolls by itself.
+        scrolls = creating,
         title = { Text(if (creating) stringResource(R.string.cd_new_category) else stringResource(R.string.category_choose)) },
         text = {
             if (creating) {
@@ -71,20 +73,8 @@ fun CategoryPickerBottomSheet(
                     candidateParents = com.xemmy.mmbank.domain.budget.CategoryHierarchy.validParents(categories, null),
                 )
             } else {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 400.dp),
-                ) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        label = { Text(stringResource(R.string.category_search)) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                    )
+                Column(Modifier.fillMaxWidth()) {
+                    SearchField(query, { query = it }, Modifier.padding(bottom = 8.dp), stringResource(R.string.category_search))
                     if (filteredCategories.isEmpty()) {
                         Text(
                             stringResource(R.string.category_no_match, query),

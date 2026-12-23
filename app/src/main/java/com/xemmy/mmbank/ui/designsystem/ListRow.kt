@@ -7,12 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -58,69 +53,6 @@ fun ListRow(
         trailing = trailing,
         density = density,
         modifier = if (onClick != null) modifier.clickable(role = Role.Button, onClick = onClick) else modifier,
-    )
-}
-
-/** Row whose whole surface toggles a switch. */
-@Composable
-fun SwitchListRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    density: RowDensity = rowDensityFor(subtitle != null, leading != null),
-) {
-    ListRowLayout(
-        title = title,
-        subtitle = subtitle,
-        leading = leading,
-        trailing = { Switch(checked = checked, onCheckedChange = null) },
-        density = density,
-        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
-    )
-}
-
-/** Row whose whole surface toggles a checkbox. */
-@Composable
-fun CheckboxListRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    density: RowDensity = rowDensityFor(subtitle != null, leading != null),
-) {
-    ListRowLayout(
-        title = title,
-        subtitle = subtitle,
-        leading = leading,
-        trailing = { Checkbox(checked = checked, onCheckedChange = null) },
-        density = density,
-        modifier = modifier.toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
-    )
-}
-
-/** Row whose whole surface selects a radio option. */
-@Composable
-fun RadioListRow(
-    title: String,
-    selected: Boolean,
-    onSelect: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    leading: (@Composable () -> Unit)? = null,
-    density: RowDensity = rowDensityFor(subtitle != null, leading != null),
-) {
-    ListRowLayout(
-        title = title,
-        subtitle = subtitle,
-        leading = leading,
-        trailing = { RadioButton(selected = selected, onClick = null) },
-        density = density,
-        modifier = modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
     )
 }
 

@@ -3,7 +3,6 @@ package com.xemmy.mmbank.ui.screens.accounts
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.util.AmountInput
-
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import java.math.BigDecimal
@@ -36,6 +35,9 @@ internal fun AccountType.hasCards(): Boolean =
 internal fun AccountType.isCreditCard(): Boolean = this == AccountType.CREDIT_CARD
 
 internal fun AccountType.isLoan(): Boolean = this == AccountType.LOAN
+
+/** Money you owe rather than have: a card or a loan. */
+internal fun AccountType.isOwed(): Boolean = isCreditCard() || isLoan()
 
 /**
  * Everything the account dialog collects, as typed. Pure, so validation and

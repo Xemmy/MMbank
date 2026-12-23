@@ -76,18 +76,27 @@ class UnknownAccountSuggestionsTest {
     }
 
     @Test
+    fun `the name to start from is the bank and the ending`() {
+        fun nameFor(sender: String?) = UnknownAccountSuggestions.suggest(listOf(tx(1, "554543", sender = sender)), emptyList()).single().suggestedName()
+        assertEquals("ADCB ••4543", nameFor("ADCB"))
+        assertEquals("Emirates NBD ••4543", nameFor("com.emiratesnbd.emiratesnbd"))
+        assertEquals("the phone's SMS app is not a bank", "", nameFor("com.google.android.apps.messaging"))
+        assertEquals("", nameFor(null))
+    }
+
+    @Test
     fun `available credit means a credit card, otherwise current`() {
         val card = UnknownAccountSuggestions.suggest(
             listOf(tx(1, "4543", balance = "5000", kind = ReportedBalanceKind.AVAILABLE_CREDIT)), emptyList(),
         ).single()
         assertEquals(AccountType.CREDIT_CARD, card.suggestedType)
-        assertEquals("card ••4543", card.label)
+        assertEquals("card ••4543", card.label())
 
         val current = UnknownAccountSuggestions.suggest(
             listOf(tx(1, "4543", balance = "5000", kind = ReportedBalanceKind.ACCOUNT_BALANCE)), emptyList(),
         ).single()
         assertEquals(AccountType.CHECKING, current.suggestedType)
-        assertEquals("account ••4543", current.label)
+        assertEquals("account ••4543", current.label())
 
         assertNull(UnknownAccountSuggestions.suggest(listOf(tx(1, "4543")), emptyList()).single().latestReportedBalance)
     }

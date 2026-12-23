@@ -14,11 +14,9 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +42,7 @@ import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.SearchField
 import com.xemmy.mmbank.ui.screens.transactions.TransactionDetailHost
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
@@ -124,21 +123,11 @@ fun SearchScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
             }
-            OutlinedTextField(
+            SearchField(
                 value = query,
                 onValueChange = { viewModel.query.value = it },
                 modifier = Modifier.weight(1f).focusRequester(focus),
-                singleLine = true,
-                placeholder = {
-                    Text(stringResource(R.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                },
-                trailingIcon = {
-                    if (query.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.query.value = "" }) {
-                            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_clear_search))
-                        }
-                    }
-                },
+                placeholder = stringResource(R.string.search_hint),
             )
         }
 

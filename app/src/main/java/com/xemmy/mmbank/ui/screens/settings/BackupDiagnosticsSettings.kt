@@ -17,14 +17,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -43,9 +41,14 @@ import com.xemmy.mmbank.domain.backup.AutoBackupPolicy
 import com.xemmy.mmbank.diagnostics.Diagnostics
 import com.xemmy.mmbank.domain.parser.CaptureSenderStats
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.CaptureAccess
@@ -129,6 +132,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
         onValueChange = { viewModel.backupPassword = it },
         label = { Text(stringResource(R.string.backup_diagnostics_backup_password)) },
         singleLine = true,
+        keyboardOptions = MMKeyboard.Secret,
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth(),
     )
@@ -137,28 +141,26 @@ private fun BackupSection(viewModel: SettingsViewModel) {
         onValueChange = { viewModel.backupPasswordConfirm = it },
         label = { Text(stringResource(R.string.backup_diagnostics_confirm_password_for_export)) },
         singleLine = true,
+        keyboardOptions = MMKeyboard.Secret.last(),
         isError = BackupPasswordRules.mismatch(viewModel.backupPassword, viewModel.backupPasswordConfirm),
         visualTransformation = PasswordVisualTransformation(),
         modifier = Modifier.fillMaxWidth(),
     )
     var confirmImport by remember { mutableStateOf(false) }
     if (confirmImport) {
-        AlertDialog(
-            onDismissRequest = { confirmImport = false },
-            title = { Text(stringResource(R.string.backup_diagnostics_replace_all_data)) },
-            text = {
-                Text(stringResource(R.string.backup_replace_about))
+        MMDialog(
+            title = stringResource(R.string.backup_diagnostics_replace_all_data),
+            text = stringResource(R.string.backup_replace_about),
+            confirmLabel = stringResource(R.string.backup_diagnostics_choose_backup),
+            onConfirm = {
+                confirmImport = false
+                importLauncher.launch(arrayOf("*/*"))
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmImport = false
-                    importLauncher.launch(arrayOf("*/*"))
-                }) { Text(stringResource(R.string.backup_diagnostics_choose_backup)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+            onDismiss = { confirmImport = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    MMButtonRow {
         Button(
             onClick = {
                 val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.US)
@@ -371,7 +373,7 @@ internal fun DiagnosticsLogCard(title: String, text: String, onClear: () -> Unit
                     ),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MMButtonRow {
                 MMOutlinedButton(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"

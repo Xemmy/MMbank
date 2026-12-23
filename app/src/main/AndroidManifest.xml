@@ -32,9 +32,13 @@
         tools:targetApi="34">
 
         <!-- adjustResize: the screens make room for the keyboard themselves (MMbankApp's
-             imePadding). Without it Android slides the whole window up instead. -->
+             imePadding). Without it Android slides the whole window up instead.
+             configChanges: Compose redraws itself when the phone is turned, folded or switched to
+             dark, or the text size changes. Letting Android rebuild the activity instead closed
+             every open form and dropped what was typed. A new language still rebuilds it. -->
         <activity
             android:name=".ui.MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -53,6 +57,7 @@
         -->
         <activity
             android:name=".ui.quickadd.QuickAddActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|keyboard|keyboardHidden|navigation"
             android:exported="false"
             android:excludeFromRecents="true"
             android:label="@string/quick_add_long_label"

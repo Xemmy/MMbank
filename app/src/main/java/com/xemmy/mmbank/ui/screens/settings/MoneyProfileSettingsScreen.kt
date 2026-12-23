@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
@@ -175,6 +177,7 @@ fun MoneyProfileSettingsScreen(
                     label = { Text(stringResource(R.string.money_profile_day_of_the_month_1)) },
                     supportingText = { Text(stringResource(R.string.money_profile_payday_hint)) },
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Whole.last(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

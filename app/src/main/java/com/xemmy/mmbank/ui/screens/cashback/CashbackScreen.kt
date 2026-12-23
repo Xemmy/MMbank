@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.cashback
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.R
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -317,7 +316,7 @@ private fun RoutingCard(routing: CategoryRouting, text: String, suggested: BigDe
             }
             OutlinedTextField(
                 value = text,
-                onValueChange = onChange,
+                onValueChange = { onChange(sanitizeMoneyInput(it)) },
                 placeholder = {
                     Text(
                         if (hidden && suggested != null) HIDDEN_PLACEHOLDER else AmountInput.fieldText(suggested ?: BigDecimal.ZERO),
@@ -326,7 +325,7 @@ private fun RoutingCard(routing: CategoryRouting, text: String, suggested: BigDe
                 },
                 textStyle = MaterialTheme.typography.bodyMedium,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                keyboardOptions = MMKeyboard.Decimal,
                 modifier = Modifier.width(112.dp).semantics { contentDescription = label },
             )
         }

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.splits
 
+import androidx.compose.foundation.text.KeyboardActions
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,8 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -43,9 +42,14 @@ import com.xemmy.mmbank.domain.model.Friend
 import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMCheckRow
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.EmojiInput
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -89,11 +93,16 @@ class SplitsViewModel(private val container: AppContainer) : ViewModel() {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SplitsUiState())
 
-    fun addFriend(name: String) {
+    /** Adds a friend and hands back the id to tick; a name that is there already is just ticked. */
+    fun addFriend(name: String, onAdded: (Long) -> Unit) {
         val clean = name.trim()
         if (clean.isEmpty()) return
+        uiState.value.friends.firstOrNull { it.name.equals(clean, ignoreCase = true) }?.let {
+            onAdded(it.id)
+            return
+        }
         viewModelScope.launch {
-            runCatching { container.friendRepository.save(Friend(name = clean)) }
+            runCatching { onAdded(container.friendRepository.save(Friend(name = clean))) }
                 .onFailure { container.recordError("SplitsViewModel.addFriend", it) }
         }
     }
@@ -246,7 +255,7 @@ private fun GroupRow(group: SplitGroup, balances: Map<String, BigDecimal>, curre
 private fun AddGroupDialog(
     friends: List<Friend>,
     onDismiss: () -> Unit,
-    onAddFriend: (String) -> Unit,
+    onAddFriend: (name: String, onAdded: (Long) -> Unit) -> Unit,
     onAdd: (name: String, icon: String, memberFriendIds: List<Long>) -> Unit,
 ) {
     var name by remember { mutableStateOf("") }
@@ -254,39 +263,40 @@ private fun AddGroupDialog(
     var newFriendName by remember { mutableStateOf("") }
     var selectedFriendIds by remember { mutableStateOf(setOf<Long>()) }
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.splits_new_group)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = icon,
-                    onValueChange = { icon = it.take(2) },
-                    label = { Text(stringResource(R.string.goals_icon_emoji)) },
-                    singleLine = true,
-                    modifier = Modifier.width(120.dp),
-                )
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.splits_group_name)) },
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Name,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = icon,
+                    onValueChange = { icon = EmojiInput.lastSymbol(it) },
+                    label = { Text(stringResource(R.string.goals_icon_emoji)) },
+                    singleLine = true,
+                    keyboardOptions = MMKeyboard.Name,
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 Text(stringResource(R.string.splits_members), style = MaterialTheme.typography.labelLarge)
                 friends.forEach { friend ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = friend.id in selectedFriendIds,
-                            onCheckedChange = { checked ->
-                                selectedFriendIds = if (checked) {
-                                    selectedFriendIds + friend.id
-                                } else {
-                                    selectedFriendIds - friend.id
-                                }
-                            },
-                        )
-                        Text(friend.name)
-                    }
+                    MMCheckRow(
+                        friend.name,
+                        checked = friend.id in selectedFriendIds,
+                        onCheckedChange = { checked -> selectedFriendIds = if (checked) selectedFriendIds + friend.id else selectedFriendIds - friend.id },
+                    )
+                }
+                // Added to be in this group, so ticked at once.
+                val addFriend = {
+                    onAddFriend(newFriendName) { selectedFriendIds = selectedFriendIds + it }
+                    newFriendName = ""
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
@@ -294,19 +304,27 @@ private fun AddGroupDialog(
                         onValueChange = { newFriendName = it },
                         label = { Text(stringResource(R.string.splits_add_a_new_friend)) },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Name.last(),
+                        keyboardActions = KeyboardActions(onDone = { addFriend() }),
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(
-                        enabled = newFriendName.isNotBlank(),
-                        onClick = { onAddFriend(newFriendName); newFriendName = "" },
-                    ) { Text(stringResource(R.string.categories_and_people_add)) }
+                    TextButton(enabled = newFriendName.isNotBlank(), onClick = addFriend) {
+                        Text(stringResource(R.string.categories_and_people_add))
+                    }
                 }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank(),
-                onClick = { onAdd(name, icon, selectedFriendIds.toList()) },
+                onClick = {
+                    // A friend typed but not added yet belongs to the group too.
+                    if (newFriendName.isBlank()) {
+                        onAdd(name, icon, selectedFriendIds.toList())
+                    } else {
+                        onAddFriend(newFriendName) { onAdd(name, icon, (selectedFriendIds + it).toList()) }
+                    }
+                },
             ) { Text(stringResource(R.string.splits_create)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },

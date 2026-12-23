@@ -65,7 +65,7 @@ internal fun HeroSpendSummaryCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                MetaLabel(rangeLabel, modifier = Modifier.weight(1f))
+                MetaLabel(rangeLabel, modifier = Modifier.weight(1f), maxLines = 2)
                 heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparedWith, rememberSay())?.let { caption ->
                     Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                 }

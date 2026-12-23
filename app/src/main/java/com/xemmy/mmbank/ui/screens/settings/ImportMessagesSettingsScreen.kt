@@ -3,8 +3,10 @@ package com.xemmy.mmbank.ui.screens.settings
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMTabs
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.messageText
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -223,6 +225,7 @@ private fun KeywordsSection(viewModel: ImportMessagesViewModel) {
         onValueChange = { viewModel.keywordInput = it },
         label = { Text(stringResource(R.string.import_messages_keyword_or_phrase)) },
         singleLine = true,
+        keyboardOptions = MMKeyboard.Exact.last(),
         modifier = Modifier.fillMaxWidth(),
     )
     Button(

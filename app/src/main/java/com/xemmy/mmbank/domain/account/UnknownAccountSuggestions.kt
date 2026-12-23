@@ -2,8 +2,10 @@ package com.xemmy.mmbank.domain.account
 
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.domain.model.BankNames
 import com.xemmy.mmbank.domain.model.ReportedBalanceKind
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.Digits
 import java.math.BigDecimal
 
@@ -34,9 +36,19 @@ object UnknownAccountSuggestions {
     ) {
         val count: Int get() = transactionIds.size
 
+        private val ending: String get() = "••" + digits.takeLast(4)
+
         /** What the user is shown as the name of the thing: "card ••4543". */
-        val label: String
-            get() = (if (suggestedType == AccountType.CREDIT_CARD) "card" else "account") + " ••" + digits.takeLast(4)
+        fun label(say: Say = Say.English): String =
+            if (suggestedType == AccountType.CREDIT_CARD) {
+                say("accounts_ending_card", "card %1\$s", ending)
+            } else {
+                say("accounts_ending_account", "account %1\$s", ending)
+            }
+
+        /** A name to start from, "ADIB ••4543": the bank its messages come from. Empty when that isn't known. */
+        fun suggestedName(): String =
+            senders.firstNotNullOfOrNull { BankNames.displayName(it)?.takeIf { bank -> bank != "SMS" } }?.let { "$it $ending" }.orEmpty()
     }
 
     fun suggest(transactions: List<Transaction>, accounts: List<Account>): List<Suggestion> {

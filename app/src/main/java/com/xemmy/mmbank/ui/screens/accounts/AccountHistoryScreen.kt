@@ -217,7 +217,7 @@ internal fun filterLabel(filter: AccountTimeline.Filter, say: Say = Say.English)
 private fun SummaryCard(accountName: String, result: AccountTimeline.Result, hidden: Boolean) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            MetaLabel(joinText(listOf(accountName, stringResource(R.string.accounts_balance))))
+            MetaLabel(joinText(listOf(accountName, stringResource(R.string.accounts_balance))), maxLines = 2)
             Text(
                 (if (result.mixedCurrency) "≈ " else "") + moneyLabel(result.currentBalance, result.currencyCode, hidden),
                 style = MaterialTheme.typography.titleLarge,

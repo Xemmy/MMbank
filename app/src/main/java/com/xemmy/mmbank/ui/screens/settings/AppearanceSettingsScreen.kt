@@ -8,6 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import com.xemmy.mmbank.domain.model.ColorPalette
 import com.xemmy.mmbank.domain.model.MotionLevel
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberSystemReduceMotion
 import com.xemmy.mmbank.ui.theme.mmColors
@@ -17,10 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
-import androidx.compose.ui.semantics.Role
 import com.xemmy.mmbank.domain.model.ThemeMode
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -70,84 +68,50 @@ fun AppearanceSettingsScreen(
         Text(stringResource(R.string.appearance_theme), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .selectable(selected = mode == themeMode, role = Role.RadioButton, onClick = { viewModel.setThemeMode(mode) })
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    RadioButton(selected = mode == themeMode, onClick = null)
-                    Text(
-                        when (mode) {
-                            ThemeMode.DARK -> stringResource(R.string.appearance_dark)
-                            ThemeMode.LIGHT -> stringResource(R.string.appearance_light)
-                            ThemeMode.SYSTEM -> stringResource(R.string.appearance_follow_phone)
-                        },
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
+                MMRadioRow(
+                    when (mode) {
+                        ThemeMode.DARK -> stringResource(R.string.appearance_dark)
+                        ThemeMode.LIGHT -> stringResource(R.string.appearance_light)
+                        ThemeMode.SYSTEM -> stringResource(R.string.appearance_follow_phone)
+                    },
+                    selected = mode == themeMode,
+                    onClick = { viewModel.setThemeMode(mode) },
+                )
             }
         }
         Text(stringResource(R.string.appearance_colours), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             ColorPalette.entries.forEach { option ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .selectable(selected = option == palette, role = Role.RadioButton, onClick = { viewModel.setColorPalette(option) })
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    RadioButton(selected = option == palette, onClick = null)
-                    Column(Modifier.weight(1f)) {
-                        Text(option.label(say), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            option.about(say),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val swatch = mmColors(option, themeMode.resolve(isSystemInDarkTheme()))
+                MMRadioRow(
+                    option.label(say),
+                    selected = option == palette,
+                    onClick = { viewModel.setColorPalette(option) },
+                    supporting = option.about(say),
+                    trailing = {
+                        Box(
+                            Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(swatch.canvas)
+                                .border(1.dp, swatch.borderStrong, CircleShape)
+                                .padding(7.dp)
+                                .clip(CircleShape)
+                                .background(swatch.accent),
                         )
-                    }
-                    val swatch = mmColors(option, themeMode.resolve(isSystemInDarkTheme()))
-                    Box(
-                        Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(swatch.canvas)
-                            .border(1.dp, swatch.borderStrong, CircleShape)
-                            .padding(7.dp)
-                            .clip(CircleShape)
-                            .background(swatch.accent),
-                    )
-                }
+                    },
+                )
             }
         }
         Text(stringResource(R.string.appearance_motion), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             MotionLevel.entries.forEach { option ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .selectable(selected = option == motionLevel, role = Role.RadioButton, onClick = { viewModel.setMotionLevel(option) })
-                        .padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    RadioButton(selected = option == motionLevel, onClick = null)
-                    Column(Modifier.weight(1f)) {
-                        Text(option.label(say), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            option.about(say),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+                MMRadioRow(
+                    option.label(say),
+                    selected = option == motionLevel,
+                    onClick = { viewModel.setMotionLevel(option) },
+                    supporting = option.about(say),
+                )
             }
         }
         if (rememberSystemReduceMotion()) {

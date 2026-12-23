@@ -13,14 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -32,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.PickDateRangeDialog
 import com.xemmy.mmbank.ui.screens.dashboard.RecentTransactionRow
 import com.xemmy.mmbank.ui.screens.dashboard.toDonutSlice
 import com.xemmy.mmbank.ui.designsystem.DonutChart
@@ -44,10 +40,7 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
-import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneOffset
 import java.time.temporal.WeekFields
 import java.util.Locale
 
@@ -170,46 +163,16 @@ private fun AnalyticsDateRangeRow(selected: AnalyticsDateRange, onSelect: (Analy
     }
 
     if (customOpen) {
-        AnalyticsCustomRangeDialog(
-            initial = selected as? AnalyticsDateRange.Custom,
+        val picked = selected as? AnalyticsDateRange.Custom
+        PickDateRangeDialog(
+            start = picked?.start,
+            end = picked?.end,
             onDismiss = { customOpen = false },
-            onSelect = { start, end ->
+            onPick = { start, end ->
                 onSelect(AnalyticsDateRange.Custom(start, end))
                 customOpen = false
             },
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AnalyticsCustomRangeDialog(
-    initial: AnalyticsDateRange.Custom?,
-    onDismiss: () -> Unit,
-    onSelect: (LocalDate, LocalDate) -> Unit,
-) {
-    fun LocalDate.toUtcMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-    fun Long.toUtcDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
-
-    val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initial?.start?.toUtcMillis(),
-        initialSelectedEndDateMillis = initial?.end?.toUtcMillis(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = pickerState.selectedStartDateMillis != null && pickerState.selectedEndDateMillis != null,
-                onClick = {
-                    val start = pickerState.selectedStartDateMillis
-                    val end = pickerState.selectedEndDateMillis
-                    if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
-                },
-            ) { Text(stringResource(R.string.transactions_apply)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-    ) {
-        DateRangePicker(state = pickerState, modifier = Modifier.weight(1f), showModeToggle = false)
     }
 }
 

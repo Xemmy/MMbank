@@ -1,8 +1,12 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.SearchField
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -12,11 +16,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -82,10 +84,7 @@ internal class ChargeSearch {
 @Composable
 internal fun ChargeSearchBar(search: ChargeSearch) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedTextField(
-            value = search.query, onValueChange = { search.query = it },
-            label = { Text(stringResource(R.string.subscription_manual_ui_search_name_amount_or_sms)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-        )
+        SearchField(search.query, { search.query = it }, placeholder = stringResource(R.string.subscription_manual_ui_search_name_amount_or_sms))
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ChargeFilter.Preset.entries.forEach { preset ->
                 MMFilterChip(
@@ -180,8 +179,9 @@ fun SubscriptionPickerDialog(
     LaunchedEffect(charge.id) { currentId = viewModel.linkedSubscriptionId(charge.id) }
     val current = subscriptions.firstOrNull { it.id == currentId }?.let { joinText(listOf(it.merchant, moneyLabel(it.averageAmount, it.currencyCode, hidden))) }
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -191,7 +191,8 @@ fun SubscriptionPickerDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 current?.let { Text(stringResource(R.string.subscription_manual_ui_linked_to, it), style = MaterialTheme.typography.labelLarge) }
-                LazyColumn(Modifier.heightIn(max = 280.dp)) {
+                // The list takes what is left, so the buttons under it stay in reach.
+                LazyColumn(Modifier.weight(1f, fill = false)) {
                     items(subscriptions, key = { it.id }) { sub ->
                         Column(
                             Modifier
@@ -242,14 +243,15 @@ fun SubscriptionEditorDialog(
     }
     val parsed = SubscriptionForm.validate(merchant, amount, currency)
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(if (initial == null) R.string.subscription_manual_ui_add_subscription else R.string.subscription_editor_edit)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = merchant, onValueChange = { merchant = it },
-                    label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true, keyboardOptions = MMKeyboard.Name, modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     MoneyField(
@@ -261,7 +263,7 @@ fun SubscriptionEditorDialog(
                     )
                     OutlinedTextField(
                         value = currency, onValueChange = { currency = it.uppercase().take(3) },
-                        label = { Text(stringResource(R.string.subscription_manual_ui_currency)) }, singleLine = true, modifier = Modifier.weight(0.4f),
+                        label = { Text(stringResource(R.string.subscription_manual_ui_currency)) }, singleLine = true, keyboardOptions = MMKeyboard.Code.last(), modifier = Modifier.weight(0.4f),
                     )
                 }
                 Column {
@@ -292,7 +294,7 @@ fun SubscriptionEditorDialog(
 /** First step of "Add subscription": pick from existing transactions, or type one in. */
 @Composable
 fun AddSubscriptionChooser(onDismiss: () -> Unit, onFromTransaction: () -> Unit, onManual: () -> Unit) {
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.subscription_manual_ui_add_subscription)) },
         text = {
@@ -312,8 +314,9 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
     val hidden = LocalHideBalances.current
     val search = remember { ChargeSearch() }
     val shown = transactions.filter(search::matches).take(100)
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        scrolls = false,
         title = { Text(stringResource(R.string.subscription_manual_ui_choose_a_transaction)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -325,7 +328,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                LazyColumn {
                     items(shown, key = { it.id }) { tx ->
                         Column(Modifier.fillMaxWidth().clickable { onPick(tx) }.padding(vertical = 8.dp)) {
                             Text(chargeLabel(tx), style = MaterialTheme.typography.bodyMedium)

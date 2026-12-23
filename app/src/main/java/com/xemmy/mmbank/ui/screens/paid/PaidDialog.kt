@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +28,7 @@ import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.paylater.AccountPickField
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
@@ -101,11 +99,11 @@ private fun PaidDialog(
 ) {
     val hidden = LocalHideBalances.current
     val dates = rememberDateText()
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.paid_title, name)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 Text(
                     joinText(listOfNotNull(detail, moneyLabel(amount, currencyCode, hidden))),
                     style = MaterialTheme.typography.bodyMedium,
@@ -185,11 +183,12 @@ private fun RecordInstallmentDialog(
     val zone = remember { ZoneId.systemDefault() }
     var accountId by remember { mutableStateOf(row.plan.payFromAccountId?.takeIf { id -> asked.accounts.any { it.id == id } }) }
     var date by remember { mutableStateOf(LocalDate.now(zone)) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.paid_record_title, row.plan.merchant)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
                 Text(
                     joinText(
                         listOf(

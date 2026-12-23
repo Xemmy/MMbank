@@ -12,20 +12,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,7 +39,10 @@ import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.TabbySplitDetector
 import com.xemmy.mmbank.domain.paylater.TabbySplitPlan
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMCheckRow
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.recoverAndRetry
@@ -197,18 +195,7 @@ private fun ModeChoice(
         Triple(TabbySplitPlan.Mode.PER_PAYMENT, stringResource(R.string.tabby_split_mode_each), perPaymentHint),
         Triple(TabbySplitPlan.Mode.FULL_PRICE, stringResource(R.string.tabby_split_mode_full), fullPriceHint),
     ).forEach { (option, title, hint) ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clickable { onMode(option) },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = mode == option, onClick = { onMode(option) })
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyMedium)
-                Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        MMRadioRow(title, selected = mode == option, onClick = { onMode(option) }, supporting = hint)
     }
 }
 
@@ -223,11 +210,11 @@ fun TabbySplitListDialog(
     val hidden = LocalHideBalances.current
     val dates = rememberDateText()
     var mode by remember { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tabby_split_review_tabby_splits_found)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     stringResource(R.string.tabby_split_list_about),
                     style = MaterialTheme.typography.bodySmall,
@@ -304,11 +291,11 @@ fun TabbySplitReviewDialog(
     val missingPast = schedule.indices.count { i -> match.payments.getOrNull(i) == null && TabbySplitPlan.isOverdue(schedule[i], now) }
     val counts = (PRESET_COUNTS + candidate.count).distinct().sorted()
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tabby_split_review_split, candidate.provider, candidate.merchant)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     stringResource(
                         R.string.tabby_split_purchase_line,
@@ -342,10 +329,11 @@ fun TabbySplitReviewDialog(
                     )
                 }
                 if (missingPast > 0) {
-                    Row(Modifier.fillMaxWidth().clickable { markMissingPaid = !markMissingPaid }, verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = markMissingPaid, onCheckedChange = { markMissingPaid = it })
-                        Text(stringResource(R.string.tabby_split_review_mark_payments_not_found_as), style = MaterialTheme.typography.bodyMedium)
-                    }
+                    MMCheckRow(
+                        stringResource(R.string.tabby_split_review_mark_payments_not_found_as),
+                        checked = markMissingPaid,
+                        onCheckedChange = { markMissingPaid = it },
+                    )
                 }
                 Text(stringResource(R.string.tabby_split_review_paid_from), style = MaterialTheme.typography.labelLarge)
                 Box {
@@ -398,10 +386,9 @@ fun TabbySplitReviewDialog(
         },
         confirmButton = { TextButton(onClick = { onCreate(count, mode, markMissingPaid, paidFrom) }) { Text(stringResource(R.string.tabby_split_review_create_plan)) } },
         dismissButton = {
-            Row {
-                TextButton(onClick = onNotASplit) { Text(stringResource(R.string.tabby_split_review_not_a_split)) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.tabby_split_review_later)) }
-            }
+            // Two buttons, not a row of two: the pop-up wraps what doesn't fit.
+            TextButton(onClick = onNotASplit) { Text(stringResource(R.string.tabby_split_review_not_a_split)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.tabby_split_review_later)) }
         },
     )
 }

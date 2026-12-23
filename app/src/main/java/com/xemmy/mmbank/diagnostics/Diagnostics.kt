@@ -9,6 +9,8 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 
 /**
  * On-device crash/error log, readable from Settings → Diagnostics without adb.
@@ -64,8 +66,16 @@ object Diagnostics {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_CRASH_STREAK, 0).apply()
     }
 
+    /**
+     * Work stopped because its screen was closed is not a fault. Coroutines report it as an exception
+     * all the same, and the log filled up with those. A time limit that ran out is still recorded.
+     */
+    internal fun isWorthRecording(throwable: Throwable): Boolean =
+        throwable !is CancellationException || throwable is TimeoutCancellationException
+
     /** Records a non-fatal exception caught in place of a crash; safe to call from any thread. */
     fun recordError(context: Context, tag: String, throwable: Throwable) {
+        if (!isWorthRecording(throwable)) return
         runCatching {
             val sw = StringWriter()
             throwable.printStackTrace(PrintWriter(sw))

@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.insights
 
 import com.xemmy.mmbank.R
-
 import androidx.annotation.StringRes
 
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +16,9 @@ import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.domain.report.BucketFlow
+import com.xemmy.mmbank.ui.components.PickDateRangeDialog
 import com.xemmy.mmbank.ui.designsystem.BarEntry
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
-import com.xemmy.mmbank.ui.screens.dashboard.DashboardDateRange
 import com.xemmy.mmbank.ui.util.DateText
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
@@ -52,10 +51,12 @@ internal fun DetailPeriodBar(viewModel: PeriodDetailViewModel) {
         onPickCustom = { customOpen = true },
     )
     if (customOpen) {
-        DashboardCustomDateRangeDialog(
-            initial = period.range()?.let { DashboardDateRange.Custom(it.start, it.end) },
+        val shown = period.range()
+        PickDateRangeDialog(
+            start = shown?.start,
+            end = shown?.end,
             onDismiss = { customOpen = false },
-            onSelect = { start, end ->
+            onPick = { start, end ->
                 viewModel.setPeriod(PeriodWindow.custom(start, end, viewModel.weekStartDay))
                 customOpen = false
             },

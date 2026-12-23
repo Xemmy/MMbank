@@ -10,13 +10,15 @@ const val MONEY_FIELD_HINT = "Enter an amount like 125.50"
 private val PLAIN_AMOUNT = Regex("""^\d*\.?\d+$|^\d+\.$""")
 /** "1,250,000" and the Indian "12,50,000" (lakh) grouping. */
 private val GROUPED_AMOUNT = Regex("""^(?:\d{1,2}(,\d{2})+,\d{3}|\d{1,3}(,\d{3})+)(\.\d+)?$""")
+/** "12,50" and "1.250,50": a number pad set to a European language has a comma and no point. */
+private val COMMA_AMOUNT = Regex("""^(?:\d+|\d{1,3}(\.\d{3})+),\d{1,2}$""")
 
 /** ASCII digits, and the Arabic decimal/thousands marks as "." and ",", from an Arabic keypad. */
 private fun asciiAmount(text: String): String = AmountInput.ascii(text)
 
 /**
- * Parses what a person typed into an amount. Accepts "125.50", ".5", "1,250.50",
- * "1,00,000" and Arabic-Indic digits;
+ * Parses what a person typed into an amount. Accepts "125.50", ".5", "1,250.50", "12,50",
+ * "1,00,000" and Arabic-Indic digits, read the same way as everywhere else ([AmountInput.parse]);
  * returns null for blank, negative, signed, or otherwise unparseable text.
  */
 fun parseMoneyInput(text: String): BigDecimal? {
@@ -25,6 +27,7 @@ fun parseMoneyInput(text: String): BigDecimal? {
     val cleaned = when {
         GROUPED_AMOUNT.matches(t) -> t.replace(",", "")
         PLAIN_AMOUNT.matches(t) -> t
+        COMMA_AMOUNT.matches(t) -> t.replace(".", "").replace(',', '.')
         else -> return null
     }
     return cleaned.toBigDecimalOrNull()
@@ -48,16 +51,30 @@ fun sanitizeMoneyInput(text: String): String {
     return sb.toString()
 }
 
+/** [sanitizeMoneyInput] for a balance, which can be below zero: a minus in front is kept. */
+fun sanitizeSignedMoneyInput(text: String): String {
+    val first = text.firstOrNull { !it.isWhitespace() && it.category != CharCategory.FORMAT }
+    return (if (first == '-' || first == '\u2212') "-" else "") + sanitizeMoneyInput(text)
+}
+
+/** The ± button of a balance field: "12" to "-12" and back; an empty field gets its minus first. */
+fun flipSign(text: String): String = if (text.startsWith("-")) text.drop(1) else "-$text"
+
 /**
  * The error to show under a money field, or null when it's fine. Blank is fine
  * unless [required]; callers pass `required = false` until the field is touched.
  */
-fun moneyFieldError(text: String, maxFractionDigits: Int = 2, required: Boolean = false, say: Say = Say.English): String? {
+fun moneyFieldError(
+    text: String,
+    maxFractionDigits: Int = 2,
+    required: Boolean = false,
+    allowZero: Boolean = false,
+    say: Say = Say.English,
+): String? {
     if (text.isBlank()) return if (required) say("money_field_hint", MONEY_FIELD_HINT) else null
     val value = parseMoneyInput(text) ?: return say("money_field_hint", MONEY_FIELD_HINT)
-    if (value.signum() <= 0) return say("money_field_zero", "Amount must be greater than 0")
-    val decimals = asciiAmount(text.trim()).substringAfter('.', "").length
-    if (decimals > maxFractionDigits) {
+    if (value.signum() <= 0 && !allowZero) return say("money_field_zero", "Amount must be greater than 0")
+    if (value.scale() > maxFractionDigits) {
         return if (maxFractionDigits == 0) {
             say("money_field_whole", "Use a whole number")
         } else {

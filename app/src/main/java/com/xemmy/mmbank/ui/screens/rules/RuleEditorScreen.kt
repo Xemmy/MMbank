@@ -1,11 +1,12 @@
 package com.xemmy.mmbank.ui.screens.rules
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.directionLabel
 import com.xemmy.mmbank.ui.util.kindLabel
@@ -175,6 +176,7 @@ fun RuleEditorScreen(
             onValueChange = { viewModel.draft = draft.copy(name = it) },
             label = { Text(stringResource(R.string.rule_editor_rule_name)) },
             singleLine = true,
+            keyboardOptions = MMKeyboard.Sentence.copy(imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -193,6 +195,7 @@ fun RuleEditorScreen(
                     Text(stringResource(R.string.rule_editor_pattern_hint))
                 }
             },
+            keyboardOptions = MMKeyboard.Exact.copy(imeAction = ImeAction.Default),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -203,6 +206,7 @@ fun RuleEditorScreen(
             label = { Text(stringResource(R.string.rule_editor_sender)) },
             textStyle = mono,
             singleLine = true,
+            keyboardOptions = MMKeyboard.Exact.last(),
             isError = senderError != null,
             supportingText = {
                 if (senderError != null) {
@@ -294,6 +298,7 @@ fun RuleEditorScreen(
                 onValueChange = { viewModel.draft = draft.copy(defaultCurrency = it.uppercase().take(3)) },
                 label = { Text(stringResource(R.string.rule_editor_fallback_currency)) },
                 singleLine = true,
+                keyboardOptions = MMKeyboard.Code,
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
@@ -301,7 +306,7 @@ fun RuleEditorScreen(
                 onValueChange = { viewModel.draft = draft.copy(priorityText = Digits.only(it).take(4)) },
                 label = { Text(stringResource(R.string.rule_editor_priority)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = MMKeyboard.Whole.last(),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -366,21 +371,24 @@ fun RuleEditorScreen(
     }
 
     if (askDiscard) {
-        AlertDialog(
-            onDismissRequest = { askDiscard = false },
-            title = { Text(stringResource(R.string.transaction_editor_discard_changes)) },
-            text = { Text(stringResource(R.string.transaction_editor_what_you_entered_here_has)) },
-            confirmButton = { TextButton(onClick = { askDiscard = false; onDone() }) { Text(stringResource(R.string.transaction_editor_discard)) } },
-            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.transaction_editor_keep_editing)) } },
+        MMDialog(
+            title = stringResource(R.string.transaction_editor_discard_changes),
+            text = stringResource(R.string.transaction_editor_what_you_entered_here_has),
+            confirmLabel = stringResource(R.string.transaction_editor_discard),
+            onConfirm = { askDiscard = false; onDone() },
+            onDismiss = { askDiscard = false },
+            kind = DialogKind.DESTRUCTIVE,
+            dismissLabel = stringResource(R.string.transaction_editor_keep_editing),
         )
     }
     if (askDelete) {
-        AlertDialog(
-            onDismissRequest = { askDelete = false },
-            title = { Text(stringResource(R.string.rule_editor_delete_question)) },
-            text = { Text(stringResource(R.string.rule_editor_delete_body)) },
-            confirmButton = { TextButton(onClick = { askDelete = false; viewModel.delete(onDone) }) { Text(stringResource(R.string.bills_delete)) } },
-            dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.rule_editor_delete_question),
+            text = stringResource(R.string.rule_editor_delete_body),
+            confirmLabel = stringResource(R.string.bills_delete),
+            onConfirm = { askDelete = false; viewModel.delete(onDone) },
+            onDismiss = { askDelete = false },
+            kind = DialogKind.DESTRUCTIVE,
         )
     }
 }

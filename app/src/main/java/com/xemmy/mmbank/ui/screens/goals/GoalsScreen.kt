@@ -1,7 +1,11 @@
 package com.xemmy.mmbank.ui.screens.goals
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
@@ -24,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
@@ -83,8 +86,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.runtime.rememberUpdatedState
 import com.xemmy.mmbank.ui.designsystem.EmptyState
@@ -374,12 +375,12 @@ private fun GoalRow(
     var confirming by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text(stringResource(R.string.goals_archive_goal)) },
-            text = { Text(stringResource(R.string.goals_this_hides_the_goal_from)) },
-            confirmButton = { TextButton(onClick = { confirming = false; onArchive() }) { Text(stringResource(R.string.goals_archive)) } },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        MMDialog(
+            title = stringResource(R.string.goals_archive_goal),
+            text = stringResource(R.string.goals_this_hides_the_goal_from),
+            confirmLabel = stringResource(R.string.goals_archive),
+            onConfirm = { confirming = false; onArchive() },
+            onDismiss = { confirming = false },
         )
     }
     MMCard(contentPadding = PaddingValues(0.dp)) {
@@ -465,16 +466,18 @@ private fun GoalDialog(
     val icons = remember { (listOfNotNull(existing?.icon) + GOAL_ICONS).distinct() }
     val targetAmount = parseMoneyInput(target)
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(if (existing == null) R.string.goals_new_savings_goal else R.string.goals_edit)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+            Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.goals_title)) },
                     singleLine = true,
+                    keyboardOptions = MMKeyboard.Name,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 MoneyField(
@@ -483,14 +486,15 @@ private fun GoalDialog(
                     label = stringResource(R.string.goals_target),
                     currencyCode = currency,
                     maxFractionDigits = 3,
+                    imeAction = ImeAction.Done,
                 )
-                val picked = date
-                if (picked == null) {
-                    TextButton(onClick = { date = LocalDate.now().plusYears(1) }) { Text(stringResource(R.string.goals_set_date)) }
-                } else {
-                    DatePickField(stringResource(R.string.goals_target_date), picked, onPick = { date = it })
-                    TextButton(onClick = { date = null }) { Text(stringResource(R.string.goals_remove_date)) }
-                }
+                DatePickField(
+                    stringResource(R.string.goals_target_date),
+                    date,
+                    onPick = { date = it },
+                    opensAt = LocalDate.now().plusYears(1),
+                    onClear = { date = null },
+                )
                 Column {
                     Text(stringResource(R.string.goals_icon), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
@@ -517,8 +521,9 @@ private fun GoalMoneyDialog(goal: SavingsGoal, currency: String, onDismiss: () -
     val value = parseMoneyInput(amount)
     val tooMuch = takeOut && value != null && value > goal.currentAmount
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(goal.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
@@ -532,6 +537,7 @@ private fun GoalMoneyDialog(goal: SavingsGoal, currency: String, onDismiss: () -
                     label = stringResource(R.string.bills_amount),
                     currencyCode = currency,
                     maxFractionDigits = 3,
+                    imeAction = ImeAction.Done,
                 )
                 if (tooMuch) {
                     MoneySentenceText(
@@ -566,8 +572,9 @@ private fun AllocateSurplusDialog(
     var amount by remember { mutableStateOf(AmountInput.fieldText(surplus)) }
     val amountValue = parseMoneyInput(amount)
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
+        form = true,
         title = { Text(stringResource(R.string.goals_auto_allocate_surplus)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -603,6 +610,7 @@ private fun AllocateSurplusDialog(
                     label = stringResource(R.string.bills_amount),
                     currencyCode = currency,
                     maxFractionDigits = 3,
+                    imeAction = ImeAction.Done,
                 )
             }
         },

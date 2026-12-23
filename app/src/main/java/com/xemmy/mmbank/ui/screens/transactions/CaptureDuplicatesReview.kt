@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.messageText
 import com.xemmy.mmbank.R
@@ -11,11 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -26,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -130,11 +128,11 @@ fun CaptureDuplicatesDialog(
     onDismiss: () -> Unit,
 ) {
     val sure = matches.count { it.tier == CaptureDuplicateFinder.Tier.DUPLICATE }
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.capture_duplicates_review_recorded_twice)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     stringResource(R.string.activity_one_payment_reached_the_app_through_two),
                     style = MaterialTheme.typography.bodySmall,
@@ -173,7 +171,7 @@ private fun MatchRow(
         )
         CopyLine(stringResource(R.string.activity_keeps), match.keep, bankName)
         CopyLine(stringResource(R.string.activity_removes), match.remove, bankName)
-        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+        MMButtonRow(atEnd = true) {
             TextButton(onClick = onNot) { Text(stringResource(R.string.capture_duplicates_review_not_a_duplicate)) }
             TextButton(onClick = onMerge) { Text(stringResource(R.string.bills_merge)) }
         }
@@ -195,16 +193,12 @@ private fun CopyLine(label: String, t: Transaction, bankName: (String?) -> Strin
         ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
     t.rawMessage?.takeIf { it.isNotBlank() }?.let { raw ->
         Text(
             messageText(raw.replace('\n', ' '), LocalHideBalances.current),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
