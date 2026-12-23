@@ -6219,8 +6219,10 @@ Tests:
 - `BidiTextTest` and `DrawnOrder` (lays a line out the way Android does, including its fault with nested marks, and compares what is seen), `DateTextTest`, `PeriodTextTest`, `MoneySentenceTest`, `GroupBalancesTest` (two currencies stay apart, a settled one is left out), `TypographyTest`, `DayPillLabelTest`, `PeriodWindowTest`.
 - `StringResourcesTest`: every Arabic sentence with values is laid out with sample values and must keep them in order; no direction marks in strings.xml; screens import the app's `stringResource`, never Compose's. `MAX_SCREEN_LITERALS` 223 → 195.
 - `DesignLintTest`: a new ratchet for date formatters under `ui/`; the only ones left beside `DateText` name files and the exported HTML report.
-- In the scratch harness: all 55 routes drawn in Arabic, light and dark and looked at, and the changed screens on a small phone with large text.
+- In the scratch harness: all 55 routes drawn and looked at in Arabic; in English the 42 main routes looked at in dark or light (the Settings pages were drawn, not looked at again); 18 changed screens on a small phone with large text.
 
 Not covered by CI:
 - Arabic on a real phone (the harness uses Android's own text engine, but not every phone maker's fonts), notifications and widgets in Arabic, and TalkBack reading the sentences.
 - Still in English in the Arabic app: the setup steps, Plan and Settings rows, the payment kinds in the editor, Review, Coverage and Subscriptions texts (tracker L11).
+
+CI: run 51273596860 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
