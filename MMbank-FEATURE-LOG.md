@@ -6447,3 +6447,7 @@ Tests:
 
 Not covered by CI:
 - The wordings are likely ones, not copies of the user's messages.
+
+Also checked in the scratch harness: a backup, 50 payments deleted, and a restore that brought everything back.
+
+CI: runs 51349586837 (push) and 51349597731 (pull request) green; dev APK published.
