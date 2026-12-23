@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.widget
 
 import com.xemmy.mmbank.domain.budget.BudgetListRow
+import com.xemmy.mmbank.domain.budget.DailyBudget
 import com.xemmy.mmbank.domain.report.CategoryShare
 
 /** What a home-screen widget shows. A locked or hidden widget never carries the figures at all. */
@@ -34,7 +35,47 @@ object WidgetGate {
     }
 }
 
-data class BalanceWidgetData(val netWorth: Double, val change30d: Double?, val currency: String)
+/**
+ * The Daily budget widget. [amount] is what [standing] is about; [spent] of [limit] is what its bar
+ * shows, for today or, once the day no longer has a share of its own, for the month ([wholeMonth]).
+ */
+data class DailyWidgetData(
+    val standing: DailyBudget.Standing,
+    val amount: Double,
+    val spent: Double,
+    val limit: Double,
+    val wholeMonth: Boolean,
+    val currency: String,
+    /** Payments still without a category. */
+    val toCategorize: Int = 0,
+) {
+    val fraction: Double get() = if (limit > 0.0) (spent / limit).coerceIn(0.0, 1.0) else 1.0
+    val over: Boolean get() = standing != DailyBudget.Standing.LEFT
+
+    companion object {
+        fun of(daily: DailyBudget, currency: String, toCategorize: Int): DailyWidgetData {
+            // The budget is used up or all set aside: "0 of 0 spent" would say nothing.
+            val wholeMonth = daily.standing == DailyBudget.Standing.MONTH_OVER || daily.allowance.signum() == 0
+            return DailyWidgetData(
+                standing = daily.standing,
+                amount = daily.amount.toDouble(),
+                spent = (if (wholeMonth) daily.spentThisMonth else daily.spentToday).toDouble(),
+                limit = (if (wholeMonth) daily.monthlyBudget else daily.allowance).toDouble(),
+                wholeMonth = wholeMonth,
+                currency = currency,
+                toCategorize = toCategorize,
+            )
+        }
+    }
+}
+
+data class BalanceWidgetData(
+    val netWorth: Double,
+    val change30d: Double?,
+    val currency: String,
+    /** A balance had no exchange rate, so the total is not complete (Home shows ≈ too). */
+    val approximate: Boolean = false,
+)
 
 data class NamedAmount(val name: String, val amount: Double)
 
@@ -51,8 +92,9 @@ data class BudgetWidgetLine(val name: String, val icon: String, val spent: Doubl
 data class BudgetsWidgetData(val lines: List<BudgetWidgetLine>, val currency: String)
 
 object WidgetData {
-    const val TOP_CATEGORIES = 3
-    const val BUDGET_LINES = 4
+    /** The most rows a widget ever lists; its size decides how many of them are drawn ([WidgetFit.rows]). */
+    const val TOP_CATEGORIES = 8
+    const val BUDGET_LINES = 8
 
     /** The categories that took the most this month, biggest first. */
     fun topCategories(shares: List<CategoryShare>, max: Int = TOP_CATEGORIES): List<NamedAmount> =

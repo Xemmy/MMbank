@@ -6717,3 +6717,24 @@ Not covered by CI:
 - Leaving the app open past midnight on a real phone.
 
 CI: runs 51433690949 (push) and 51433701821 (pull request) green; dev APK published.
+
+## 0.200.0 — Home-screen widgets you can read, and one daily budget
+
+The four widgets (Daily budget, Net worth, Spending, Budgets) were drawn at ten sizes, in English and Arabic, light and dark, with large text, long names, balances hidden and nothing recorded yet.
+
+- **Readable at every size.** Each widget now picks its text from the room it has: the figure is as large as fits, then its name, then the bar, then the details, and nothing is cut in half. Before, small sizes and large text cut lines in half, a long category name squeezed its amount to one letter per line, and the figures were tiny on large sizes. Spending and Budgets list as many rows as really fit, amounts line up, and corners are round.
+- **Daily budget says what it means.** Once the month's budget was used up it showed "0.00 AED left today" and "652.69 AED of −271.93 AED spent". It now says "Left to spend today", "Over today's budget" or "Over this month's budget", with that amount.
+- **A tap opens what the widget shows:** Budgets, Spending, the payments that need a category (shown only when there are some). Before, every widget opened Home.
+- **The open app comes forward as you left it.** Tapping a widget opened a second copy of the app on top, and tapping an alert restarted it, which threw away a half-typed form.
+- **They follow the app:** the app's own light or dark theme instead of the phone's, crypto counted in Net worth as on Home (with ≈ when a balance has no exchange rate), and redrawn as you leave the app, so a new budget, theme or account shows at once.
+- **Arabic:** amounts, names and bars run the right way.
+- **One daily budget everywhere.** The widget, Insights' "Today's pace" and the alert each had their own sum. They now share one, which also counts payments in other currencies.
+- **The daily budget alert:** it compared a single payment with the day's share, so ten small payments never set it off, and once the budget was gone every purchase did, with a negative allowance. It now counts the whole day, speaks once when the day's share is passed and once when the month's budget is, and a message that arrives a day late no longer counts as today's.
+
+Tests:
+- `WidgetFitTest` (what fits in a given room, rows of different heights, the shortest figure when none fits), `WidgetStateTest` (what the Daily budget widget says when left, over today, over the month), `WidgetRoutesTest` (where a tap goes, unknown names open nothing, no tab root), `DailyBudgetPacingTest` (the day's share, foreign money, refunds, when an alert is due and that it isn't repeated), `CaptureAlertGateTest`, `FormatTest` (long and short forms of an amount), `DesignLintTest`.
+- In the scratch harness: 240 widget pictures, and the real activity opened from a widget on a cold start and over a half-filled bill (the bill is still there afterwards).
+
+Not covered by CI:
+- The widgets on a real launcher (its own sizes, font and corner shape), and how soon it redraws them.
+- Tapping a widget or an alert while a form is open, on a real phone.

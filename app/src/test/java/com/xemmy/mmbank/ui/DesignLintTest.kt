@@ -38,6 +38,7 @@ class DesignLintTest {
             { !it.startsWith("ui/theme/") },
             mapOf(
                 "ui/util/AmountText.kt" to 1,
+                "ui/widgets/WidgetParts.kt" to 1,
             ),
         ),
         Rule(

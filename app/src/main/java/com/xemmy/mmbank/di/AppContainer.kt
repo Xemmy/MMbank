@@ -414,25 +414,30 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Redraws the home-screen widgets a few seconds after the ledger, "hide balances", the colour
-     * theme, the app lock or the exchange rates change (so a captured payment shows without waiting for the 30-minute
-     * system refresh). Called once from the Application.
+     * Redraws the home-screen widgets a few seconds after the ledger, "hide balances", the look of
+     * the app, the app lock or the exchange rates change (so a captured payment shows without
+     * waiting for the 30-minute system refresh). Budgets, categories, accounts and settings only
+     * change inside the app: [refreshWidgets] covers them as it is left. Called once from the Application.
      */
     @OptIn(kotlinx.coroutines.FlowPreview::class)
     fun startWidgetRefresh() {
         applicationScope.launch {
             kotlinx.coroutines.flow.combine(
                 transactionRepository.observeChanges(),
-                hideBalances,
-                colorPalette,
+                kotlinx.coroutines.flow.combine(hideBalances, colorPalette, themeMode) { hidden, palette, theme -> Triple(hidden, palette, theme) },
                 appLock.locked,
                 // The rates of the day, or another default currency: both change the figures.
                 ratesRepository.observeRates(),
-            ) { _, _, _, _, _ -> }
+            ) { _, _, _, _ -> }
                 .drop(1)
                 .debounce(3_000)
                 .collect { com.xemmy.mmbank.ui.widgets.WidgetRefresher.refreshAll(appContext) }
         }
+    }
+
+    /** Redraws the widgets now: called as the app goes to the background, so the home screen shows what was just changed. */
+    fun refreshWidgets() {
+        applicationScope.launch { com.xemmy.mmbank.ui.widgets.WidgetRefresher.refreshAll(appContext) }
     }
 
     /**
@@ -1047,47 +1052,33 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Real-time daily budget pacing (see [DailyBudgetPacing]): after a real
-     * debit is recorded, checks it against
-     * `(monthlySpendBudget - fixedMonthlyExpenses - spentSoFarThisMonth) / remainingDaysInMonth`
-     * and posts a local notification if it pushed the day over its allowance.
-     * A no-op while no monthly budget is configured. Fire-and-forget, same as
-     * every other post-insert side effect here -- it must never affect the
-     * ingest pipeline's own result.
+     * Real-time daily budget pacing (see [DailyBudgetPacing.alertFor]): after a real debit is
+     * recorded, posts a local notification if it took today past its share of the monthly budget,
+     * or the month past the budget itself. A no-op while no monthly budget is configured.
+     * Fire-and-forget, same as every other post-insert side effect here -- it must never affect
+     * the ingest pipeline's own result.
      */
     private fun checkDailyBudgetPacing(transaction: Transaction) {
-        if (!com.xemmy.mmbank.domain.ledger.CaptureAlertGate.pacesDailyBudget(
-                transaction, System.currentTimeMillis(), preferences.defaultCurrency,
-            )
-        ) {
-            return
-        }
+        if (!com.xemmy.mmbank.domain.ledger.CaptureAlertGate.pacesDailyBudget(transaction, System.currentTimeMillis())) return
         val monthlyBudget = preferences.monthlySpendBudget
         if (monthlyBudget <= 0.0) return
 
         applicationScope.launch {
             runCatching {
                 val zone = ZoneId.systemDefault()
-                val today = Instant.ofEpochMilli(transaction.timestampMillis).atZone(zone).toLocalDate()
-                val monthStart = today.withDayOfMonth(1)
-                val nextMonthStart = monthStart.plusMonths(1)
-                val startMillis = monthStart.atStartOfDay(zone).toInstant().toEpochMilli()
-                val endMillis = nextMonthStart.atStartOfDay(zone).toInstant().toEpochMilli()
-
-                val spentSoFar = database.transactionDao()
-                    .sumDebitsInRange(transaction.currencyCode, startMillis, endMillis)
-                    .toBigDecimal()
-
-                val result = DailyBudgetPacing.checkPacing(
-                    transactionAmount = transaction.amount,
+                val base = preferences.defaultCurrency
+                val all = transactionRepository.getAllReal()
+                val alert = DailyBudgetPacing.alertFor(
+                    // As it is stored by now: capture's own matching may have hidden it from spending.
+                    recorded = all.firstOrNull { it.id == transaction.id } ?: return@runCatching,
+                    transactions = all,
                     monthlyBudget = BigDecimal.valueOf(monthlyBudget),
                     fixedExpenses = BigDecimal.valueOf(preferences.fixedMonthlyExpenses),
-                    spentSoFarIncludingThis = spentSoFar,
-                    remainingDaysInMonth = DailyBudgetPacing.remainingDaysInMonth(today),
-                )
-                if (result is DailyBudgetPacing.PacingResult.Overspend) {
-                    BudgetNotificationHelper.postOverspendAlert(appContext, transaction, result)
-                }
+                    convert = CategoryBudgetCalculator.converter(base, ratesFromBaseExact(base)),
+                    today = LocalDate.now(zone),
+                    zone = zone,
+                ) ?: return@runCatching
+                BudgetNotificationHelper.postOverspendAlert(appContext, transaction.merchant, alert, base)
             }.onFailure { recordError("AppContainer.checkDailyBudgetPacing", it) }
         }
     }

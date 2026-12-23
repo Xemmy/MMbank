@@ -9,9 +9,7 @@ import com.xemmy.mmbank.domain.model.TransactionSource
  * sync) from the last day qualifies: pasting last month's messages must not announce last
  * month's overspend, nor reset this month's "already alerted" keys.
  *
- * Daily pacing compares the amount with the monthly budget, which is in the default
- * currency, so a spend in another currency is left out rather than compared at face value
- * (a JPY 10,000 purchase against an AED 3,000 budget). Pure and JVM-testable.
+ * Pure and JVM-testable.
  */
 object CaptureAlertGate {
 
@@ -26,8 +24,8 @@ object CaptureAlertGate {
         tx.source in LIVE_SOURCES && nowMillis - tx.timestampMillis in -CLOCK_SKEW_MILLIS..FRESH_MILLIS
 
     /** The daily-budget pacing check applies to this row. */
-    fun pacesDailyBudget(tx: Transaction, nowMillis: Long, baseCurrency: String): Boolean =
-        LedgerMath.isSpend(tx) && isLiveAndFresh(tx, nowMillis) && tx.currencyCode.equals(baseCurrency.trim(), ignoreCase = true)
+    fun pacesDailyBudget(tx: Transaction, nowMillis: Long): Boolean =
+        LedgerMath.isSpend(tx) && isLiveAndFresh(tx, nowMillis)
 
     /** The per-category monthly cap check applies to this row. */
     fun checksCategoryCap(tx: Transaction, nowMillis: Long): Boolean =

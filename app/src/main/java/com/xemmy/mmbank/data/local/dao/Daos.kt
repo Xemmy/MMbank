@@ -460,47 +460,6 @@ interface TransactionDao {
     fun observeUncategorizedCount(demo: Boolean): Flow<Int>
 
     /**
-     * Total real net spend in [currencyCode] within [ [startMillis], [endMillis] )
-     * -- feeds [com.xemmy.mmbank.domain.budget.DailyBudgetPacing]. "Spend" here is
-     * exactly [com.xemmy.mmbank.domain.ledger.LedgerMath.spendDelta]: SPEND and
-     * ATM rows add, REFUND rows subtract, transfers/card payments/adjustments
-     * and anything the user hid from analytics don't count.
-     */
-    @Query(
-        """
-        SELECT COALESCE(SUM(CASE WHEN kind = 'REFUND' THEN -CAST(amount AS REAL) ELSE CAST(amount AS REAL) END), 0.0)
-        FROM transactions
-        WHERE isDemo = 0 AND excludeFromStats = 0 AND kind IN ('SPEND', 'ATM', 'REFUND')
-          AND currencyCode = :currencyCode
-          AND timestamp >= :startMillis AND timestamp < :endMillis
-        """
-    )
-    suspend fun sumDebitsInRange(currencyCode: String, startMillis: Long, endMillis: Long): Double
-
-    /**
-     * Same total as [sumDebitsInRange] but scoped to one dynamic category --
-     * feeds [com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator]'s
-     * post-insert cap check. A targeted aggregate rather than loading the
-     * month's rows, since this runs on the capture path for every debit.
-     */
-    @Query(
-        """
-        SELECT COALESCE(SUM(CASE WHEN kind = 'REFUND' THEN -CAST(amount AS REAL) ELSE CAST(amount AS REAL) END), 0.0)
-        FROM transactions
-        WHERE isDemo = 0 AND excludeFromStats = 0 AND kind IN ('SPEND', 'ATM', 'REFUND')
-          AND currencyCode = :currencyCode
-          AND categoryId = :categoryId
-          AND timestamp >= :startMillis AND timestamp < :endMillis
-        """
-    )
-    suspend fun sumDebitsInRangeForCategory(
-        currencyCode: String,
-        categoryId: Long,
-        startMillis: Long,
-        endMillis: Long,
-    ): Double
-
-    /**
      * One merchant's real, analytics-eligible debit history, oldest first --
      * the input [com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine]
      * needs to re-detect that merchant after a new charge lands, without

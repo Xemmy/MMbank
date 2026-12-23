@@ -51,6 +51,14 @@ private fun withMinus(number: String): String = when {
 fun Double.asMoneyWhole(currencyCode: String): String =
     "${withMinus(String.format(Locale.US, "%,.0f", this))} $currencyCode"
 
+/**
+ * Ways to write an amount where room is short, the full one first: "1,234.50 AED", then
+ * "1,235 AED". A coin has only the full one, since rounding it would leave nothing.
+ */
+fun moneyTexts(amount: Double, currencyCode: String): List<String> =
+    if (currencyCode in Currencies.CRYPTO) listOf(amount.asMoney(currencyCode))
+    else listOf(amount.asMoney(currencyCode), amount.asMoneyWhole(currencyCode)).distinct()
+
 /** What the hide-balances toggle shows instead of any amount. */
 const val AMOUNT_MASK = "••••••"
 

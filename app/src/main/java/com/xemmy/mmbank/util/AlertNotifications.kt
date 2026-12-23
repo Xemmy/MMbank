@@ -41,7 +41,7 @@ object AlertNotifications {
         openLabel: String? = null,
     ): Notification {
         val intent = Intent(context, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            .addFlags(MainActivity.OPEN_FLAGS)
             .putExtra(AlertRoutes.EXTRA_KIND, kind.name)
         if (targetId != null) intent.putExtra(AlertRoutes.EXTRA_ID, targetId)
         // Keyed by the notification's own ID, so two alerts of a kind (two unusual charges)

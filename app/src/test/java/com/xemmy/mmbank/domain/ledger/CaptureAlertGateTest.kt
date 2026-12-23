@@ -29,19 +29,16 @@ class CaptureAlertGateTest {
         categoryId = categoryId,
     )
 
-    @Test fun aFreshSmsSpendInTheBaseCurrencyPacesTheBudget() {
-        assertTrue(CaptureAlertGate.pacesDailyBudget(spend(), now, "AED"))
-        assertTrue(CaptureAlertGate.pacesDailyBudget(spend(source = TransactionSource.PUSH_NOTIFICATION), now, " aed "))
-    }
-
-    @Test fun aSpendInAnotherCurrencyIsNotComparedWithTheBudget() {
-        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(currency = "JPY"), now, "AED"))
+    @Test fun aFreshSpendPacesTheBudgetInAnyCurrency() {
+        assertTrue(CaptureAlertGate.pacesDailyBudget(spend(), now))
+        assertTrue(CaptureAlertGate.pacesDailyBudget(spend(source = TransactionSource.PUSH_NOTIFICATION), now))
+        assertTrue(CaptureAlertGate.pacesDailyBudget(spend(currency = "JPY"), now))
     }
 
     @Test fun pastedManualAndOldRowsRaiseNoAlert() {
-        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(source = TransactionSource.PASTED), now, "AED"))
-        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(source = TransactionSource.MANUAL), now, "AED"))
-        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(ageMillis = 30 * hour), now, "AED"))
+        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(source = TransactionSource.PASTED), now))
+        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(source = TransactionSource.MANUAL), now))
+        assertFalse(CaptureAlertGate.pacesDailyBudget(spend(ageMillis = 30 * hour), now))
         assertFalse(CaptureAlertGate.checksCategoryCap(spend(ageMillis = 30 * 24 * hour), now))
     }
 

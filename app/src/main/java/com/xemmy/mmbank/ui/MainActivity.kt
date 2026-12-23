@@ -9,6 +9,7 @@ import com.xemmy.mmbank.domain.filter.ActivityDrillDown
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.xemmy.mmbank.R
 import android.view.WindowManager
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.fragment.app.FragmentActivity
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.heading
@@ -113,6 +115,8 @@ import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
 import com.xemmy.mmbank.ui.auth.LockScreen
 import com.xemmy.mmbank.ui.auth.LockWindow
 import com.xemmy.mmbank.ui.navigation.AlertRoutes
+import com.xemmy.mmbank.ui.navigation.OpenRequest
+import com.xemmy.mmbank.ui.navigation.WidgetRoutes
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.navigation.TabRouting
@@ -182,8 +186,26 @@ import com.xemmy.mmbank.ui.util.rememberCurrentDate
 class MainActivity : FragmentActivity() {
 
     companion object {
-        /** Set by the Daily Budget Glance widget's shortcut button — see DailyBudgetWidget.kt. */
-        const val EXTRA_OPEN_UNCATEGORIZED = "open_uncategorized"
+        /**
+         * How an alert or a widget opens the app: the one already running comes forward, with its
+         * pages and half-filled forms as they were, instead of a second copy or a fresh start.
+         */
+        const val OPEN_FLAGS = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
+
+    /** The screen a tapped alert or widget asked for, until the next one. */
+    private var openRequest by mutableStateOf<OpenRequest?>(null)
+
+    private fun requestIn(intent: Intent?): OpenRequest? = OpenRequest.from(
+        alertKind = intent?.getStringExtra(AlertRoutes.EXTRA_KIND),
+        alertId = intent?.getLongExtra(AlertRoutes.EXTRA_ID, -1L)?.takeIf { it > 0 },
+        widgetTap = intent?.getStringExtra(WidgetRoutes.EXTRA_TAP),
+    )
+
+    /** An alert or a widget was tapped while the app was open; its screen goes on top of the current one. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        requestIn(intent)?.let { openRequest = it }
     }
 
     /** The app may have been in memory since yesterday: no page may start from yesterday's date. */
@@ -204,17 +226,7 @@ class MainActivity : FragmentActivity() {
         val biometricAuth = BiometricAuthManagerImpl(this)
         // Launch shortcuts act on a fresh launch only: a rotation or a process restore
         // re-delivers the same intent, and the restored back stack already holds the screen.
-        val freshLaunch = savedInstanceState == null
-        val openUncategorizedQueue = freshLaunch && intent?.getBooleanExtra(EXTRA_OPEN_UNCATEGORIZED, false) == true
-        // An alert's tap (AlertNotifications): only a known alert kind maps to a screen.
-        val alertRoute = if (freshLaunch) {
-            AlertRoutes.routeFor(
-                intent?.getStringExtra(AlertRoutes.EXTRA_KIND),
-                intent?.getLongExtra(AlertRoutes.EXTRA_ID, -1L)?.takeIf { it > 0 },
-            )
-        } else {
-            null
-        }
+        if (savedInstanceState == null) openRequest = requestIn(intent)
         // Before the first frame, so not even the first render can be captured.
         applySecureScreen(container.secureScreen.value)
         setContent {
@@ -261,8 +273,7 @@ class MainActivity : FragmentActivity() {
                     Box(if (locked) Modifier.clearAndSetSemantics {} else Modifier) {
                     if (appShown.value) {
                         MMbankApp(
-                            openUncategorizedQueue = openUncategorizedQueue,
-                            alertRoute = alertRoute,
+                            openRequest = openRequest,
                             backgroundStyle = backgroundStyle,
                         )
                     }
@@ -372,8 +383,7 @@ private const val TAB_LABEL_MAX_SCALE = 1.15f
 
 @Composable
 fun MMbankApp(
-    openUncategorizedQueue: Boolean = false,
-    alertRoute: String? = null,
+    openRequest: OpenRequest? = null,
     backgroundStyle: BackgroundStyle = BackgroundStyle.MINIMAL_SLATE,
 ) {
     val context = LocalContext.current
@@ -396,18 +406,13 @@ fun MMbankApp(
         Diagnostics.clearCrashStreak(context)
     }
 
-    // Daily Budget widget's "Review uncategorized" shortcut (see MainActivity.EXTRA_OPEN_UNCATEGORIZED).
-    LaunchedEffect(openUncategorizedQueue) {
-        if (openUncategorizedQueue) navController.navigateOnceReady(Routes.UNCATEGORIZED_QUEUE)
-    }
-
     // The day can also change while the app is open: every page is told at midnight.
     val currentDate = rememberCurrentDate()
     LaunchedEffect(currentDate) { (context.applicationContext as MMBankApp).container.refreshToday() }
 
-    // A tapped alert opens the screen it is about (AlertRoutes), on top of the start screen.
-    LaunchedEffect(alertRoute) {
-        alertRoute?.let { navController.navigateOnceReady(it) }
+    // A tapped alert or widget opens the screen it is about, on top of whatever is open.
+    LaunchedEffect(openRequest) {
+        openRequest?.let { navController.navigateOnceReady(it.route) }
     }
 
     val chrome = AdaptiveLayout.chrome(LocalConfiguration.current.screenWidthDp)
@@ -971,8 +976,9 @@ private fun NavBackStackEntry.hasFilterArgs(): Boolean =
  * graph exists throws -- on the very tap (an alert, the widget) that was meant to open a screen.
  */
 private suspend fun androidx.navigation.NavHostController.navigateOnceReady(route: String) {
-    currentBackStackEntryFlow.first()
-    navigate(route)
+    val current = currentBackStackEntryFlow.first()
+    // Already there: a second tap must not put the same page on top of itself.
+    if (current.destination.route != route) navigate(route)
 }
 
 /**

@@ -1,80 +1,45 @@
 package com.xemmy.mmbank.ui.widgets
 
 import android.content.Context
-import android.content.Intent
-import com.xemmy.mmbank.R
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.LocalContext
-import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
-import androidx.glance.appwidget.LinearProgressIndicator
-import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
-import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
-import androidx.glance.layout.height
 import androidx.glance.layout.padding
-import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.xemmy.mmbank.MMBankApp
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.widget.BalanceWidgetData
 import com.xemmy.mmbank.domain.widget.BudgetsWidgetData
 import com.xemmy.mmbank.domain.widget.SpendingWidgetData
 import com.xemmy.mmbank.domain.widget.WidgetData
+import com.xemmy.mmbank.domain.widget.WidgetFit
 import com.xemmy.mmbank.domain.widget.WidgetGate
 import com.xemmy.mmbank.domain.widget.WidgetState
-import com.xemmy.mmbank.ui.MainActivity
-import com.xemmy.mmbank.ui.theme.mmColors
-import com.xemmy.mmbank.ui.util.asMoney
-import com.xemmy.mmbank.util.sentence
+import com.xemmy.mmbank.ui.navigation.WidgetTap
+import com.xemmy.mmbank.ui.util.asMoneyWhole
+import com.xemmy.mmbank.ui.util.moneyTexts
+import com.xemmy.mmbank.ui.util.splitMoneyDisplay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** Token colours for a widget, day and night, from the user's chosen colour theme (never raw hex). */
-internal class WidgetColors(
-    val background: ColorProvider,
-    val text: ColorProvider,
-    val muted: ColorProvider,
-    val accent: ColorProvider,
-    val track: ColorProvider,
-    val danger: ColorProvider,
-)
-
-internal fun widgetColors(context: Context): WidgetColors {
-    val palette = (context.applicationContext as MMBankApp).container.preferences.colorPalette
-    // This Glance version has no day/night provider, so the matching token set is picked here.
-    val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
-        android.content.res.Configuration.UI_MODE_NIGHT_YES
-    val c = mmColors(palette, dark = night)
-    fun cp(color: Color) = ColorProvider(color)
-    return WidgetColors(
-        background = cp(c.surface),
-        text = cp(c.textPrimary),
-        muted = cp(c.textSecondary),
-        accent = cp(c.accent),
-        track = cp(c.borderSubtle),
-        danger = cp(c.danger),
-    )
-}
 
 private fun container(context: Context) = (context.applicationContext as MMBankApp).container
 
@@ -86,7 +51,8 @@ private class WidgetLoad<T>(val trigger: WidgetTrigger, val state: WidgetState<T
 /**
  * Shows what [load] returns, kept current. While a Glance session is alive (about 45 s after an
  * update) `updateAll` only recomposes and never runs `provideGlance` again, so the lock, "hide
- * balances" and refreshes are observed inside the content: hiding applies at once, figures reload.
+ * balances", the theme and refreshes are observed inside the content: hiding applies at once,
+ * figures reload.
  */
 internal suspend fun <T> GlanceAppWidget.provideGated(
     context: Context,
@@ -100,31 +66,53 @@ internal suspend fun <T> GlanceAppWidget.provideGated(
         val locked by app.appLock.locked.collectAsState()
         val hidden by app.hideBalances.collectAsState()
         val refresh by WidgetRefresher.refreshes.collectAsState()
+        val palette by app.colorPalette.collectAsState()
+        val themeMode by app.themeMode.collectAsState()
         val trigger = WidgetTrigger(locked, hidden, refresh)
         var loaded by remember { mutableStateOf(first) }
         LaunchedEffect(trigger) { if (loaded.trigger != trigger) loaded = loadFor(trigger) }
-        content(WidgetGate.show(locked, hidden, loaded.state))
+        CompositionLocalProvider(LocalWidgetColors provides remember(palette, themeMode) { widgetColors(palette, themeMode) }) {
+            content(WidgetGate.show(locked, hidden, loaded.state))
+        }
     }
 }
 
 /** Net worth and its 30-day change. */
 class BalanceWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideGated(context, ::loadBalanceWidget) { state -> WidgetFrame(title = wstr(R.string.widget_title_net_worth)) { BalanceBody(state) } }
+        provideGated(context, ::loadBalanceWidget) { state ->
+            WidgetFrame(state, WidgetTap.HOME, wstr(R.string.widget_title_net_worth), listOf(wstr(R.string.widget_empty_net_worth), wstr(R.string.widget_empty_net_worth_short))) { sheet, data ->
+                BalanceBody(sheet, data)
+            }
+        }
     }
 }
 
 /** This month's spending and its biggest categories. */
 class SpendingWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideGated(context, ::loadSpendingWidget) { state -> WidgetFrame(title = wstr(R.string.widget_title_spent_month)) { SpendingBody(state) } }
+        provideGated(context, ::loadSpendingWidget) { state ->
+            WidgetFrame(state, WidgetTap.SPENDING, wstr(R.string.widget_title_spent_month), listOf(wstr(R.string.widget_empty_spending))) { sheet, data ->
+                SpendingBody(sheet, data)
+            }
+        }
     }
 }
 
-/** Up to four capped categories with bars. */
+/** The fullest budgets, a bar each. */
 class BudgetsWidget : GlanceAppWidget() {
+    override val sizeMode: SizeMode = SizeMode.Exact
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        provideGated(context, ::loadBudgetsWidget) { state -> WidgetFrame(title = wstr(R.string.widget_title_budgets)) { BudgetsBody(state) } }
+        provideGated(context, ::loadBudgetsWidget) { state ->
+            WidgetFrame(state, WidgetTap.BUDGETS, wstr(R.string.widget_title_budgets), listOf(wstr(R.string.widget_empty_budgets), wstr(R.string.widget_empty_budgets_short))) { sheet, data ->
+                BudgetsBody(sheet, data)
+            }
+        }
     }
 }
 
@@ -140,83 +128,144 @@ class BudgetsWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = BudgetsWidget()
 }
 
-@Composable
-internal fun wstr(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
-    LocalContext.current.sentence(id, *args)
+private data class BalanceParts(val title: Boolean, val change: Boolean)
 
 @Composable
-private fun WidgetFrame(title: String, content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    val c = widgetColors(context)
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(c.background)
-            .padding(12.dp)
-            .clickable(actionStartActivity(Intent(context, MainActivity::class.java))),
-    ) {
-        Text(title, style = TextStyle(color = c.muted, fontWeight = FontWeight.Medium))
-        Spacer(GlanceModifier.height(4.dp))
-        content()
+private fun BalanceBody(sheet: WidgetSheet, d: BalanceWidgetData) {
+    val c = LocalWidgetColors.current
+    val title = sheet.title(listOf(wstr(R.string.widget_title_net_worth)))
+    val sign = d.change30d?.let(WidgetData::changeSign) ?: 0
+    val changes = d.change30d?.let { change ->
+        val mark = when (sign) { 1 -> "+"; -1 -> "−"; else -> "" }
+        moneyTexts(abs(change), d.currency).map { wstr(R.string.widget_change_30d, "$mark$it") }
+    }.orEmpty()
+    val change = sheet.fits(changes, sheet.smallSp)
+    val titleHeight = sheet.height(title, sheet.smallSp, strong = true) + TITLE_GAP
+    val fit = WidgetFit.pick(
+        layouts = listOfNotNull(
+            change?.let { WidgetFit.Layout(BalanceParts(title = true, change = true), titleHeight + TITLE_GAP + sheet.height(it, sheet.smallSp), smallest = 18) },
+            WidgetFit.Layout(BalanceParts(title = true, change = false), titleHeight, smallest = 14),
+            WidgetFit.Layout(BalanceParts(title = false, change = false), 0f, smallest = 12),
+        ),
+        headlines = moneyTexts(d.netWorth, d.currency).map { if (d.approximate) "≈ $it" else it },
+        space = sheet.space,
+        ruler = sheet.ruler,
+    )
+    if (fit.parts.title) Title(sheet, title)
+    Headline(fit.headline, fit.sp)
+    if (fit.parts.change && change != null) {
+        Gap(TITLE_GAP)
+        Detail(change, sheet.smallSp, if (sign > 0) c.moneyIn else c.muted)
     }
 }
 
 @Composable
-private fun Message(text: String) {
-    val c = widgetColors(LocalContext.current)
-    Text(text, style = TextStyle(color = c.muted))
-}
-
-@Composable
-internal fun <T> StateBody(state: WidgetState<T>, empty: String, normal: @Composable (T) -> Unit) {
-    when (state) {
-        WidgetState.Locked -> Message(wstr(R.string.widget_locked))
-        WidgetState.Hidden -> Message(wstr(R.string.widget_hidden))
-        WidgetState.Empty -> Message(empty)
-        is WidgetState.Normal -> normal(state.data)
+private fun SpendingBody(sheet: WidgetSheet, d: SpendingWidgetData) {
+    val title = sheet.title(listOf(wstr(R.string.widget_title_spent_month), wstr(R.string.widget_title_spent_short)))
+    val titleHeight = sheet.height(title, sheet.smallSp, strong = true) + TITLE_GAP
+    val lineHeights = d.top.map { sheet.rowHeight(it.name, moneyTexts(it.amount, d.currency).first()) }
+    val withRows = (d.top.size downTo 1).map { n ->
+        WidgetFit.Layout(n, titleHeight + SECTION_GAP + WidgetFit.rowsHeight(lineHeights.take(n), ROW_GAP), smallest = 20)
+    }
+    val fit = WidgetFit.pick(
+        layouts = withRows + WidgetFit.Layout(0, titleHeight, smallest = 14) + WidgetFit.Layout(-1, 0f, smallest = 12),
+        headlines = moneyTexts(d.spentThisMonth, d.currency),
+        space = sheet.space,
+        ruler = sheet.ruler,
+    )
+    if (fit.parts >= 0) Title(sheet, title)
+    Headline(fit.headline, fit.sp)
+    if (fit.parts > 0) {
+        val rows = d.top.take(fit.parts)
+        val texts = sheet.rowEnds(rows.map { moneyTexts(it.amount, d.currency) })
+        Gap(SECTION_GAP)
+        rows.forEachIndexed { i, row -> ItemRow(sheet, null, row.name, texts[i], last = i == rows.lastIndex) }
     }
 }
 
 @Composable
-private fun BalanceBody(state: WidgetState<BalanceWidgetData>) = StateBody(state, wstr(R.string.widget_empty_net_worth)) { d ->
-    val c = widgetColors(LocalContext.current)
-    Text(d.netWorth.asMoney(d.currency), style = TextStyle(color = c.text, fontWeight = FontWeight.Bold))
-    d.change30d?.let { change ->
-        val sign = when (WidgetData.changeSign(change)) { 1 -> "+"; -1 -> "−"; else -> "" }
-        Text(wstr(R.string.widget_change_30d, "$sign${abs(change).asMoney(d.currency)}"), style = TextStyle(color = c.muted))
+private fun BudgetsBody(sheet: WidgetSheet, d: BudgetsWidgetData) {
+    val c = LocalWidgetColors.current
+    val title = sheet.title(listOf(wstr(R.string.widget_title_budgets)))
+    val titleHeight = sheet.height(title, sheet.smallSp, strong = true) + TITLE_GAP + ROW_GAP
+    val ways = d.lines.map { line ->
+        listOf(
+            wstr(R.string.widget_amount_of, splitMoneyDisplay(line.spent.asMoneyWhole(d.currency)).numeral, line.cap.asMoneyWhole(d.currency)),
+            "${(line.fraction * 100).roundToInt()}%",
+        )
     }
-}
-
-@Composable
-private fun SpendingBody(state: WidgetState<SpendingWidgetData>) = StateBody(state, wstr(R.string.widget_empty_spending)) { d ->
-    val c = widgetColors(LocalContext.current)
-    Text(d.spentThisMonth.asMoney(d.currency), style = TextStyle(color = c.text, fontWeight = FontWeight.Bold))
-    d.top.forEach { line ->
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
-            Text(line.name, style = TextStyle(color = c.muted))
-            Text("  " + line.amount.asMoney(d.currency), style = TextStyle(color = c.text))
+    val lineHeights = d.lines.mapIndexed { i, line ->
+        sheet.rowHeight("${line.icon} ${line.name}", ways[i].first()) + BAR_GAP + BAR_HEIGHT
+    }
+    fun rowsIn(height: Float) = WidgetFit.rows(lineHeights, BUDGET_GAP, height)
+    val underTitle = rowsIn(sheet.space.height - titleHeight)
+    // A short widget gives the title's place to a budget: the bars say what it is about.
+    val withTitle = underTitle == d.lines.size || underTitle >= 2
+    val shown = d.lines.take(if (withTitle) underTitle else rowsIn(sheet.space.height).coerceAtLeast(1))
+    if (withTitle) {
+        Title(sheet, title)
+        Gap(ROW_GAP)
+    }
+    val ends = sheet.rowEnds(ways.take(shown.size))
+    // One child per budget: Glance draws at most ten in a column.
+    shown.forEachIndexed { i, line ->
+        Column(GlanceModifier.fillMaxWidth().padding(bottom = if (i == shown.lastIndex) 0.dp else BUDGET_GAP.dp)) {
+            ItemRow(sheet, line.icon, line.name, ends[i], last = true, nameColor = c.text, amount = if (line.over) c.danger else c.muted)
+            Gap(BAR_GAP)
+            Bar(sheet, line.fraction, line.over)
         }
     }
 }
 
+/**
+ * What stands at the end of each row, written the same way in every row: the first way that leaves
+ * all the names room, else the shortest. [options] are each row's ways to write it, longest first.
+ */
+private fun WidgetSheet.rowEnds(options: List<List<String>>): List<String> {
+    val ways = options.minOfOrNull { it.size } ?: return emptyList()
+    val way = (0 until ways).firstOrNull { way -> options.all { width(it[way], smallSp) <= space.width * ROW_END_SHARE } } ?: (ways - 1)
+    return options.map { it[way] }
+}
+
+/** A name with its figure at the end of the line; the name is cut before the figure ever is. */
 @Composable
-private fun BudgetsBody(state: WidgetState<BudgetsWidgetData>) = StateBody(state, wstr(R.string.widget_empty_budgets)) { d ->
-    val c = widgetColors(LocalContext.current)
-    d.lines.forEach { line ->
-        Column(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                Text("${line.icon} ${line.name}", style = TextStyle(color = c.text))
-                Text(
-                    "  ${line.spent.asMoney(d.currency)} / ${line.cap.asMoney(d.currency)}",
-                    style = TextStyle(color = if (line.over) c.danger else c.muted),
-                )
-            }
-            LinearProgressIndicator(
-                progress = line.fraction.coerceIn(0.0, 1.0).toFloat(),
-                modifier = GlanceModifier.fillMaxWidth().height(6.dp),
-                color = if (line.over) c.danger else c.accent,
-                backgroundColor = c.track,
-            )
-        }
+private fun ItemRow(
+    sheet: WidgetSheet,
+    icon: String?,
+    title: String,
+    end: String,
+    last: Boolean,
+    nameColor: ColorProvider = LocalWidgetColors.current.muted,
+    amount: ColorProvider = LocalWidgetColors.current.text,
+) {
+    val room = sheet.space.width - sheet.width(end, sheet.smallSp) - NAME_GAP
+    fun cutTo(width: Float) = WidgetFit.oneLine(title, sheet.smallSp, false, width, sheet.ruler)
+    val name = if (icon.isNullOrBlank()) {
+        inOrder(cutTo(room))
+    } else {
+        val beside = cutTo(room - sheet.width("$icon ", sheet.smallSp))
+        // Where a cut name would leave nothing to read, its icon says more.
+        if (beside == title || beside.length > SHORTEST_NAME) "$icon ${inOrder(beside)}" else icon
+    }
+    Row(GlanceModifier.fillMaxWidth().padding(bottom = if (last) 0.dp else ROW_GAP.dp)) {
+        Text(
+            name,
+            modifier = GlanceModifier.defaultWeight(),
+            style = widgetText(nameColor, sheet.smallSp),
+            maxLines = 1,
+        )
+        Text(inOrder(end), style = widgetText(amount, sheet.smallSp), maxLines = 1)
     }
 }
+
+private const val SECTION_GAP = 6f
+private const val ROW_GAP = 4f
+private const val BAR_GAP = 3f
+private const val BUDGET_GAP = 8f
+private const val NAME_GAP = 8f
+
+/** A name cut to this many letters or fewer, dots included, says nothing. */
+private const val SHORTEST_NAME = 4
+
+/** The most of a row its figure may take before a shorter way to write it is used. */
+private const val ROW_END_SHARE = 0.6f

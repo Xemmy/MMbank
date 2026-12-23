@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.di.AppContainer
+import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.ExchangeRate
@@ -156,29 +157,25 @@ private fun computeAnalyticsState(
         }
         .sortedByDescending { it.amount }
 
-    // Daily pacing gauge: today's spend vs the current safe-to-spend daily
-    // allowance, independent of the selected heatmap range — mirrors
-    // AppContainer.checkDailyBudgetPacing's same-currency-only summing so it
-    // reads consistently with the overspend notification.
-    val pacing = if (monthlyBudget > 0.0) {
-        val monthStart = YearMonth.from(today).atDay(1)
-        val monthTx = transactions.filter { tx ->
-            LedgerMath.affectsSpend(tx) &&
-                tx.currencyCode.equals(base, ignoreCase = true) &&
-                tx.localDate() >= monthStart && tx.localDate() <= today
-        }
-        val spentToday = LedgerMath.netSpendExact(monthTx.filter { it.localDate() == today }).toDouble()
-        val spentBeforeToday = LedgerMath.netSpendExact(monthTx.filter { it.localDate() < today }).toDouble()
-        val allowance = DailyBudgetPacing.dailyAllowance(
-            monthlyBudget = BigDecimal.valueOf(monthlyBudget),
-            fixedExpenses = BigDecimal.valueOf(container.preferences.fixedMonthlyExpenses),
-            spentSoFar = BigDecimal.valueOf(spentBeforeToday),
-            remainingDaysInMonth = DailyBudgetPacing.remainingDaysInMonth(today),
-        ).toDouble()
-        DailyPacingState(spentToday = spentToday, allowance = allowance, currencyCode = base, hasBudget = true)
-    } else {
-        DailyPacingState(currencyCode = base, hasBudget = false)
-    }
+    // Daily pacing gauge: today's spend vs today's share of the budget, independent of the selected
+    // heatmap range. The same figure as the Daily budget widget and the overspend alert.
+    val daily = DailyBudgetPacing.measure(
+        transactions = transactions,
+        monthlyBudget = BigDecimal.valueOf(monthlyBudget),
+        fixedExpenses = BigDecimal.valueOf(container.preferences.fixedMonthlyExpenses),
+        convert = CategoryBudgetCalculator.converter(
+            base,
+            rates.filter { it.baseCode.equals(base, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate },
+        ),
+        today = today,
+        zone = zone,
+    )
+    val pacing = DailyPacingState(
+        spentToday = daily?.spentToday?.toDouble() ?: 0.0,
+        allowance = daily?.allowance?.toDouble() ?: 0.0,
+        currencyCode = base,
+        hasBudget = daily != null,
+    )
 
     return AnalyticsUiState(
         loaded = true,

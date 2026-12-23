@@ -9,17 +9,21 @@ import com.xemmy.mmbank.R
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.budget.BudgetListBuilder
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
+import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
 import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.domain.report.PeriodBreakdownBuilder
 import com.xemmy.mmbank.domain.widget.BalanceWidgetData
 import com.xemmy.mmbank.domain.widget.BudgetsWidgetData
+import com.xemmy.mmbank.domain.widget.DailyWidgetData
 import com.xemmy.mmbank.domain.widget.SpendingWidgetData
 import com.xemmy.mmbank.domain.widget.WidgetData
 import com.xemmy.mmbank.domain.widget.WidgetGate
 import com.xemmy.mmbank.domain.widget.WidgetState
+import com.xemmy.mmbank.ui.screens.dashboard.computeCryptoPresentation
 import com.xemmy.mmbank.ui.screens.dashboard.fiatNetWorthAt
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,24 +34,67 @@ import kotlinx.coroutines.flow.update
 
 internal fun isLocked(container: AppContainer) = container.appLock.isEffectivelyLocked()
 
-/** Net worth now and 30 days ago, fiat only, by the same rules as Home. */
-internal suspend fun loadBalanceWidget(container: AppContainer): WidgetState<BalanceWidgetData> {
+/** Today against the monthly budget ([DailyBudgetPacing]), and how many payments have no category yet. */
+internal suspend fun loadDailyWidget(container: AppContainer): WidgetState<DailyWidgetData> {
     val locked = isLocked(container)
     val hidden = container.hideBalances.value
     // Never read the ledger for a widget that will not show it.
-    if (locked || hidden) return WidgetGate.decide<BalanceWidgetData>(locked, hidden, null)
-    val accounts = container.accountRepository.observeActive().first()
-    if (accounts.isEmpty()) return WidgetGate.decide<BalanceWidgetData>(false, false, null)
-    val transactions = container.transactionRepository.observeTransactions().first()
-    val rates = container.ratesRepository.observeRates().first()
+    if (locked || hidden) return WidgetGate.decide<DailyWidgetData>(locked, hidden, null)
     val base = container.preferences.defaultCurrency
     val zone = ZoneId.systemDefault()
-    val todayRates = rates.filter { it.baseCode.equals(base, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate }
+    val daily = DailyBudgetPacing.measure(
+        transactions = container.transactionRepository.observeTransactions().first(),
+        monthlyBudget = BigDecimal.valueOf(container.monthlySpendBudget.value),
+        fixedExpenses = BigDecimal.valueOf(container.preferences.fixedMonthlyExpenses),
+        convert = CategoryBudgetCalculator.converter(base, ratesOf(container, base)),
+        today = LocalDate.now(zone),
+        zone = zone,
+    )
+    val data = daily?.let { DailyWidgetData.of(it, base, container.transactionRepository.observeUncategorizedCount().first()) }
+    return WidgetGate.decide(false, false, data)
+}
+
+/** Quote units per one [base], for today. */
+private suspend fun ratesOf(container: AppContainer, base: String): Map<String, BigDecimal> =
+    container.ratesRepository.observeRates().first()
+        .filter { it.baseCode.equals(base, ignoreCase = true) }
+        .associate { it.quoteCode.uppercase() to it.rate }
+
+/** Net worth as Home shows it, crypto included, and what the accounts did over 30 days (crypto has no history). */
+internal suspend fun loadBalanceWidget(container: AppContainer): WidgetState<BalanceWidgetData> {
+    val locked = isLocked(container)
+    val hidden = container.hideBalances.value
+    if (locked || hidden) return WidgetGate.decide<BalanceWidgetData>(locked, hidden, null)
+    val base = container.preferences.defaultCurrency
+    val todayRates = ratesOf(container, base)
+    val crypto = computeCryptoPresentation(
+        assets = container.portfolioRepository.observeBalances().first(),
+        wallets = container.portfolioRepository.observeWallets().first(),
+        hideZeroBalances = false,
+        hideCryptoBalance = false,
+        excludeCryptoFromTotal = container.preferences.excludeCryptoFromTotal,
+        baseCurrency = base,
+        ratesFromBase = todayRates.mapValues { it.value.toDouble() },
+        minVisibleUsd = 0.0,
+    )
+    val accounts = container.accountRepository.observeActive().first()
+    if (accounts.isEmpty() && (crypto.cryptoInBase ?: 0.0) == 0.0) return WidgetGate.decide<BalanceWidgetData>(false, false, null)
+    val transactions = container.transactionRepository.observeTransactions().first()
+    val zone = ZoneId.systemDefault()
     val excludeCards = container.preferences.excludeCreditCardFromTotal
-    val now = fiatNetWorthAt(accounts, transactions, Long.MAX_VALUE, todayRates, base, excludeCards).first
+    val (now, unconverted) = fiatNetWorthAt(accounts, transactions, Long.MAX_VALUE, todayRates, base, excludeCards)
     val thirtyAgo = LocalDate.now(zone).minusDays(30).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
     val before = fiatNetWorthAt(accounts, transactions, thirtyAgo, todayRates, base, excludeCards).first
-    return WidgetGate.decide(false, false, BalanceWidgetData(now, now - before, base))
+    return WidgetGate.decide(
+        false,
+        false,
+        BalanceWidgetData(
+            netWorth = now + (crypto.cryptoInBase ?: 0.0),
+            change30d = now - before,
+            currency = base,
+            approximate = unconverted || crypto.hasUnconvertedCrypto,
+        ),
+    )
 }
 
 internal suspend fun loadSpendingWidget(container: AppContainer): WidgetState<SpendingWidgetData> {
@@ -57,8 +104,7 @@ internal suspend fun loadSpendingWidget(container: AppContainer): WidgetState<Sp
     val base = container.preferences.defaultCurrency
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val rates = container.ratesRepository.observeRates().first()
-        .filter { it.baseCode.equals(base, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate.toDouble() }
+    val rates = ratesOf(container, base).mapValues { it.value.toDouble() }
     val breakdown = PeriodBreakdownBuilder.build(
         transactions = container.transactionRepository.observeTransactions().first(),
         categories = container.categoryRepository.observeAll().first(),
@@ -76,13 +122,11 @@ internal suspend fun loadBudgetsWidget(container: AppContainer): WidgetState<Bud
     if (locked || hidden) return WidgetGate.decide<BudgetsWidgetData>(locked, hidden, null)
     val base = container.preferences.defaultCurrency
     val zone = ZoneId.systemDefault()
-    val rates = container.ratesRepository.observeRates().first()
-        .filter { it.baseCode.equals(base, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate }
     val rows = BudgetListBuilder.build(
         categories = container.categoryRepository.observeAll().first(),
         transactions = container.transactionRepository.observeTransactions().first(),
         baseCurrency = base,
-        convert = CategoryBudgetCalculator.converter(base, rates),
+        convert = CategoryBudgetCalculator.converter(base, ratesOf(container, base)),
         today = LocalDate.now(zone),
         zone = zone,
         rollover = container.preferences.budgetRollover,

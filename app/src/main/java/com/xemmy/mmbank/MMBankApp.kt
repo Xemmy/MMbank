@@ -48,6 +48,7 @@ class MMBankApp : Application() {
             override fun onStop(owner: LifecycleOwner) {
                 container.appLock.onAppBackgrounded()
                 container.ratesUpdater.stop()
+                container.refreshWidgets()
                 container.scheduleWidgetLock()
             }
         })

@@ -13,6 +13,14 @@ class FormatTest {
     }
 
     @Test
+    fun `where room is short an amount is tried in full first, then without cents`() {
+        assertEquals(listOf("1,234.50 AED", "1,235 AED"), moneyTexts(1234.5, "AED"))
+        // Yen has no cents to drop, and a coin rounded to a whole one would say 0.
+        assertEquals(listOf("1,235 JPY"), moneyTexts(1234.5, "JPY"))
+        assertEquals(listOf("0.00012345 BTC"), moneyTexts(0.00012345, "BTC"))
+    }
+
+    @Test
     fun `a negative amount has the same minus as every other amount`() {
         assertEquals("−4,470 AED", (-4470.32).asMoneyWhole("AED"))
         assertEquals("−23,690.05 AED", (-23690.05).asMoney("AED"))
