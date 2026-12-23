@@ -110,7 +110,12 @@ object Currencies {
         }
     }
 
-    enum class Group { YOURS, COMMON, ALL }
+    enum class Group {
+        YOURS, COMMON, ALL;
+
+        /** The heading's key in a list that also holds the codes themselves: ALL is the Albanian lek. */
+        val listKey: String get() = "group-$name"
+    }
 
     /** What the list shows with nothing typed: the user's own first, the usual ones, then everything by code. */
     fun groups(catalogue: List<Entry>, mine: List<String>): List<Pair<Group, List<Entry>>> {

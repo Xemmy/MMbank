@@ -198,7 +198,7 @@ private fun CurrencyList(
                 }
             }
             groups.forEach { (group, entries) ->
-                item(key = group.name) { GroupTitle(group) }
+                item(key = group.listKey) { GroupTitle(group) }
                 items(entries, key = { it.code }) { entry -> EntryRow(entry, known, selected, onPick) }
             }
         } else {

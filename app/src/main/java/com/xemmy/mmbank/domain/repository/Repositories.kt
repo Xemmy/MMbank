@@ -25,6 +25,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import java.math.BigDecimal
 import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
+import com.xemmy.mmbank.domain.intelligence.SubscriptionLists
 import com.xemmy.mmbank.domain.people.RowPerson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -336,8 +337,8 @@ interface CategoryRepository {
 interface SubscriptionRepository {
     /** Active (non-dismissed) rows, soonest renewal first. */
     fun observeActive(): Flow<List<Subscription>>
-    /** Low-confidence detections, listed as "Possible subscriptions". */
-    fun observePossible(): Flow<List<Subscription>>
+    /** Every row in the one list of the Subscriptions page it belongs to. */
+    fun observeLists(): Flow<SubscriptionLists>
     /** The charges behind a row, oldest first (see [com.xemmy.mmbank.domain.intelligence.SubscriptionRescan.chargesBehind]). */
     suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction>
     /**
@@ -345,11 +346,7 @@ interface SubscriptionRepository {
      * linked to it, so its count and dates go on following them.
      */
     suspend fun track(id: Long, charges: List<Transaction> = emptyList())
-    /** Rows the user dismissed, so they can be restored. */
-    fun observeDismissed(): Flow<List<Subscription>>
     suspend fun dismiss(id: Long)
-    /** Rows the user said ended, latest first. */
-    fun observeEnded(): Flow<List<Subscription>>
     /** One row whatever its state; null once it is gone. */
     fun observe(id: Long): Flow<Subscription?>
     /** The user cancelled it: the row stays with its history ([charges], as in [track]), but counts in no total and plans no payment. */

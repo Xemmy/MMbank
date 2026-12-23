@@ -69,12 +69,15 @@ object AdviceRules {
 
     fun cardDue(s: AdviceSnapshot): List<Advice> = s.cardsDue
         .filter { it.amountDue > 0.0 && it.daysUntilDue <= CARD_DUE_WINDOW_DAYS }
-        .map { c ->
+        .groupBy { AdviceDismissals.cleanKey(it.name) }.values
+        // Two cards can have one name; each still needs a key of its own.
+        .flatMap { sameName -> sameName.mapIndexed { i, c -> c to if (i == 0) c.name else "${c.name}#${i + 1}" } }
+        .map { (c, id) ->
             val apr = c.aprPercent?.takeIf { it > 0.0 }
             val rate = apr?.let { it / 1200.0 } ?: TYPICAL_CARD_MONTHLY_RATE
             val interest = c.amountDue * rate
             Advice(
-                key = AdviceDismissals.cleanKey("card_due:${c.name}"),
+                key = AdviceDismissals.cleanKey("card_due:$id"),
                 tier = 1,
                 impact = interest,
                 action = AdviceAction.ACCOUNTS,

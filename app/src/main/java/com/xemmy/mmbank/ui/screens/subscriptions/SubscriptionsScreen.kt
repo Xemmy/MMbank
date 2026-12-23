@@ -90,7 +90,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -118,12 +117,9 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning
 
-    val uiState: StateFlow<SubscriptionsUiState> = combine(
-        container.subscriptionRepository.observeActive(),
-        container.subscriptionRepository.observePossible(),
-        container.subscriptionRepository.observeEnded(),
-        container.subscriptionRepository.observeDismissed(),
-    ) { active, possible, ended, removed -> SubscriptionsUiState(true, active, possible, ended, removed) }
+    val uiState: StateFlow<SubscriptionsUiState> = container.subscriptionRepository.observeLists()
+        .map { SubscriptionsUiState(true, it.active, it.possible, it.ended, it.removed) }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubscriptionsUiState())
 
     /** "Never" merchants, brand key to the name the bank writes. */

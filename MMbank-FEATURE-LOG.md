@@ -6679,3 +6679,20 @@ Tests:
 
 Not covered by CI:
 - How TalkBack sounds on a real phone.
+
+CI: runs 51427936067 (push) and 51427943876 (pull request) green; dev APK published.
+
+## 0.199.2 — The currency list no longer closes the app
+
+A list that is given two rows with the same name inside closes the app. Six rounds of random use in Arabic found one, and a search for the same mistake found two more places where it could happen.
+
+- **Currency list:** scrolling down to "All currencies" closed the app (since 0.197.0). The heading was called ALL inside, which is also the Albanian lek.
+- **Money coach:** two cards with the same name and both due soon would have closed the page. Each now has its own piece of advice, and each can be dismissed on its own.
+- **Subscriptions:** "Track", "It ended" and "Restore" move a row from one part of the list to another. The parts were read separately, so a row could be in two of them for an instant. They are now read together.
+
+Tests:
+- `CurrenciesTest` (no heading shares its name with a currency), `AdviceEngineTest` (two cards with one name), `SubscriptionListsTest` (a row is in exactly one list; the order of each).
+- In the scratch harness: the same 3,600 random steps in Arabic, on a 360 dp phone with 1.2x text, that had closed the app in three of six rounds.
+
+Not covered by CI:
+- Scrolling the currency list on a real phone.

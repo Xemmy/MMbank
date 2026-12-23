@@ -75,6 +75,14 @@ class AdviceEngineTest {
     }
 
     @Test
+    fun `two cards with one name are two pieces of advice, each with its own key`() {
+        val cards = listOf(CardDueInput("Visa", 2_000.0, 3, null), CardDueInput("Gold", 90.0, 1, null), CardDueInput("Visa", 500.0, 5, null))
+        val keys = AdviceRules.cardDue(snapshot(cards = cards)).map { it.key }
+        assertEquals(setOf("card_due:Visa", "card_due:Visa#2", "card_due:Gold"), keys.toSet())
+        assertEquals(3, keys.size)
+    }
+
+    @Test
     fun `a card due in eight days, or paid, or past due is handled`() {
         assertTrue(AdviceRules.cardDue(snapshot(cards = listOf(CardDueInput("Visa", 2_000.0, 8, null)))).isEmpty())
         assertEquals(1, AdviceRules.cardDue(snapshot(cards = listOf(CardDueInput("Visa", 2_000.0, 7, null)))).size)

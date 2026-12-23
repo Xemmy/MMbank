@@ -33,6 +33,7 @@ import com.xemmy.mmbank.data.remote.forex.ForexApi
 import com.xemmy.mmbank.domain.account.AccountChangeDiff
 import com.xemmy.mmbank.domain.account.RateTable
 import com.xemmy.mmbank.domain.intelligence.BillAdvancer
+import com.xemmy.mmbank.domain.intelligence.SubscriptionLists
 import com.xemmy.mmbank.domain.intelligence.SubscriptionRescan
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountChange
@@ -344,8 +345,8 @@ class SubscriptionRepositoryImpl(
     override fun observeActive(): Flow<List<Subscription>> =
         dao.observeActive().map { list -> list.map { it.toDomain() } }
 
-    override fun observePossible(): Flow<List<Subscription>> =
-        dao.observePossible().map { list -> list.map { it.toDomain() } }
+    override fun observeLists(): Flow<SubscriptionLists> =
+        dao.observeAll().map { list -> SubscriptionLists.of(list.map { it.toDomain() }) }
 
     override suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction> {
         val links = links()
@@ -370,13 +371,7 @@ class SubscriptionRepositoryImpl(
         Unit
     }
 
-    override fun observeDismissed(): Flow<List<Subscription>> =
-        dao.observeDismissed().map { list -> list.map { it.toDomain() } }
-
     override suspend fun dismiss(id: Long): Unit = writeLock.withLock { dao.dismiss(id) }
-
-    override fun observeEnded(): Flow<List<Subscription>> =
-        dao.observeEnded().map { list -> list.map { it.toDomain() } }
 
     override fun observe(id: Long): Flow<Subscription?> = dao.observeById(id).map { it?.toDomain() }
 

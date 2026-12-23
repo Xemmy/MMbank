@@ -880,15 +880,9 @@ interface SubscriptionDao {
     @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NULL AND confidence >= 0.8 ORDER BY nextDueDateMillis ASC")
     fun observeActive(): Flow<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NULL AND confidence < 0.8 ORDER BY confidence DESC, merchant COLLATE NOCASE ASC")
-    fun observePossible(): Flow<List<SubscriptionEntity>>
-
-    @Query("SELECT * FROM subscriptions WHERE dismissed = 1 ORDER BY merchant COLLATE NOCASE ASC")
-    fun observeDismissed(): Flow<List<SubscriptionEntity>>
-
-    /** Rows the user said ended, latest first. */
-    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NOT NULL ORDER BY endedAtMillis DESC")
-    fun observeEnded(): Flow<List<SubscriptionEntity>>
+    /** Every row, whatever its state, from one reading of the table. */
+    @Query("SELECT * FROM subscriptions")
+    fun observeAll(): Flow<List<SubscriptionEntity>>
 
     @Query("SELECT * FROM subscriptions WHERE id = :id")
     fun observeById(id: Long): Flow<SubscriptionEntity?>

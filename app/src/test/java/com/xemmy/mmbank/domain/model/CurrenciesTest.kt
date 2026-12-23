@@ -57,6 +57,14 @@ class CurrenciesTest {
     }
 
     @Test
+    fun `no heading of the list shares its key with a currency, although ALL is one`() {
+        val groups = Currencies.groups(english, mine = listOf("EUR"))
+        val keys = groups.flatMap { (group, entries) -> listOf(group.listKey) + entries.map { it.code } }
+        assertTrue("ALL" in keys)
+        assertEquals("a list that has one key twice closes the app", keys.distinct(), keys)
+    }
+
+    @Test
     fun `with nothing in use there is no group of the user's own`() {
         assertEquals(listOf(Currencies.Group.COMMON, Currencies.Group.ALL), Currencies.groups(english, emptyList()).map { it.first })
     }
