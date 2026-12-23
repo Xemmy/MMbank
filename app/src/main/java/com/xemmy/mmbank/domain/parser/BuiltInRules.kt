@@ -370,6 +370,24 @@ object BuiltInRules {
         rule("builtin.en.credit.af.cur-amt", "$CUR\\s?$AMT\\b.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
         rule("builtin.en.credit.af.amt-cur", "$AMT\\s?$CUR\\b.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
 
+        // --- "AED 1,000.00 has been transferred from your account XXX0001 to ..." (priority 8) ---
+        // "transferred" is no direction by itself: from the user's account is out, to it is in.
+        // Only a completed transfer ("will be transferred" is not one).
+        rule(
+            "builtin.en.debit.transferred",
+            "$CUR\\s?$AMT\\s+(?:has\\s+been\\s+|was\\s+|is\\s+)?(?:successfully\\s+)?transferred\\s+from\\s+(?:your\\s+)?" +
+                "(?:account|a/c|acct)(?:\\s+(?:no\\.?\\s*)?(?<accountNumberSuffix>[Xx*]*\\d{3,20}))?",
+            TransactionDirection.DEBIT,
+            8,
+        ),
+        rule(
+            "builtin.en.credit.transferred",
+            "$CUR\\s?$AMT\\s+(?:has\\s+been\\s+|was\\s+|is\\s+)?(?:successfully\\s+)?transferred\\s+(?:in)?to\\s+your\\s+" +
+                "(?:account|a/c|acct)(?:\\s+(?:no\\.?\\s*)?(?<accountNumberSuffix>[Xx*]*\\d{3,20}))?",
+            TransactionDirection.CREDIT,
+            8,
+        ),
+
         // --- Arabic, amount before keyword, explicit currency (priority 8) ---
         // "مبلغ 100.00 درهم تم خصمه من حسابك. الرصيد 500.00 درهم"
         rule("builtin.ar.debit.af.cur-amt", "$CUR\\s?$AMT[^.]{0,25}?$KW_DEBIT_AR_DONE$ACCTAIL", TransactionDirection.DEBIT, 8),

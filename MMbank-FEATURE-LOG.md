@@ -6431,3 +6431,19 @@ Not covered by CI:
 - The user's own du, DEWA and Tabby messages: these wordings are likely ones, not copies.
 
 CI: runs 51347434031 (push) and 51347442400 (pull request) green; dev APK published.
+
+## 0.192.2 — Transfers, refunds and Arabic card messages
+
+Sixteen likely bank messages sent through the real capture code; three were read wrongly.
+
+- "AED 1,000.00 has been transferred from your account ..." was not recorded at all. It is now money out, and "transferred to your account" is money in. When both messages arrive they are paired as a transfer; a lone outgoing one counts as spending until the user changes it.
+- "تم خصم 88.00 درهم من بطاقتك المنتهية 9034 لدى لولو" took the whole phrase as the shop and missed the card.
+- Refunds ("refunded to your card by Noon", "Refund of ... from IKEA") had no shop name.
+
+Read correctly before and after: salary, cash withdrawal, card payment, foreign purchase, a push copy of an SMS; one-time codes, declined payments, statements, reminders and adverts are ignored.
+
+Tests:
+- `BuiltInFillTest` (transfers out, in and still to come, the Arabic card message, refunds with and without a shop).
+
+Not covered by CI:
+- The wordings are likely ones, not copies of the user's messages.

@@ -78,4 +78,28 @@ class BuiltInFillTest {
     @Test fun `two different account numbers leave the account open`() {
         assertNull(parse("AED 100.00 was debited from account XXX1111 to account XXX2222.", "BANK")!!.accountNumberSuffix)
     }
+
+    @Test fun `a transfer out of or into the account is recorded`() {
+        val out = parse("AED 1,000.00 has been transferred from your account XXX0001 to account XXX3007 on 23/12/2026.", "ADCB")!!
+        assertEquals(TransactionDirection.DEBIT, out.direction)
+        assertEquals("XXX0001", out.accountNumberSuffix)
+        assertEquals(0, BigDecimal("1000").compareTo(out.amount))
+        val into = parse("AED 250.00 was transferred to your account XXX3007.", "ADCB")!!
+        assertEquals(TransactionDirection.CREDIT, into.direction)
+        assertEquals("XXX3007", into.accountNumberSuffix)
+        assertNull(parse("AED 250.00 will be transferred from your account XXX3007 tomorrow.", "ADCB"))
+    }
+
+    @Test fun `an Arabic card message keeps the shop and the card apart`() {
+        val r = parse("تم خصم 88.00 درهم من بطاقتك المنتهية 9034 لدى لولو هايبرماركت. الرصيد المتاح 8,900.00 درهم", "FAB")!!
+        assertEquals("لولو هايبرماركت", r.merchant)
+        assertEquals("9034", r.accountNumberSuffix)
+        assertEquals(TransactionDirection.DEBIT, r.direction)
+    }
+
+    @Test fun `a refund keeps the shop's name`() {
+        assertEquals("Noon", parse("AED 120.00 has been refunded to your card ending 4821 by Noon. Available limit AED 31,000.00.", "ADIB")!!.merchant)
+        assertEquals("IKEA", parse("Refund of AED 45.00 from IKEA has been credited to your card ending with 4821.", "ADIB")!!.merchant)
+        assertNull(parse("Refund of AED 45.00 has been credited to your card ending with 4821.", "ADIB")!!.merchant)
+    }
 }

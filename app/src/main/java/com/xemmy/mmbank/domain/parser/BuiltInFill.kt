@@ -5,8 +5,9 @@ import com.xemmy.mmbank.domain.model.ParsedTransaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 
 /**
- * Completes what a built-in rule read, from the same sentence as the amount. It only fills blanks,
- * and never touches a user's own rule:
+ * Completes what a built-in rule read, from the same sentence as the amount. It only fills blanks
+ * (an Arabic "your card ending 9034 at LuLu" taken as the shop counts as one), and never touches a
+ * user's own rule:
  *  - the shop, when it doesn't follow the amount directly ("... on your card ending 4821 at TABBY
  *    was approved", "... debited from your account XXX0001 for payment to DU on 23/12/2026");
  *  - the card or account ending written in words or X's rather than after a star;
@@ -20,10 +21,10 @@ object BuiltInFill {
     fun fill(parsed: ParsedTransaction, sender: String?, text: String): ParsedTransaction {
         if (!parsed.matchedRuleName.startsWith("builtin.")) return parsed
         val sentence = sentenceWithAmount(parsed, text) ?: return parsed
-        var out = parsed
+        var out = if (parsed.merchant?.let(OWN_CARD::containsMatchIn) == true) parsed.copy(merchant = null) else parsed
         if (out.accountNumberSuffix == null) {
             // Two different numbers ("from ... to ..."): which one is the user's is not known.
-            ENDING.findAll(sentence).map { it.groupValues[1] }.distinct().toList().singleOrNull()
+            ENDING.findAll(sentence).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.distinct().toList().singleOrNull()
                 ?.let { out = out.copy(accountNumberSuffix = it) }
         }
         val biller = sender?.let(BillDetector::providerKey)
@@ -36,8 +37,13 @@ object BuiltInFill {
                 accountNumberSuffix = null,
             )
         }
-        if (out.merchant == null && out.direction == TransactionDirection.DEBIT) {
-            SHOP.findAll(sentence).map { MerchantTail.trim(it.groupValues[1].trim()) }
+        val shop = when {
+            out.direction == TransactionDirection.DEBIT -> SHOP
+            REFUND.containsMatchIn(sentence) -> REFUNDED_BY
+            else -> null
+        }
+        if (out.merchant == null && shop != null) {
+            shop.findAll(sentence).map { MerchantTail.trim(it.groupValues[1].trim()) }
                 .firstOrNull { it.length >= 2 && !NOT_A_SHOP.containsMatchIn(it) }
                 ?.let { out = out.copy(merchant = it) }
         }
@@ -50,15 +56,24 @@ object BuiltInFill {
     private val SENTENCE_END = Regex("(?<=[\\p{L}\\d)])[.!?؟](?=\\s|$)(?<!\\b(?:Trx|Txn|No|Ref|Avl|Amt)\\.)|\\n")
 
     private val ENDING = Regex(
-        "(?:\\bending(?:\\s+(?:in|with|no\\.?))?\\s+|\\b(?:account|a/c|acct|card)\\s+(?:no\\.?\\s*|number\\s+)?)[Xx*•]*(?<=[Xx*•\\s])(\\d{3,20})\\b",
+        "(?:\\bending(?:\\s+(?:in|with|no\\.?))?\\s+|\\b(?:account|a/c|acct|card)\\s+(?:no\\.?\\s*|number\\s+)?)[Xx*•]*(?<=[Xx*•\\s])(\\d{3,20})\\b|" +
+            "(?:المنتهية|تنتهي)\\s+(?:بالرقم\\s+|برقم\\s+|بـ?\\s*)?[Xx*•]*(\\d{3,20})\\b",
         RegexOption.IGNORE_CASE,
     )
 
     private val SHOP = Regex(
-        "\\b(?:at|payment\\s+to|paid\\s+to)\\s+(\\p{L}[^.,;:!?\\n*]{1,39}?)" +
-            "(?=\\s+(?:was|is|has|had|with|using|via|from|ref|txn)\\b|\\s+on\\s|[.,;:!?\\n*]|\\s*$)",
+        "(?:\\b(?:at|payment\\s+to|paid\\s+to)|(?<!\\p{L})لدى)\\s+(\\p{L}[^.,;:!?\\n*]{1,39}?)" +
+            "(?=\\s+(?:was|is|has|had|with|using|via|from|ref|txn)\\b|\\s+on\\s|\\s+(?:في|بتاريخ)\\s|[.,;:!?\\n*]|\\s*$)",
         RegexOption.IGNORE_CASE,
     )
+
+    /** "refunded to your card by Noon", "Refund of AED 45.00 from IKEA has been credited". */
+    private val REFUNDED_BY = Regex(
+        "\\b(?:by|from|at)\\s+(\\p{L}[^.,;:!?\\n*]{1,39}?)(?=\\s+(?:was|is|has|had|to|with|ref|txn|for)\\b|\\s+on\\s|[.,;:!?\\n*]|\\s*$)",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val OWN_CARD = Regex("^(?:ال)?(?:بطاق|حساب)")
 
     private val NOT_A_SHOP = Regex("^(?:your|our|the|any|an?|all|least|most|once|this|that|time|card|account|www|https?)\\b", RegexOption.IGNORE_CASE)
 
