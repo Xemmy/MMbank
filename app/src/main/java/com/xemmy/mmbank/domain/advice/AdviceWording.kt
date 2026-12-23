@@ -53,7 +53,11 @@ class AdviceWording(
             )
             is AdviceFacts.CashShortfall -> RenderedAdvice(
                 title = t("shortfall_title", "You may be %1\$s short before payday", money(f.shortfall)),
-                why = t("shortfall_why", "What is due in the next %1\$s is more than the cash you hold now.", say.days(f.daysToPayday)),
+                why = if (f.daysToPayday > 0) {
+                    t("shortfall_why", "What is due in the next %1\$s is more than the cash you hold now.", say.days(f.daysToPayday))
+                } else {
+                    t("shortfall_why_today", "What is due today is more than the cash you hold now.")
+                },
                 actionLabel = label,
                 how = t("shortfall_how", "Everything due on or before payday (bills, subscriptions, card dues, instalments) minus your cash and savings."),
             )

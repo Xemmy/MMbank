@@ -138,7 +138,7 @@ class ComputeFinancialHealthTest {
         assertEquals(9_700.0, paid.safeToSpend.toDouble(), 0.001)
         // Not paid yet: payday is still today.
         val waiting = health(payday = 8, bills = rent, transactions = listOf(salary(10), salary(11))).cashFlow!!
-        assertEquals(1, waiting.daysUntilPayday)
+        assertEquals(0, waiting.daysUntilPayday)
         assertEquals(10_000.0, waiting.safeToSpend.toDouble(), 0.001)
     }
 }

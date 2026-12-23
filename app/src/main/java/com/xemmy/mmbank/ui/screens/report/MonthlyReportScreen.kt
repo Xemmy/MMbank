@@ -32,7 +32,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,9 +50,13 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.account.BalanceHistory
+import com.xemmy.mmbank.domain.account.RateHistory
+import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
+import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.intelligence.FinancialHealthEngine
 import com.xemmy.mmbank.domain.intelligence.NetWorthAggregator
 import com.xemmy.mmbank.domain.ledger.LedgerMath
+import com.xemmy.mmbank.domain.ledger.PeriodComparison
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.SavingsGoal
@@ -82,7 +90,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.util.replaceDocument
+import java.time.LocalDate
 import kotlinx.coroutines.flow.flowOn
 
 data class MonthlyReportUiState(
@@ -92,7 +102,7 @@ data class MonthlyReportUiState(
 
 class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val month = MutableStateFlow(YearMonth.now())
+    private val month = MutableStateFlow(YearMonth.from(container.today.value))
     private val status = MutableStateFlow<String?>(null)
 
     /**
@@ -101,6 +111,8 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
      * transient status message has no business re-running report assembly.
      */
     val statusMessage: StateFlow<String?> = status.asStateFlow()
+
+    val today: StateFlow<LocalDate> = container.today
 
     fun clearStatus() {
         status.value = null
@@ -131,25 +143,22 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
         container.ratesRepository.observeHistory(),
     ) { base, rates, history -> base.copy(rates = rates, history = history) }
 
-    val uiState: StateFlow<MonthlyReportUiState> = combine(inputs, month) { bundle, selectedMonth ->
+    val uiState: StateFlow<MonthlyReportUiState> = combine(inputs, month, container.today) { bundle, selectedMonth, today ->
         val transactions = bundle.transactions
         val accounts = bundle.accounts
         val subscriptions = bundle.subscriptions
         val currency = container.preferences.defaultCurrency
         val zone = ZoneId.systemDefault()
 
-        fun window(target: YearMonth): Pair<Long, Long> {
-            val start = target.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            val end = target.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
-            return start to end
+        val window = DateWindow(selectedMonth.atDay(1), selectedMonth.atEndOfMonth())
+
+        fun slice(target: DateWindow): List<Transaction> {
+            val range = target.millis(zone)
+            return transactions.filter { it.timestampMillis in range }
         }
 
-        fun slice(target: YearMonth): List<Transaction> {
-            val (start, end) = window(target)
-            return transactions.filter { it.timestampMillis in start until end }
-        }
-
-        val monthTransactions = slice(selectedMonth)
+        val monthTransactions = slice(window)
+        val thisMonth = YearMonth.from(today)
         // The same formula the Accounts and Home screens use for the current
         // month, so the report's net worth agrees with them -- and a past month
         // is replayed to its own month-end (BalanceHistory.balancesForMonth).
@@ -165,7 +174,7 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
             accounts = accounts,
             transactions = transactions,
             month = selectedMonth,
-            thisMonth = YearMonth.now(zone),
+            thisMonth = thisMonth,
             zone = zone,
             baseCurrency = currency,
             todayRates = todayRates,
@@ -185,27 +194,41 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
             }
         }
 
+        // Payments at today's rates, like on Insights; a past month's balances at that month's.
+        val convert = CategoryBudgetCalculator.converter(currency, todayRates)
+        val convertBalance = CategoryBudgetCalculator.converter(
+            currency,
+            RateHistory.overlay(
+                todayRates,
+                RateHistory.forBase(bundle.history, currency),
+                selectedMonth.atEndOfMonth().takeIf { selectedMonth < thisMonth },
+            ),
+        )
+
         val liquid = balances
             .filter { it.type in LIQUID_TYPES }
+            .mapNotNull { MonthlyReportBuilder.inCurrency(it, currency, convertBalance) }
             .fold(BigDecimal.ZERO) { acc, it -> acc + it.balance }
 
-        // Same scope as the report headline: one currency, LedgerMath's
-        // definition of spent/received. Summing every currency at face value
-        // here used to make the health figures disagree with the headline.
-        val inCurrency = monthTransactions.filter { it.currencyCode.equals(currency, ignoreCase = true) }
-        val income = LedgerMath.incomeExact(inCurrency)
-        val expenses = LedgerMath.netSpendExact(inCurrency)
+        // The very rows behind the report's headline, so the health figures can't disagree with it.
+        val counted = MonthlyReportBuilder.counted(monthTransactions, currency, convert)
+        val income = LedgerMath.incomeExact(counted)
+        val expenses = LedgerMath.netSpendExact(counted)
 
         val report = MonthlyReportBuilder.build(
             monthLabel = selectedMonth.format(MONTH_FORMAT),
             currency = currency,
             monthTransactions = monthTransactions,
-            previousMonthTransactions = slice(selectedMonth.minusMonths(1)),
+            // A month still running is compared with the same days of the one before.
+            previousMonthTransactions = slice(PeriodComparison.previousWindow(window, today)),
+            comparedToDate = PeriodComparison.inProgress(window, today),
+            convert = convert,
+            convertBalance = convertBalance,
             categoryNames = bundle.categoryNames,
             accountBalances = balances,
             // As things stood that month: one that ended since still belongs in an older report.
             subscriptions = com.xemmy.mmbank.domain.intelligence.SubscriptionTotals.running(
-                subscriptions, minOf(System.currentTimeMillis(), window(selectedMonth).second), zone,
+                subscriptions, minOf(System.currentTimeMillis(), window.millis(zone).last + 1), zone,
             ),
             goals = bundle.goals,
             health = FinancialHealthEngine.calculate(
@@ -221,13 +244,18 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthlyReportUiState())
 
+    /** The month the page was opened for ([Routes.monthlyReport]). */
+    fun openMonth(target: YearMonth) {
+        month.value = target
+    }
+
     fun showPreviousMonth() {
         month.value = month.value.minusMonths(1)
     }
 
     /** Never advances past the current month — there is nothing to report on yet. */
     fun showNextMonth() {
-        if (month.value < YearMonth.now()) month.value = month.value.plusMonths(1)
+        if (month.value < YearMonth.from(container.today.value)) month.value = month.value.plusMonths(1)
     }
 
     /** Suggested filename for the export dialog. */
@@ -261,8 +289,17 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
 fun MonthlyReportScreen(
     onBack: () -> Unit,
     onOpenYear: () -> Unit = {},
+    /** Opens on this month ("2026-12"); empty = the running one. */
+    initialMonth: String = "",
     viewModel: MonthlyReportViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    // Once per visit: turning the page to another month and coming back keeps that month.
+    var opened by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!opened) Routes.reportMonth(initialMonth, YearMonth.from(today))?.let(viewModel::openMonth)
+        opened = true
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -304,7 +341,7 @@ fun MonthlyReportScreen(
                     )
                     IconButton(
                         onClick = viewModel::showNextMonth,
-                        enabled = state.month < YearMonth.now(),
+                        enabled = state.month < YearMonth.from(today),
                     ) {
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_month))
                     }
@@ -319,8 +356,10 @@ fun MonthlyReportScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (report != null && report.notCounted.isNotEmpty()) item(key = "not_counted") { NotCounted(report) }
             } else {
                 item(key = "summary") { SummaryCard(report) }
+                if (report.notCounted.isNotEmpty()) item(key = "not_counted") { NotCounted(report) }
                 report.netWorth?.let { netWorth ->
                     item(key = "net_worth") {
                         SectionCard(stringResource(R.string.insights_net_worth)) {
@@ -397,12 +436,22 @@ fun MonthlyReportScreen(
 private fun SummaryCard(report: MonthlyReport) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AmountRow(stringResource(R.string.insights_income), report.income, report.currency, delta = report.incomeDelta, higherIsBetter = true)
-            AmountRow(stringResource(R.string.year_in_review_spent), report.spent, report.currency, delta = report.spentDelta, higherIsBetter = false)
+            AmountRow(stringResource(R.string.insights_income), report.income, report.currency, delta = report.incomeDelta, higherIsBetter = true, comparedToDate = report.comparedToDate)
+            AmountRow(stringResource(R.string.year_in_review_spent), report.spent, report.currency, delta = report.spentDelta, higherIsBetter = false, comparedToDate = report.comparedToDate)
             AmountRow(stringResource(R.string.insights_net), report.net, report.currency, strong = true)
             MetaLabel(pluralStringResource(R.plurals.transactions_count, report.transactionCount, report.transactionCount))
         }
     }
+}
+
+/** The currencies with no exchange rate, which the figures leave out. */
+@Composable
+private fun NotCounted(report: MonthlyReport) {
+    Text(
+        stringResource(R.string.copilot_a_not_counted, joinText(report.notCounted, ", ")),
+        style = MaterialTheme.typography.bodySmall,
+        color = MMTheme.colors.textSecondary,
+    )
 }
 
 @Composable
@@ -424,6 +473,8 @@ private fun AmountRow(
     strong: Boolean = false,
     delta: BigDecimal? = null,
     higherIsBetter: Boolean = true,
+    /** [delta] is against the same days of last month, not all of it. */
+    comparedToDate: Boolean = false,
 ) {
     val hidden = LocalHideBalances.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
@@ -441,8 +492,12 @@ private fun AmountRow(
             delta?.takeIf { it.signum() != 0 }?.let { change ->
                 val up = change.signum() > 0
                 val good = up == higherIsBetter
+                val sentence = when {
+                    comparedToDate -> if (up) R.string.monthly_report_more_to_date else R.string.monthly_report_less_to_date
+                    else -> if (up) R.string.monthly_report_more else R.string.monthly_report_less
+                }
                 Text(
-                    stringResource(if (up) R.string.monthly_report_more else R.string.monthly_report_less, moneyLabel(change.abs(), currency, hidden)),
+                    stringResource(sentence, moneyLabel(change.abs(), currency, hidden)),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (good) MMTheme.colors.moneyIn else MMTheme.colors.danger,
                 )

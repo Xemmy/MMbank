@@ -605,6 +605,7 @@
     <string name="advice_card_due_how">الكشف غير المسدّد × سعر الفائدة الشهري للبطاقة (السعر السنوي ÷ 12، أو 3%% شهرياً عند عدم معرفته).</string>
     <string name="advice_shortfall_title">قد ينقصك %1$s قبل يوم الراتب</string>
     <string name="advice_shortfall_why">المستحق خلال %1$s من الآن أكبر من النقد الذي تملكه الآن.</string>
+    <string name="advice_shortfall_why_today">المستحق اليوم أكبر من النقد الذي تملكه الآن.</string>
     <string name="advice_shortfall_how">كل ما يستحق في يوم الراتب أو قبله (فواتير، اشتراكات، مستحقات بطاقات، أقساط) مطروحاً منه نقدك ومدخراتك.</string>
     <string name="advice_hi_debt_title">سدّد الديون ذات الفائدة المرتفعة أولاً</string>
     <string name="advice_hi_debt_avalanche">توجيه مبلغ إضافي إلى أعلى فائدة أولاً يوفّر نحو %1$s من الفوائد.</string>
@@ -1202,6 +1203,7 @@
     <string name="home_out">خارج %1$s</string>
     <string name="home_recent_activity">النشاط الأخير</string>
     <string name="home_safe_to_spend_until_payday_d_day">آمن للإنفاق حتى يوم الراتب (%1$s، بعد %2$s): %3$s (%4$s/يوم)</string>
+    <string name="home_safe_to_spend_payday_today">اليوم يوم الراتب. آمن للإنفاق حتى يصل راتبك: %1$s</string>
     <string name="home_savings_rate">معدل الادخار</string>
     <string name="home_show_balances">إظهار الأرصدة</string>
     <string name="home_some_balances_lack_an_exchange_rate_refr">بعض الأرصدة بلا سعر صرف حتى الآن. اضغط زر التحديث لجلبه.</string>
@@ -1525,6 +1527,9 @@
     <string name="year_same_as">تقريبًا مثل %1$s</string>
     <string name="year_more_than">أكثر بنسبة %1$s من %2$s</string>
     <string name="year_less_than">أقل بنسبة %1$s من %2$s</string>
+    <string name="year_same_as_to_date">تقريبًا مثل الوقت نفسه من عام %1$s</string>
+    <string name="year_more_than_to_date">أكثر بنسبة %1$s من الوقت نفسه من عام %2$s</string>
+    <string name="year_less_than_to_date">أقل بنسبة %1$s من الوقت نفسه من عام %2$s</string>
     <plurals name="integrity_to_check">
         <item quantity="zero">لا شيء للمراجعة</item>
         <item quantity="one">أمر واحد للمراجعة</item>
@@ -2183,6 +2188,8 @@
     <string name="monthly_report_monthly_equivalent">المعادل الشهري</string>
     <string name="monthly_report_more">أكثر بـ %1$s من الشهر السابق</string>
     <string name="monthly_report_less">أقل بـ %1$s من الشهر السابق</string>
+    <string name="monthly_report_more_to_date">أكثر بـ %1$s من الوقت نفسه من الشهر الماضي</string>
+    <string name="monthly_report_less_to_date">أقل بـ %1$s من الوقت نفسه من الشهر الماضي</string>
     <string name="palette_obsidian">أوبسيديان</string>
     <string name="palette_obsidian_about">أسود مزرق مع لمسة نيلية</string>
     <string name="palette_graphite">جرافيت</string>
@@ -2372,8 +2379,8 @@
     <string name="mclose_balances_one">حساب واحد يحتاج إلى نظرة.</string>
     <string name="mclose_balances_many">حسابات تحتاج إلى نظرة: %1$s.</string>
     <string name="mclose_recurring">أكّد الفواتير والاشتراكات</string>
-    <string name="mclose_recurring_done">كل المستحق هذا الشهر مدفوع أو مؤكَّد.</string>
-    <string name="mclose_recurring_left">ما لم يُدفع أو لم يظهر هذا الشهر: %1$s. سجّله مدفوعاً أو طابقه مع الخصم أو تجاهله.</string>
+    <string name="mclose_recurring_done">كل المستحق في ذلك الشهر مدفوع أو مؤكَّد.</string>
+    <string name="mclose_recurring_left">ما لم يُدفع أو لم يظهر في ذلك الشهر: %1$s. سجّله مدفوعاً أو طابقه مع الخصم أو تجاهله.</string>
     <string name="mclose_report">اقرأ التقرير الشهري</string>
     <string name="mclose_report_done">تم.</string>
     <string name="mclose_report_left">أين ذهب المال، مقارنةً بالشهر السابق.</string>

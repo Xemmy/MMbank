@@ -34,6 +34,7 @@ import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMTextAction
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.motion.LocalCelebration
+import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.recoverAndRetry
@@ -153,7 +154,8 @@ fun MonthlyCloseScreen(
                         )
                         Text(line.body, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                     }
-                    val route = AdviceRoutes.routeFor(step.action)
+                    // The report of the month being closed, not of the one that has just begun.
+                    val route = if (step.action == AdviceAction.MONTHLY_REPORT) Routes.monthlyReport(state.month) else AdviceRoutes.routeFor(step.action)
                     if (route != null && (!step.done || step.kind == MonthlyClose.StepKind.REPORT)) {
                         MMTextAction(wording.actionLabel(step.action), onClick = {
                             if (step.action == AdviceAction.MONTHLY_REPORT) viewModel.onReportOpened()

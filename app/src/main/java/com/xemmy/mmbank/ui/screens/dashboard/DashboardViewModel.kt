@@ -43,6 +43,7 @@ import com.xemmy.mmbank.domain.report.DayTotal
 import com.xemmy.mmbank.domain.report.DayTotals
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.ui.util.binanceErrorText
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.ratesErrorText
 import java.time.YearMonth
 import java.time.ZoneId
@@ -263,9 +264,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
      * The ledger, read once per change for every card on Home and the Dashboard tab (J3): each
      * card used to open its own query and map the whole table again. Mapped off the main thread;
      * a failed read is retried here, before sharing, because a shared upstream's error would reach
-     * the ViewModel's scope instead of the cards.
+     * the ViewModel's scope instead of the cards. Sent again on a new day, so every card is.
      */
     private val transactions: Flow<List<Transaction>> = container.transactionRepository.observeTransactions()
+        .eachDay(container.today)
         .flowOn(Dispatchers.Default)
         .recoverAndRetry("DashboardViewModel.transactions", container) { null }
         .sharedLatest(viewModelScope)
@@ -774,24 +776,37 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     /** The period the Insights [PeriodBar] shows; its unit is remembered between launches. */
     private val _period = MutableStateFlow(
-        PeriodWindow.of(container.preferences.periodUnit, LocalDate.now(), firstDayOfWeek()),
+        PeriodWindow.of(container.preferences.periodUnit, container.today.value, firstDayOfWeek()),
     )
     val period: StateFlow<PeriodWindow> = _period.asStateFlow()
 
     init {
-        dateRange.value = _period.value.toDashboardRange(LocalDate.now())
+        dateRange.value = _period.value.toDashboardRange(container.today.value)
+        // "This month" becomes the new month when one starts while the app stays in memory.
+        viewModelScope.launch {
+            var shownOn = container.today.value
+            container.today.collect { day ->
+                val before = _period.value
+                val moved = before.movedOn(shownOn, day)
+                shownOn = day
+                if (moved != before) {
+                    _period.value = moved
+                    dateRange.value = moved.toDashboardRange(day)
+                }
+            }
+        }
     }
 
     fun setPeriod(window: PeriodWindow) {
         _period.value = window
-        dateRange.value = window.toDashboardRange(LocalDate.now())
+        dateRange.value = window.toDashboardRange(container.today.value)
         if (window.unit != PeriodUnit.CUSTOM && window.unit != PeriodUnit.ALL) {
             container.preferences.periodUnit = window.unit
         }
     }
 
     /** Switching unit jumps to the current window of that unit, like the reference app. */
-    fun setPeriodUnit(unit: PeriodUnit) = setPeriod(PeriodWindow.of(unit, LocalDate.now(), firstDayOfWeek()))
+    fun setPeriodUnit(unit: PeriodUnit) = setPeriod(PeriodWindow.of(unit, container.today.value, firstDayOfWeek()))
 
     fun firstDayOfWeek(): java.time.DayOfWeek =
         java.time.temporal.WeekFields.of(Locale.getDefault()).firstDayOfWeek

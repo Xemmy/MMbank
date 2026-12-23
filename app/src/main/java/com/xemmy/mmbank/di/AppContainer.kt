@@ -175,6 +175,18 @@ class AppContainer(context: Context) {
 
     fun toggleHideBalances() = setHideBalances(!_hideBalances.value)
 
+    /**
+     * Today, for every page that works something out from the date. The app can stay in memory for
+     * days, so a date read once when a page was made goes stale: MainActivity calls [refreshToday]
+     * whenever the app comes to the front and at midnight while it is open.
+     */
+    private val _today = MutableStateFlow(LocalDate.now())
+    val today: StateFlow<LocalDate> = _today.asStateFlow()
+
+    fun refreshToday() {
+        _today.value = LocalDate.now()
+    }
+
     // Integrity hints the user muted: read by both the Accounts badge and the
     // Integrity screen, so it's a container-level flow (see hideBalances).
     private val _integrityMuted by lazy { MutableStateFlow(preferences.integrityMutedKeys) }
@@ -599,10 +611,13 @@ class AppContainer(context: Context) {
             transactionRepository.observeTransactions(),
             transactionRepository.observeLedgerEntries(),
             ledgerFxFlow,
-        ) { accounts, transactions, entries, fx ->
-            val today = LocalDate.now()
-            com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today, fx) to
-                com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, transactions, today)
+            today,
+        ) { accounts, transactions, entries, fx, today ->
+            Triple(
+                today,
+                com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today, fx),
+                com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, transactions, today),
+            )
         }
         kotlinx.coroutines.flow.combine(
             billRepository.observeAll(),
@@ -610,8 +625,7 @@ class AppContainer(context: Context) {
             ledger,
             payLaterRepository.observePlans(),
             payLaterRepository.observeInstallments(),
-        ) { bills, subscriptions, (cards, loans), plans, installments ->
-            val today = LocalDate.now()
+        ) { bills, subscriptions, (today, cards, loans), plans, installments ->
             com.xemmy.mmbank.domain.intelligence.UpcomingPayments.build(
                 bills = bills,
                 subscriptions = subscriptions,

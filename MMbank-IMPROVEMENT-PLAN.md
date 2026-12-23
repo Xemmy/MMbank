@@ -1056,6 +1056,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M25 | When Android closed the app in the background, half-filled forms were lost and pages forgot their filter or search; Arabic used the wrong word form after a number, and one figure on Home was drawn back to front | 0.199.0 | ✅ |
 | M26 | With large amounts or long names, names were squeezed to "…" and headline amounts cut; amounts were written in three ways; TalkBack said "transferred" for a balance and spelled the dirham symbol | 0.199.1 | ✅ |
 | M27 | Scrolling the currency list to "All currencies" closed the app; two cards with one name, or moving a subscription between lists, could close theirs | 0.199.2 | ✅ |
+| M28 | Left open past midnight, the app kept yesterday's month and "due in" days; closing December opened January's report; the report left foreign payments out and compared a half month with a whole one; payday was guessed by counting 30 days | 0.199.3 | ✅ |
 
 ## Where things stand after 0.99.0
 

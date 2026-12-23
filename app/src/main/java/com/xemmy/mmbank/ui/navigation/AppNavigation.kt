@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.navigation
 
+import java.time.YearMonth
+
 /**
  * Pure route model for the app's single NavHost (Improvement Plan Phase 3 /
  * delivery step 5). No Android or Compose types here, so route strings, tab
@@ -23,6 +25,7 @@ object Routes {
     const val SPLITS_GROUP_PATTERN = "splits_group/{groupId}"
     const val RULE_EDITOR_PATTERN = "rule_editor?ruleId={ruleId}"
     const val TRANSACTION_EDITOR_PATTERN = "transaction_editor?id={id}&bill={bill}"
+    const val MONTHLY_REPORT_PATTERN = "monthly_report?month={month}"
     const val ACCOUNT_HISTORY_PATTERN = "account_history/{accountId}?drift={drift}"
 
     // Plain destinations
@@ -71,6 +74,15 @@ object Routes {
     /** [drift] opens it narrowed to when the account's balance difference appeared (see DriftWindow). */
     fun accountHistory(accountId: Long, drift: Boolean = false) =
         "account_history/$accountId" + if (drift) "?drift=true" else ""
+
+    /** The report of one [month]; the plain [MONTHLY_REPORT] opens on the month running now. */
+    fun monthlyReport(month: YearMonth) = "monthly_report?month=$month"
+
+    /** The month a report route asks for; null (the running month) when it names none, a wrong one or one still to come. */
+    fun reportMonth(arg: String?, thisMonth: YearMonth): YearMonth? =
+        arg?.takeIf { it.isNotBlank() }
+            ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+            ?.takeIf { it <= thisMonth }
 
     /** [encodedDrill] must already be URI-encoded. */
     fun activityDrill(encodedDrill: String) = "transactions?drill=$encodedDrill"

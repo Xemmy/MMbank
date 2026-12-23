@@ -42,10 +42,11 @@ internal fun ChartToggle(options: List<DetailChart>, selected: DetailChart, onSe
 @Composable
 internal fun DetailPeriodBar(viewModel: PeriodDetailViewModel) {
     val period by viewModel.period.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     var customOpen by remember { mutableStateOf(false) }
     com.xemmy.mmbank.ui.designsystem.PeriodBar(
         window = period,
-        today = viewModel.today,
+        today = today,
         onUnit = viewModel::setUnit,
         onWindow = viewModel::setPeriod,
         onPickCustom = { customOpen = true },

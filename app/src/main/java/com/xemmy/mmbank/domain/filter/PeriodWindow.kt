@@ -79,6 +79,16 @@ data class PeriodWindow(
     }
 
     /**
+     * The window to show once the day went from [from] to [to] while the app stayed open: a week,
+     * month or year that was the running one becomes the new running one. A past period, a span the
+     * person picked and all time stay as they are.
+     */
+    fun movedOn(from: LocalDate, to: LocalDate): PeriodWindow = when (unit) {
+        PeriodUnit.ALL, PeriodUnit.CUSTOM -> this
+        else -> if (isCurrent(from) && !isCurrent(to)) copy(anchor = to) else this
+    }
+
+    /**
      * Sub-windows for a chart: days for a week, month or short custom span; months for a year,
      * a long custom span and all time. ALL needs [earliest] (the oldest transaction day) and is
      * empty without it.

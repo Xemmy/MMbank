@@ -22,17 +22,29 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Shared by the Spending and Cash-flow pages: one [PeriodWindow] and the [PeriodBreakdown] for it. */
 class PeriodDetailViewModel(private val container: AppContainer) : ViewModel() {
 
     private val weekStart: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
-    val today: LocalDate = LocalDate.now()
+    val today: StateFlow<LocalDate> = container.today
     val baseCurrency: String = container.preferences.defaultCurrency
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
-    private val _period = MutableStateFlow(PeriodWindow.of(container.preferences.periodUnit, today, weekStart))
+    private val _period = MutableStateFlow(PeriodWindow.of(container.preferences.periodUnit, today.value, weekStart))
     val period: StateFlow<PeriodWindow> = _period.asStateFlow()
+
+    init {
+        // "This month" becomes the new month when one starts while the page stays open.
+        viewModelScope.launch {
+            var shownOn = today.value
+            today.collect { day ->
+                _period.value = _period.value.movedOn(shownOn, day)
+                shownOn = day
+            }
+        }
+    }
 
     fun setPeriod(window: PeriodWindow) {
         _period.value = window
@@ -41,7 +53,7 @@ class PeriodDetailViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun setUnit(unit: PeriodUnit) = setPeriod(PeriodWindow.of(unit, today, weekStart))
+    fun setUnit(unit: PeriodUnit) = setPeriod(PeriodWindow.of(unit, today.value, weekStart))
 
     val weekStartDay: DayOfWeek get() = weekStart
 
@@ -54,7 +66,8 @@ class PeriodDetailViewModel(private val container: AppContainer) : ViewModel() {
             container.labelRepository.observeLinks(),
         ) { c, l, k -> Triple(c, l, k) },
         _period,
-    ) { transactions, rates, catsLabelsLinks, period ->
+        today,
+    ) { transactions, rates, catsLabelsLinks, period, today ->
         val (categories, labels, links) = catsLabelsLinks
         val labelsByTx = com.xemmy.mmbank.domain.label.LabelRules.byTransaction(links)
         val ratesFromBase = rates

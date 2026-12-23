@@ -66,6 +66,7 @@ fun SpendingDetailScreen(
 ) {
     val breakdown by viewModel.breakdown.collectAsStateWithLifecycle()
     val period by viewModel.period.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     var chart by rememberSaveable { mutableStateOf(DetailChart.DONUT) }
     val currency = viewModel.baseCurrency
@@ -86,7 +87,7 @@ fun SpendingDetailScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.insights_spent_in, periodLabel(period, viewModel.today, rememberSay())), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.insights_spent_in, periodLabel(period, today, rememberSay())), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     MoneySentenceText(listOf(money(b.spendTotal, currency)), hidden = hidden, style = MaterialTheme.typography.headlineMedium, color = MMTheme.colors.textPrimary)
                 }
             }
@@ -110,7 +111,7 @@ fun SpendingDetailScreen(
                                     centerCaption = stringResource(R.string.chart_centre_spent),
                                 )
                                 DetailChart.BARS -> BarChart(
-                                    entries = b.buckets.toBars(rememberDateText(), viewModel.today) { it.spend },
+                                    entries = b.buckets.toBars(rememberDateText(), today) { it.spend },
                                     title = stringResource(
                                         R.string.insights_money_out_per,
                                         stringResource(if (b.buckets.firstOrNull()?.window?.let { it.start == it.end } == true) R.string.insights_unit_day else R.string.insights_unit_month),

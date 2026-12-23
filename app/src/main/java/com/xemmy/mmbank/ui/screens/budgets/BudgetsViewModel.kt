@@ -8,6 +8,7 @@ import com.xemmy.mmbank.domain.budget.BudgetListRow
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -38,7 +39,7 @@ class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
 
     val uiState: StateFlow<BudgetsUiState> = combine(
         container.categoryRepository.observeAll(),
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.ratesRepository.observeRates(),
         container.monthlySpendBudget,
     ) { categories, transactions, rates, overallBudget ->

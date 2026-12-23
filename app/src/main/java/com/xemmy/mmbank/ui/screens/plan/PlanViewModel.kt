@@ -7,6 +7,7 @@ import com.xemmy.mmbank.domain.budget.BudgetStatusBuilder
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.util.eachDay
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -28,12 +29,12 @@ class PlanViewModel(private val container: AppContainer) : ViewModel() {
 
     private val budgeting = combine(
         container.categoryRepository.observeAll(),
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.ratesRepository.observeRates(),
     ) { categories, transactions, rates -> Budgeting(categories, transactions, rates) }
 
     private val payLaterRows = combine(
-        container.payLaterRepository.observePlans(),
+        container.payLaterRepository.observePlans().eachDay(container.today),
         container.payLaterRepository.observeInstallments(),
     ) { plans, installments ->
         val zone = ZoneId.systemDefault()

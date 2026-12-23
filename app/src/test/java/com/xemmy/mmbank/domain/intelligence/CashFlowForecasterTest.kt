@@ -9,7 +9,6 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CashFlowForecasterTest {
@@ -150,7 +149,7 @@ class CashFlowForecasterTest {
     }
 
     @Test
-    fun `days until payday is never less than one even when payday is today`() {
+    fun `on payday itself there are no days to wait, and the day's allowance is all of it`() {
         val result = CashFlowForecaster.computeSafeToSpend(
             currentLiquidBalance = BigDecimal("1000.00"),
             mandatoryBillsDueBeforePayday = BigDecimal.ZERO,
@@ -158,8 +157,77 @@ class CashFlowForecasterTest {
             today = LocalDate.of(2026, 7, 20),
             zone = zone,
         )
-        assertEquals(1, result.daysUntilPayday)
-        assertTrue(result.dailyAllowance.compareTo(BigDecimal.ZERO) > 0)
+        assertEquals(0, result.daysUntilPayday)
+        assertEquals(0, result.dailyAllowance.compareTo(BigDecimal("1000.00")))
+    }
+
+    // -- the payday of a monthly salary, read from the salaries seen ------------
+
+    private fun seenPayday(today: LocalDate, vararg paid: Pair<LocalDate, String>): LocalDate? {
+        val credits = paid.map { (day, amount) ->
+            tx(amount, daysAgo = 0).copy(timestampMillis = day.atTime(9, 0).atZone(zone).toInstant().toEpochMilli())
+        }
+        return CashFlowForecaster.projectNextPayday(CashFlowForecaster.detectIncomePattern(credits, "AED"), null, today, zone)
+    }
+
+    private fun day(year: Int, month: Int, day: Int) = LocalDate.of(year, month, day)
+
+    @Test
+    fun `a salary on the first is expected on the first, however long the month is`() {
+        val paid = arrayOf(
+            day(2026, 11, 1) to "21500", day(2026, 12, 1) to "21500", day(2027, 1, 1) to "21500", day(2027, 2, 1) to "21500",
+        )
+        assertEquals(day(2027, 2, 1), seenPayday(day(2027, 1, 31), *paid.copyOf(3).requireNoNulls()))
+        assertEquals(day(2027, 3, 1), seenPayday(day(2027, 2, 28), *paid))
+        assertEquals(day(2027, 3, 1), seenPayday(day(2027, 3, 1), *paid)) // today, until it lands
+    }
+
+    @Test
+    fun `one early salary doesn't move the usual day`() {
+        // The 25th was a Friday in December and came on the 24th.
+        val next = seenPayday(
+            day(2026, 12, 28),
+            day(2026, 9, 25) to "9000", day(2026, 10, 25) to "9000", day(2026, 11, 25) to "9000", day(2026, 12, 24) to "9000",
+        )
+        assertEquals(day(2027, 1, 25), next)
+    }
+
+    @Test
+    fun `an early salary across a month end still means the first`() {
+        val next = seenPayday(
+            day(2027, 1, 5),
+            day(2026, 10, 1) to "9000", day(2026, 11, 1) to "9000", day(2026, 12, 1) to "9000", day(2026, 12, 31) to "9000",
+        )
+        assertEquals(day(2027, 2, 1), next)
+    }
+
+    @Test
+    fun `a month-end salary stays at the month end after a short month`() {
+        val next = seenPayday(
+            day(2027, 3, 2),
+            day(2026, 12, 31) to "9000", day(2027, 1, 31) to "9000", day(2027, 2, 28) to "9000",
+        )
+        assertEquals(day(2027, 3, 31), next)
+    }
+
+    @Test
+    fun `small extras and pay in two parts don't break the rhythm`() {
+        val next = seenPayday(
+            day(2026, 12, 20),
+            day(2026, 10, 1) to "15000", day(2026, 10, 2) to "9000", day(2026, 10, 14) to "600",
+            day(2026, 11, 1) to "15000", day(2026, 11, 3) to "9000", day(2026, 11, 20) to "700",
+            day(2026, 12, 1) to "15000", day(2026, 12, 2) to "9000", day(2026, 12, 11) to "550",
+        )
+        assertEquals(day(2027, 1, 1), next)
+    }
+
+    @Test
+    fun `pay every two weeks keeps its own rhythm`() {
+        val next = seenPayday(
+            day(2026, 12, 20),
+            day(2026, 11, 13) to "3000", day(2026, 11, 27) to "3000", day(2026, 12, 11) to "3000",
+        )
+        assertEquals(day(2026, 12, 25), next)
     }
 
     // -- manual payday whose salary has already arrived ------------------------

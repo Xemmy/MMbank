@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.domain.report
 
+import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.ledger.LedgerMath
+import com.xemmy.mmbank.domain.ledger.PeriodComparison
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import java.time.Instant
@@ -41,6 +43,8 @@ data class YearInReview(
     val previousYearSpent: Double?,
     /** Percent change in spending vs the year before; null when there was none to compare with. */
     val spendChangePercent: Double?,
+    /** The year is still running, so [previousYearSpent] covers only the same days of the year before. */
+    val comparedToDate: Boolean = false,
 ) {
     /** [merchant] is null when the payment names none. */
     data class Expense(val merchant: String?, val amount: Double, val date: LocalDate)
@@ -50,6 +54,9 @@ data class YearInReview(
 object YearInReviewBuilder {
 
     const val TOP_N = 5
+
+    /** The ledger has to reach back to within this many days of 1 January for that year to count as seen whole. */
+    private const val SEEN_FROM_THE_START_DAYS = 31L
     private const val UNCATEGORIZED = "Uncategorized"
 
     /** Null when [year] has no spending and no income to review. */
@@ -80,7 +87,8 @@ object YearInReviewBuilder {
         val busiest = monthsWithSpend.maxByOrNull { it.value }?.let { Month.of(it.index + 1) }
         // Tracking that starts in May says nothing about January, and a month still running (or
         // one the app only saw the end of) looks quiet whatever is spent in it.
-        val firstDay = maxOf(LocalDate.of(year, 1, 1), transactions.minOf { dateOf(it, zone) })
+        val trackedFrom = transactions.minOf { dateOf(it, zone) }
+        val firstDay = maxOf(LocalDate.of(year, 1, 1), trackedFrom)
         val lastDay = minOf(LocalDate.of(year, 12, 31), today)
         val quietest = monthsWithSpend
             .filter { isWholeMonth(java.time.YearMonth.of(year, it.index + 1), firstDay, lastDay) }
@@ -101,8 +109,15 @@ object YearInReviewBuilder {
                 )
             }
 
-        val previous = transactions.filter { yearOf(it, zone) == year - 1 }
-        val previousSpent = previous.takeIf { rows -> rows.any { LedgerMath.affectsSpend(it) } }
+        // Like with like: a year still running is compared with the same days of the one before, and a
+        // year the app only saw the end of is not compared at all (every full year looks bigger).
+        val whole = DateWindow(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+        val before = PeriodComparison.previousWindow(whole, today)
+        val beforeMillis = before.millis(zone)
+        val previousSpent = transactions
+            .takeIf { trackedFrom < before.start.plusDays(SEEN_FROM_THE_START_DAYS) }
+            ?.filter { it.timestampMillis in beforeMillis }
+            ?.takeIf { rows -> rows.any { LedgerMath.affectsSpend(it) } }
             ?.let { LedgerMath.netSpend(it, value = toBase) }
 
         return YearInReview(
@@ -130,7 +145,17 @@ object YearInReviewBuilder {
             noSpendDays = noSpendDays(firstDay, lastDay, purchases, zone),
             previousYearSpent = previousSpent,
             spendChangePercent = previousSpent?.takeIf { it > 0.0 }?.let { (spent - it) / it * 100.0 },
+            comparedToDate = PeriodComparison.inProgress(whole, today),
         )
+    }
+
+    /** The year to open on: in January last year's, which is the one worth reading, when there is anything in it. */
+    fun startYear(transactions: List<Transaction>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Int {
+        val last = today.year - 1
+        val lookBack = today.monthValue == 1 && transactions.any {
+            (LedgerMath.affectsSpend(it) || LedgerMath.isIncome(it)) && yearOf(it, zone) == last
+        }
+        return if (lookBack) last else today.year
     }
 
     /** Net spend grouped by [group] (key to display name), biggest first, positive totals only. */

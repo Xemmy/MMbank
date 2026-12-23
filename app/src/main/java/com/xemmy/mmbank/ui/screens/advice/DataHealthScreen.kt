@@ -42,6 +42,7 @@ import com.xemmy.mmbank.ui.designsystem.MMTextAction
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.time.LocalDate
 import java.time.YearMonth
@@ -70,7 +71,7 @@ class DataHealthViewModel(private val container: AppContainer) : ViewModel() {
         container.accountRepository.observeActive(),
         container.billRepository.observeAll(),
         container.integrityMuted,
-        container.closedMonths,
+        container.closedMonths.eachDay(container.today),
     ) { _, _, _, _, closed -> closed }
         .mapLatest { closed ->
             DataHealthUiState(

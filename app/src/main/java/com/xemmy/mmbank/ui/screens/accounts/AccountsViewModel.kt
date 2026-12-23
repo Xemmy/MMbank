@@ -27,6 +27,7 @@ import com.xemmy.mmbank.domain.account.UnknownAccountSuggestions
 import com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner
 import com.xemmy.mmbank.domain.ledger.IntegrityChecker
 import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator
+import com.xemmy.mmbank.ui.util.eachDay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -84,7 +85,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
         container.accountRepository.observeArchived(),
         // Paired to stay within combine's five-flow overload.
         combine(container.transactionRepository.observeLedgerEntries(), container.ledgerFxFlow) { entries, fx -> entries to fx },
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.integrityMuted,
     ) { accounts, archived, (entries, fx), transactions, muted ->
         val net = AccountBalanceCalculator.netByAccount(entries)

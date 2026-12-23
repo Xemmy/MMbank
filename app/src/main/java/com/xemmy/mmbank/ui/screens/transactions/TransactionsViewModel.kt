@@ -62,6 +62,7 @@ import com.xemmy.mmbank.domain.usecase.QuickEdits
 import com.xemmy.mmbank.domain.usecase.QuickField
 import com.xemmy.mmbank.domain.usecase.QuickLesson
 import com.xemmy.mmbank.domain.usecase.QuickValue
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.toLocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -223,7 +224,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** The feed under the filters, before multi-select: ticking a row must not go over the ledger again. */
     private val feed: StateFlow<TransactionsUiState> = combine(
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.accountRepository.observeActive(),
         container.senderLabelRepository.observeLabels(),
         _filters,
@@ -287,7 +288,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     internal val spendSummaryState: StateFlow<SpendSummaryState> = combine(
         feed,
         container.ratesRepository.observeRates(),
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.labelRepository.observeLinks(),
         container.monthlySpendBudget,
     ) { state, rates, all, labelLinks, monthlyBudget ->

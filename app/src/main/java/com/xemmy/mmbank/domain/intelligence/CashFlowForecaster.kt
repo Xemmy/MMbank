@@ -32,6 +32,15 @@ object CashFlowForecaster {
     /** How early a salary can land (before a weekend or holiday) and still be that payday's. */
     private const val EARLY_PAY_DAYS = 3L
 
+    /** Two credits this close together are one payday paid in parts (basic pay, then allowances). */
+    private const val SAME_PAYDAY_DAYS = 5L
+
+    /** The gaps a salary paid once a month leaves, a payday moved for a weekend or a holiday included. */
+    private val MONTHLY_GAP_DAYS = 26L..36L
+
+    /** How many of the latest paydays say on which day of the month the salary usually lands. */
+    private const val RECENT_PAYDAYS = 7
+
     /** A detected recurring-income rhythm — see [detectIncomePattern]. */
     data class IncomePattern(
         val averageAmount: BigDecimal,
@@ -41,11 +50,14 @@ object CashFlowForecaster {
         val occurrenceCount: Int,
         /** The latest credit of at least half the average: salary-sized, not a small extra that came in after it. */
         val lastFullPayMillis: Long = lastOccurrenceMillis,
+        /** Every credit of that size, oldest first: what the next payday is read from. */
+        val fullPayMillis: List<Long> = listOf(lastFullPayMillis),
     )
 
     /** Result of [computeSafeToSpend]. */
     data class SafeToSpendResult(
         val nextPaydayMillis: Long,
+        /** 0 on payday itself. */
         val daysUntilPayday: Int,
         val safeToSpend: BigDecimal,
         val dailyAllowance: BigDecimal,
@@ -76,6 +88,8 @@ object CashFlowForecaster {
 
         val total = credits.fold(BigDecimal.ZERO) { acc, tx -> acc + tx.amount }
         val average = total.divide(BigDecimal(credits.size), 2, RoundingMode.HALF_UP)
+        // Never empty: the largest credit is never below the average.
+        val fullPays = credits.filter { it.amount + it.amount >= average }.map { it.timestampMillis }
 
         return IncomePattern(
             averageAmount = average,
@@ -83,8 +97,8 @@ object CashFlowForecaster {
             averageIntervalDays = averageIntervalDays,
             lastOccurrenceMillis = credits.last().timestampMillis,
             occurrenceCount = credits.size,
-            // Always found: the largest credit is never below the average.
-            lastFullPayMillis = credits.last { it.amount + it.amount >= average }.timestampMillis,
+            lastFullPayMillis = fullPays.last(),
+            fullPayMillis = fullPays,
         )
     }
 
@@ -94,8 +108,10 @@ object CashFlowForecaster {
      * over [pattern] when set: the next occurrence of that day of the month
      * on or after [today], or the one after it when that payday's salary is
      * already in (on the day, or up to [EARLY_PAY_DAYS] early) and so has to
-     * last until then. Otherwise projects forward from [pattern]'s last
-     * occurrence by its average interval. Null when neither is available.
+     * last until then. Otherwise a salary that lands about once a month is
+     * expected on its usual day of the month ([nextMonthlyPayday]), and any other
+     * rhythm projects forward from [pattern]'s last occurrence by its average
+     * interval. Null when neither is available.
      */
     fun projectNextPayday(
         pattern: IncomePattern?,
@@ -114,11 +130,44 @@ object CashFlowForecaster {
             }
         }
         if (pattern == null) return null
+        nextMonthlyPayday(pattern.fullPayMillis.map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }, today)?.let { return it }
         val lastDate = Instant.ofEpochMilli(pattern.lastOccurrenceMillis).atZone(zone).toLocalDate()
         var next = lastDate.plusDays(pattern.averageIntervalDays)
         while (next.isBefore(today)) next = next.plusDays(pattern.averageIntervalDays)
         return next
     }
+
+    /**
+     * The next payday of a salary paid once a month, or null when [pays] (oldest first) follow some
+     * other rhythm. Counting days from the last salary drifts, because months are 28 to 31 days long:
+     * a salary on the 1st would be expected on 31 January and on 3 March. So it is the same day of the
+     * month as the recent ones, taking the middle one, which a single early payday doesn't move.
+     */
+    private fun nextMonthlyPayday(pays: List<LocalDate>, today: LocalDate): LocalDate? {
+        val paydays = pays.fold(emptyList<LocalDate>()) { kept, day ->
+            val before = kept.lastOrNull()
+            if (before != null && ChronoUnit.DAYS.between(before, day) <= SAME_PAYDAY_DAYS) kept else kept + day
+        }.takeLast(RECENT_PAYDAYS)
+        if (paydays.size < MIN_OCCURRENCES) return null
+        if (middle(paydays.zipWithNext { a, b -> ChronoUnit.DAYS.between(a, b) }) !in MONTHLY_GAP_DAYS) return null
+
+        val last = paydays.last()
+        // How many days after (or before) the last one's day of the month each of them landed.
+        val shift = middle(
+            paydays.map { day ->
+                val months = ChronoUnit.MONTHS.between(YearMonth.from(day), YearMonth.from(last))
+                (months - 1..months + 1)
+                    .map { ChronoUnit.DAYS.between(last.minusMonths(it), day) }
+                    .minBy { kotlin.math.abs(it) }
+            },
+        )
+        return generateSequence(1L) { it + 1 }
+            .map { last.plusMonths(it).plusDays(shift) }
+            .first { !it.isBefore(today) }
+    }
+
+    /** The middle value of [values] when sorted (the lower of the two middle ones). */
+    private fun middle(values: List<Long>): Long = values.sorted()[(values.size - 1) / 2]
 
     /**
      * `SafeToSpend = CurrentLiquidBalance - Sum(MandatoryBillsDueBeforePayday)`,
@@ -132,10 +181,10 @@ object CashFlowForecaster {
         today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
     ): SafeToSpendResult {
-        val daysUntilPayday = ChronoUnit.DAYS.between(today, nextPayday).toInt().coerceAtLeast(1)
+        val daysUntilPayday = ChronoUnit.DAYS.between(today, nextPayday).toInt().coerceAtLeast(0)
         val rawSafeToSpend = currentLiquidBalance - mandatoryBillsDueBeforePayday
         val safeToSpend = if (rawSafeToSpend.signum() < 0) BigDecimal.ZERO else rawSafeToSpend
-        val dailyAllowance = safeToSpend.divide(BigDecimal(daysUntilPayday), 2, RoundingMode.HALF_UP)
+        val dailyAllowance = safeToSpend.divide(BigDecimal(daysUntilPayday.coerceAtLeast(1)), 2, RoundingMode.HALF_UP)
         return SafeToSpendResult(
             nextPaydayMillis = nextPayday.atStartOfDay(zone).toInstant().toEpochMilli(),
             daysUntilPayday = daysUntilPayday,

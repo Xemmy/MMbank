@@ -56,7 +56,6 @@ import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.DateText
 import com.xemmy.mmbank.ui.util.Say
-import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rowEndAlign
 import kotlin.math.roundToInt
@@ -65,14 +64,19 @@ data class YearUiState(val year: Int, val currency: String, val review: YearInRe
 
 class YearInReviewViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val year = MutableStateFlow(LocalDate.now().year)
+    /** The year picked with the arrows; null = the one to open on ([YearInReviewBuilder.startYear]). */
+    private val picked = MutableStateFlow<Int?>(null)
+
+    val today: StateFlow<LocalDate> = container.today
 
     val uiState: StateFlow<YearUiState> = combine(
         container.transactionRepository.observeTransactions(),
         container.categoryRepository.observeAll(),
         container.ratesRepository.observeRates(),
-        year,
-    ) { transactions, categories, rates, selected ->
+        picked,
+        container.today,
+    ) { transactions, categories, rates, chosen, today ->
+        val selected = chosen ?: YearInReviewBuilder.startYear(transactions, today)
         val base = container.preferences.defaultCurrency
         val ratesFromBase = rates
             .filter { it.baseCode.equals(base, ignoreCase = true) }
@@ -87,19 +91,26 @@ class YearInReviewViewModel(private val container: AppContainer) : ViewModel() {
                 currency = base,
                 uncategorized = container.say("transaction_detail_uncategorized", "Uncategorized"),
                 toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
+                today = today,
             ),
             loaded = true,
         )
     }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), YearUiState(LocalDate.now().year, "", null, false))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), YearUiState(container.today.value.year, "", null, false))
 
     /** Shared, live hide-balances flag -- see [AppContainer.hideBalances]. */
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
-    fun previousYear() { year.value = year.value - 1 }
+    fun previousYear() = step(-1)
 
     /** Never past the current year: there is nothing to review yet. */
-    fun nextYear() { if (year.value < LocalDate.now().year) year.value = year.value + 1 }
+    fun nextYear() = step(1)
+
+    /** From the last pick, or from the year on screen: two quick taps count twice. */
+    private fun step(by: Int) {
+        val next = (picked.value ?: uiState.value.takeIf { it.loaded }?.year ?: return) + by
+        if (next <= container.today.value.year) picked.value = next
+    }
 }
 
 @Composable
@@ -113,7 +124,8 @@ fun YearInReviewScreen(
     val money = { v: Double -> moneyLabelWhole(v, state.currency, hidden) }
     val say = rememberSay()
     val dates = rememberDateText()
-    val thisYear = rememberCurrentDate().year
+    val today by viewModel.today.collectAsStateWithLifecycle()
+    val thisYear = today.year
 
     MMScaffold(title = stringResource(R.string.monthly_report_year_in_review), onBack = onBack) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -125,7 +137,7 @@ fun YearInReviewScreen(
                 IconButton(onClick = viewModel::previousYear) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_year))
                 }
-                Text(state.year.toString(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp))
+                Text(if (state.loaded) state.year.toString() else "", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp))
                 IconButton(onClick = viewModel::nextYear, enabled = state.year < thisYear) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_year))
                 }
@@ -181,7 +193,7 @@ private fun HeadlineCard(review: YearInReview, money: (Double) -> String, say: S
             Text(money(review.spent), style = MaterialTheme.typography.headlineMedium)
             review.spendChangePercent?.let { pct ->
                 Text(
-                    yearComparison(pct, review.year - 1, say),
+                    yearComparison(pct, review.year - 1, say, review.comparedToDate),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -197,10 +209,16 @@ private fun HeadlineCard(review: YearInReview, money: (Double) -> String, say: S
     }
 }
 
-/** "12% more than 2025"; a change that rounds to nothing says so instead of "0% less". */
-internal fun yearComparison(percent: Double, previousYear: Int, say: Say): String {
+/**
+ * "12% more than 2025", or "... than at this point in 2025" for a year still running ([toDate]);
+ * a change that rounds to nothing says so instead of "0% less".
+ */
+internal fun yearComparison(percent: Double, previousYear: Int, say: Say, toDate: Boolean = false): String {
     val whole = kotlin.math.abs(percent).roundToInt()
     return when {
+        toDate && whole == 0 -> say("year_same_as_to_date", "About the same as at this point in %1\$s", previousYear.toString())
+        toDate && percent > 0 -> say("year_more_than_to_date", "%1\$s more than at this point in %2\$s", "$whole%", previousYear.toString())
+        toDate -> say("year_less_than_to_date", "%1\$s less than at this point in %2\$s", "$whole%", previousYear.toString())
         whole == 0 -> say("year_same_as", "About the same as %1\$s", previousYear.toString())
         percent > 0 -> say("year_more_than", "%1\$s more than %2\$s", "$whole%", previousYear.toString())
         else -> say("year_less_than", "%1\$s less than %2\$s", "$whole%", previousYear.toString())

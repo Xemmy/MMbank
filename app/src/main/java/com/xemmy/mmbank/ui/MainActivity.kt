@@ -174,6 +174,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.xemmy.mmbank.ui.designsystem.MMAddButton
 import com.xemmy.mmbank.ui.designsystem.rememberAddButtonState
 import com.xemmy.mmbank.ui.util.SecureScreenPolicy
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
 
 // FragmentActivity (not ComponentActivity) because BiometricPrompt requires
 // a fragment host; it is a ComponentActivity subclass, so setContent and the
@@ -183,6 +184,12 @@ class MainActivity : FragmentActivity() {
     companion object {
         /** Set by the Daily Budget Glance widget's shortcut button — see DailyBudgetWidget.kt. */
         const val EXTRA_OPEN_UNCATEGORIZED = "open_uncategorized"
+    }
+
+    /** The app may have been in memory since yesterday: no page may start from yesterday's date. */
+    override fun onStart() {
+        super.onStart()
+        (application as MMBankApp).container.refreshToday()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -393,6 +400,10 @@ fun MMbankApp(
     LaunchedEffect(openUncategorizedQueue) {
         if (openUncategorizedQueue) navController.navigateOnceReady(Routes.UNCATEGORIZED_QUEUE)
     }
+
+    // The day can also change while the app is open: every page is told at midnight.
+    val currentDate = rememberCurrentDate()
+    LaunchedEffect(currentDate) { (context.applicationContext as MMBankApp).container.refreshToday() }
 
     // A tapped alert opens the screen it is about (AlertRoutes), on top of the start screen.
     LaunchedEffect(alertRoute) {
@@ -719,7 +730,7 @@ private fun AppNavHost(
                 onOpenPlan = { openTab(AppTab.PLAN) },
                 onOpenAnalytics = { navController.navigate("analytics") },
                 onOpenBudgets = { navController.navigate(Routes.BUDGETS) },
-                onOpenReport = { navController.navigate("monthly_report") },
+                onOpenReport = { navController.navigate(Routes.MONTHLY_REPORT) },
                 onOpenCopilot = { navController.navigate("copilot") },
                 onOpenSpending = { navController.navigate(Routes.SPENDING_DETAIL) },
                 onOpenCashFlow = { navController.navigate(Routes.CASH_FLOW_DETAIL) },
@@ -807,8 +818,12 @@ private fun AppNavHost(
         composable("categories") {
             CategoriesAndPeopleScreen(onBack = { navController.goBack() }, initialTab = 0)
         }
-        composable("monthly_report") {
+        composable(
+            Routes.MONTHLY_REPORT_PATTERN,
+            arguments = listOf(navArgument("month") { type = NavType.StringType; defaultValue = "" }),
+        ) { entry ->
             MonthlyReportScreen(
+                initialMonth = entry.arguments?.getString("month").orEmpty(),
                 onBack = { navController.goBack() },
                 onOpenYear = { navController.navigate(Routes.YEAR_IN_REVIEW) },
             )

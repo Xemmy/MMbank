@@ -6,6 +6,7 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.account.WealthDays
 import com.xemmy.mmbank.domain.account.WealthRange
 import com.xemmy.mmbank.ui.screens.dashboard.computeWealthSeries
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.time.Instant
 import java.time.LocalDate
@@ -41,7 +42,7 @@ class WealthViewModel(private val container: AppContainer) : ViewModel() {
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<WealthState> = combine(
         container.accountRepository.observeActive(),
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.ratesRepository.observeRates(),
         container.ratesRepository.observeHistory(),
         range,

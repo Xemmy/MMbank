@@ -206,7 +206,7 @@ object DataHealthText {
             )
             MonthlyClose.StepKind.RECURRING -> Line(
                 say("mclose_recurring", "Confirm bills and subscriptions"),
-                if (step.done) say("mclose_recurring_done", "Everything due this month is paid or confirmed.") else say("mclose_recurring_left", "%1\$s still unpaid or not seen this month: mark it paid, match the charge, or dismiss it.", n),
+                if (step.done) say("mclose_recurring_done", "Everything due that month is paid or confirmed.") else say("mclose_recurring_left", "%1\$s still unpaid or not seen that month: mark it paid, match the charge, or dismiss it.", n),
             )
             MonthlyClose.StepKind.REPORT -> Line(
                 say("mclose_report", "Read the monthly report"),

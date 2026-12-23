@@ -113,6 +113,10 @@ class AdviceAssemblerTest {
         val early = AdviceAssembler.assemble(inputs(payday = 12))
         assertEquals(4, early.daysToPayday)
         assertEquals(2_000.0, early.dueBeforePayday!!, 0.001)
+        // Payday today: only what is due by today, the same figure Home holds back.
+        val onTheDay = AdviceAssembler.assemble(inputs(payday = 8))
+        assertEquals(0, onTheDay.daysToPayday)
+        assertEquals(0.0, onTheDay.dueBeforePayday!!, 0.001)
     }
 
     @Test

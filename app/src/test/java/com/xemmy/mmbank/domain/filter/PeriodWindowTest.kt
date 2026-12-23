@@ -96,6 +96,35 @@ class PeriodWindowTest {
     }
 
     @Test
+    fun `the running period becomes the new one when a new one starts`() {
+        val lastDay = LocalDate.of(2026, 12, 31)
+        val newYear = LocalDate.of(2027, 1, 1)
+        val month = PeriodWindow.of(PeriodUnit.MONTH, lastDay).movedOn(lastDay, newYear)
+        assertEquals(LocalDate.of(2027, 1, 1), month.range()!!.start)
+        assertEquals(LocalDate.of(2027, 1, 31), month.range()!!.end)
+        assertEquals(LocalDate.of(2027, 1, 1), PeriodWindow.of(PeriodUnit.YEAR, lastDay).movedOn(lastDay, newYear).range()!!.start)
+        // The same week (Monday 28 December to Sunday 3 January) is still running.
+        val week = PeriodWindow.of(PeriodUnit.WEEK, lastDay)
+        assertEquals(week, week.movedOn(lastDay, newYear))
+        assertEquals(LocalDate.of(2027, 1, 4), week.movedOn(lastDay, LocalDate.of(2027, 1, 5)).range()!!.start)
+    }
+
+    @Test
+    fun `a past period, a picked span and all time stay when the day changes`() {
+        val lastDay = LocalDate.of(2026, 12, 31)
+        val newYear = LocalDate.of(2027, 1, 1)
+        listOf(
+            PeriodWindow.of(PeriodUnit.MONTH, lastDay).previous(),
+            PeriodWindow.of(PeriodUnit.YEAR, lastDay).previous(),
+            PeriodWindow.custom(LocalDate.of(2026, 12, 1), lastDay),
+            PeriodWindow.of(PeriodUnit.ALL, lastDay),
+        ).forEach { assertEquals(it, it.movedOn(lastDay, newYear)) }
+        // The next day of the same month changes nothing either.
+        val month = PeriodWindow.of(PeriodUnit.MONTH, LocalDate.of(2026, 12, 30))
+        assertEquals(month, month.movedOn(LocalDate.of(2026, 12, 30), lastDay))
+    }
+
+    @Test
     fun `stored unit only remembers week month year`() {
         assertEquals(PeriodUnit.YEAR, PeriodUnit.fromStored("YEAR"))
         assertEquals(PeriodUnit.MONTH, PeriodUnit.fromStored("ALL"))

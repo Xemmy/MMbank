@@ -48,6 +48,7 @@ fun CashFlowDetailScreen(
 ) {
     val breakdown by viewModel.breakdown.collectAsStateWithLifecycle()
     val period by viewModel.period.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     var chart by rememberSaveable { mutableStateOf(DetailChart.BARS) }
     val currency = viewModel.baseCurrency
@@ -66,7 +67,7 @@ fun CashFlowDetailScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.insights_net_in, periodLabel(period, viewModel.today, rememberSay())), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.insights_net_in, periodLabel(period, today, rememberSay())), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     MoneySentenceText(
                         listOf(money(b.net, currency)),
                         hidden = hidden,
@@ -90,14 +91,14 @@ fun CashFlowDetailScreen(
                                 else -> {
                                     Text(stringResource(R.string.cash_flow_detail_money_in), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
-                                        entries = b.buckets.toBars(rememberDateText(), viewModel.today) { it.income },
+                                        entries = b.buckets.toBars(rememberDateText(), today) { it.income },
                                         title = stringResource(R.string.insights_money_in_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Text(stringResource(R.string.cash_flow_detail_money_out), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
-                                        entries = b.buckets.toBars(rememberDateText(), viewModel.today) { it.spend },
+                                        entries = b.buckets.toBars(rememberDateText(), today) { it.spend },
                                         title = stringResource(R.string.insights_money_out_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),

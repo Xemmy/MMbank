@@ -9,6 +9,7 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -161,9 +162,41 @@ class YearInReviewTest {
 
     @Test
     fun `spending is compared with the year before`() {
-        val r = build(listOf(spend("2024-05-01", "1000"), spend("2025-05-01", "1500")))!!
+        val r = build(listOf(spend("2024-01-15", "1000"), spend("2025-05-01", "1500")))!!
         assertEquals(1000.0, r.previousYearSpent!!, 1e-9)
         assertEquals(50.0, r.spendChangePercent!!, 1e-9)
+        assertFalse(r.comparedToDate)
+    }
+
+    @Test
+    fun `a year still running is compared with the same days of the year before`() {
+        val r = build(
+            listOf(spend("2025-01-05", "100"), spend("2025-03-01", "100"), spend("2025-03-02", "5000"), spend("2026-02-10", "300")),
+            year = 2026,
+        )!!
+        assertTrue(r.comparedToDate)
+        assertEquals(200.0, r.previousYearSpent!!, 1e-9)
+        assertEquals(50.0, r.spendChangePercent!!, 1e-9)
+    }
+
+    @Test
+    fun `a year the app only saw the end of is not compared with`() {
+        val r = build(listOf(spend("2024-11-01", "1000"), spend("2025-05-01", "9000")))!!
+        assertNull(r.previousYearSpent)
+        assertNull(r.spendChangePercent)
+    }
+
+    @Test
+    fun `january opens on the year that just ended`() {
+        val rows = listOf(spend("2026-12-20", "10"), spend("2027-01-02", "10"))
+        fun start(today: String, of: List<Transaction> = rows) = YearInReviewBuilder.startYear(of, LocalDate.parse(today), utc)
+        assertEquals(2026, start("2027-01-01"))
+        assertEquals(2026, start("2027-01-31"))
+        assertEquals(2027, start("2027-02-01"))
+        assertEquals(2026, start("2026-12-31"))
+        // Nothing to look back on: the running year.
+        assertEquals(2027, start("2027-01-10", listOf(spend("2027-01-02", "10"))))
+        assertEquals(2027, start("2027-01-10", listOf(tx("2026-12-20", "10", kind = TransactionKind.TRANSFER))))
     }
 
     @Test

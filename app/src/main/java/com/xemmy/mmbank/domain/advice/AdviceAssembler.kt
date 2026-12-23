@@ -90,7 +90,7 @@ object AdviceAssembler {
 
         val pattern = CashFlowForecaster.detectIncomePattern(i.transactions, i.baseCurrency)
         val payday = CashFlowForecaster.projectNextPayday(pattern, i.manualPaydayOfMonth, i.today, i.zone)
-        val daysToPayday = payday?.let { ChronoUnit.DAYS.between(i.today, it).toInt().coerceAtLeast(1) }
+        val daysToPayday = payday?.let { ChronoUnit.DAYS.between(i.today, it).toInt().coerceAtLeast(0) }
         val dueBeforePayday = daysToPayday?.let { CommittedOutflows.dueWithin(items, it.toLong(), amountToBase).amount }
 
         val aprByAccount = accounts.associate { it.id to it.profitRatePa }

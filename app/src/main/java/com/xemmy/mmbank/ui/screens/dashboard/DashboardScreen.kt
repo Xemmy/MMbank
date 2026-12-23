@@ -787,8 +787,13 @@ private fun FinancialHealthCard(
             HorizontalDivider(color = colors.borderSubtle)
             Spacer(Modifier.height(10.dp))
             val paydayLabel = rememberDateText().short(cashFlow.nextPaydayMillis)
+            val safeToSpend = moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden)
             Text(
-                stringResource(R.string.home_safe_to_spend_until_payday_d_day, paydayLabel, rememberSay().days(cashFlow.daysUntilPayday), moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden), moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden)),
+                if (cashFlow.daysUntilPayday > 0) {
+                    stringResource(R.string.home_safe_to_spend_until_payday_d_day, paydayLabel, rememberSay().days(cashFlow.daysUntilPayday), safeToSpend, moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden))
+                } else {
+                    stringResource(R.string.home_safe_to_spend_payday_today, safeToSpend)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )

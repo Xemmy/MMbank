@@ -569,6 +569,7 @@
     <string name="advice_card_due_how">Statement still unpaid × the card\'s monthly rate (annual rate ÷ 12, or a typical 3%% a month when unknown).</string>
     <string name="advice_shortfall_title">You may be %1$s short before payday</string>
     <string name="advice_shortfall_why">What is due in the next %1$s is more than the cash you hold now.</string>
+    <string name="advice_shortfall_why_today">What is due today is more than the cash you hold now.</string>
     <string name="advice_shortfall_how">Everything due on or before payday (bills, subscriptions, card dues, instalments) minus your cash and savings.</string>
     <string name="advice_hi_debt_title">Pay down high-interest debt first</string>
     <string name="advice_hi_debt_avalanche">Putting extra money on the highest rate first saves about %1$s in interest.</string>
@@ -1106,6 +1107,7 @@
     <string name="home_out">Out %1$s</string>
     <string name="home_recent_activity">Recent activity</string>
     <string name="home_safe_to_spend_until_payday_d_day">Safe to spend until payday (%1$s, in %2$s): %3$s (%4$s/day)</string>
+    <string name="home_safe_to_spend_payday_today">Payday is today. Safe to spend until your salary arrives: %1$s</string>
     <string name="home_savings_rate">Savings rate</string>
     <string name="home_show_balances">Show balances</string>
     <string name="home_some_balances_lack_an_exchange_rate_refr">Some balances have no exchange rate yet. Tap the refresh button to get it.</string>
@@ -1417,6 +1419,9 @@
     <string name="year_same_as">About the same as %1$s</string>
     <string name="year_more_than">%1$s more than %2$s</string>
     <string name="year_less_than">%1$s less than %2$s</string>
+    <string name="year_same_as_to_date">About the same as at this point in %1$s</string>
+    <string name="year_more_than_to_date">%1$s more than at this point in %2$s</string>
+    <string name="year_less_than_to_date">%1$s less than at this point in %2$s</string>
     <plurals name="integrity_to_check">
         <item quantity="one">%s thing to check</item>
         <item quantity="other">%s things to check</item>
@@ -2023,6 +2028,8 @@
     <string name="monthly_report_monthly_equivalent">Monthly equivalent</string>
     <string name="monthly_report_more">%1$s more than the month before</string>
     <string name="monthly_report_less">%1$s less than the month before</string>
+    <string name="monthly_report_more_to_date">%1$s more than at this point last month</string>
+    <string name="monthly_report_less_to_date">%1$s less than at this point last month</string>
     <string name="palette_obsidian">Obsidian</string>
     <string name="palette_obsidian_about">Blue-black with an indigo accent</string>
     <string name="palette_graphite">Graphite</string>
@@ -2188,8 +2195,8 @@
     <string name="mclose_balances_one">1 account needs a look.</string>
     <string name="mclose_balances_many">%1$s accounts need a look.</string>
     <string name="mclose_recurring">Confirm bills and subscriptions</string>
-    <string name="mclose_recurring_done">Everything due this month is paid or confirmed.</string>
-    <string name="mclose_recurring_left">%1$s still unpaid or not seen this month: mark it paid, match the charge, or dismiss it.</string>
+    <string name="mclose_recurring_done">Everything due that month is paid or confirmed.</string>
+    <string name="mclose_recurring_left">%1$s still unpaid or not seen that month: mark it paid, match the charge, or dismiss it.</string>
     <string name="mclose_report">Read the monthly report</string>
     <string name="mclose_report_done">Done.</string>
     <string name="mclose_report_left">Where the money went, against the month before.</string>

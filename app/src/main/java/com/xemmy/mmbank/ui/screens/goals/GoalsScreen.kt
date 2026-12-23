@@ -94,6 +94,7 @@ import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
 import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
@@ -120,7 +121,7 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
 
     val uiState: StateFlow<GoalsUiState> = combine(
         container.savingsGoalRepository.observeActive(),
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.ratesRepository.observeRates(),
     ) { goals, transactions, rates ->
         val base = container.preferences.defaultCurrency

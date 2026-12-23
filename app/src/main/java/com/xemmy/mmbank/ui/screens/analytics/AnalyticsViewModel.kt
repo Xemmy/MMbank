@@ -13,6 +13,7 @@ import com.xemmy.mmbank.ui.screens.dashboard.CategorySpend
 import com.xemmy.mmbank.ui.screens.dashboard.categorySlicesFrom
 import com.xemmy.mmbank.ui.screens.dashboard.resolveCategory
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.math.BigDecimal
 import java.time.Instant
@@ -72,7 +73,7 @@ class AnalyticsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     val uiState: StateFlow<AnalyticsUiState> = combine(
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.ratesRepository.observeRates(),
         selection,
         container.categoryRepository.observeAll(),

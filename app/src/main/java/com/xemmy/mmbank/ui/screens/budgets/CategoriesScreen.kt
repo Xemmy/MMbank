@@ -58,6 +58,7 @@ import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.eachDay
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
@@ -109,7 +110,7 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
 
     val uiState: StateFlow<CategoriesUiState> = combine(
         container.categoryRepository.observeAll(),
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
         container.ratesRepository.observeRates(),
     ) { categories, transactions, rates ->
         val currency = container.preferences.defaultCurrency

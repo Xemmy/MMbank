@@ -91,8 +91,73 @@ class MonthlyReportBuilderTest {
         assertEquals(1, report.transactionCount)
     }
 
+    /** One dollar is 3.67 dirhams; nothing else has a rate. */
+    private val withDollars: (String, BigDecimal) -> BigDecimal? = { code, amount ->
+        when (code.uppercase()) {
+            "AED" -> amount
+            "USD" -> amount * BigDecimal("3.67")
+            else -> null
+        }
+    }
+
+    private fun buildWithRates(
+        month: List<Transaction>,
+        previous: List<Transaction> = emptyList(),
+        balances: List<NetWorthAggregator.AccountBalance> = emptyList(),
+        subscriptions: List<Subscription> = emptyList(),
+    ) = MonthlyReportBuilder.build(
+        monthLabel = "August 2026", currency = "AED", monthTransactions = month, previousMonthTransactions = previous,
+        accountBalances = balances, subscriptions = subscriptions, convert = withDollars,
+    )
+
     @Test
-    fun `a foreign currency is left out rather than summed in`() {
+    fun `foreign payments are converted like on every other page`() {
+        val report = buildWithRates(
+            month = listOf(tx("100.00"), tx("10.00", currencyCode = "USD", merchant = "Abroad"), tx("20.00", direction = TransactionDirection.CREDIT, currencyCode = "USD")),
+            previous = listOf(tx("100.00", currencyCode = "USD")),
+        )
+        assertEquals(0, report.spent.compareTo(BigDecimal("136.70")))
+        assertEquals(0, report.income.compareTo(BigDecimal("73.40")))
+        assertEquals(0, report.spentDelta!!.compareTo(BigDecimal("136.70") - BigDecimal("367.00")))
+        assertEquals(0, report.topMerchants.first { it.name == "Abroad" }.amount.compareTo(BigDecimal("36.70")))
+        assertEquals(3, report.transactionCount)
+        assertTrue(report.notCounted.isEmpty())
+    }
+
+    @Test
+    fun `balances and subscriptions are converted too`() {
+        val report = buildWithRates(
+            month = listOf(tx("1.00")),
+            balances = listOf(
+                NetWorthAggregator.AccountBalance(1, AccountType.CHECKING, BigDecimal("1000"), "AED"),
+                NetWorthAggregator.AccountBalance(2, AccountType.CHECKING, BigDecimal("100"), "USD"),
+            ),
+            subscriptions = listOf(subscription("Netflix", "39.00"), subscription("Claude", "20.00", currencyCode = "USD")),
+        )
+        assertEquals(0, report.netWorth!!.netWorth.compareTo(BigDecimal("1367.00")))
+        assertEquals(2, report.subscriptions.size)
+        assertEquals(0, report.subscriptionMonthlyTotal.compareTo(BigDecimal("112.40")))
+    }
+
+    @Test
+    fun `money with no exchange rate is left out and named once`() {
+        val report = buildWithRates(
+            month = listOf(tx("100.00"), tx("50.00", currencyCode = "EUR"), tx("60.00", currencyCode = "EUR")),
+            balances = listOf(
+                NetWorthAggregator.AccountBalance(1, AccountType.CHECKING, BigDecimal("500"), "GBP"),
+                // An empty account hides nothing from the total.
+                NetWorthAggregator.AccountBalance(2, AccountType.CHECKING, BigDecimal.ZERO, "CHF"),
+            ),
+            subscriptions = listOf(subscription("Abroad TV", "9.00", currencyCode = "JPY"), subscription("Old", "9.00", currencyCode = "SEK", dismissed = true)),
+        )
+        assertEquals(0, report.spent.compareTo(BigDecimal("100.00")))
+        assertEquals(listOf("EUR", "GBP", "JPY"), report.notCounted)
+        assertNull(report.netWorth)
+        assertTrue(report.subscriptions.isEmpty())
+    }
+
+    @Test
+    fun `without rates a foreign currency is left out rather than summed in`() {
         val report = build(listOf(tx("100.00"), tx("500.00", currencyCode = "USD")))
         assertEquals(0, report.spent.compareTo(BigDecimal("100.00")))
     }

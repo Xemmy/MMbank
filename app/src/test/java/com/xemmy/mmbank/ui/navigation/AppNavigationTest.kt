@@ -344,6 +344,18 @@ class AdaptiveLayoutTest {
         assertTrue(com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance.value >= 56f + 16f)
     }
 
+    @Test fun aReportCanBeOpenedOnOneMonth() {
+        val december = java.time.YearMonth.of(2026, 12)
+        val january = java.time.YearMonth.of(2027, 1)
+        assertEquals("monthly_report?month=2026-12", Routes.monthlyReport(december))
+        assertTrue(Routes.MONTHLY_REPORT_PATTERN.endsWith("month={month}"))
+        assertEquals(AppTab.INSIGHTS, TabRouting.tabFor(Routes.MONTHLY_REPORT_PATTERN))
+        assertEquals(AppTab.INSIGHTS, TabRouting.tabFor(Routes.monthlyReport(december)))
+        assertEquals(december, Routes.reportMonth("2026-12", january))
+        // No month, a wrong one or one still to come: the running month.
+        listOf(null, "", "december", "2026-13", "2027-02").forEach { assertEquals(null, Routes.reportMonth(it, january)) }
+    }
+
     @Test fun aSubscriptionsPageKeepsThePlanTabHighlighted() {
         assertEquals("subscription_detail/7", Routes.subscriptionDetail(7))
         assertEquals(AppTab.PLAN, TabRouting.tabFor(Routes.SUBSCRIPTION_DETAIL_PATTERN))

@@ -43,6 +43,9 @@ class AdviceWordingTest {
             "You may be AED 2,000 short before payday",
             wording.render(advice(AdviceFacts.CashShortfall(2_000.0, 5))).title,
         )
+        fun why(days: Int) = wording.render(advice(AdviceFacts.CashShortfall(2_000.0, days))).why
+        assertEquals("What is due in the next 5 days is more than the cash you hold now.", why(5))
+        assertEquals("What is due today is more than the cash you hold now.", why(0))
         val first = wording.render(advice(AdviceFacts.EmergencyFund(1, 0.75, 6, 4_000.0, 1_000.0, 500.0, false), AdviceAction.CREATE_EMERGENCY_GOAL))
         assertEquals("Build your first month of essentials: AED 4,000", first.title)
         assertTrue(first.why.contains("0.8 months") || first.why.contains("0.7 months"))

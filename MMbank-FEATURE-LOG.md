@@ -6696,3 +6696,22 @@ Tests:
 
 Not covered by CI:
 - Scrolling the currency list on a real phone.
+
+CI: runs 51430181365 (push) and 51430194952 (pull request) green; dev APK published.
+
+## 0.199.3 — The first of the month, New Year and payday
+
+The app was drawn as if the phone's clock said 1 January at 02:30, 31 January at 23:30 and 28 February at noon, and every page with a date in it was read.
+
+- **The app moves on with the day.** Left open overnight, or found in memory days later, Home, Insights, Plan, Budgets, Accounts, Activity, Goals, Upcoming and the others kept yesterday's "This month", "Today" and "due in 2 days". They now move to the new day by themselves. A month you had picked yourself stays where you left it.
+- **Monthly close:** closing December opens December's report. On 1 January it used to open January's, which is nearly empty. The step says "that month", not "this month".
+- **Monthly report:** a payment or a balance in another currency is converted, as on every other page; before, a foreign payment was left out and a foreign balance was added at face value. What can't be converted yet is named ("Not counted: USD (no exchange rate yet)."). A month that is still running is compared with the same days of the month before.
+- **Year in review:** in January it opens on the year that just ended. A running year is compared with the same days of last year, and a year in which the app saw only the last weeks is not used for a comparison.
+- **Payday:** a salary paid once a month is expected on its usual day of the month. Counting 30 days from the last one put a salary of the 1st on 31 January and on 3 March. On payday itself Home says "Payday is today", not "in 1 day", and the Money coach holds back the same bills as Home.
+
+Tests:
+- `EachDayTest` (a new day gives the latest rows again), `PeriodWindowTest` (which periods move on), `MonthlyReportBuilderTest` and `MonthlyReportHtmlFormatterTest` (converted money, what isn't counted, the same days), `YearInReviewTest` and `YearComparisonTest`, `AppNavigationTest` (the report of a given month), `CashFlowForecasterTest` (the 1st, an early salary, the end of a month, pay in two parts, pay every two weeks), `ComputeFinancialHealthTest`, `AdviceAssemblerTest`, `AdviceWordingTest`.
+- In the scratch harness: 14 pages at each of the three dates, five of them also in Arabic.
+
+Not covered by CI:
+- Leaving the app open past midnight on a real phone.

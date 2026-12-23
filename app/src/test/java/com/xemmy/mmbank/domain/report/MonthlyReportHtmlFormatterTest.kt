@@ -26,6 +26,8 @@ class MonthlyReportHtmlFormatterTest {
         goals: List<SavingsGoal> = emptyList(),
         netWorth: NetWorthAggregator.NetWorthBreakdown? = null,
         health: FinancialHealthMetrics? = null,
+        comparedToDate: Boolean = false,
+        notCounted: List<String> = emptyList(),
     ) = MonthlyReport(
         monthLabel = monthLabel,
         currency = "AED",
@@ -42,7 +44,24 @@ class MonthlyReportHtmlFormatterTest {
         subscriptionMonthlyTotal = BigDecimal("40.00"),
         goals = goals,
         health = health,
+        comparedToDate = comparedToDate,
+        notCounted = notCounted,
     )
+
+    @Test
+    fun `a running month says it is compared with the same point of last month`() {
+        assertTrue(MonthlyReportHtmlFormatter.format(report(spentDelta = "50.00")).contains("vs last month"))
+        val running = MonthlyReportHtmlFormatter.format(report(spentDelta = "50.00", comparedToDate = true))
+        assertTrue(running.contains("vs this point last month"))
+        assertFalse(running.contains("vs last month"))
+    }
+
+    @Test
+    fun `a currency with no rate is named under the figures`() {
+        assertFalse(MonthlyReportHtmlFormatter.format(report()).contains("Not counted"))
+        val html = MonthlyReportHtmlFormatter.format(report(notCounted = listOf("EUR", "GBP")))
+        assertTrue(html.contains("Not counted, because there is no exchange rate yet: EUR, GBP."))
+    }
 
     @Test
     fun `renders a complete document`() {
