@@ -73,7 +73,6 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -474,16 +473,20 @@ private fun EditorBody(
 /** Label chips for the row plus "+ New label". Several labels per transaction. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun LabelPicker(
+internal fun LabelPicker(
     allLabels: List<com.xemmy.mmbank.domain.model.Label>,
     selected: Set<Long>,
     onToggle: (Long) -> Unit,
     onCreate: (String) -> Unit,
+    /** False inside a dialog that already carries the title. */
+    showTitle: Boolean = true,
 ) {
     var creating by remember { mutableStateOf(false) }
     var newName by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.transaction_editor_labels), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+        if (showTitle) {
+            Text(stringResource(R.string.transaction_editor_labels), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+        }
         androidx.compose.foundation.layout.FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

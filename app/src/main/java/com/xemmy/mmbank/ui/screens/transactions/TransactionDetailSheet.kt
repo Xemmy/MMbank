@@ -13,6 +13,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.categorize.MerchantTypeRules
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
@@ -72,7 +73,7 @@ import com.xemmy.mmbank.ui.util.rowEndAlign
 import com.xemmy.mmbank.ui.util.stringResource
 
 /**
- * Read-only detail overlay for a tapped transaction. Built as an [AlertDialog]
+ * Detail overlay for a tapped transaction. Built as an [AlertDialog]
  * — a real dialog window — rather than a ModalBottomSheet: only a dialog window
  * lets [GlassDialogBackdrop] apply the API 31+ backdrop blur (its view.parent is
  * a DialogWindowProvider), and the glass panel + hairline read correctly on top.
@@ -84,9 +85,9 @@ import com.xemmy.mmbank.ui.util.stringResource
  * than a true `SharedTransitionLayout` element shared with the tapped row:
  * shared elements only resolve within one `LookaheadScope`, and a Dialog's
  * content is composed into its own window, outside the app window's scope.
- * The spring pop (Premium only; Classic is instant, as before) is the closest
- * same-window-safe stand-in for that continuity.
+ * The spring pop (Motion Full only) is the closest same-window-safe stand-in.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TransactionDetailSheet(
     transaction: Transaction,
@@ -126,6 +127,14 @@ fun TransactionDetailSheet(
     onPersonChange: ((String?) -> Unit)? = null,
     /** "New person…" in the For row's menu; null leaves it out. */
     onNewPersonClick: (() -> Unit)? = null,
+    /** Names of the labels on this payment. */
+    labelNames: List<String> = emptyList(),
+    /** Opens the label picker; null shows the labels read-only. */
+    onLabelsClick: (() -> Unit)? = null,
+    /** Opens the note editor; null shows the note read-only. */
+    onNoteClick: (() -> Unit)? = null,
+    /** Renames the bank that sent the message, everywhere; null keeps the row read-only. */
+    onRenameBankClick: (() -> Unit)? = null,
     /** The rows changed on this sheet that can still be undone. */
     undoable: Set<QuickField> = emptySet(),
     onUndo: (QuickField) -> Unit = {},
@@ -146,10 +155,10 @@ fun TransactionDetailSheet(
                 var titleModifier = Modifier.weight(1f, fill = false)
                 if (merchant != null) titleModifier = titleModifier.clickable { onMerchantClick(merchant) }
                 Text(
-                    merchant ?: transaction.sender ?: transaction.source.name,
+                    merchant ?: bankName ?: transaction.sender ?: sourceLabel(transaction.source),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = MMTheme.colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = titleModifier,
                 )
@@ -158,10 +167,9 @@ fun TransactionDetailSheet(
                     display = if (hidden) {
                         moneyLabel(0.0, transaction.currencyCode, true)
                     } else {
-                        (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
-                            moneyLabel(transaction.amount.toDouble(), transaction.currencyCode, hidden)
+                        signOf(transaction) + moneyLabel(transaction.amount.toDouble(), transaction.currencyCode, hidden)
                     },
-                    color = moneyColor(amountTone(transaction.amount, transaction.direction).toMoneyTone()),
+                    color = moneyColor(rowMoneyTone(transaction)),
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
@@ -208,7 +216,7 @@ fun TransactionDetailSheet(
                     )
                 }
                 if (onSplitClick != null || onAddToSubscriptionClick != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                         onSplitClick?.let { MMOutlinedButton(onClick = it) { Text(stringResource(R.string.transaction_detail_sheet_split_with_tabby)) } }
                         onAddToSubscriptionClick?.let { MMOutlinedButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) } }
                     }
@@ -305,6 +313,22 @@ fun TransactionDetailSheet(
                         }
                     }
                 }
+                if (onLabelsClick != null || labelNames.isNotEmpty()) {
+                    EditableDetailRow(
+                        stringResource(R.string.transaction_editor_labels),
+                        labelNames.takeIf { it.isNotEmpty() }?.let { joinText(it) } ?: stringResource(R.string.transaction_detail_none),
+                        onLabelsClick,
+                    )
+                }
+                val note = transaction.note?.trim()?.takeIf { it.isNotEmpty() }
+                if (onNoteClick != null || note != null) {
+                    EditableDetailRow(
+                        stringResource(R.string.transaction_detail_note),
+                        note ?: stringResource(R.string.transaction_detail_none),
+                        onNoteClick,
+                        maxLines = 4,
+                    )
+                }
                 if (onHistoryOnlyChange != null && transaction.accountId == null) {
                     TextButton(onClick = { onHistoryOnlyChange(!transaction.historyOnly) }) {
                         Text(
@@ -325,8 +349,19 @@ fun TransactionDetailSheet(
                     KindPicker(transaction, onKindChange)
                 }
                 DetailRow(stringResource(R.string.activity_date_time), rememberDateText().dateTime(transaction.timestampMillis))
-                (bankName ?: transaction.sender)?.let { DetailRow(stringResource(R.string.activity_sender), it) }
-                DetailRow(stringResource(R.string.activity_source), sourceLabel(transaction.source))
+                (bankName ?: transaction.sender)?.let { bank ->
+                    EditableDetailRow(stringResource(R.string.transaction_detail_bank), bank, onRenameBankClick)
+                }
+                DetailRow(
+                    stringResource(R.string.activity_source),
+                    // The rule that read the message, so a wrongly read payment can be traced to it.
+                    joinText(
+                        listOfNotNull(
+                            sourceLabel(transaction.source),
+                            transaction.matchedRuleName?.takeIf { it.isNotBlank() && it != MANUAL_ENTRY_LABEL },
+                        ),
+                    ),
+                )
 
                 transaction.rawMessage?.takeIf { it.isNotBlank() }?.let { message ->
                     HorizontalDivider(color = MMTheme.colors.borderSubtle, modifier = Modifier.padding(vertical = 10.dp))
@@ -418,8 +453,9 @@ private fun EditableDetailRow(
     label: String,
     value: String,
     onClick: (() -> Unit)?,
-    canUndo: Boolean,
-    onUndo: () -> Unit,
+    canUndo: Boolean = false,
+    onUndo: () -> Unit = {},
+    maxLines: Int = 2,
     menu: @Composable () -> Unit = {},
 ) {
     val changeLabel = stringResource(R.string.transaction_detail_change, label)
@@ -449,7 +485,7 @@ private fun EditableDetailRow(
                 color = if (onClick != null) MMTheme.colors.accent else MMTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f),
                 textAlign = rowEndAlign(),
-                maxLines = 2,
+                maxLines = maxLines,
                 overflow = TextOverflow.Ellipsis,
             )
             if (onClick != null) {

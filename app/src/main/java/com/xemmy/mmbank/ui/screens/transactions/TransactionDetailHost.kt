@@ -22,7 +22,7 @@ import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.map
 
 /** What the host shows over the screen: the sheet, or one of the dialogs it opens. */
-private enum class DetailMode { SHEET, CATEGORY, NEW_PERSON, DELETE, SPLIT, SUBSCRIPTION }
+private enum class DetailMode { SHEET, CATEGORY, NEW_PERSON, NOTE, LABELS, RENAME_BANK, DELETE, SPLIT, SUBSCRIPTION }
 
 /** The saved row while it loads ([Loading]) and after: [Loaded.row] is null once it is deleted. */
 private sealed interface LiveRow {
@@ -32,7 +32,7 @@ private sealed interface LiveRow {
 
 /**
  * One payment's detail sheet with everything it opens (0.181.0): the in-place category, account
- * and person pickers with their Undo, delete, "Split with Tabby" and "Add to subscription".
+ * and person pickers with their Undo, note, labels, the bank's name, delete, "Split with Tabby" and "Add to subscription".
  *
  * Activity, Home's recent rows and Search all host this, so a payment opens the same way from
  * each and its category is fixed in two taps (row, then category) instead of five through the
@@ -54,6 +54,8 @@ fun TransactionDetailHost(
     val live by remember(transactionId) {
         viewModel.observeTransaction(transactionId).map<Transaction?, LiveRow> { LiveRow.Loaded(it) }
     }.collectAsStateWithLifecycle(LiveRow.Loading)
+    val labels by viewModel.labels.collectAsStateWithLifecycle()
+    val labelLinks by viewModel.labelLinks.collectAsStateWithLifecycle()
     var mode by rememberSaveable(transactionId) { mutableStateOf(DetailMode.SHEET) }
     val close by rememberUpdatedState(onClose)
 
@@ -71,6 +73,9 @@ fun TransactionDetailHost(
         return
     }
 
+    val bankName = viewModel.bankNameFor(tx.sender, context.senderLabels)
+    val labelIds = remember(labelLinks, tx.id) { labelLinks.filter { it.transactionId == tx.id }.map { it.labelId }.toSet() }
+
     when (mode) {
         DetailMode.SHEET -> {
             val anomaly by produceState<SpendAnomalyDetector.Anomaly?>(null, tx.id, tx.amount) {
@@ -83,7 +88,7 @@ fun TransactionDetailHost(
             TransactionDetailSheet(
                 transaction = tx,
                 accountName = context.accounts.firstOrNull { it.id == tx.accountId }?.name,
-                bankName = viewModel.bankNameFor(tx.sender, context.senderLabels),
+                bankName = bankName,
                 categories = context.categories,
                 anomaly = anomaly,
                 payLaterLine = payLaterLine,
@@ -120,6 +125,10 @@ fun TransactionDetailHost(
                 people = context.people,
                 onPersonChange = { person -> viewModel.quickSetPerson(tx, person) },
                 onNewPersonClick = { mode = DetailMode.NEW_PERSON },
+                labelNames = remember(labels, labelIds) { labels.filter { it.id in labelIds }.map { it.name }.sorted() },
+                onLabelsClick = { mode = DetailMode.LABELS },
+                onNoteClick = { mode = DetailMode.NOTE },
+                onRenameBankClick = if (tx.sender != null) { { mode = DetailMode.RENAME_BANK } } else null,
                 undoable = quickEdits.undoable(tx.id),
                 onUndo = { field -> viewModel.undoQuickEdit(tx.id, field) },
             )
@@ -145,6 +154,39 @@ fun TransactionDetailHost(
                 mode = DetailMode.SHEET
             },
         )
+        DetailMode.NOTE -> NoteDialog(
+            current = tx.note.orEmpty(),
+            onDismiss = { mode = DetailMode.SHEET },
+            onSave = { note ->
+                viewModel.setNote(tx.id, note)
+                mode = DetailMode.SHEET
+            },
+        )
+        DetailMode.LABELS -> LabelsDialog(
+            allLabels = labels,
+            current = labelIds,
+            onDismiss = { mode = DetailMode.SHEET },
+            onCreate = viewModel::createLabel,
+            onSave = { ids ->
+                viewModel.setLabels(tx.id, ids)
+                mode = DetailMode.SHEET
+            },
+        )
+        DetailMode.RENAME_BANK -> tx.sender?.let { sender ->
+            RenameSenderDialog(
+                sender = sender,
+                current = bankName ?: sender,
+                onDismiss = { mode = DetailMode.SHEET },
+                onSave = { name ->
+                    viewModel.setSenderLabel(sender, name)
+                    mode = DetailMode.SHEET
+                },
+                onReset = {
+                    viewModel.clearSenderLabel(sender)
+                    mode = DetailMode.SHEET
+                },
+            )
+        }
         DetailMode.DELETE -> DeleteWithIgnoreDialog(
             title = stringResource(R.string.transaction_delete_title),
             rawMessage = tx.rawMessage,

@@ -124,6 +124,8 @@ data class UnassignedTotal(
 }
 
 data class AccountsUiState(
+    /** False until the accounts were read once, so "no accounts yet" never flashes on opening. */
+    val loaded: Boolean = false,
     val rows: List<AccountWithBalance> = emptyList(),
     val unassigned: UnassignedTotal = UnassignedTotal(),
     /** Retired accounts, with what's left on them -- see [AccountsViewModel.archive]. */
@@ -163,6 +165,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
             muted = muted,
         )
         AccountsUiState(
+            loaded = true,
             integrity = integrity,
             suggestions = UnknownAccountSuggestions.suggest(transactions, accounts + archived),
             historyOptions = HistoryOnlyPlanner.options(transactions, accounts, now),

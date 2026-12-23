@@ -562,7 +562,6 @@
     <string name="cd_expand_filters">توسيع الفلاتر</string>
     <string name="cd_excluded_from_analytics">مستبعد من التحليلات</string>
     <string name="cd_edit_transaction">تعديل المعاملة</string>
-    <string name="cd_delete_transaction">حذف المعاملة</string>
     <string name="cd_previous_month">الشهر السابق</string>
     <string name="cd_next_month">الشهر التالي</string>
     <string name="cd_previous_year">السنة السابقة</string>
@@ -1087,7 +1086,7 @@
     <string name="accounts_new_account">حساب جديد</string>
     <string name="accounts_next_installment">القسط التالي</string>
     <string name="accounts_next_installment_amount">مبلغ القسط التالي</string>
-    <string name="accounts_no_accounts_yet_add_your_checking_accoun">لا توجد حسابات بعد. أضف حساباتك الجارية وبطاقاتك الائتمانية وقروضك، ثم عيّن لها المعاملات الملتقطة. اضغط «+» لإضافة حساب باسمه ورصيد اليوم فقط؛ وإضافة حساب موجود لديك تُحدّثه بدلًا من تكراره.</string>
+    <string name="accounts_no_accounts_yet_add_your_checking_accoun">أضف حساباتك البنكية وبطاقاتك وقروضك. يكفي الاسم ورصيد اليوم للبدء.</string>
     <string name="accounts_no_card_or_loan_owes_anything_right_now">لا توجد بطاقة أو قرض عليه مبلغ مستحق الآن. لا شيء للتخطيط.</string>
     <string name="accounts_no_create_a_separate_one">لا، أنشئ حسابًا منفصلًا</string>
     <string name="accounts_no_difference_to_explain_right_now_the_b">لا يوجد فرق لتفسيره الآن: الدفاتر تطابق آخر رصيد من البنك، أو لا يوجد رصيد بنكي للمقارنة.</string>
@@ -1228,8 +1227,6 @@
     <string name="activity_new_label">+ وسم جديد</string>
     <string name="activity_no_limit">بلا حد</string>
     <string name="activity_no_transactions_match_your_filters">لا توجد معاملات تطابق عوامل التصفية.</string>
-    <string name="activity_no_transactions_yet_ncaptured_bank_messa">لا توجد معاملات بعد.
-تظهر رسائل البنك الملتقطة هنا تلقائيًا — أو اضغط + لإضافة ما فات التطبيق.</string>
     <string name="activity_not_selected">غير محدد</string>
     <string name="activity_one_payment_reached_the_app_through_two">وصلت دفعة واحدة إلى التطبيق عبر تطبيقين (مثل الرسائل وتطبيق بنكك). الدمج يُبقي صفًا واحدًا ويعيد رصيد الحساب بمقدار المبلغ الزائد.</string>
     <string name="activity_only_rows_still_needing_review">الصفوف التي ما زالت تحتاج إلى مراجعة فقط.</string>
@@ -1249,7 +1246,6 @@
     <string name="activity_search_merchant_bank_amount">ابحث بالتاجر أو البنك أو المبلغ…</string>
     <string name="activity_selected">%1$s محددة</string>
     <string name="activity_selected_categories">الفئات المحددة</string>
-    <string name="activity_sender">المرسل</string>
     <string name="activity_show_a_friendly_name_for_everywhere_it_a">اعرض اسمًا مألوفًا لـ«%1$s» في كل مكان يظهر فيه.</string>
     <string name="activity_someone_else_s">لشخص آخر</string>
     <string name="activity_source">المصدر</string>
@@ -1372,8 +1368,6 @@
     <string name="source_pasted">ملصق</string>
     <string name="source_push_notification">إشعار</string>
     <string name="source_sms">رسالة SMS</string>
-    <string name="activity_this_months_budget">ميزانية هذا الشهر</string>
-    <string name="activity_budget_used_of">%1$s من %2$s</string>
     <string name="activity_set_a_monthly_budget">حدّد ميزانية شهرية</string>
     <string name="chart_used_up">نفدت الميزانية</string>
     <string name="chart_spent">أُنفق %1$s</string>
@@ -1492,4 +1486,28 @@
     <string name="cashback_year_breakdown">%1$s سنوياً. كل شهر: %2$s مكتسبة و%3$s رسوم بطاقات.</string>
     <string name="goals_surplus_left">فائض هذا الشهر المتبقي: %1$s</string>
     <string name="goals_select">اختر هدفاً</string>
+    <string name="activity_hero_same_days_before">الأيام نفسها من الفترة السابقة</string>
+    <string name="activity_hero_same_days_last_month">الأيام نفسها من الشهر الماضي</string>
+    <string name="activity_hero_the_month_before">الشهر السابق</string>
+    <string name="activity_hero_same_days_last_year">الأيام نفسها من العام الماضي</string>
+    <string name="activity_hero_the_year_before">العام السابق</string>
+    <string name="activity_budget_line">هذا الشهر: %1$s من ميزانية %2$s (%3$s)</string>
+    <string name="activity_change_category">تغيير الفئة</string>
+    <string name="activity_include_in_analytics">تضمين في التحليلات</string>
+    <string name="activity_select">تحديد</string>
+    <string name="activity_open_details">فتح التفاصيل</string>
+    <string name="activity_add_category">إضافة فئة</string>
+    <string name="activity_choose_account">اختيار حساب</string>
+    <string name="activity_clear_filters">مسح عوامل التصفية</string>
+    <string name="activity_empty_title">لا توجد معاملات بعد</string>
+    <string name="activity_empty_body">تظهر هنا رسائل البنك التي يقرأها التطبيق تلقائيًا. اضغط + لإضافة ما فاته.</string>
+    <string name="transaction_detail_note">ملاحظة</string>
+    <string name="transaction_detail_none">لا يوجد</string>
+    <string name="transaction_detail_bank">البنك</string>
+    <string name="accounts_empty_title">لا توجد حسابات بعد</string>
+    <string name="accounts_still_owed">المبلغ المتبقي عليك</string>
+    <string name="accounts_payment_due">الدفعة المستحقة</string>
+    <string name="accounts_rate_a_year">%1$s سنوياً</string>
+    <string name="accounts_about_share_of_owed">حوالي %1$s (%2$s)</string>
+    <string name="accounts_balance_in_the_app">الرصيد من الدفعات</string>
 </resources>

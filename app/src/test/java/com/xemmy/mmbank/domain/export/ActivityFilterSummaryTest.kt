@@ -36,6 +36,11 @@ class ActivityFilterSummaryTest {
         assertEquals("Past 30 days; Money out; Account: Main; Tag: Holiday; Search: \"coffee\"", describe(f))
     }
 
+    @Test fun calendarMonths() {
+        assertEquals("This month", describe(ActivityFilters(dateRange = DateRangeFilter.ThisMonth)))
+        assertEquals("Last month", describe(ActivityFilters(dateRange = DateRangeFilter.LastMonth)))
+    }
+
     @Test fun customRangeAndAmounts() {
         val f = ActivityFilters(
             dateRange = DateRangeFilter.Custom(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)),

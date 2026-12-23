@@ -1,6 +1,9 @@
 package com.xemmy.mmbank.ui.screens.plan
 
 import androidx.compose.foundation.layout.PaddingValues
+import com.xemmy.mmbank.ui.navigation.AppTab
+import com.xemmy.mmbank.ui.util.OnTabReselected
+import com.xemmy.mmbank.ui.util.backToTop
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,10 +33,12 @@ fun PlanScreen(
     viewModel: PlanViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val statuses by viewModel.statuses.collectAsStateWithLifecycle()
+    val scroll = rememberScrollState()
+    OnTabReselected(AppTab.PLAN) { animate -> scroll.backToTop(animate) }
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

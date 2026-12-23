@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.filter
 
+import com.xemmy.mmbank.domain.advice.DataHealth
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
@@ -23,6 +24,12 @@ sealed interface DateRangeFilter {
     data object Today : DateRangeFilter
     data object Past7Days : DateRangeFilter
     data object Past30Days : DateRangeFilter
+
+    /** The calendar month today falls in, its first to its last day. */
+    data object ThisMonth : DateRangeFilter
+
+    /** The whole calendar month before this one. */
+    data object LastMonth : DateRangeFilter
     data object YearToDate : DateRangeFilter
 
     /**
@@ -165,6 +172,8 @@ object TransactionFilterEngine {
         DateRangeFilter.Today -> DateWindow(today, today)
         DateRangeFilter.Past7Days -> DateWindow(today.minusDays(6), today)
         DateRangeFilter.Past30Days -> rolling30(today)
+        DateRangeFilter.ThisMonth -> wholeMonth(YearMonth.from(today))
+        DateRangeFilter.LastMonth -> wholeMonth(YearMonth.from(today).minusMonths(1))
         DateRangeFilter.YearToDate -> DateWindow(today.withDayOfYear(1), today)
         DateRangeFilter.StatementCycle ->
             activeAccount?.statementCycleDay?.let { statementCycleWindow(it, today) } ?: rolling30(today)
@@ -185,20 +194,19 @@ object TransactionFilterEngine {
         return DateWindow(start, end)
     }
 
+    private fun wholeMonth(month: YearMonth) = DateWindow(month.atDay(1), month.atEndOfMonth())
+
     private fun rolling30(today: LocalDate) = DateWindow(today.minusDays(29), today)
 
     private fun clampedDay(month: YearMonth, day: Int): LocalDate =
         month.atDay(day.coerceIn(1, month.lengthOfMonth()))
 
     /**
-     * "Inbox Zero" triage: rows still needing a human look — uncategorized
-     * captures plus system-generated balance corrections. Uses the dynamic
-     * [Transaction.categoryId] (post category-unification, the actual source
-     * of truth) rather than the frozen [SpendingCategory] enum.
+     * "Needs review only": the rows the Review screen lists ([DataHealth.needsReview]) plus
+     * system-generated balance corrections. Transfers and card payments need no category.
      */
     fun needsTriage(tx: Transaction): Boolean =
-        tx.categoryId == null ||
-            tx.matchedRuleName == BALANCE_ADJUSTMENT_RULE_NAME
+        DataHealth.needsReview(tx) || tx.matchedRuleName == BALANCE_ADJUSTMENT_RULE_NAME
 
     private fun matches(
         tx: Transaction,

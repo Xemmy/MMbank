@@ -37,6 +37,17 @@ object PeriodComparison {
     fun inProgress(window: DateWindow, today: LocalDate): Boolean =
         !today.isBefore(window.start) && today.isBefore(window.end)
 
+    /** True when [window] is exactly one calendar month. */
+    fun isWholeMonth(window: DateWindow): Boolean {
+        val month = YearMonth.from(window.start)
+        return window.start == month.atDay(1) && window.end == month.atEndOfMonth()
+    }
+
+    /** True when [window] is exactly one calendar year. */
+    fun isWholeYear(window: DateWindow): Boolean =
+        window.start.dayOfYear == 1 && window.start.year == window.end.year &&
+            window.end.dayOfYear == window.end.lengthOfYear()
+
     /**
      * The window to compare [window] with, like with like:
      *  - a calendar month: the previous calendar month (March vs February, not the 31 days
@@ -49,13 +60,11 @@ object PeriodComparison {
      */
     fun previousWindow(window: DateWindow, today: LocalDate): DateWindow {
         val running = inProgress(window, today)
-        val month = YearMonth.from(window.start)
-        val wholeMonth = window.start == month.atDay(1) && window.end == month.atEndOfMonth()
-        val wholeYear = window.start.dayOfYear == 1 && window.start.year == window.end.year &&
-            window.end.dayOfYear == window.end.lengthOfYear()
+        val wholeMonth = isWholeMonth(window)
+        val wholeYear = isWholeYear(window)
         return when {
             wholeMonth && running -> previousMonthToDate(today)
-            wholeMonth -> month.minusMonths(1).let { DateWindow(it.atDay(1), it.atEndOfMonth()) }
+            wholeMonth -> YearMonth.from(window.start).minusMonths(1).let { DateWindow(it.atDay(1), it.atEndOfMonth()) }
             wholeYear && running -> DateWindow(window.start.minusYears(1), today.minusYears(1))
             wholeYear -> DateWindow(window.start.minusYears(1), window.end.minusYears(1))
             else -> {

@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,11 +95,7 @@ internal fun TransactionFilterBar(
                         icon = Icons.Filled.DateRange,
                     )
                     DropdownMenu(expanded = timeMenuOpen, onDismissRequest = { timeMenuOpen = false }) {
-                        val presets = listOf(
-                            DateRangeFilter.All, DateRangeFilter.Today, DateRangeFilter.Past7Days,
-                            DateRangeFilter.Past30Days, DateRangeFilter.YearToDate, DateRangeFilter.StatementCycle,
-                        )
-                        presets.forEach { range ->
+                        TIME_PRESETS.forEach { range ->
                             DropdownMenuItem(
                                 text = { Text(dateRangeChipLabel(range, cycleDay, say)) },
                                 onClick = { timeMenuOpen = false; onDateRange(range) },

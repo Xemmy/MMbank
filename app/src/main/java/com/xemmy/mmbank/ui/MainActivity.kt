@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.xemmy.mmbank.ui.util.LocalTabReselect
+import kotlinx.coroutines.flow.MutableSharedFlow
 import com.xemmy.mmbank.R
 import android.view.WindowManager
 import android.os.Bundle
@@ -390,10 +392,12 @@ fun MMbankApp(
     // A tab tap always ends on that tab's plain root (TabRouting.planTabTap). The
     // old saveState/restoreState switch brought back whichever child screen the
     // tab held last, so the bar looked stuck until you used the back arrow.
+    val tabReselect = remember { MutableSharedFlow<AppTab>(extraBufferCapacity = 1) }
     val onTabClick: (AppTab) -> Unit = { dest ->
         val entryHasArgs = backStack.map { it.hasFilterArgs() }
         when (val action = TabRouting.planTabTap(stackRoutes, entryHasArgs, dest)) {
-            TabTapAction.Stay -> Unit
+            // Already here: back to the top of the list.
+            TabTapAction.Stay -> tabReselect.tryEmit(dest)
             is TabTapAction.PopTo ->
                 backStack.getOrNull(action.index)?.let { navController.popBackStack(it.destination.id, inclusive = false) }
             is TabTapAction.ResetRoot -> {
@@ -534,12 +538,14 @@ fun MMbankApp(
                     }
                 }
             }
-            AppNavHost(
-                navController = navController,
-                startDestination = startDestination,
-                onOpenTab = onTabClick,
-                modifier = Modifier.weight(1f),
-            )
+            CompositionLocalProvider(LocalTabReselect provides tabReselect) {
+                AppNavHost(
+                    navController = navController,
+                    startDestination = startDestination,
+                    onOpenTab = onTabClick,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         }
       }
@@ -612,6 +618,7 @@ private fun AppNavHost(
                 onOpenMerchant = { merchant -> navController.navigate(Routes.merchantDetail(Uri.encode(merchant))) },
                 onSplitWithPayLater = { id -> navController.navigate(Routes.payLaterEditor(fromTransactionId = id)) },
                 onOpenAccountHistory = { accountId -> navController.navigate(Routes.accountHistory(accountId)) },
+                onOpenActivity = { openTab(AppTab.ACTIVITY) },
             )
         }
         // The optional args let Home and Accounts deep-link straight into the

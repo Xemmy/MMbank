@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.TransactionKind
 import java.math.BigDecimal
 
@@ -13,3 +14,17 @@ fun balanceKind(balance: BigDecimal): TransactionKind =
 
 /** The unsigned amount handed to MoneyText alongside [balanceKind]. */
 fun balanceMagnitude(balance: BigDecimal): Double = balance.abs().toDouble()
+
+/** The figure an account card leads with. [stillOwed]: a loan's own amount owed, not a balance. */
+data class AccountHeadline(val amount: BigDecimal, val stillOwed: Boolean)
+
+/**
+ * A loan leads with what is still owed, as the user entered it: its ledger balance is usually 0,
+ * which read as "nothing owed". Net worth doesn't use that figure, so it is labelled, not signed.
+ */
+fun accountHeadline(type: AccountType, balance: BigDecimal, outstanding: BigDecimal?): AccountHeadline =
+    if (type == AccountType.LOAN && outstanding != null && outstanding.signum() > 0) {
+        AccountHeadline(outstanding, stillOwed = true)
+    } else {
+        AccountHeadline(balance, stillOwed = false)
+    }

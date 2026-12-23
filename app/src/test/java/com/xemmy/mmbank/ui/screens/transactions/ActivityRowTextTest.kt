@@ -1,0 +1,85 @@
+package com.xemmy.mmbank.ui.screens.transactions
+
+import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.ui.designsystem.MoneyTone
+import java.math.BigDecimal
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ActivityRowTextTest {
+
+    private fun tx(
+        merchant: String? = "Carrefour",
+        sender: String? = "ADCBAlert",
+        suffix: String? = "1234",
+        accountId: Long? = null,
+        kind: TransactionKind = TransactionKind.SPEND,
+        direction: TransactionDirection = TransactionDirection.DEBIT,
+        raw: String? = "AED 10 spent",
+        historyOnly: Boolean = false,
+    ) = Transaction(
+        amount = BigDecimal("10"),
+        currencyCode = "AED",
+        direction = direction,
+        source = TransactionSource.SMS,
+        timestampMillis = 0L,
+        merchant = merchant,
+        sender = sender,
+        accountNumberSuffix = suffix,
+        accountId = accountId,
+        kind = kind,
+        rawMessage = raw,
+        historyOnly = historyOnly,
+    )
+
+    private fun text(tx: Transaction, account: String? = null, bank: String? = "ADCB") =
+        activityRowText(tx, account, bank, sourceName = "SMS", kindName = "Card payment", historyOnlyName = "History only", time = "9:41")
+
+    @Test
+    fun `a filed payment names the shop and its account, not the bank as well`() {
+        val row = text(tx(accountId = 1L), account = "ADCB Current")
+        assertEquals("Carrefour", row.title)
+        assertEquals(listOf("9:41", "ADCB Current"), row.details)
+        assertFalse(row.showsMessage)
+    }
+
+    @Test
+    fun `a payment in no account says which bank and card it came from`() {
+        assertEquals(listOf("9:41", "ADCB", "••1234"), text(tx()).details)
+        assertEquals(listOf("9:41", "ADCBAlert"), text(tx(suffix = " "), bank = null).details)
+        assertEquals(listOf("9:41", "ADCB", "••1234", "History only"), text(tx(historyOnly = true)).details)
+    }
+
+    @Test
+    fun `without a shop the bank is the title, once, and the message is shown`() {
+        val row = text(tx(merchant = " "))
+        assertEquals("ADCB", row.title)
+        assertEquals(listOf("9:41", "••1234"), row.details)
+        assertTrue(row.showsMessage)
+        assertFalse(text(tx(merchant = null, raw = null)).showsMessage)
+        assertEquals("SMS", text(tx(merchant = null, sender = null), bank = null).title)
+    }
+
+    @Test
+    fun `the kind shows only when it is not plain spending or income`() {
+        assertEquals(listOf("9:41", "Card payment", "ADCB Current"), text(tx(accountId = 1L, kind = TransactionKind.CARD_PAYMENT), account = "ADCB Current").details)
+        // Not twice, when the title already says it.
+        assertEquals(listOf("9:41", "ADCB Current"), text(tx(merchant = "Card payment received", accountId = 1L, kind = TransactionKind.CARD_PAYMENT), account = "ADCB Current").details)
+        assertEquals(listOf("9:41", "ADCB Current"), text(tx(accountId = 1L, kind = TransactionKind.INCOME, direction = TransactionDirection.CREDIT), account = "ADCB Current").details)
+    }
+
+    @Test
+    fun `amounts carry a real minus and stay neutral when no money was spent`() {
+        assertEquals("−", signOf(tx()))
+        assertEquals("+", signOf(tx(direction = TransactionDirection.CREDIT, kind = TransactionKind.INCOME)))
+        assertEquals("", signOf(tx().copy(amount = BigDecimal.ZERO)))
+        assertEquals(MoneyTone.OUT, rowMoneyTone(tx()))
+        assertEquals(MoneyTone.NEUTRAL, rowMoneyTone(tx(kind = TransactionKind.TRANSFER)))
+        assertEquals(MoneyTone.OUT, rowMoneyTone(tx().copy(excludeFromStats = true)))
+    }
+}

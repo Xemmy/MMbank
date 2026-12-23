@@ -25,6 +25,8 @@ object ActivityFilterSummary {
                 DateRangeFilter.Today -> add("Today")
                 DateRangeFilter.Past7Days -> add("Past 7 days")
                 DateRangeFilter.Past30Days -> add("Past 30 days")
+                DateRangeFilter.ThisMonth -> add("This month")
+                DateRangeFilter.LastMonth -> add("Last month")
                 DateRangeFilter.YearToDate -> add("Year to date")
                 DateRangeFilter.StatementCycle -> add("Statement cycle")
                 is DateRangeFilter.Custom -> add("${d.start} to ${d.end}")

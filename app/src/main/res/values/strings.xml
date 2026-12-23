@@ -534,7 +534,6 @@
     <string name="cd_expand_filters">Expand filters</string>
     <string name="cd_excluded_from_analytics">Excluded from analytics</string>
     <string name="cd_edit_transaction">Edit transaction</string>
-    <string name="cd_delete_transaction">Delete transaction</string>
     <string name="cd_previous_month">Previous month</string>
     <string name="cd_next_month">Next month</string>
     <string name="cd_previous_year">Previous year</string>
@@ -948,7 +947,7 @@
     <string name="accounts_debt_snowball_first">Snowball clears %1$s first, in month %2$s.</string>
     <string name="accounts_differs_from_bank">Differs from your bank by %1$s</string>
     <string name="accounts_differs_from_bank_as_of">Differs from your bank by %1$s (as of %2$s)</string>
-    <string name="accounts_due_d">due %1$s (%2$sd)</string>
+    <string name="accounts_due_d">due %1$s (in %2$s days)</string>
     <string name="accounts_due_day_1_31">Due day (1-31)</string>
     <string name="accounts_due_day_n">due day %1$s</string>
     <string name="accounts_error_currency">3-letter code, e.g. AED</string>
@@ -991,7 +990,7 @@
     <string name="accounts_new_account">New account</string>
     <string name="accounts_next_installment">Next installment</string>
     <string name="accounts_next_installment_amount">Next installment amount</string>
-    <string name="accounts_no_accounts_yet_add_your_checking_accoun">No accounts yet. Add your checking accounts, credit cards and loans, then assign captured transactions to them. Tap “+” to add one with just a name and today\'s balance; adding something you already have updates it instead of duplicating it.</string>
+    <string name="accounts_no_accounts_yet_add_your_checking_accoun">Add your bank accounts, cards and loans. A name and today\'s balance are enough to start.</string>
     <string name="accounts_no_card_or_loan_owes_anything_right_now">No card or loan owes anything right now. Nothing to plan.</string>
     <string name="accounts_no_create_a_separate_one">No, create a separate one</string>
     <string name="accounts_no_difference_to_explain_right_now_the_b">No difference to explain right now: the books match the bank\'s last balance, or there isn\'t a bank balance to compare.</string>
@@ -1132,7 +1131,6 @@
     <string name="activity_new_label">+ New label</string>
     <string name="activity_no_limit">No limit</string>
     <string name="activity_no_transactions_match_your_filters">No transactions match your filters.</string>
-    <string name="activity_no_transactions_yet_ncaptured_bank_messa">No transactions yet.\nCaptured bank messages appear here automatically — or tap + to add one the app missed.</string>
     <string name="activity_not_selected">Not selected</string>
     <string name="activity_one_payment_reached_the_app_through_two">One payment reached the app through two apps (for example Messages and your bank\'s app). Merging keeps one row and moves the account balance back by the extra amount.</string>
     <string name="activity_only_rows_still_needing_review">Only rows still needing review.</string>
@@ -1152,7 +1150,6 @@
     <string name="activity_search_merchant_bank_amount">Search merchant, bank, amount…</string>
     <string name="activity_selected">%1$s selected</string>
     <string name="activity_selected_categories">Selected categories</string>
-    <string name="activity_sender">Sender</string>
     <string name="activity_show_a_friendly_name_for_everywhere_it_a">Show a friendly name for “%1$s” everywhere it appears.</string>
     <string name="activity_someone_else_s">Someone else\'s</string>
     <string name="activity_source">Source</string>
@@ -1275,8 +1272,6 @@
     <string name="source_pasted">Pasted</string>
     <string name="source_push_notification">Notification</string>
     <string name="source_sms">SMS</string>
-    <string name="activity_this_months_budget">This month\'s budget</string>
-    <string name="activity_budget_used_of">%1$s of %2$s</string>
     <string name="activity_set_a_monthly_budget">Set a monthly budget</string>
     <string name="chart_used_up">Budget used up</string>
     <string name="chart_spent">Spent %1$s</string>
@@ -1391,4 +1386,28 @@
     <string name="cashback_year_breakdown">%1$s a year. Each month: %2$s earned, %3$s in card fees.</string>
     <string name="goals_surplus_left">This month\'s remaining surplus: %1$s</string>
     <string name="goals_select">Select a goal</string>
+    <string name="activity_hero_same_days_before">the same days of the period before</string>
+    <string name="activity_hero_same_days_last_month">the same days last month</string>
+    <string name="activity_hero_the_month_before">the month before</string>
+    <string name="activity_hero_same_days_last_year">the same days last year</string>
+    <string name="activity_hero_the_year_before">the year before</string>
+    <string name="activity_budget_line">This month: %1$s of %2$s budget (%3$s)</string>
+    <string name="activity_change_category">Change category</string>
+    <string name="activity_include_in_analytics">Include in analytics</string>
+    <string name="activity_select">Select</string>
+    <string name="activity_open_details">Open details</string>
+    <string name="activity_add_category">Add category</string>
+    <string name="activity_choose_account">Choose account</string>
+    <string name="activity_clear_filters">Clear filters</string>
+    <string name="activity_empty_title">No transactions yet</string>
+    <string name="activity_empty_body">Bank messages the app reads appear here by themselves. Tap + to add one it missed.</string>
+    <string name="transaction_detail_note">Note</string>
+    <string name="transaction_detail_none">None</string>
+    <string name="transaction_detail_bank">Bank</string>
+    <string name="accounts_empty_title">No accounts yet</string>
+    <string name="accounts_still_owed">still owed</string>
+    <string name="accounts_payment_due">Payment due</string>
+    <string name="accounts_rate_a_year">%1$s a year</string>
+    <string name="accounts_about_share_of_owed">about %1$s (%2$s)</string>
+    <string name="accounts_balance_in_the_app">Balance from payments</string>
 </resources>

@@ -1,11 +1,9 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.Say
-
 import com.xemmy.mmbank.ui.util.rememberSay
 
 import com.xemmy.mmbank.ui.util.kindLabel
-
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

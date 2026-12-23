@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import com.xemmy.mmbank.ui.navigation.AppTab
+import com.xemmy.mmbank.ui.util.OnTabReselected
+import com.xemmy.mmbank.ui.util.backToTop
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberDateText
@@ -123,6 +126,8 @@ fun DashboardScreen(
     onSplitWithPayLater: (Long) -> Unit = {},
     /** One account's history: where a Cards due row leads. */
     onOpenAccountHistory: (Long) -> Unit = {},
+    /** Every payment, where "See all" on Recent activity leads. */
+    onOpenActivity: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -199,6 +204,7 @@ fun DashboardScreen(
             state.unassigned.isEmpty,
             layout.visibleOrder,
         )
+        OnTabReselected(AppTab.HOME) { animate -> listState.backToTop(animate) }
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
@@ -336,7 +342,14 @@ fun DashboardScreen(
                             }
                         }
 
-                        revealItem("recent_header", reveal) { SectionHeader(stringResource(R.string.home_recent_activity)) }
+                        revealItem("recent_header", reveal) {
+                            SectionHeader(
+                                stringResource(R.string.home_recent_activity),
+                                // The rows below may be one account's only, so "all" is that account's history then.
+                                actionLabel = stringResource(R.string.insights_see_all).takeIf { state.recent.isNotEmpty() },
+                                onAction = { state.selectedAccountId?.let(onOpenAccountHistory) ?: onOpenActivity() },
+                            )
+                        }
                         if (state.recent.isEmpty()) {
                             revealItem("recent_empty", reveal) {
                                 Text(

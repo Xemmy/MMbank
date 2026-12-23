@@ -1,5 +1,9 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.xemmy.mmbank.ui.navigation.AppTab
+import com.xemmy.mmbank.ui.util.OnTabReselected
+import com.xemmy.mmbank.ui.util.backToTop
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.ui.util.rememberDateText
@@ -140,7 +144,10 @@ fun InsightsScreen(
         it == InsightsSections.CASHFLOW || it == InsightsSections.CATEGORY || it == InsightsSections.PERSON
     }
 
+    val listState = rememberLazyListState()
+    OnTabReselected(AppTab.INSIGHTS) { animate -> listState.backToTop(animate) }
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize().background(MMTheme.colors.canvas),
         contentPadding = PaddingValues(
             start = MMSpacing.gutter,

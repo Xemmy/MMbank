@@ -1,14 +1,12 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
-import com.xemmy.mmbank.ui.util.Say
-
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.R
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -28,8 +27,11 @@ import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
+import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.MoneyText
-import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.designsystem.money
+import com.xemmy.mmbank.ui.designsystem.moneySlot
+import com.xemmy.mmbank.ui.designsystem.withMoney
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
@@ -64,62 +66,57 @@ internal fun HeroSpendSummaryCard(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                 MetaLabel(rangeLabel, modifier = Modifier.weight(1f))
-                heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparisonDays, rememberSay())?.let { caption ->
+                heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparedWith, rememberSay())?.let { caption ->
                     Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
-                HeroFigure(stringResource(R.string.year_in_review_spent), state.totalSpent, state.currencyCode, TransactionKind.TRANSFER, colors.textPrimary, Modifier.weight(1f))
-                HeroFigure(
+            // ADJUSTMENT takes its sign from the amount: "+" when in, "−" when out. Nothing either way: no sign.
+            val netCents = Math.round(state.netAmount * 100)
+            val figures = listOf(
+                HeroTotal(stringResource(R.string.year_in_review_spent), state.totalSpent, TransactionKind.TRANSFER, colors.textPrimary),
+                HeroTotal(
                     stringResource(R.string.activity_received),
                     state.totalReceived,
-                    state.currencyCode,
                     TransactionKind.TRANSFER,
                     if (state.totalReceived > 0.0) colors.moneyIn else colors.textPrimary,
-                    Modifier.weight(1f),
-                )
-                // ADJUSTMENT takes its sign from the amount: "+" when in, "−" when out. Nothing either way: no sign.
-                val netCents = Math.round(state.netAmount * 100)
-                HeroFigure(
+                ),
+                HeroTotal(
                     stringResource(R.string.insights_net),
                     state.netAmount,
-                    state.currencyCode,
                     if (netCents == 0L) TransactionKind.TRANSFER else TransactionKind.ADJUSTMENT,
                     when {
                         netCents > 0L -> colors.moneyIn
                         netCents < 0L -> colors.danger
                         else -> colors.textPrimary
                     },
-                    Modifier.weight(1f),
-                )
+                ),
+            )
+            val fontScale = LocalDensity.current.fontScale
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (heroFitsColumns(maxWidth.value, MMSpacing.md.value, fontScale)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+                        figures.forEach { HeroColumn(it, state.currencyCode, Modifier.weight(1f)) }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
+                        figures.forEach { HeroLine(it, state.currencyCode) }
+                    }
+                }
             }
             if (state.hasBudget) {
                 Spacer(Modifier.height(MMSpacing.xxs))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
-                    Text(
-                        stringResource(R.string.activity_this_months_budget),
-                        color = colors.textSecondary,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "${state.budgetConsumedPercent.roundToInt()}%",
-                        color = if (overBudget) colors.danger else colors.textPrimary,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
                 MMProgressBar(
                     fraction = progress,
                     tone = if (overBudget) MMTone.DANGER else null,
                     modifier = Modifier.height(6.dp),
                 )
-                Text(
-                    stringResource(
-                        R.string.activity_budget_used_of,
-                        moneyLabel(state.monthSpent, state.currencyCode, hidden),
-                        moneyLabel(state.budgetAmount, state.currencyCode, hidden),
+                MoneySentenceText(
+                    withMoney(
+                        stringResource(R.string.activity_budget_line, moneySlot(0), moneySlot(1), "${state.budgetConsumedPercent.roundToInt()}%"),
+                        money(state.monthSpent, state.currencyCode),
+                        money(state.budgetAmount, state.currencyCode),
                     ),
-                    color = colors.textSecondary,
+                    color = if (overBudget) colors.danger else colors.textSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {
@@ -137,45 +134,46 @@ internal fun HeroSpendSummaryCard(
     }
 }
 
-/** One labelled total; the amount shrinks to its third of the card instead of being cut. */
+/** One total of the summary: what it is, how much, and how it is signed and coloured. */
+private class HeroTotal(val label: String, val amount: Double, val kind: TransactionKind, val color: Color)
+
+/** Narrowest column, at normal text size, that still shows "12,345.67" whole. */
+private const val MIN_HERO_COLUMN_DP = 88f
+
+/**
+ * Whether the three totals fit side by side in [widthDp] with [gapDp] between them. With large
+ * text or on a narrow phone they don't, and are listed one per line instead of being cut.
+ */
+internal fun heroFitsColumns(widthDp: Float, gapDp: Float, fontScale: Float): Boolean =
+    (widthDp - 2 * gapDp) / 3f >= MIN_HERO_COLUMN_DP * fontScale
+
+/** A total in its third of the card; a very long amount shrinks to fit. */
 @Composable
-private fun HeroFigure(
-    label: String,
-    amount: Double,
-    currencyCode: String,
-    kind: TransactionKind,
-    color: Color,
-    modifier: Modifier = Modifier,
-) {
+private fun HeroColumn(total: HeroTotal, currencyCode: String, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
-        Text(label, color = MMTheme.colors.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(total.label, color = MMTheme.colors.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         MoneyText(
-            amount = amount,
+            amount = total.amount,
             currencyCode = currencyCode,
-            kind = kind,
+            kind = total.kind,
             style = MaterialTheme.typography.titleMedium,
-            color = color,
+            color = total.color,
             fitWidth = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
-/**
- * "↑12% vs the 7 days before" under the hero card's Spent figure; null when
- * there's nothing to compare with (unbounded filter, or no spend before).
- */
-internal fun heroComparisonCaption(current: Double, previous: Double?, days: Int?, say: Say = Say.English): String? {
-    if (previous == null || days == null || previous <= 0.0) return null
-    val change = (current - previous) / previous * 100.0
-    val period = when (days) {
-        1 -> say("activity_hero_the_day_before", "the day before")
-        else -> say("activity_hero_the_days_before", "the %1\$s days before", days)
-    }
-    val rounded = kotlin.math.abs(change).let { Math.round(it) }
-    return when {
-        rounded == 0L -> say("activity_hero_same_as", "≈ same as %1\$s", period)
-        change > 0 -> say("activity_hero_up_vs", "↑%1\$s%% vs %2\$s", rounded, period)
-        else -> say("activity_hero_down_vs", "↓%1\$s%% vs %2\$s", rounded, period)
+/** A total on its own line, label first and the amount at the end. */
+@Composable
+private fun HeroLine(total: HeroTotal, currencyCode: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            total.label,
+            color = MMTheme.colors.textSecondary,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f).padding(end = MMSpacing.sm),
+        )
+        MoneyText(amount = total.amount, currencyCode = currencyCode, kind = total.kind, style = MaterialTheme.typography.titleMedium, color = total.color)
     }
 }

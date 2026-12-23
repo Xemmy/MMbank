@@ -6226,3 +6226,23 @@ Not covered by CI:
 - Still in English in the Arabic app: the setup steps, Plan and Settings rows, the payment kinds in the editor, Review, Coverage and Subscriptions texts (tracker L11).
 
 CI: run 51273596860 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## 0.186.0 — Activity and Accounts easier to use (Part M11)
+
+**What changed**
+- **Shorter Activity rows.** A row is the shop and the amount, then its category, the person (only when set) and one plain line: time · account. The bank, the sender, the account chip and a "nobody" chip are gone from every row. A payment in no account asks "Choose account", and only a payment that needs a category asks for one: transfers and card payments no longer do, on the row or under "Needs review only". TalkBack reads a row as one item and offers its actions.
+- **Swipes say what they do** ("Exclude from analytics", "Change category") instead of only showing a colour and an icon.
+- **The summary card fits.** Three columns when there is room, three lines when there is not (small phone, large text). The budget is one line: "This month: 11,937 of 9,500 budget (126%)".
+- **This month and Last month** are in the time filter, and the comparison says exactly what it compares with ("the same days last month", "the month before").
+- **An empty list explains itself**: "Clear filters" when the filters hide everything, a short explanation when there are no payments, and a loading state instead of a flash of "nothing here".
+- **A payment's sheet** shows and edits its labels, note and bank name; its buttons wrap instead of squeezing.
+- **Accounts.** The accounts come right after net worth (the debt planner and "not in any account" cards moved below them). A card shows the whole name, a larger balance and one ⋮ menu (Edit details, Adjust balance, Archive, Delete) instead of three icons and a button. A loan shows what is still owed instead of 0.00, and only loans show instalment and early-settlement lines. A card's payment line has its label ("Payment due").
+- **Home**: "See all" beside Recent activity opens Activity, or the selected account's history.
+- **Tapping the tab you are on** scrolls it back to the top.
+
+Tests:
+- `ActivityRowTextTest`, `HeroComparisonTest` (rewritten), `TransactionFilterEngineTest`, `FilterBarLabelsTest`, `ActivityFilterSummaryTest`, `PeriodComparisonTest`, `AccountsFormatTest` (a loan's headline).
+- In the scratch harness: Activity and Accounts looked at in dark, light, Arabic, a small phone with large text and empty; real taps through See all, scrolling and tapping the tab again, a payment's sheet, saving a note, the labels dialog, the account menu and Adjust balance.
+
+Not covered by CI:
+- Swiping and long-press on a real phone, TalkBack's action menu, and the scroll animation when tapping a tab again.

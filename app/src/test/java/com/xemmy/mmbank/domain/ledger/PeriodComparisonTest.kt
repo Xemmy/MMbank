@@ -132,4 +132,13 @@ class PeriodComparisonTest {
             PeriodComparison.previousWindow(DateWindow(d("2026-10-01"), d("2026-11-30")), d("2026-12-05")),
         )
     }
+
+    @Test
+    fun `whole months and years are recognised`() {
+        assertEquals(true, PeriodComparison.isWholeMonth(DateWindow(d("2028-02-01"), d("2028-02-29"))))
+        assertEquals(false, PeriodComparison.isWholeMonth(DateWindow(d("2028-02-01"), d("2028-02-28"))))
+        assertEquals(false, PeriodComparison.isWholeMonth(DateWindow(d("2026-01-01"), d("2026-02-28"))))
+        assertEquals(true, PeriodComparison.isWholeYear(DateWindow(d("2026-01-01"), d("2026-12-31"))))
+        assertEquals(false, PeriodComparison.isWholeYear(DateWindow(d("2026-01-01"), d("2026-12-30"))))
+    }
 }

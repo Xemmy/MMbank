@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.ui.screens.accounts.buildBalanceAdjustment
 import java.math.BigDecimal
@@ -179,6 +180,23 @@ class TransactionFilterEngineTest {
     }
 
     @Test
+    fun `this month and last month are whole calendar months`() {
+        val march = LocalDate.of(2026, 3, 31)
+        assertEquals(
+            DateWindow(LocalDate.of(2026, 3, 1), march),
+            TransactionFilterEngine.resolveDateWindow(DateRangeFilter.ThisMonth, null, LocalDate.of(2026, 3, 4)),
+        )
+        assertEquals(
+            DateWindow(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28)),
+            TransactionFilterEngine.resolveDateWindow(DateRangeFilter.LastMonth, null, march),
+        )
+        assertEquals(
+            DateWindow(LocalDate.of(2025, 12, 1), LocalDate.of(2025, 12, 31)),
+            TransactionFilterEngine.resolveDateWindow(DateRangeFilter.LastMonth, null, LocalDate.of(2026, 1, 2)),
+        )
+    }
+
+    @Test
     fun `custom range filters inclusively and normalizes a reversed selection`() {
         val inside = tx(LocalDate.of(2026, 5, 20))
         val onStart = tx(LocalDate.of(2026, 5, 10))
@@ -298,6 +316,15 @@ class TransactionFilterEngineTest {
         val done = tx(categoryId = 1L)
         val visible = filter(listOf(uncategorized, adjustment, done), ActivityFilters(triageOnly = true))
         assertEquals(setOf(uncategorized.id, adjustment.id), visible.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `triage never asks for a category on a transfer or card payment`() {
+        val spend = tx(categoryId = null)
+        assertTrue(TransactionFilterEngine.needsTriage(spend))
+        listOf(TransactionKind.TRANSFER, TransactionKind.CARD_PAYMENT).forEach { kind ->
+            assertFalse(TransactionFilterEngine.needsTriage(spend.copy(kind = kind)))
+        }
     }
 
     @Test

@@ -1,5 +1,9 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.xemmy.mmbank.ui.navigation.AppTab
+import com.xemmy.mmbank.ui.util.OnTabReselected
+import com.xemmy.mmbank.ui.util.backToTop
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberDateText
@@ -7,6 +11,13 @@ import com.xemmy.mmbank.ui.util.rememberSay
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.util.rowEndAlign
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,32 +30,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,32 +55,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
-import com.xemmy.mmbank.domain.model.SpendingCategory
-import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
-import com.xemmy.mmbank.domain.model.TransactionKind
-import com.xemmy.mmbank.domain.model.TransactionSource
-import com.xemmy.mmbank.domain.parser.BankDetailsParser
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMTone
@@ -93,27 +80,15 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.RowAvatar
 import com.xemmy.mmbank.ui.theme.glassSurface
 import com.xemmy.mmbank.ui.theme.rowEdgeGlow
-import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.Instant
-import java.time.ZoneId
-import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
 import com.xemmy.mmbank.domain.account.HistoryOnlyPlanner
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
 import com.xemmy.mmbank.domain.account.BalanceChangeReason
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
-import com.xemmy.mmbank.domain.account.CardPaymentReminders
-import com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner
 import com.xemmy.mmbank.domain.ledger.IntegrityChecker
 import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 @Composable
 fun AccountsScreen(
@@ -183,12 +158,14 @@ fun AccountsScreen(
             }
         },
     ) { padding ->
+        val listState = rememberLazyListState()
+        OnTabReselected(AppTab.ACCOUNTS) { animate -> listState.backToTop(animate) }
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            // Bottom clearance so the "+" FAB never floats over the last card's
-            // adjust/delete actions (56dp FAB + 16dp margin + 16dp + extra buffer).
+            // Bottom clearance so the "+" never floats over the last card.
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -206,26 +183,22 @@ fun AccountsScreen(
                 item(key = "wealth") { WealthCard() }
             }
             if (rows.isEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.accounts_no_accounts_yet_add_your_checking_accoun),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                item(key = "empty") {
+                    when {
+                        state.loaded -> EmptyState(
+                            title = stringResource(R.string.accounts_empty_title),
+                            icon = Icons.Filled.AccountBalanceWallet,
+                            body = stringResource(R.string.accounts_no_accounts_yet_add_your_checking_accoun),
+                            actionLabel = stringResource(R.string.cd_add_account),
+                            onAction = { quickAdding = true },
+                        )
+                        lastError == null -> LoadingState()
+                    }
                 }
             }
             if (state.integrity.actionableCount > 0) {
                 item(key = "integrity_summary") {
                     IntegritySummaryCard(count = state.integrity.actionableCount, onClick = onOpenIntegrity)
-                }
-            }
-            val owedDebts = rows.count { r ->
-                (r.account.type == AccountType.CREDIT_CARD || r.account.type == AccountType.LOAN) &&
-                    (r.balance.signum() < 0 || (r.account.outstandingBalance?.signum() ?: 0) > 0)
-            }
-            if (owedDebts > 0) {
-                item(key = "debt_planner") {
-                    DebtPlannerEntryCard(debts = owedDebts, onClick = onOpenDebtPlanner)
                 }
             }
             items(state.suggestions, key = { "suggest_${it.digits}_${it.currencyCode}" }) { suggestion ->
@@ -235,16 +208,6 @@ fun AccountsScreen(
                     onAddNew = { addingSuggestion = suggestion },
                     onLinkExisting = { linkingSuggestion = suggestion },
                 )
-            }
-            if (!state.unassigned.isEmpty) {
-                item(key = "unassigned_total") {
-                    UnassignedCard(
-                        unassigned = state.unassigned,
-                        hidden = hidden,
-                        onClick = onOpenUnassigned,
-                        onHistoryOnly = { historyDialogOpen = true },
-                    )
-                }
             }
             items(rows, key = { it.account.id }) { row ->
                 AccountCard(
@@ -257,6 +220,26 @@ fun AccountsScreen(
                     onArchive = { viewModel.archive(row.account) },
                     onDelete = { viewModel.delete(row.account) },
                 )
+            }
+            // The accounts are what this tab is opened for, so these two follow them.
+            if (!state.unassigned.isEmpty) {
+                item(key = "unassigned_total") {
+                    UnassignedCard(
+                        unassigned = state.unassigned,
+                        hidden = hidden,
+                        onClick = onOpenUnassigned,
+                        onHistoryOnly = { historyDialogOpen = true },
+                    )
+                }
+            }
+            val owedDebts = rows.count { r ->
+                (r.account.type == AccountType.CREDIT_CARD || r.account.type == AccountType.LOAN) &&
+                    (r.balance.signum() < 0 || (r.account.outstandingBalance?.signum() ?: 0) > 0)
+            }
+            if (owedDebts > 0) {
+                item(key = "debt_planner") {
+                    DebtPlannerEntryCard(debts = owedDebts, onClick = onOpenDebtPlanner)
+                }
             }
             if (state.archived.isNotEmpty()) {
                 item(key = "archived_header") {
@@ -383,62 +366,52 @@ private fun AccountCard(
         onClick = onHistory,
     ) {
         Column(Modifier.rowEdgeGlow(originTone)) {
-            // Row 1: avatar, full (never-truncated) title, actions.
             Row(verticalAlignment = Alignment.Top) {
                 RowAvatar(name = a.bankName ?: a.name, tone = originTone, size = 40.dp)
                 Spacer(Modifier.width(10.dp))
-                Text(
-                    a.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MMTheme.colors.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Clip,
-                    softWrap = true,
-                    modifier = Modifier.weight(1f).padding(top = 2.dp),
-                )
-                IconButton(onClick = onAdjust) {
-                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.cd_adjust_balance), tint = MMTheme.colors.textSecondary)
-                }
-                IconButton(onClick = { confirmingArchive = true }) {
-                    Icon(Icons.Filled.Archive, contentDescription = stringResource(R.string.cd_archive_account), tint = MMTheme.colors.textSecondary)
-                }
-                IconButton(onClick = { confirmingDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_account), tint = MMTheme.colors.textSecondary)
-                }
-            }
-
-            // Row 2: institution/type/number footer, balance on the right.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MetaLabel(
-                    joinText(
-                        listOfNotNull(
-                            a.bankName?.takeIf { it.isNotBlank() },
-                            accountTypeLabel(a.type),
-                            a.currencyCode,
-                            a.accountNumber?.takeIf { it.isNotBlank() }?.let { "••" + it.takeLast(4) },
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        a.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MMTheme.colors.textPrimary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    MetaLabel(
+                        joinText(
+                            listOfNotNull(
+                                // The name often says the bank already, and the amount says the currency.
+                                a.bankName?.takeIf { it.isNotBlank() && !a.name.contains(it, ignoreCase = true) },
+                                accountTypeLabel(a.type),
+                                a.accountNumber?.takeIf { it.isNotBlank() }?.let { "••" + it.takeLast(4) },
+                            ),
                         ),
-                    ),
-                    modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                        maxLines = 2,
+                    )
+                    val headline = accountHeadline(a.type, row.balance, a.outstandingBalance)
+                    MoneyText(
+                        amount = balanceMagnitude(headline.amount),
+                        currencyCode = a.currencyCode,
+                        kind = balanceKind(headline.amount),
+                        hidden = hidden,
+                        color = if (!hidden && headline.amount.signum() < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    if (headline.stillOwed) {
+                        Text(
+                            stringResource(R.string.accounts_still_owed),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MMTheme.colors.textSecondary,
+                        )
+                    }
+                }
+                AccountMenu(
+                    name = a.name,
+                    onEdit = onEdit,
+                    onAdjust = onAdjust,
+                    onArchive = { confirmingArchive = true },
+                    onDelete = { confirmingDelete = true },
                 )
-                MoneyText(
-                    amount = balanceMagnitude(row.balance),
-                    currencyCode = a.currencyCode,
-                    kind = balanceKind(row.balance),
-                    hidden = hidden,
-                    color = if (!hidden && row.balance.signum() < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            TextButton(onClick = onEdit, modifier = Modifier.padding(top = 2.dp)) {
-                Icon(Icons.Filled.Edit, contentDescription = null, tint = MMTheme.colors.textSecondary)
-                Text(stringResource(R.string.accounts_edit_details), color = MMTheme.colors.textSecondary, modifier = Modifier.padding(start = 6.dp))
             }
 
             if (row.approximate && !hidden) {
@@ -449,35 +422,8 @@ private fun AccountCard(
 
             row.card?.let { CardStatusBlock(it, a.currencyCode, hidden) }
 
-            if (a.outstandingBalance != null || a.nextInstallmentAmount != null) {
-                Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    a.outstandingBalance?.let {
-                        LoanLine(stringResource(R.string.accounts_outstanding), moneyLabel(it, a.currencyCode, hidden))
-                    }
-                    a.nextInstallmentAmount?.let {
-                        val due = a.dueDayOfMonth?.takeIf { !hidden }?.let { d -> stringResource(R.string.accounts_due_day_n, d.toString()) }
-                        LoanLine(
-                            stringResource(R.string.accounts_next_installment),
-                            joinText(listOfNotNull(moneyLabel(it, a.currencyCode, hidden), due)),
-                        )
-                    }
-                    a.profitRatePa?.let { LoanLine(stringResource(R.string.accounts_profit_rate), String.format(java.util.Locale.US, "%.2f%% p.a.", it)) }
-                    a.maturityDateMillis?.let { LoanLine(stringResource(R.string.accounts_maturity), rememberDateText().date(it)) }
-                    a.earlySettlementFeeEstimate?.let {
-                        LoanLine(
-                            stringResource(R.string.accounts_est_early_settlement_fee),
-                            if (hidden) moneyLabel(it, a.currencyCode, true) else "≈ " + moneyLabel(it, a.currencyCode, hidden) + " (1% of outstanding)",
-                        )
-                    }
-                    settlementRecommendation(a)?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
+            // Only a loan has these: a card's own figures are in its status block above.
+            if (a.type == AccountType.LOAN) LoanBlock(a, row.balance, hidden)
         }
     }
 
@@ -516,6 +462,74 @@ private fun AccountCard(
     }
 }
 
+/** Everything that changes an account, in one place, so the card's name gets the whole line. */
+@Composable
+private fun AccountMenu(
+    name: String,
+    onEdit: () -> Unit,
+    onAdjust: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+
+    @Composable
+    fun entry(label: String, icon: ImageVector, tint: Color = MMTheme.colors.textSecondary, onClick: () -> Unit) = DropdownMenuItem(
+        text = { Text(label, color = if (tint == MMTheme.colors.danger) tint else MMTheme.colors.textPrimary) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = tint) },
+        onClick = { open = false; onClick() },
+    )
+
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_for, name), tint = MMTheme.colors.textSecondary)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            entry(stringResource(R.string.accounts_edit_details), Icons.Filled.Edit, onClick = onEdit)
+            entry(stringResource(R.string.cd_adjust_balance), Icons.Filled.Tune, onClick = onAdjust)
+            entry(stringResource(R.string.cd_archive_account), Icons.Filled.Archive, onClick = onArchive)
+            entry(stringResource(R.string.cd_delete_account), Icons.Filled.Delete, tint = MMTheme.colors.danger, onClick = onDelete)
+        }
+    }
+}
+
+/** A loan's terms, as the user entered them. What is still owed is the card's headline. */
+@Composable
+private fun LoanBlock(a: Account, balance: BigDecimal, hidden: Boolean) {
+    Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        a.nextInstallmentAmount?.let {
+            val due = a.dueDayOfMonth?.takeIf { !hidden }?.let { d -> stringResource(R.string.accounts_due_day_n, d.toString()) }
+            CardLine(
+                stringResource(R.string.accounts_next_installment),
+                joinText(listOfNotNull(moneyLabel(it, a.currencyCode, hidden), due)),
+            )
+        }
+        a.profitRatePa?.let {
+            CardLine(
+                stringResource(R.string.accounts_profit_rate),
+                stringResource(R.string.accounts_rate_a_year, String.format(java.util.Locale.US, "%.2f%%", it)),
+            )
+        }
+        a.maturityDateMillis?.let { CardLine(stringResource(R.string.accounts_maturity), rememberDateText().date(it)) }
+        a.earlySettlementFeeEstimate?.takeIf { it.signum() > 0 }?.let {
+            CardLine(
+                stringResource(R.string.accounts_est_early_settlement_fee),
+                stringResource(R.string.accounts_about_share_of_owed, moneyLabel(it, a.currencyCode, hidden), "1%"),
+            )
+        }
+        // The headline is the figure the user entered, so say so when the ledger holds something else.
+        if (accountHeadline(a.type, balance, a.outstandingBalance).stillOwed && balance.signum() != 0) {
+            CardLine(
+                stringResource(R.string.accounts_balance_in_the_app),
+                (if (!hidden && balance.signum() < 0) "\u2212" else "") + moneyLabel(balance.abs(), a.currencyCode, hidden),
+            )
+        }
+        settlementRecommendation(a)?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MMTheme.colors.textSecondary)
+        }
+    }
+}
+
 /**
  * A credit card at a glance: how much of the limit is used, what's left, and
  * whether this statement is paid.
@@ -533,7 +547,7 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
                     else -> null
                 },
             )
-            LoanLine(
+            CardLine(
                 stringResource(R.string.accounts_available),
                 stringResource(
                     R.string.accounts_available_of_limit,
@@ -543,37 +557,39 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
                 ),
             )
         }
-        card.statementBalance?.let { LoanLine(stringResource(R.string.accounts_last_statement), money(it)) }
-        LoanLine(stringResource(R.string.accounts_spent_this_cycle), money(card.spentThisCycle))
-        val dueText = when (card.status) {
-            CreditCardStatusCalculator.Status.NOTHING_OWED -> stringResource(R.string.accounts_nothing_owed)
-            CreditCardStatusCalculator.Status.PAID -> stringResource(R.string.accounts_statement_paid)
+        card.statementBalance?.let { CardLine(stringResource(R.string.accounts_last_statement), money(it)) }
+        CardLine(stringResource(R.string.accounts_spent_this_cycle), money(card.spentThisCycle))
+        val overdue = card.status == CreditCardStatusCalculator.Status.OVERDUE
+        when (card.status) {
+            CreditCardStatusCalculator.Status.NOTHING_OWED -> CardNote(stringResource(R.string.accounts_nothing_owed))
+            CreditCardStatusCalculator.Status.PAID -> CardNote(stringResource(R.string.accounts_statement_paid))
             CreditCardStatusCalculator.Status.NO_DUE_DATE ->
-                stringResource(R.string.accounts_owed_set_due_day, money(card.amountDue))
+                CardNote(stringResource(R.string.accounts_owed_set_due_day, money(card.amountDue)))
             else -> {
                 val days = card.daysUntilDue ?: 0L
-                joinText(
-                    listOf(
-                        if (card.estimated) stringResource(R.string.accounts_all_owed, money(card.amountDue)) else money(card.amountDue),
-                        when {
-                            days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
-                            days == 0L -> stringResource(R.string.due_when_today)
-                            else -> stringResource(R.string.accounts_due_d, card.dueDate?.let { rememberDateText().short(it) } ?: "—", days)
-                        },
+                CardLine(
+                    stringResource(R.string.accounts_payment_due),
+                    joinText(
+                        listOf(
+                            if (card.estimated) stringResource(R.string.accounts_all_owed, money(card.amountDue)) else money(card.amountDue),
+                            when {
+                                days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
+                                days == 0L -> stringResource(R.string.due_when_today)
+                                days == 1L -> stringResource(R.string.due_when_tomorrow)
+                                else -> stringResource(R.string.accounts_due_d, card.dueDate?.let { rememberDateText().short(it) } ?: "—", days)
+                            },
+                        ),
                     ),
+                    color = if (overdue) MaterialTheme.colorScheme.error else MMTheme.colors.textPrimary,
                 )
             }
         }
-        Text(
-            dueText,
-            style = MaterialTheme.typography.labelSmall,
-            color = if (card.status == CreditCardStatusCalculator.Status.OVERDUE) {
-                MaterialTheme.colorScheme.error
-            } else {
-                MMTheme.colors.textPrimary
-            },
-        )
     }
+}
+
+@Composable
+private fun CardNote(text: String) {
+    Text(text, style = MaterialTheme.typography.labelSmall, color = MMTheme.colors.textPrimary)
 }
 
 /**
@@ -864,15 +880,22 @@ private fun AdjustBalanceDialog(
     )
 }
 
+/** One "label … value" line; values line up at the card's far edge and wrap there. */
 @Composable
-private fun LoanLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth()) {
-        MetaLabel(label)
+private fun CardLine(label: String, value: String, color: Color = MMTheme.colors.textPrimary) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MMTheme.colors.textSecondary,
+            modifier = Modifier.widthIn(max = 140.dp),
+        )
         Text(
             value,
             style = MaterialTheme.typography.labelSmall,
-            color = MMTheme.colors.textPrimary,
-            modifier = Modifier.padding(start = 8.dp),
+            color = color,
+            textAlign = rowEndAlign(),
+            modifier = Modifier.weight(1f),
         )
     }
 }

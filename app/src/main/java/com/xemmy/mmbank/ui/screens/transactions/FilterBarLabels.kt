@@ -20,6 +20,8 @@ internal fun dateRangeChipLabel(
     DateRangeFilter.Today -> say("activity_range_today", "Today")
     DateRangeFilter.Past7Days -> say("activity_range_past_7_days", "Past 7 days")
     DateRangeFilter.Past30Days -> say("activity_range_past_30_days", "Past 30 days")
+    DateRangeFilter.ThisMonth -> say("period_this_month", "This month")
+    DateRangeFilter.LastMonth -> say("period_last_month", "Last month")
     DateRangeFilter.YearToDate -> say("activity_range_year_to_date", "Year-to-date")
     DateRangeFilter.StatementCycle ->
         if (statementCycleDay != null) {
@@ -29,6 +31,18 @@ internal fun dateRangeChipLabel(
         }
     is DateRangeFilter.Custom -> say.dates().range(range.start, range.end, today)
 }
+
+/** The Time menu, top to bottom; a custom range follows it. */
+internal val TIME_PRESETS: List<DateRangeFilter> = listOf(
+    DateRangeFilter.All,
+    DateRangeFilter.ThisMonth,
+    DateRangeFilter.LastMonth,
+    DateRangeFilter.Today,
+    DateRangeFilter.Past7Days,
+    DateRangeFilter.Past30Days,
+    DateRangeFilter.YearToDate,
+    DateRangeFilter.StatementCycle,
+)
 
 internal fun directionChipLabel(direction: TransactionDirection?, say: Say = Say.English): String = when (direction) {
     null -> say("activity_all_types", "All types")

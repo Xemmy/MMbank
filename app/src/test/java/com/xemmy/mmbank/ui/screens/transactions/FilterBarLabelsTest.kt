@@ -11,6 +11,8 @@ class FilterBarLabelsTest {
     @Test
     fun `date range chip label - each preset gets a fixed label`() {
         assertEquals("All time", dateRangeChipLabel(DateRangeFilter.All, statementCycleDay = null))
+        assertEquals("This month", dateRangeChipLabel(DateRangeFilter.ThisMonth, statementCycleDay = null))
+        assertEquals("Last month", dateRangeChipLabel(DateRangeFilter.LastMonth, statementCycleDay = null))
         assertEquals("Today", dateRangeChipLabel(DateRangeFilter.Today, statementCycleDay = null))
         assertEquals("Past 7 days", dateRangeChipLabel(DateRangeFilter.Past7Days, statementCycleDay = null))
         assertEquals("Past 30 days", dateRangeChipLabel(DateRangeFilter.Past30Days, statementCycleDay = null))
