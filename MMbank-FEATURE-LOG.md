@@ -6246,3 +6246,5 @@ Tests:
 
 Not covered by CI:
 - Swiping and long-press on a real phone, TalkBack's action menu, and the scroll animation when tapping a tab again.
+
+CI: run 51286841887 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
