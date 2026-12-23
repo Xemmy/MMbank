@@ -14,4 +14,14 @@ class SideBySideTest {
         assertFalse(fitsSideBySide(widthDp = 360, fontScale = 1.3f))
         assertFalse(fitsSideBySide(widthDp = 320, fontScale = 1f))
     }
+
+    @Test
+    fun `an amount goes under a name it would squeeze`() {
+        // A short amount never pushes the name away, however long the name is.
+        assertTrue(sharesLine(width = 300, amountWidth = 120, gap = 8) { 900 })
+        // A wide amount stays beside a name that fits next to it...
+        assertTrue(sharesLine(width = 300, amountWidth = 200, gap = 8) { 92 })
+        // ...and goes under one that doesn't.
+        assertFalse(sharesLine(width = 300, amountWidth = 200, gap = 8) { 93 })
+    }
 }

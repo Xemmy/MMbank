@@ -159,6 +159,7 @@ private fun HeroColumn(total: HeroTotal, currencyCode: String, modifier: Modifie
             style = MaterialTheme.typography.titleMedium,
             color = total.color,
             fitWidth = true,
+            figure = true,
             modifier = Modifier.fillMaxWidth(),
         )
     }
@@ -174,6 +175,9 @@ private fun HeroLine(total: HeroTotal, currencyCode: String) {
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f).padding(end = MMSpacing.sm),
         )
-        MoneyText(amount = total.amount, currencyCode = currencyCode, kind = total.kind, style = MaterialTheme.typography.titleMedium, color = total.color)
+        MoneyText(
+            amount = total.amount, currencyCode = currencyCode, kind = total.kind,
+            style = MaterialTheme.typography.titleMedium, color = total.color, figure = true,
+        )
     }
 }

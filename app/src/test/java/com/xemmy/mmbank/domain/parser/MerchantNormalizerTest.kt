@@ -231,6 +231,9 @@ class MerchantNormalizerTest {
         assertEquals("Golden Fork", MerchantNormalizer.displayName("GOLDEN FORK DUBAI"))
         assertEquals("KFC", MerchantNormalizer.displayName("KFC"))
         assertEquals("H&M", MerchantNormalizer.displayName("H&M DXB"))
+        assertEquals("IKEA", MerchantNormalizer.displayName("IKEA"))
+        assertEquals("DEWA", MerchantNormalizer.displayName("DEWA DUBAI"))
+        assertEquals("Lulu", MerchantNormalizer.displayName("LULU"))
     }
 
     @Test

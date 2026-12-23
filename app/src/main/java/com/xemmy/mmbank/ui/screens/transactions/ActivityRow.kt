@@ -52,6 +52,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -68,18 +71,24 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MoneyTone
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.designsystem.moneyColor
+import com.xemmy.mmbank.ui.designsystem.moneyContentDescription
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.screens.dashboard.homeRowAmount
+import com.xemmy.mmbank.ui.screens.dashboard.homeRowKind
 import com.xemmy.mmbank.ui.theme.GlowTone
 import com.xemmy.mmbank.ui.theme.GlowTones
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.RowAvatar
 import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.AmountText
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.messageText
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
 /** What one Activity row says: its [title], and the [details] after its chips. */
@@ -128,6 +137,16 @@ internal fun signOf(tx: Transaction): String = when (amountTone(tx.amount, tx.di
     AmountTone.NEGATIVE -> "−"
     AmountTone.NEUTRAL -> ""
 }
+
+/** How TalkBack reads a row's amount: "spent 85 dirhams", following the way the money went. */
+internal fun rowAmountSpoken(tx: Transaction, hidden: Boolean, say: Say = Say.English): String =
+    moneyContentDescription(
+        homeRowAmount(tx.amount, tx.kind, tx.direction),
+        tx.currencyCode,
+        homeRowKind(tx.kind, tx.direction),
+        hidden,
+        say,
+    )
 
 /**
  * The colour a row's amount is drawn in. A transfer, card payment or correction is neither money
@@ -238,7 +257,7 @@ internal fun ActivityRow(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                SideOrBelow(start = {
                     Text(
                         text.title,
                         style = MaterialTheme.typography.bodyLarge.copy(
@@ -248,22 +267,26 @@ internal fun ActivityRow(
                         color = colors.textPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(end = 10.dp),
                     )
-                    AmountText(
-                        display = (if (hidden) "" else signOf(tx)) + moneyLabel(tx.amount.toDouble(), tx.currencyCode, hidden),
-                        color = moneyColor(rowMoneyTone(tx)),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    if (tx.excludeFromStats) {
-                        Icon(
-                            Icons.Filled.VisibilityOff,
-                            contentDescription = stringResource(R.string.cd_excluded_from_analytics),
-                            modifier = Modifier.padding(start = 6.dp).size(14.dp),
-                            tint = colors.textSecondary,
+                }, end = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        val spoken = rowAmountSpoken(tx, hidden, rememberSay())
+                        AmountText(
+                            display = (if (hidden) "" else signOf(tx)) + moneyLabel(tx.amount.toDouble(), tx.currencyCode, hidden),
+                            color = moneyColor(rowMoneyTone(tx)),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.semantics { contentDescription = spoken },
                         )
+                        if (tx.excludeFromStats) {
+                            Icon(
+                                Icons.Filled.VisibilityOff,
+                                contentDescription = stringResource(R.string.cd_excluded_from_analytics),
+                                modifier = Modifier.padding(start = 6.dp).size(14.dp),
+                                tint = colors.textSecondary,
+                            )
+                        }
                     }
-                }
+                })
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -272,6 +295,7 @@ internal fun ActivityRow(
                     // A transfer or card payment needs no category, so it isn't asked for one (a swipe still sets it).
                     if (category != null || DataHealth.needsReview(tx)) {
                         RowChip(
+                            what = stringResource(R.string.transaction_detail_category),
                             text = category?.name ?: stringResource(R.string.activity_add_category),
                             active = category != null,
                             emoji = category?.icon ?: "🏷️",
@@ -320,6 +344,7 @@ private fun AccountChip(accounts: List<Account>, chipClick: (() -> Unit) -> () -
     var open by remember { mutableStateOf(false) }
     Box {
         RowChip(
+            what = stringResource(R.string.transaction_detail_account),
             text = stringResource(R.string.activity_choose_account),
             active = false,
             icon = Icons.Filled.AccountBalanceWallet,
@@ -343,7 +368,7 @@ private fun PersonChip(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        RowChip(text = person, active = true, icon = Icons.Filled.Person, onClick = chipClick { open = true })
+        RowChip(what = stringResource(R.string.transaction_detail_person), text = person, active = true, icon = Icons.Filled.Person, onClick = chipClick { open = true })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.transactions_nobody)) }, onClick = { open = false; onAssignPerson(null) })
             knownPersons.forEach { name ->
@@ -353,9 +378,13 @@ private fun PersonChip(
     }
 }
 
-/** A small tappable pill: filled when it holds a value, outlined when it asks for one. */
+/**
+ * A small tappable pill: filled when it holds a value, outlined when it asks for one. Read out as
+ * "Category: Dining", since the emoji or the icon that says so on screen isn't.
+ */
 @Composable
 private fun RowChip(
+    what: String,
     text: String,
     active: Boolean,
     onClick: () -> Unit,
@@ -364,12 +393,14 @@ private fun RowChip(
 ) {
     val colors = MMTheme.colors
     val inkColor = if (active) colors.textPrimary else colors.textSecondary
+    val spoken = stringResource(R.string.cd_action_about, what, text)
     Row(
         modifier = Modifier
             .clip(CircleShape)
             .background(if (active) colors.surfaceContainer else Color.Transparent, CircleShape)
             .border(1.dp, if (active) colors.borderStrong else colors.borderControl, CircleShape)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = spoken }
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

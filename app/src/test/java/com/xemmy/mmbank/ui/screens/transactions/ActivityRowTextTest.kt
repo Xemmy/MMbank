@@ -82,4 +82,13 @@ class ActivityRowTextTest {
         assertEquals(MoneyTone.NEUTRAL, rowMoneyTone(tx(kind = TransactionKind.TRANSFER)))
         assertEquals(MoneyTone.OUT, rowMoneyTone(tx().copy(excludeFromStats = true)))
     }
+
+    @Test
+    fun `the amount is read out by the way the money went`() {
+        assertEquals("spent 10 dirhams", rowAmountSpoken(tx(), hidden = false))
+        assertEquals("transferred 10 dirhams", rowAmountSpoken(tx(kind = TransactionKind.TRANSFER), hidden = false))
+        // Filed as spending but the money came in: the way it went decides, like the sign on screen.
+        assertEquals("received 10 dirhams", rowAmountSpoken(tx(direction = TransactionDirection.CREDIT), hidden = false))
+        assertEquals("amount hidden", rowAmountSpoken(tx(), hidden = true))
+    }
 }

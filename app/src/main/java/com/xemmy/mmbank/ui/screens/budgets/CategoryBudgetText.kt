@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
-import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.BudgetState
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.CategoryBudgetStatus
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -48,8 +47,15 @@ internal fun categoryBudgetText(
         state = if (hidden) BudgetState.UNDER else status.state,
     )
 
-/** "Not counted toward caps: USD 45.00 (no exchange rate)", or null when every currency was converted. */
-internal fun uncountedNotice(uncountedByCurrency: Map<String, BigDecimal>, hidden: Boolean, say: Say = Say.English): String? =
-    CategoryBudgetCalculator.uncountedAmounts(uncountedByCurrency, mask = if (hidden) AMOUNT_MASK else null)?.let {
-        say("category_not_counted", "Not counted toward caps: %1\$s (no exchange rate)", it)
+/**
+ * "Not counted toward caps: 12.50 EUR, 45.00 USD (no exchange rate)", or null when every currency
+ * was converted. Currencies are listed alphabetically so the line doesn't reorder between refreshes.
+ * While Hide balances is on the codes stay: they name what was left out, not how much.
+ */
+internal fun uncountedNotice(uncountedByCurrency: Map<String, BigDecimal>, hidden: Boolean, say: Say = Say.English): String? {
+    if (uncountedByCurrency.isEmpty()) return null
+    val amounts = uncountedByCurrency.toSortedMap().entries.joinToString(", ") { (code, amount) ->
+        if (hidden) "$AMOUNT_MASK $code" else moneyLabel(amount, code, hidden)
     }
+    return say("category_not_counted", "Not counted toward caps: %1\$s (no exchange rate)", amounts)
+}

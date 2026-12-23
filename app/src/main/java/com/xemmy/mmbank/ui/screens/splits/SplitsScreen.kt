@@ -57,6 +57,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.designsystem.moneySlot
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.spotlight
@@ -230,23 +231,25 @@ private fun GroupRow(group: SplitGroup, balances: Map<String, BigDecimal>, curre
         ) {
             Text(group.icon, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(
-                    (group.memberFriendIds.size + 1).let { pluralStringResource(R.plurals.splits_people, it, it.toString()) },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                MyBalances(
-                    balances,
-                    currency,
-                    settled = stringResource(R.string.splits_settled),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            SideOrBelow(modifier = Modifier.weight(1f), start = {
+                Column {
+                    Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        (group.memberFriendIds.size + 1).let { pluralStringResource(R.plurals.splits_people, it, it.toString()) },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }, end = {
+                Column(horizontalAlignment = Alignment.End) {
+                    MyBalances(
+                        balances,
+                        currency,
+                        settled = stringResource(R.string.splits_settled),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            })
         }
     }
 }

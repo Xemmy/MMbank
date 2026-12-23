@@ -5,6 +5,7 @@ import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
+import java.math.BigDecimal
 
 class MoneyFormatTest {
     @Test
@@ -58,8 +59,15 @@ class MoneyFormatTest {
     }
 
     @Test
+    fun `a figure that moved nowhere is read as it is`() {
+        assertEquals("101312 dirhams", moneyFigureDescription(101312.0, "AED", false))
+        assertEquals("minus 23 dirhams 5 fils", moneyFigureDescription(-23.05, "AED", false))
+    }
+
+    @Test
     fun `hidden spoken form leaks nothing`() {
         assertEquals("amount hidden", moneyContentDescription(46.12, "AED", TransactionKind.SPEND, true))
+        assertEquals("amount hidden", moneyFigureDescription(-46.12, "AED", true))
     }
 
     @Test
@@ -79,5 +87,12 @@ class MoneyFormatTest {
         assertEquals("−4,464 AED", moneyDisplayStringCompact(4464.37, "AED", TransactionKind.SPEND, false))
         assertEquals("+1.06M AED", moneyDisplayStringCompact(1_064_795.0, "AED", TransactionKind.INCOME, false))
         assertEquals(AMOUNT_MASK, moneyDisplayStringCompact(5.0, "AED", TransactionKind.SPEND, true))
+    }
+
+    @Test
+    fun `a range names its currency once`() {
+        assertEquals("2,329.00 – 5,101.88 AED", moneyRangeLabel(BigDecimal("2329"), BigDecimal("5101.88"), "AED"))
+        assertEquals("49.00 AED", moneyRangeLabel(BigDecimal("49"), BigDecimal("49.00"), "AED"))
+        assertEquals(AMOUNT_MASK, moneyRangeLabel(BigDecimal("2329"), BigDecimal("5101.88"), "AED", hidden = true))
     }
 }

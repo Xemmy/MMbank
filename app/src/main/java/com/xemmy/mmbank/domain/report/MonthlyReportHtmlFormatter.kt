@@ -165,7 +165,7 @@ object MonthlyReportHtmlFormatter {
     }
 
     private fun money(amount: BigDecimal, currency: String): String =
-        "${amount.setScale(2, RoundingMode.HALF_UP).toPlainString()} ${currency.uppercase()}"
+        "${String.format(Locale.US, "%,.2f", amount.setScale(2, RoundingMode.HALF_UP))} ${currency.uppercase()}"
 
     private fun Double.roundToWhole(): Long =
         BigDecimal(this).setScale(0, RoundingMode.HALF_UP).toLong()

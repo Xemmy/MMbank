@@ -40,6 +40,7 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.FittedText
 import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -154,7 +155,7 @@ private fun DueTotal(labelRes: Int, totals: Map<String, BigDecimal>, hidden: Boo
         }
         // One line per currency: different currencies are never added up.
         totals.forEach { (currency, sum) ->
-            Text(moneyLabel(sum, currency, hidden), style = MaterialTheme.typography.titleLarge, color = MMTheme.colors.textPrimary)
+            FittedText(moneyLabel(sum, currency, hidden), MaterialTheme.typography.titleLarge)
         }
     }
 }
@@ -192,13 +193,14 @@ private fun SectionHeading(section: UpcomingPayments.Section, items: List<Upcomi
 private fun UpcomingRow(item: UpcomingPayments.Item, hidden: Boolean, onOpen: (String) -> Unit, onPaid: (UpcomingPayments.Item) -> Unit) {
     val amount = item.amount?.let { moneyLabel(it, item.currencyCode, hidden) }
     val amountBeside = fitsSideBySide(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)
+    val due = whenLabel(item, rememberSay())
     val parts = buildList {
         if (amount != null && !amountBeside) add(amount)
         add(stringResource(item.kind.labelRes()))
         if (item.installment != null && item.installmentCount != null) {
             add(stringResource(R.string.upcoming_installment_of, item.installment.toString(), item.installmentCount.toString()))
         }
-        add(whenLabel(item, rememberSay()))
+        add(due)
     }
     ListRow(
         title = item.name,
@@ -219,7 +221,7 @@ private fun UpcomingRow(item: UpcomingPayments.Item, hidden: Boolean, onOpen: (S
                     IconButton(onClick = { onPaid(item) }) {
                         Icon(
                             Icons.Filled.RadioButtonUnchecked,
-                            contentDescription = stringResource(R.string.cd_mark_paid, item.name),
+                            contentDescription = stringResource(R.string.cd_mark_paid, item.name, due),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }

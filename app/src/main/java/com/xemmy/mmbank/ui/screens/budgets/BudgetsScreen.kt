@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -155,9 +154,7 @@ private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Dou
                 },
             )
             if (text.barFraction != null) {
-                // While hidden the empty bar would read as "0%" to TalkBack: say nothing instead.
-                val barSemantics = if (hidden) Modifier.clearAndSetSemantics {} else Modifier
-                MMProgressBar(fraction = text.barFraction, modifier = Modifier.padding(horizontal = 16.dp).height(6.dp).then(barSemantics))
+                MMProgressBar(fraction = text.barFraction, modifier = Modifier.padding(horizontal = 16.dp).height(6.dp))
             }
             if (text.statusLabel != null) {
                 Text(

@@ -37,6 +37,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.ButtonText
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -275,7 +276,7 @@ private fun PurchaseCard(
                             color = if (next.daysUntil < 0) MMTheme.colors.danger else MMTheme.colors.textSecondary,
                         )
                     }
-                    FilledTonalButton(onClick = { onPaid(next.installment.id) }) { Text(stringResource(R.string.pay_later_detail_paid)) }
+                    FilledTonalButton(onClick = { onPaid(next.installment.id) }) { ButtonText(stringResource(R.string.pay_later_detail_paid), plan.merchant) }
                 }
             }
         }

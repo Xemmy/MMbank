@@ -19,6 +19,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.aedGlyphContent
 import com.xemmy.mmbank.ui.util.appendMoney
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.util.BidiText
 
 /** One piece of a sentence that mixes words and amounts, so amounts can draw the Dirham symbol. */
@@ -107,7 +108,8 @@ fun MoneySentenceText(
         }
         text to inline.toMap()
     }
-    val description = plainText(segments, hidden)
+    val masked = rememberSay()("spoken_hidden", "amount hidden")
+    val description = plainText(segments, hidden).replace(AMOUNT_MASK, masked)
     BasicText(
         built.first,
         modifier = modifier.semantics { contentDescription = description },

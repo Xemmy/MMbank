@@ -1054,6 +1054,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M23 | Seven forms took a typed currency code: a slip was saved and never converted, and USDT could not be used; exchange rates stayed as old as the last manual update, and changing the main currency left totals and charts without rates | 0.197.0 | ✅ |
 | M24 | A new account, bill or group could land where the list wasn't looking; the + covered the amounts at the end of rows; "No labels yet" or "All settled up" flashed before the list was read; a backup made by a newer version was restored with parts missing | 0.198.0 | ✅ |
 | M25 | When Android closed the app in the background, half-filled forms were lost and pages forgot their filter or search; Arabic used the wrong word form after a number, and one figure on Home was drawn back to front | 0.199.0 | ✅ |
+| M26 | With large amounts or long names, names were squeezed to "…" and headline amounts cut; amounts were written in three ways; TalkBack said "transferred" for a balance and spelled the dirham symbol | 0.199.1 | ✅ |
 
 ## Where things stand after 0.99.0
 

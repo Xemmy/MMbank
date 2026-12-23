@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.budgets
 
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.designsystem.moneyLabelWhole
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import java.math.BigDecimal
 
@@ -49,6 +50,6 @@ internal data class CapHint(val message: String, val buttonLabel: String, val su
  */
 internal fun capHint(basis: BigDecimal, suggestion: BigDecimal, currency: String, hidden: Boolean, say: Say = Say.English): CapHint = CapHint(
     message = say("budgets_cap_basis", "You spend about %1\$s a month", moneyLabel(basis, currency, hidden)),
-    buttonLabel = if (hidden) say("budgets_use_suggestion", "Use suggestion") else say("budgets_use_amount", "Use %1\$s", suggestion.toPlainString()),
+    buttonLabel = if (hidden) say("budgets_use_suggestion", "Use suggestion") else say("budgets_use_amount", "Use %1\$s", moneyLabelWhole(suggestion.toDouble(), currency, hidden)),
     suggestion = suggestion,
 )

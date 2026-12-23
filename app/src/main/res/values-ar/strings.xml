@@ -1208,7 +1208,6 @@
     <string name="home_unusually_quiet">هدوء غير معتاد</string>
     <string name="insights_a_month_s_statement_shareable_as_a_file">كشف شهر، يمكن مشاركته كملف</string>
     <string name="insights_a_transaction_counts_under_every_label_i">تُحسب المعاملة تحت كل وسم تحمله، لذا قد يزيد مجموع هذه عن الإجمالي.</string>
-    <string name="insights_amount_of">من</string>
     <string name="insights_ask_questions_about_your_spending_in_pla">اسأل عن مصروفاتك بلغة بسيطة</string>
     <string name="insights_biggest_expense">أكبر مصروف لديك كان %1$s لدى %2$s</string>
     <string name="insights_cash_flow">التدفق النقدي</string>
@@ -1600,7 +1599,8 @@
     <string name="restore_failed">لم يتغيّر أي شيء. تعذّرت استعادة النسخة الاحتياطية.</string>
     <string name="auto_backup_saved">تم حفظ %1$s</string>
     <string name="auto_backup_failed">فشلت المحاولة الأخيرة: %1$s</string>
-    <string name="cd_mark_paid">تعليم %1$s كمدفوعة</string>
+    <string name="cd_mark_paid">تعليم %1$s كمدفوعة، %2$s</string>
+    <string name="cd_action_about">%1$s: %2$s</string>
     <string name="cd_add_pay_later">إضافة عملية شراء بالدفع لاحقًا</string>
     <string name="pay_later_empty_title">لا مشتريات بالدفع لاحقًا</string>
     <string name="pay_later_empty_body">أضف شيئًا تدفعه على دفعات، مثل عملية شراء عبر تابي، لترى المتبقي وموعد استحقاقه.</string>
@@ -2048,6 +2048,7 @@
     <string name="spoken_transfer">حُوّل %1$s</string>
     <string name="spoken_card_payment">سُددت البطاقة بمبلغ %1$s</string>
     <string name="spoken_adjustment">تعديل بمبلغ %1$s</string>
+    <string name="spoken_minus">ناقص %1$s</string>
     <string name="spoken_hidden">المبلغ مخفي</string>
     <string name="coach_nothing_title">لا شيء يحتاج إلى خطوة الآن</string>
     <string name="coach_nothing_body">راجع MMbank نقدك وفواتيرك وبطاقاتك وإنفاقك ولم يجد ما يحتاج إلى خطوة، وسيراجعها مجدداً كلما تغيّرت أموالك.</string>

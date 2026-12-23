@@ -420,6 +420,8 @@ private fun AccountCard(
                         hidden = hidden,
                         color = if (!hidden && headline.amount.signum() < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
                         style = MaterialTheme.typography.titleLarge,
+                        fitWidth = true,
+                        figure = true,
                     )
                     if (headline.stillOwed) {
                         Text(

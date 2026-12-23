@@ -3,6 +3,7 @@ package com.xemmy.mmbank.ui.screens.insights
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.text.input.ImeAction
 import com.xemmy.mmbank.ui.components.PickDateRangeDialog
+import com.xemmy.mmbank.ui.designsystem.ButtonText
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
 import com.xemmy.mmbank.ui.designsystem.MoneyField
@@ -20,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -88,14 +90,20 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.xemmy.mmbank.ui.designsystem.FittedText
 import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.designsystem.chartSeries
+import com.xemmy.mmbank.ui.designsystem.money
+import com.xemmy.mmbank.ui.designsystem.moneySlot
+import com.xemmy.mmbank.ui.designsystem.withMoney
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
+import com.xemmy.mmbank.ui.screens.dashboard.netWorthDisplay
 import com.xemmy.mmbank.ui.util.months
 import java.time.YearMonth
 import kotlin.math.abs
@@ -421,7 +429,7 @@ private fun PeriodTiles(state: DashboardUiState) {
         ) {
             PeriodStatTile(stringResource(R.string.insights_income), income, TransactionKind.INCOME, state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
             PeriodStatTile(stringResource(R.string.year_in_review_spent), spend, TransactionKind.SPEND, state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
-            PeriodStatTile(stringResource(R.string.insights_net), abs(net), netTileKind(net), state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight())
+            PeriodStatTile(stringResource(R.string.insights_net), abs(net), netTileKind(net), state.baseCurrency, hidden, Modifier.weight(1f).fillMaxHeight(), figure = true)
         }
         spendChangeLine(state.stats.spendChangePercent, state.stats.previousLabel, rememberSay())?.let { (line, tone) ->
             Text(
@@ -449,6 +457,7 @@ private fun PeriodStatTile(
     currency: String,
     hidden: Boolean,
     modifier: Modifier = Modifier,
+    figure: Boolean = false,
 ) {
     MMCard(modifier, contentPadding = PaddingValues(MMSpacing.md)) {
         Column(Modifier.fillMaxWidth()) {
@@ -467,6 +476,7 @@ private fun PeriodStatTile(
                 compact = true,
                 fitWidth = true,
                 countUp = true,
+                figure = figure,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -520,23 +530,16 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                 MMProgressBar(fraction = progress, modifier = Modifier.height(8.dp), tone = null)
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth()) {
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        MoneyText(
-                            amount = saved,
-                            currencyCode = currency,
-                            kind = TransactionKind.ADJUSTMENT,
-                            style = MaterialTheme.typography.bodySmall,
-                            hidden = hidden,
-                        )
-                        Text(" ${stringResource(R.string.insights_amount_of)} ", style = MaterialTheme.typography.bodySmall)
-                        MoneyText(
-                            amount = goal.targetAmount,
-                            currencyCode = currency,
-                            kind = TransactionKind.TRANSFER,
-                            style = MaterialTheme.typography.bodySmall,
-                            hidden = hidden,
-                        )
-                    }
+                    MoneySentenceText(
+                        withMoney(
+                            stringResource(R.string.goals_saved_of, moneySlot(0), moneySlot(1)),
+                            money(saved, currency),
+                            money(goal.targetAmount, currency),
+                        ),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        hidden = hidden,
+                    )
                     Text(
                         "${(progress * 100).toInt()}%",
                         style = MaterialTheme.typography.bodySmall,
@@ -642,18 +645,7 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
                 Text(stringResource(R.string.insights_12_months), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
             }
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MoneyText(
-                    amount = current,
-                    currencyCode = currency,
-                    kind = TransactionKind.ADJUSTMENT,
-                    style = MaterialTheme.typography.titleLarge,
-                    hidden = hidden,
-                )
-                if (trend.approximate) {
-                    Text(" ≈", style = MaterialTheme.typography.titleLarge)
-                }
-            }
+            FittedText(netWorthDisplay(current, currency, trend.approximate, hidden), MaterialTheme.typography.titleLarge)
             val lines = buildList {
                 sixMonths?.let { add(deltaSegments(it, currency, stringResource(R.string.insights_vs_6_months_ago))) }
                 twelveMonths?.let { add(deltaSegments(it, currency, stringResource(R.string.insights_vs_a_year_ago))) }
@@ -708,8 +700,9 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.insights_cash_flow_last_6_months), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text(stringResource(R.string.insights_see_all)) }
+                val title = stringResource(R.string.insights_cash_flow_last_6_months)
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onSeeAll) { ButtonText(stringResource(R.string.insights_see_all), title) }
             }
             Spacer(Modifier.height(12.dp))
             Row(
@@ -739,33 +732,18 @@ private fun CashFlowCard(state: DashboardUiState, onSeeAll: () -> Unit) {
             }
             Spacer(Modifier.height(10.dp))
             val current = monthly.last()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                LegendDot(MMTheme.colors.moneyIn)
-                Text(stringResource(R.string.insights_in), style = MaterialTheme.typography.labelSmall)
-                MoneyText(
-                    amount = current.income,
-                    currencyCode = state.baseCurrency,
-                    kind = TransactionKind.TRANSFER,
-                    style = MaterialTheme.typography.labelSmall,
-                    hidden = hidden,
-                )
-                Spacer(Modifier.width(8.dp))
-                LegendDot(MMTheme.colors.moneyOut)
-                Text(stringResource(R.string.insights_out), style = MaterialTheme.typography.labelSmall)
-                MoneyText(
-                    amount = current.spend,
-                    currencyCode = state.baseCurrency,
-                    kind = TransactionKind.TRANSFER,
-                    style = MaterialTheme.typography.labelSmall,
-                    hidden = hidden,
-                )
-                Spacer(Modifier.weight(1f))
+            SideOrBelow(start = {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LegendAmount(MMTheme.colors.moneyIn, stringResource(R.string.insights_in), current.income, state.baseCurrency, hidden)
+                    LegendAmount(MMTheme.colors.moneyOut, stringResource(R.string.insights_out), current.spend, state.baseCurrency, hidden)
+                }
+            }, end = {
                 Text(
                     stringResource(R.string.insights_this_month),
                     style = MaterialTheme.typography.labelSmall,
                     color = MMTheme.colors.textSecondary,
                 )
-            }
+            })
         }
     }
 }
@@ -789,6 +767,23 @@ private fun ChartBar(fraction: Float, color: Color, grown: () -> Float = { 1f })
     )
 }
 
+/** "● In 12,000.00": kept together, so a narrow card moves the whole pair to the next line. */
+@Composable
+private fun LegendAmount(color: Color, label: String, amount: Double, currency: String, hidden: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        LegendDot(color)
+        Text(label, style = MaterialTheme.typography.labelSmall)
+        MoneyText(
+            amount = amount,
+            currencyCode = currency,
+            kind = TransactionKind.TRANSFER,
+            style = MaterialTheme.typography.labelSmall,
+            hidden = hidden,
+            figure = true,
+        )
+    }
+}
+
 @Composable
 private fun LegendDot(color: Color) {
     Box(
@@ -808,8 +803,9 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.insights_screen_by_category, state.stats.periodLabel), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onSeeAll) { Text(stringResource(R.string.insights_see_all)) }
+                val title = stringResource(R.string.insights_screen_by_category, state.stats.periodLabel)
+                Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onSeeAll) { ButtonText(stringResource(R.string.insights_see_all), title) }
             }
             val otherName = stringResource(R.string.quick_split_dialog_other)
             CompositionLocalProvider(LocalHideBalances provides hidden) {
@@ -851,6 +847,7 @@ private fun PersonSpendCard(state: DashboardUiState) {
                             kind = TransactionKind.TRANSFER,
                             style = MaterialTheme.typography.bodySmall,
                             hidden = hidden,
+                            figure = true,
                         )
                     }
                     Spacer(Modifier.height(4.dp))

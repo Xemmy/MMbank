@@ -1112,7 +1112,6 @@
     <string name="home_unusually_quiet">Unusually quiet</string>
     <string name="insights_a_month_s_statement_shareable_as_a_file">A month\'s statement, shareable as a file</string>
     <string name="insights_a_transaction_counts_under_every_label_i">A transaction counts under every label it carries, so these can add up to more than the total.</string>
-    <string name="insights_amount_of">of</string>
     <string name="insights_ask_questions_about_your_spending_in_pla">Ask questions about your spending in plain English</string>
     <string name="insights_biggest_expense">Your biggest expense was %1$s at %2$s</string>
     <string name="insights_cash_flow">Cash flow</string>
@@ -1476,7 +1475,8 @@
     <string name="restore_failed">Nothing was changed. The backup couldn\'t be restored.</string>
     <string name="auto_backup_saved">Saved %1$s</string>
     <string name="auto_backup_failed">Last attempt failed: %1$s</string>
-    <string name="cd_mark_paid">Mark %1$s as paid</string>
+    <string name="cd_mark_paid">Mark %1$s as paid, %2$s</string>
+    <string name="cd_action_about">%1$s: %2$s</string>
     <string name="cd_add_pay_later">Add Pay Later purchase</string>
     <string name="pay_later_empty_title">No Pay Later purchases</string>
     <string name="pay_later_empty_body">Add something you pay for in parts, such as a Tabby purchase, to see what is left and when it is due.</string>
@@ -1900,6 +1900,7 @@
     <string name="spoken_transfer">transferred %1$s</string>
     <string name="spoken_card_payment">paid card with %1$s</string>
     <string name="spoken_adjustment">adjusted by %1$s</string>
+    <string name="spoken_minus">minus %1$s</string>
     <string name="spoken_hidden">amount hidden</string>
     <string name="coach_nothing_title">Nothing to act on right now</string>
     <string name="coach_nothing_body">MMbank looked at your cash, bills, cards and spending and found nothing that needs a step. It checks again whenever your money changes.</string>

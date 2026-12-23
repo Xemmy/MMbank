@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialogShape
 import com.xemmy.mmbank.ui.designsystem.MMCheckRow
@@ -67,6 +69,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.glassSurface
 import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rowEndAlign
 import com.xemmy.mmbank.ui.util.stringResource
 
@@ -161,6 +164,7 @@ fun TransactionDetailSheet(
                     modifier = titleModifier,
                 )
                 Spacer(Modifier.width(12.dp))
+                val spoken = rowAmountSpoken(transaction, hidden, rememberSay())
                 AmountText(
                     display = if (hidden) {
                         moneyLabel(0.0, transaction.currencyCode, true)
@@ -169,6 +173,7 @@ fun TransactionDetailSheet(
                     },
                     color = moneyColor(rowMoneyTone(transaction)),
                     style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { contentDescription = spoken },
                 )
             }
         },

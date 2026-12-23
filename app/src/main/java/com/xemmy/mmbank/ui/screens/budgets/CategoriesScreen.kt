@@ -28,7 +28,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,6 +55,7 @@ import com.xemmy.mmbank.ui.designsystem.MMRadioRow
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
@@ -544,36 +544,30 @@ fun CategoryBudgetSummaryCard(
             state.statuses.take(3).forEach { status ->
                 val text = categoryBudgetText(status, state.currency, hidden, rememberSay())
                 Column {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    SideOrBelow(start = {
                         Text(
                             "${status.category.icon} ${status.category.name}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MMTheme.colors.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
                         )
+                    }, end = {
                         Text(
                             "${text.spent} / ${text.cap}",
                             style = MaterialTheme.typography.labelSmall,
                             color = amountColor(text.state),
                         )
-                    }
+                    })
                     Spacer(Modifier.height(4.dp))
                     MMProgressBar(
                         fraction = text.barFraction,
                         tone = budgetTone(text.state),
-                        modifier = Modifier.height(6.dp).then(emptyBarSemantics(hidden)),
+                        modifier = Modifier.height(6.dp),
                     )
                 }
             }
         }
     }
 }
-
-/** While hidden the empty bar would read as "0%" to TalkBack: say nothing instead. */
-private fun emptyBarSemantics(hidden: Boolean): Modifier =
-    if (hidden) Modifier.clearAndSetSemantics {} else Modifier
 
 /** Bar tone by state: accent while under, warning near the cap, danger past it. */
 internal fun budgetTone(state: BudgetState): MMTone? = when (state) {
@@ -650,7 +644,7 @@ private fun CategoryRow(
                 MMProgressBar(
                     fraction = text.barFraction,
                     tone = budgetTone(text.state),
-                    modifier = Modifier.height(8.dp).then(emptyBarSemantics(hidden)),
+                    modifier = Modifier.height(8.dp),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(

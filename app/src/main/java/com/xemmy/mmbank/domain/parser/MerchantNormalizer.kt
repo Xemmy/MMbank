@@ -60,6 +60,12 @@ object MerchantNormalizer {
         "AJMAN", "RAK", "ALAIN", "FUJAIRAH", "UAQ", "AE", "UAE", "ARE",
     )
 
+    /** Names of more than three letters that are capitals everywhere, on the shop's own sign too. */
+    private val WRITTEN_IN_CAPITALS = setOf(
+        "IKEA", "DEWA", "SEWA", "FEWA", "ADDC", "AADC", "ADNOC", "ENOC", "EPPCO", "ADCB", "ADIB",
+        "SHEIN", "TAMM", "DAZN", "ASOS", "HSBC", "MUJI", "LEGO", "ZARA",
+    )
+
     private val COLLAPSIBLE_BRANDS: List<List<String>> by lazy {
         MerchantCategorizer.BRAND_TOKENS
             .filter { it !in COLLAPSE_BLOCKLIST }
@@ -105,9 +111,10 @@ object MerchantNormalizer {
         if (tokens.isEmpty()) return null
         return tokens.joinToString(" ") { token ->
             // Banks shout. Title-case the shouting, but leave 3-character
-            // acronyms and marks (KFC, H&M, OSN) as they are -- title-casing
+            // acronyms and marks (KFC, H&M, OSN) and the longer names that are
+            // written in capitals (IKEA, DEWA) as they are -- title-casing
             // those reads as a typo rather than a name.
-            if (token.length > 3 && token.none { it.isLowerCase() }) {
+            if (token.length > 3 && token.none { it.isLowerCase() } && token !in WRITTEN_IN_CAPITALS) {
                 token.first() + token.drop(1).lowercase()
             } else {
                 token

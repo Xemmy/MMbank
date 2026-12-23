@@ -74,7 +74,7 @@ class BudgetLineTextTest {
         val hint = capHint(BigDecimal("812.40"), BigDecimal("850"), "AED", hidden = false)
 
         assertEquals("You spend about 812.40 AED a month", hint.message)
-        assertEquals("Use 850", hint.buttonLabel)
+        assertEquals("Use 850 AED", hint.buttonLabel)
         assertEquals(BigDecimal("850"), hint.suggestion)
     }
 

@@ -136,19 +136,6 @@ object CategoryBudgetCalculator {
         )
     }
 
-    /**
-     * "EUR 12.00, USD 45.00": the money left out of the caps for want of an exchange rate, or null when
-     * nothing was. Currencies are listed alphabetically so the line doesn't reorder between refreshes.
-     * A non-null [mask] replaces each amount (Hide balances): the currency codes stay, since they name
-     * what was left out, not how much. The screen puts it into a sentence.
-     */
-    fun uncountedAmounts(uncountedByCurrency: Map<String, BigDecimal>, mask: String? = null): String? {
-        if (uncountedByCurrency.isEmpty()) return null
-        return uncountedByCurrency.toSortedMap().entries.joinToString(", ") { (code, amount) ->
-            "$code ${mask ?: amount.setScale(2, java.math.RoundingMode.HALF_EVEN).toPlainString()}"
-        }
-    }
-
     /** Same-currency month-to-date spend per `categoryId`; see [monthSpend]. */
     fun monthToDateByCategory(
         transactions: List<Transaction>,

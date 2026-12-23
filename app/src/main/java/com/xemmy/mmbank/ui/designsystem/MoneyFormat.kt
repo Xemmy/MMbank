@@ -22,7 +22,7 @@ fun moneyToneFor(kind: TransactionKind): MoneyTone = when (kind) {
     TransactionKind.TRANSFER, TransactionKind.CARD_PAYMENT, TransactionKind.ADJUSTMENT -> MoneyTone.NEUTRAL
 }
 
-private const val MINUS = "−"
+internal const val MINUS = "−"
 
 /** "+" for credits, "−" for debits, nothing for internal moves; adjustments follow the amount's own sign. */
 fun moneySignFor(kind: TransactionKind, amount: Double): String = when (kind) {
@@ -116,6 +116,16 @@ fun moneyContentDescription(
     return spokenMove(kind, spokenAmount(amount, currencyCode, say), say)
 }
 
+/**
+ * Spoken form of a figure that is no movement of money: a balance, a price, a total. "101,312
+ * dirhams", or "minus 23 dirhams 5 fils" when [amount] is below zero.
+ */
+fun moneyFigureDescription(amount: Double, currencyCode: String, hidden: Boolean, say: Say = Say.English): String {
+    if (hidden) return say("spoken_hidden", "amount hidden")
+    val spoken = spokenAmount(amount, currencyCode, say)
+    return if (amount < 0) say("spoken_minus", "minus %1\$s", spoken) else spoken
+}
+
 private fun spokenAmount(amount: Double, currencyCode: String, say: Say): String {
     val names = UNIT_NAMES[currencyCode]
     if (say.rightToLeft) return "${formatMoneyNumber(amount, currencyCode)} ${names?.arabic ?: currencyCode}"
@@ -142,6 +152,12 @@ fun moneyLabel(amount: Double, currencyCode: String, hidden: Boolean = false): S
 /** [moneyLabel] for exact balances held as BigDecimal. */
 fun moneyLabel(amount: BigDecimal, currencyCode: String, hidden: Boolean = false): String =
     amount.asMoneyOrMask(currencyCode, hidden)
+
+/** "2,329.00 – 5,101.88 AED": the currency once, and one amount when both ends are the same. */
+fun moneyRangeLabel(low: BigDecimal, high: BigDecimal, currencyCode: String, hidden: Boolean = false): String {
+    val top = moneyLabel(high, currencyCode, hidden)
+    return if (hidden || moneyLabel(low, currencyCode) == top) top else "${formatMoneyNumber(low.toDouble(), currencyCode)} – $top"
+}
 
 /** [moneyLabel] rounded to whole units, for compact stat tiles. */
 fun moneyLabelWhole(amount: Double, currencyCode: String, hidden: Boolean = false): String =

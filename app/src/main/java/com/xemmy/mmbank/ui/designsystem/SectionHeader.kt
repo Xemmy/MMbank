@@ -38,7 +38,7 @@ fun SectionHeader(
         )
         if (actionLabel != null && onAction != null) {
             TextButton(onClick = onAction) {
-                Text(actionLabel, style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.accent)
+                ButtonText(actionLabel, title, style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.accent)
             }
         }
     }

@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.goals
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.ButtonText
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMDialog
@@ -408,7 +409,7 @@ private fun GoalRow(
                 style = MaterialTheme.typography.bodyMedium,
             )
             GoalPace(goal, forecast, currency)
-            MMOutlinedButton(onClick = onMoney, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.goals_add_money)) }
+            MMOutlinedButton(onClick = onMoney, modifier = Modifier.padding(top = 8.dp)) { ButtonText(stringResource(R.string.goals_add_money), goal.title) }
         }
     }
 }

@@ -43,6 +43,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
@@ -323,8 +324,8 @@ private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hi
 private fun TransactionRow(item: AccountTimeline.TransactionItem, currencyCode: String, hidden: Boolean) {
     val tx = item.transaction
     MMCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        SideOrBelow(verticalAlignment = Alignment.Top, start = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     tx.merchant?.takeIf { it.isNotBlank() } ?: kindLabel(tx.kind),
                     style = MaterialTheme.typography.titleSmall,
@@ -336,6 +337,7 @@ private fun TransactionRow(item: AccountTimeline.TransactionItem, currencyCode: 
                     color = MMTheme.colors.textSecondary,
                 )
             }
+        }, end = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     signedMoney(item.delta, hidden) { moneyLabel(it, tx.currencyCode, hidden) },
@@ -348,6 +350,6 @@ private fun TransactionRow(item: AccountTimeline.TransactionItem, currencyCode: 
                     color = MMTheme.colors.textSecondary,
                 )
             }
-        }
+        })
     }
 }

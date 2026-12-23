@@ -6660,3 +6660,22 @@ Tests:
 
 Not covered by CI:
 - Android really closing the app (checked in the harness only). After it closes the app while the file picker is open, an Activity export can still say "Nothing to export"; tap Export again.
+
+CI: runs 51423849033 (push) and 51423867270 (pull request) green; dev APK published.
+
+## 0.199.1 — Large amounts and long names stay readable
+
+Every screen was drawn again with amounts in the millions and long account and shop names, on a normal phone, on a small one with large text, and in Arabic.
+
+- **Nothing squeezed or cut:** on Activity, Account history, Splits and the category budgets, an amount that leaves no room for the name goes under it. The headline amounts on Accounts, Bills, Upcoming and Insights shrink a little instead of ending in "…". In Insights the cash-flow figures wrap as a pair instead of one letter per line.
+- **Long page titles** (a shop, a purchase) shrink and then take two lines.
+- **An amount is written one way:** "1,234.50 AED" everywhere, also in "Use 850 AED", in a shop's range ("2,329.00 – 5,101.88 AED"), in the amounts a budget can't count and in the monthly report. An estimated net worth has its ≈ in front.
+- **Shop names:** IKEA, DEWA, ADNOC, ENOC, ZARA and others keep their capitals.
+- **TalkBack:** a balance, a bill or a total is read as "101312 dirhams" or "minus 23 dirhams"; before, it said "transferred" or "spent". A row in Activity says "spent 85 dirhams" instead of spelling the symbol. Buttons that repeat on a list say what they are for ("Paid: DEWA", "Track: du", "Category: Dining"), and a progress bar no longer repeats the sentence next to it. Hidden amounts are read as "amount hidden".
+
+Tests:
+- `SideBySideTest` (when the amount goes under the name), `MoneyFormatTest` (the range, a figure read as it is), `ActivityRowTextTest` (how a row's amount is read), `MerchantNormalizerTest`, `BudgetLineTextTest`, `CategoryBudgetTextTest`, `MonthlyReportHtmlFormatterTest`.
+- In the scratch harness: 32 screens with every amount 137 times bigger and long names, 26 of them also on a 360 dp phone with 1.3x text and in Arabic; the names TalkBack gets on 20 screens; 4,200 random steps with the phone on its side.
+
+Not covered by CI:
+- How TalkBack sounds on a real phone.

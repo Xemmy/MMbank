@@ -58,6 +58,7 @@ import com.xemmy.mmbank.ui.designsystem.BarChart
 import com.xemmy.mmbank.ui.designsystem.BarEntry
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.moneyRangeLabel
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
@@ -218,7 +219,7 @@ fun MerchantDetailScreen(
                         StatColumn(stringResource(R.string.merchant_average), moneyLabel(profile.averageAmount, profile.currencyCode, hidden), Modifier.weight(1f))
                         StatColumn(
                             stringResource(R.string.merchant_range),
-                            "${moneyLabel(profile.minAmount, profile.currencyCode, hidden)} – ${moneyLabel(profile.maxAmount, profile.currencyCode, hidden)}",
+                            moneyRangeLabel(profile.minAmount, profile.maxAmount, profile.currencyCode, hidden),
                             Modifier.weight(1f),
                         )
                     }

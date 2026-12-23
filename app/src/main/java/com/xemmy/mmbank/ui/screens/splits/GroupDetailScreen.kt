@@ -50,7 +50,9 @@ import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.ButtonText
 import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMCheckRow
@@ -74,6 +76,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.plainText
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberOpenRow
 import com.xemmy.mmbank.ui.util.spotlight
@@ -361,23 +364,24 @@ private fun SettlementRow(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            MoneySentenceText(
-                withMoney(
-                    when {
-                        settlement.to == null -> stringResource(R.string.group_pays_you, friendName(settlement.from, friends), moneySlot(0))
-                        settlement.from == null -> stringResource(R.string.group_you_pay, friendName(settlement.to, friends), moneySlot(0))
-                        else -> stringResource(
-                            R.string.group_pays,
-                            friendName(settlement.from, friends),
-                            friendName(settlement.to, friends),
-                            moneySlot(0),
-                        )
-                    },
-                    money(settlement.amount.toDouble(), currency),
-                ),
-                modifier = Modifier.weight(1f),
+            val sentence = withMoney(
+                when {
+                    settlement.to == null -> stringResource(R.string.group_pays_you, friendName(settlement.from, friends), moneySlot(0))
+                    settlement.from == null -> stringResource(R.string.group_you_pay, friendName(settlement.to, friends), moneySlot(0))
+                    else -> stringResource(
+                        R.string.group_pays,
+                        friendName(settlement.from, friends),
+                        friendName(settlement.to, friends),
+                        moneySlot(0),
+                    )
+                },
+                money(settlement.amount.toDouble(), currency),
             )
-            TextButton(onClick = onRecord) { Text(stringResource(R.string.group_detail_record)) }
+            // One of these per person: read out alone, "Record" doesn't say which.
+            MoneySentenceText(sentence, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRecord) {
+                ButtonText(stringResource(R.string.group_detail_record), plainText(sentence, LocalHideBalances.current))
+            }
         }
     }
 }

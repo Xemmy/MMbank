@@ -6,6 +6,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -19,18 +20,29 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
 import com.xemmy.mmbank.ui.util.stringResource
 
 /** How small a title may get: still larger than the text under it. */
 private const val MIN_TITLE_SP = 16f
+
+/** Two lines of a title have to fit in the bar, which is 64 dp high. */
+private val MAX_TITLE_HEIGHT = 56.dp
+private const val TWO_LINE_HEIGHT = 1.15f
 
 /**
  * Screen header. Tab roots (no [onBack]) get a large title that collapses on
@@ -56,18 +68,22 @@ fun MMTopBar(
         actionIconContentColor = c.textSecondary,
     )
     val titleContent: @Composable () -> Unit = {
-        // A long title, or large text, gets smaller letters before it loses any.
+        // A long title, or large text, gets smaller letters, then (on a pushed page, where it is
+        // often a shop's name shown nowhere else) a second line, before it loses any.
         val size = LocalTextStyle.current.fontSize
+        var lines by remember(title) { mutableIntStateOf(1) }
         Text(
             title,
-            modifier = Modifier.semantics { heading() },
+            modifier = (if (onBack != null) Modifier.heightIn(max = MAX_TITLE_HEIGHT) else Modifier).semantics { heading() },
             autoSize = if (size.isSp) {
                 TextAutoSize.StepBased(minFontSize = minOf(MIN_TITLE_SP, size.value).sp, maxFontSize = size, stepSize = 0.5.sp)
             } else {
                 null
             },
-            maxLines = 1,
+            lineHeight = if (lines > 1) TWO_LINE_HEIGHT.em else TextUnit.Unspecified,
+            maxLines = lines,
             overflow = TextOverflow.Ellipsis,
+            onTextLayout = { if (onBack != null && it.hasVisualOverflow) lines = 2 },
         )
     }
     if (onBack == null) {

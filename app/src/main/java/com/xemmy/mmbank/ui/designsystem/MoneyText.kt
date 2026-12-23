@@ -13,6 +13,7 @@ import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.motion.rememberCountUp
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.rememberSay
+import kotlin.math.abs
 
 /** The semantic colour for [tone] from the current theme (calm money colours, Improvement Plan §1.1). */
 @Composable
@@ -46,8 +47,16 @@ fun MoneyText(
     compact: Boolean = false,
     /** Count up to [amount] when it first shows or changes (Motion Full); TalkBack reads only the final amount. */
     countUp: Boolean = false,
+    /** A balance, a price or a total, not a movement: read out as "101 dirhams", never "transferred 101 dirhams". */
+    figure: Boolean = false,
 ) {
-    val description = moneyContentDescription(amount, currencyCode, kind, hidden, rememberSay())
+    val say = rememberSay()
+    val description = if (figure) {
+        val signed = if (moneySignFor(kind, amount) == MINUS) -abs(amount) else abs(amount)
+        moneyFigureDescription(signed, currencyCode, hidden, say)
+    } else {
+        moneyContentDescription(amount, currencyCode, kind, hidden, say)
+    }
     val shown = if (countUp) {
         rememberCountUp(amount, enabled = !hidden, fractionDigits = fractionDigitsFor(currencyCode)).value
     } else {

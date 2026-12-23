@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.bills
 
 import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.ButtonText
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -425,6 +426,8 @@ private fun BillRow(
                 kind = TransactionKind.TRANSFER,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                fitWidth = true,
+                figure = true,
             )
             Text(
                 dueLabel(days, BillEdit.dueDate(bill), today, rememberSay()),
@@ -458,7 +461,7 @@ private fun BillRow(
                     color = MMTheme.colors.textSecondary,
                 )
             }
-            FilledTonalButton(onClick = onPaid) { Text(stringResource(R.string.pay_later_detail_paid)) }
+            FilledTonalButton(onClick = onPaid) { ButtonText(stringResource(R.string.pay_later_detail_paid), bill.name) }
         }
     }
 }
@@ -491,6 +494,7 @@ private fun BillHistoryDialog(
                         MoneyText(
                             amount = t.amount.toDouble(), currencyCode = t.currencyCode, kind = TransactionKind.TRANSFER,
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
+                            figure = true,
                         )
                     }
                 }
@@ -510,6 +514,7 @@ private fun BillHistoryDialog(
                                 MoneyText(
                                     amount = t.amount.toDouble(), currencyCode = t.currencyCode, kind = TransactionKind.TRANSFER,
                                     style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary,
+                                    figure = true,
                                 )
                             }
                             TextButton(onClick = { onAttach(t) }) { Text(stringResource(R.string.categories_and_people_add)) }
@@ -641,8 +646,8 @@ private fun SuggestedBillRow(suggestion: BillDetector.DetectedBill, otherLine: B
                 color = MMTheme.colors.textSecondary,
             )
             FlowRow(Modifier.padding(top = MMSpacing.sm), horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
-                FilledTonalButton(onClick = onTrack) { Text(stringResource(R.string.bills_track)) }
-                TextButton(onClick = onNotABill) { Text(stringResource(R.string.bills_not_a_bill)) }
+                FilledTonalButton(onClick = onTrack) { ButtonText(stringResource(R.string.bills_track), suggestion.displayName) }
+                TextButton(onClick = onNotABill) { ButtonText(stringResource(R.string.bills_not_a_bill), suggestion.displayName) }
             }
         }
     }

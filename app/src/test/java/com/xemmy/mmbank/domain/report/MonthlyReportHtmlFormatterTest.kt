@@ -55,7 +55,7 @@ class MonthlyReportHtmlFormatterTest {
     @Test
     fun `headline figures appear in the output`() {
         val html = MonthlyReportHtmlFormatter.format(report())
-        assertTrue(html.contains("1000.00 AED"))
+        assertTrue(html.contains("1,000.00 AED"))
         assertTrue(html.contains("400.00 AED"))
         assertTrue(html.contains("600.00 AED"))
     }
@@ -172,7 +172,7 @@ class MonthlyReportHtmlFormatterTest {
         assertTrue(html.contains("75%"))
         assertTrue(html.contains("Carrefour"))
         assertTrue(html.contains("×3"))
-        assertTrue(html.contains("3800.00 AED"))
+        assertTrue(html.contains("3,800.00 AED"))
         assertTrue(html.contains("60%"))
         assertTrue(html.contains("4.2 months"))
     }

@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.AnnotatedString
@@ -114,6 +116,9 @@ internal fun figureDirection(display: String): TextDirection =
  * An amount is always written left to right, in an Arabic screen too: sign, symbol, digits. The
  * drawn Dirham symbol has no direction of its own, so the order has to be set here. A figure with
  * an Arabic word after it ("26 months") is read from the right like the word ([figureDirection]).
+ *
+ * TalkBack reads "−500.00 AED", not the letter that stands in for the drawn Dirham symbol. A caller
+ * with better words for it sets its own description on [modifier], which wins.
  */
 @Composable
 fun AmountText(
@@ -126,11 +131,13 @@ fun AmountText(
     val text = remember(display, color) { buildAnnotatedString { appendMoney(display, color) } }
     val inline = remember(color) { mapOf(AED_GLYPH_ID to aedGlyphContent(color)) }
     val ordered = style.copy(textDirection = figureDirection(display))
+    val spoken = if (display == AMOUNT_MASK) rememberSay()("spoken_hidden", "amount hidden") else display
+    val described = modifier.semantics { contentDescription = spoken }
 
     if (fitWidth && style.fontSize.isSp) {
         BasicText(
             text,
-            modifier = modifier,
+            modifier = described,
             style = ordered.copy(color = color),
             inlineContent = inline,
             maxLines = 1,
@@ -150,6 +157,6 @@ fun AmountText(
         // maxLines=1 then drops entirely. softWrap=false keeps it one line.
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier,
+        modifier = described,
     )
 }
