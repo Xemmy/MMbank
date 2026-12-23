@@ -417,11 +417,11 @@ class BillRepositoryImpl(private val dao: BillDao) : BillRepository {
      * with the advanced due date, a one-off bill's row is deleted instead
      * (see [BillRepository.markPaid]).
      */
-    override suspend fun markPaid(billId: Long) {
+    override suspend fun markPaid(billId: Long, paidAtMillis: Long, amount: BigDecimal?) {
         val current = dao.getById(billId)?.toDomain() ?: return
-        val paid = BillAdvancer.markPaid(current, System.currentTimeMillis())
+        val paid = BillAdvancer.markPaid(current, paidAtMillis)
         if (paid != null) {
-            dao.markPaid(billId, paid.nextDueDateMillis, paid.lastPaidMillis ?: System.currentTimeMillis())
+            dao.update(paid.copy(amount = amount ?: paid.amount).toEntity())
         } else {
             dao.delete(billId)
         }
@@ -682,6 +682,14 @@ class PayLaterRepositoryImpl(
             // Named "Tabby", the SMS was filed under whatever "Tabby" was taught: it takes the purchase's.
             stampPayments(installment.planId)
         }
+    }
+
+    override suspend fun markInstallmentPaid(installmentId: Long, paidAtMillis: Long) {
+        val installment = dao.getInstallment(installmentId)?.toDomain() ?: return
+        if (installment.isPaid) return
+        dao.updateInstallment(
+            com.xemmy.mmbank.domain.paylater.PayLaterPayment.markPaid(installment, null, paidAtMillis).toEntity(),
+        )
     }
 
     override suspend fun replaceRecordedPayment(installmentId: Long, transactionId: Long, paidAtMillis: Long) {

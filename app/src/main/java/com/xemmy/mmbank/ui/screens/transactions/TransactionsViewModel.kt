@@ -488,8 +488,8 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Advances (or removes) a bill whose payment was just logged from the transaction page. */
-    suspend fun markBillPaid(id: Long) {
-        runCatching { container.billRepository.markPaid(id) }
+    suspend fun markBillPaid(id: Long, paidAtMillis: Long) {
+        runCatching { container.billRepository.markPaid(id, paidAtMillis) }
             .onFailure { container.recordError("TransactionsViewModel.markBillPaid", it) }
     }
 

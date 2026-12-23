@@ -113,4 +113,12 @@ class PayLaterAutoMatchTest {
         assertNull(recorded(byHand.copy(matchedRuleName = null), tx(at = due)))
         assertNull(PayLaterAutoMatch.matchRecorded(listOf(plan), paidByHand, emptyMap(), tx(at = due)))
     }
+
+    @Test fun `the bank's message belongs to a payment that was only marked paid`() {
+        val marked = installments.map { if (it.id == 11L) it.copy(paidAtMillis = due + dayMs) else it }
+        assertEquals(11L, PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Tabby"))?.installment?.id)
+        // The same shop and money, but nothing says it was the split: it can be another purchase.
+        assertNull(PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Sephora")))
+        assertNull(PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Tabby", at = due + 6 * dayMs)))
+    }
 }

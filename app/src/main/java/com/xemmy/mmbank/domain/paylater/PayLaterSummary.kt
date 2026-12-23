@@ -21,9 +21,17 @@ object PayLaterSummary {
         val dueDate: LocalDate,
         /** Whole days from today; negative once overdue. */
         val daysUntil: Long,
-    ) {
-        /** "Payment 2 of 4". */
-        val label: String get() = "Payment ${installment.number} of ${plan.installmentCount}"
+    )
+
+    /** One purchase paid in parts: every payment in order, and where it stands. */
+    data class Purchase(val plan: PayLaterPlan, val rows: List<Row>) {
+        val count: Int get() = rows.size
+        val paidCount: Int get() = rows.count { it.installment.isPaid }
+
+        /** The payment to make next: the earliest due one still unpaid; null once everything is paid. */
+        val next: Row? = rows.filter { !it.installment.isPaid }.minWithOrNull(compareBy({ it.dueDate }, { it.installment.number }))
+        val left: BigDecimal get() = rows.filter { !it.installment.isPaid }.fold(BigDecimal.ZERO) { a, r -> a + r.installment.amount }
+        val finished: Boolean get() = rows.isNotEmpty() && next == null
     }
 
     /** The next date money is due, and how much falls on it in [currencyCode]. */
@@ -50,9 +58,16 @@ object PayLaterSummary {
     fun unpaid(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, today: LocalDate, zone: ZoneId): List<Row> =
         rows(plans, installments, today, zone, paid = false)
 
-    /** Everything already paid, most recently due first. */
-    fun history(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, today: LocalDate, zone: ZoneId): List<Row> =
-        rows(plans, installments, today, zone, paid = true).reversed()
+    /** Every purchase: what is due soonest first, then the finished ones, latest first. */
+    fun purchases(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, today: LocalDate, zone: ZoneId): List<Purchase> {
+        val byPlan = (rows(plans, installments, today, zone, paid = false) + rows(plans, installments, today, zone, paid = true))
+            .groupBy { it.plan.id }
+        val (finished, active) = plans
+            .map { plan -> Purchase(plan, byPlan[plan.id].orEmpty().sortedBy { it.installment.number }) }
+            .partition { it.finished }
+        return active.sortedWith(compareBy(nullsLast<LocalDate>()) { p: Purchase -> p.next?.dueDate }.thenBy { it.plan.merchant.lowercase() }) +
+            finished.sortedByDescending { p -> p.rows.maxOf { it.dueDate } }
+    }
 
     /** The earliest due date among [unpaid] and what falls on it (in the first row's currency); null when nothing is owed. */
     fun nextDue(unpaid: List<Row>): NextDue? {
@@ -67,22 +82,6 @@ object PayLaterSummary {
         unpaid.groupBy { it.plan.currencyCode.uppercase() }
             .mapValues { (_, rs) -> rs.fold(BigDecimal.ZERO) { a, r -> a + r.installment.amount } }
 
-    /** [rows] grouped by due date, in date order -- one card per date on the screen. */
-    fun groupByDate(rows: List<Row>): List<Pair<LocalDate, List<Row>>> =
-        rows.groupBy { it.dueDate }.toSortedMap().map { (d, rs) -> d to rs }
-
-    /** True once every installment of the plan is paid. */
-    fun isFinished(installments: List<PayLaterInstallment>): Boolean =
-        installments.isNotEmpty() && installments.all { it.isPaid }
-
-    /** Rows owed on or before today. */
+    /** Rows whose due date has passed. */
     fun overdue(unpaid: List<Row>): List<Row> = unpaid.filter { it.daysUntil < 0 }
-
-    /** "Due in 9 days", "Due tomorrow", "Due today", "Overdue by 2 days". */
-    fun dueLabel(daysUntil: Long): String = when {
-        daysUntil < 0L -> "Overdue by ${-daysUntil} ${if (daysUntil == -1L) "day" else "days"}"
-        daysUntil == 0L -> "Due today"
-        daysUntil == 1L -> "Due tomorrow"
-        else -> "Due in $daysUntil days"
-    }
 }

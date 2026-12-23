@@ -24,7 +24,13 @@ object UpcomingPayments {
     enum class Kind { BILL, SUBSCRIPTION, CARD, PAY_LATER, LOAN }
 
     /** A loan's next instalment (see [com.xemmy.mmbank.domain.advice.LoanSchedule]). */
-    data class LoanDue(val name: String, val amount: BigDecimal, val currencyCode: String, val dueDate: LocalDate)
+    data class LoanDue(
+        val name: String,
+        val amount: BigDecimal,
+        val currencyCode: String,
+        val dueDate: LocalDate,
+        val accountId: Long = 0,
+    )
 
     data class Item(
         val kind: Kind,
@@ -38,7 +44,17 @@ object UpcomingPayments {
         /** Which Pay Later payment this is, and out of how many; null for everything else. */
         val installment: Int? = null,
         val installmentCount: Int? = null,
-    )
+        /** The row this came from: the bill, subscription, card or loan account, or Pay Later plan. */
+        val sourceId: Long = 0,
+        /** The Pay Later payment's own row. */
+        val installmentId: Long? = null,
+    ) {
+        /** The same payment keeps the same key while the list changes around it. */
+        val key: String get() = "$kind-$sourceId-${installmentId ?: 0}-$dueDate"
+
+        /** The user keeps these up to date; the others follow the bank's messages. */
+        val canMarkPaid: Boolean get() = kind == Kind.BILL || (kind == Kind.PAY_LATER && installmentId != null)
+    }
 
     enum class Section { OVERDUE, THIS_WEEK, LATER }
 
@@ -77,7 +93,7 @@ object UpcomingPayments {
 
         val billItems = bills.map { b ->
             val due = dateOf(b.nextDueDateMillis)
-            Item(Kind.BILL, b.name, b.amount, b.currencyCode.uppercase(), due, days(due))
+            Item(Kind.BILL, b.name, b.amount, b.currencyCode.uppercase(), due, days(due), sourceId = b.id)
         }
         val listed = withoutBilled(withoutLoanInstalments(subscriptions.filter { !it.dismissed }, loans), bills)
         val subscriptionItems = listed.mapNotNull { s ->
@@ -85,21 +101,22 @@ object UpcomingPayments {
             val d = days(due)
             if (d < -STALE_SUBSCRIPTION_DAYS) null
             // perCharge: a row with two parallel lines takes twice its price at each renewal.
-            else Item(Kind.SUBSCRIPTION, s.merchant, SubscriptionTotals.perCharge(s), s.currencyCode.uppercase(), due, d)
+            else Item(Kind.SUBSCRIPTION, s.merchant, SubscriptionTotals.perCharge(s), s.currencyCode.uppercase(), due, d, sourceId = s.id)
         }
         val cardItems = cards.mapNotNull { c ->
             val due = c.status.dueDate ?: return@mapNotNull null
             if (c.status.amountDue.signum() <= 0) return@mapNotNull null
-            Item(Kind.CARD, c.accountName, c.status.amountDue, c.currencyCode.uppercase(), due, days(due))
+            Item(Kind.CARD, c.accountName, c.status.amountDue, c.currencyCode.uppercase(), due, days(due), sourceId = c.accountId)
         }
         val payLaterItems = payLater.filter { !it.installment.isPaid }.map { r ->
             Item(
                 Kind.PAY_LATER, r.plan.merchant, r.installment.amount, r.plan.currencyCode.uppercase(), r.dueDate, days(r.dueDate),
                 installment = r.installment.number, installmentCount = r.plan.installmentCount,
+                sourceId = r.plan.id, installmentId = r.installment.id,
             )
         }
         val loanItems = loans.map { l ->
-            Item(Kind.LOAN, l.name, l.amount, l.currencyCode.uppercase(), l.dueDate, days(l.dueDate))
+            Item(Kind.LOAN, l.name, l.amount, l.currencyCode.uppercase(), l.dueDate, days(l.dueDate), sourceId = l.accountId)
         }
         return (billItems + subscriptionItems + cardItems + payLaterItems + loanItems)
             .filter { it.daysUntil <= horizonDays }

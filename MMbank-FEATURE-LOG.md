@@ -6279,3 +6279,26 @@ Tests:
 Not covered by CI:
 - The two-step cases on a real phone: "Pay" followed by the bank's SMS, and merging a typed payment with its SMS (the account balance must move back once).
 - On a small phone with large text the Pay Later rows are still squeezed (next release).
+
+CI: runs 51300616751 (push) and 51300624615 (pull request) green (Unit Tests, Build APK, Final Status; Publish APK on the push run); dev APK published.
+
+## 0.188.0 — One "Paid" action, and Pay Later by purchase (Parts M15, M16)
+
+**What changed**
+- **One "Paid" button** on Bills, Pay Later and Upcoming payments, in place of "Log payment", "Mark paid" and "Pay". It first shows the payments already in Activity that could be it (at most four, likeliest first), so nothing is recorded twice. If none fits, "Record the payment" adds it to Activity and "Just mark it paid" adds nothing. All of them can be undone.
+- **A bill paid with a payment from Activity** takes that payment's day, and a phone or utility bill also takes its amount as the new usual amount. A payment for a bill with a line number remembers the line.
+- **Logging a bill's payment uses the payment's own date**, not the moment it was typed.
+- **Pay Later is one card per purchase**: what was bought, how many payments are done, what is left and the next payment. The top card says "Left to pay". Finished purchases are folded away. The list had one card for each single payment.
+- **A purchase's page** lists its payments in one card. "Paid" is on the next one; the ⋮ menu of the others has "Mark paid", "Change date" and "Mark as not paid" (asks first).
+- **Upcoming**: a payment opens the thing it belongs to (the Pay Later purchase, the card's or loan's history), not a general list. The circle beside a bill or a Pay Later payment marks it paid. With large text the amount goes under the name instead of cutting it.
+- **A payment marked paid by hand, then Tabby's own SMS**: the SMS is attached to that payment instead of paying the next one.
+- The Pay Later screens and form are translated into Arabic.
+
+Tests:
+- `PaymentFinderTest` (which payments are offered, and in what order), `PayLaterSummaryTest` (purchases), `PayLaterAutoMatchTest` (an SMS after "Just mark it paid"), `BillEditTest` (Undo puts the date and the amount back), `UpcomingPaymentsTest` (keys, what can be marked paid), `WhenLabelTest` (`amountFitsBeside`). `MAX_SCREEN_LITERALS` is now 169.
+- In the scratch harness: Bills, Upcoming, Pay Later, a purchase and the form looked at in dark, in Arabic and on a small phone with large text; real taps through Paid → Just mark it paid → Undo on all three screens, the Record dialog, the ⋮ menu and its confirmation.
+
+Not covered by CI:
+- The list of possible payments with a real ledger: whether the right payment comes first.
+- "Record the payment" for a bill: saving the transaction page has to mark the bill paid with that date.
+- The database writes behind "Paid" and Undo (Room needs a phone).

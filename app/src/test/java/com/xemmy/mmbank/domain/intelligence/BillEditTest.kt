@@ -75,4 +75,13 @@ class BillEditTest {
         val before = build(recurrence = null)!!.copy(id = 3)
         assertEquals(before.copy(id = 0), BillEdit.undoPaid(before, null))
     }
+
+    @Test
+    fun `undoing a payment gives back the amount it replaced, unless it was edited since`() {
+        val before = build(amount = "300")!!.copy(id = 3, providerKey = "du", lastPaidMillis = 10L)
+        val paid = before.copy(amount = BigDecimal("312.40"), nextDueDateMillis = 1L, lastPaidMillis = 99L)
+        assertEquals(before, BillEdit.undoPaid(before, paid, BigDecimal("312.4")))
+        val edited = paid.copy(amount = BigDecimal("350"))
+        assertEquals(BigDecimal("350"), BillEdit.undoPaid(before, edited, BigDecimal("312.4")).amount)
+    }
 }

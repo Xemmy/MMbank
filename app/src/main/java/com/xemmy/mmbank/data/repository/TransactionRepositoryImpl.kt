@@ -652,6 +652,8 @@ class TransactionRepositoryImpl(
 
     override suspend fun setBillRef(transactionId: Long, ref: String) = dao.setBillRef(transactionId, ref)
 
+    override suspend fun clearBillRef(transactionId: Long, ref: String) = dao.clearBillRef(transactionId, ref)
+
     override suspend fun setLoanAccount(transactionId: Long, loanAccountId: Long?) = dao.setLoanAccount(transactionId, loanAccountId)
 
     override suspend fun delete(transactionId: Long) {

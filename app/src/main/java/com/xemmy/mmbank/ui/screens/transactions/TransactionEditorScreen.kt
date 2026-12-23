@@ -220,7 +220,7 @@ private fun EditorBody(
                     currency = form.currency, date = form.date, zone = zone, createdAtMillis = System.currentTimeMillis(),
                 )?.let { viewModel.createRepeatBill(it) }
             }
-            if (bill != null) viewModel.markBillPaid(bill.id)
+            if (bill != null) viewModel.markBillPaid(bill.id, form.timestamp(zone))
             // A short confirm tick: the save landed (haptics follow the phone's touch-feedback setting).
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             onClose()

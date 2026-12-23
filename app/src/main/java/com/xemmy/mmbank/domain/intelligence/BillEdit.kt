@@ -54,8 +54,12 @@ object BillEdit {
     /**
      * What to save to take back a "Mark paid" of [before]. A one-off was removed from the list, so it comes
      * back as a new row; a repeating bill gets its due date and last payment back and keeps any other
-     * change made to it since ([now] is the row as it stands).
+     * change made to it since ([now] is the row as it stands). [paidAmount] is the amount paying it wrote on
+     * the bill, taken back too unless it was edited afterwards.
      */
-    fun undoPaid(before: Bill, now: Bill?): Bill =
-        now?.copy(nextDueDateMillis = before.nextDueDateMillis, lastPaidMillis = before.lastPaidMillis) ?: before.copy(id = 0)
+    fun undoPaid(before: Bill, now: Bill?, paidAmount: BigDecimal? = null): Bill {
+        if (now == null) return before.copy(id = 0)
+        val amount = if (paidAmount != null && now.amount.compareTo(paidAmount) == 0) before.amount else now.amount
+        return now.copy(nextDueDateMillis = before.nextDueDateMillis, lastPaidMillis = before.lastPaidMillis, amount = amount)
+    }
 }

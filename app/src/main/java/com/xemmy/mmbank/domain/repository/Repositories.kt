@@ -96,6 +96,8 @@ interface TransactionRepository {
     suspend fun delete(transactionId: Long)
     /** Stores the bill line a provider SMS named on [transactionId] (only when none is stored yet). */
     suspend fun setBillRef(transactionId: Long, ref: String) {}
+    /** Takes [ref] back off [transactionId], when choosing it as a bill's payment is undone. */
+    suspend fun clearBillRef(transactionId: Long, ref: String) {}
     /** Links a loan payment to its LOAN account (null unlinks). */
     suspend fun setLoanAccount(transactionId: Long, loanAccountId: Long?) {}
     /** Multi-select edit: sets spending category on every id in [ids] at once. Returns affected count. */
@@ -369,8 +371,10 @@ interface BillRepository {
      * Marks a bill paid: a recurring bill's due date advances one cycle
      * (see [com.xemmy.mmbank.domain.intelligence.BillAdvancer]); a one-off
      * bill is deleted instead of persisting a paid one-off forever.
+     * [paidAtMillis] is when the money left; [amount] is written on the bill
+     * when what was paid is its new usual amount (a phone or power bill).
      */
-    suspend fun markPaid(billId: Long)
+    suspend fun markPaid(billId: Long, paidAtMillis: Long = System.currentTimeMillis(), amount: BigDecimal? = null)
     suspend fun delete(billId: Long)
 }
 
@@ -556,6 +560,12 @@ interface PayLaterRepository {
      * recording nothing new. Undo then only unmarks it; the captured transaction stays.
      */
     suspend fun matchInstallment(installmentId: Long, transactionId: Long, paidAtMillis: Long)
+
+    /**
+     * Marks an installment paid without recording a transaction, for a payment made outside the app's
+     * accounts. If the provider's message still arrives, [com.xemmy.mmbank.domain.paylater.PayLaterAutoMatch] attaches it.
+     */
+    suspend fun markInstallmentPaid(installmentId: Long, paidAtMillis: Long)
 
     /**
      * The bank's message for a payment already recorded with [pay] arrived: the recorded row(s) go

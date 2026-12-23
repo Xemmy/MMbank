@@ -1,57 +1,63 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
-import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import com.xemmy.mmbank.R
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.PayLaterInstallment
 import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMCard
-import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.screens.paid.PaidDialogHost
+import com.xemmy.mmbank.ui.screens.paid.PaidFlow
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.joinText
-import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
+import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
 import com.xemmy.mmbank.ui.util.stringResource
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.ZoneOffset
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -90,8 +96,8 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
     private fun run(tag: String, block: suspend () -> Unit): Job =
         viewModelScope.launch { runCatching { block() }.onFailure { container.recordError(tag, it) } }
 
-    fun pay(installmentId: Long, fromAccountId: Long, paidAtMillis: Long) =
-        run("PayLaterViewModel.pay") { repo.pay(installmentId, fromAccountId, paidAtMillis) }
+    /** The "Paid" button: which payment was it, and Undo. */
+    val paid = PaidFlow(container, viewModelScope)
 
     fun undo(installmentId: Long) = run("PayLaterViewModel.undo") { repo.undoPayment(installmentId) }
 
@@ -114,10 +120,9 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
 }
 
 /**
- * Pay Later purchases: what is due next, the total still owed, and every upcoming installment
- * grouped by date, each with a Pay (records a real transaction) and Reschedule action.
+ * Pay Later: what is left to pay, then one card per purchase with how far along it is, its next
+ * payment and "Paid". A card opens the purchase with every payment; finished purchases stay folded.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PayLaterScreen(
     onBack: () -> Unit,
@@ -128,96 +133,63 @@ fun PayLaterScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
-    val today = com.xemmy.mmbank.ui.util.rememberCurrentDate(zone)
-    var showHistory by remember { mutableStateOf(false) }
-    var paying by remember { mutableStateOf<PayLaterSummary.Row?>(null) }
-    var rescheduling by remember { mutableStateOf<PayLaterSummary.Row?>(null) }
+    val today = rememberCurrentDate(zone)
+    var showFinished by rememberSaveable { mutableStateOf(false) }
+    val snackbar = rememberUndoSnackbar(viewModel.paid.events)
 
-    val unpaid = remember(state.plans, state.installments) { PayLaterSummary.unpaid(state.plans, state.installments, today, zone) }
-    val history = remember(state.plans, state.installments) { PayLaterSummary.history(state.plans, state.installments, today, zone) }
-    val next = PayLaterSummary.nextDue(unpaid)
-    val totals = PayLaterSummary.totalsByCurrency(unpaid)
-    val shown = if (showHistory) history else unpaid
-    val groups = PayLaterSummary.groupByDate(shown).let { if (showHistory) it.reversed() else it }
+    val unpaid = remember(state.plans, state.installments, today) { PayLaterSummary.unpaid(state.plans, state.installments, today, zone) }
+    val (finished, active) = remember(state.plans, state.installments, today) {
+        PayLaterSummary.purchases(state.plans, state.installments, today, zone).partition { it.finished }
+    }
 
-    MMScaffold(title = "Pay Later", onBack = onBack) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            item(key = "header") {
-                MMCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (next == null) {
-                            Text(stringResource(R.string.pay_later_nothing_due), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                "Add a Pay Later purchase to track what you owe and when it is due.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MMTheme.colors.textSecondary,
-                            )
-                        } else {
-                            Text(
-                                PayLaterSummary.dueLabel(next.daysUntil),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (next.daysUntil < 0) MMTheme.colors.danger else MMTheme.colors.textSecondary,
-                            )
-                            Text(
-                                moneyLabel(next.amount, next.currencyCode, hidden),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            totals.forEach { (currency, total) ->
-                                Text(
-                                    "Total due ${moneyLabel(total, currency, hidden)}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MMTheme.colors.textSecondary,
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                            Button(onClick = onAddPlan) { Text(stringResource(R.string.pay_later_add_plan)) }
-                            MMOutlinedButton(onClick = { showHistory = !showHistory }) {
-                                Text(if (showHistory) "Upcoming" else "View history")
-                            }
+    MMScaffold(
+        title = stringResource(R.string.plan_entry_pay_later),
+        onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = onAddPlan) {
+                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_pay_later))
+            }
+        },
+    ) { padding ->
+        when {
+            !state.loaded -> LoadingState(Modifier.padding(padding))
+            state.plans.isEmpty() -> EmptyState(
+                title = stringResource(R.string.pay_later_empty_title),
+                body = stringResource(R.string.pay_later_empty_body),
+                icon = Icons.Filled.Schedule,
+                modifier = Modifier.padding(padding),
+                actionLabel = stringResource(R.string.cd_add_pay_later),
+                onAction = onAddPlan,
+            )
+            else -> LazyColumn(
+                // "Paid" and its Undo can move a purchase to the top; it has to be seen there.
+                state = rememberTopPinnedListState(active.map { it.plan.id }),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(
+                    start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.fabClearance,
+                ),
+                verticalArrangement = Arrangement.spacedBy(MMSpacing.md),
+            ) {
+                item(key = "left") { LeftToPayCard(unpaid, hidden, today) }
+                items(active, key = { it.plan.id }) { purchase ->
+                    PurchaseCard(
+                        purchase = purchase,
+                        hidden = hidden,
+                        today = today,
+                        onOpen = { onOpenPlan(purchase.plan.id) },
+                        onPaid = { id -> viewModel.paid.askInstallment(id) },
+                    )
+                }
+                if (finished.isNotEmpty()) {
+                    item(key = "finished") {
+                        TextButton(onClick = { showFinished = !showFinished }) {
+                            Text(stringResource(if (showFinished) R.string.pay_later_hide_finished else R.string.pay_later_show_finished))
                         }
                     }
-                }
-            }
-            if (groups.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        when {
-                            !state.loaded -> "Loading…"
-                            showHistory -> "No payments made yet."
-                            else -> "No upcoming payments."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MMTheme.colors.textSecondary,
-                    )
-                }
-            }
-            groups.forEach { (date, rows) ->
-                item(key = "d_${showHistory}_$date") {
-                    Text(
-                        rememberDateText().weekdayDate(date),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                item(key = "c_${showHistory}_$date") {
-                    MMCard(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            rows.forEach { row ->
-                                InstallmentRow(
-                                    row = row,
-                                    hidden = hidden,
-                                    history = showHistory,
-                                    onOpen = { onOpenPlan(row.plan.id) },
-                                    onPay = { paying = row },
-                                    onReschedule = { rescheduling = row },
-                                )
-                            }
+                    if (showFinished) {
+                        items(finished, key = { it.plan.id }) { purchase ->
+                            PurchaseCard(purchase, hidden, today, onOpen = { onOpenPlan(purchase.plan.id) }, onPaid = {})
                         }
                     }
                 }
@@ -225,98 +197,90 @@ fun PayLaterScreen(
         }
     }
 
-    paying?.let { row ->
-        PayDialog(
-            row = row,
-            accounts = state.accounts,
-            onDismiss = { paying = null },
-            onConfirm = { accountId, millis ->
-                viewModel.pay(row.installment.id, accountId, millis)
-                paying = null
-            },
-        )
-    }
-    rescheduling?.let { row ->
-        val pickerState = rememberDatePickerState(
-            initialSelectedDateMillis = row.dueDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
-        )
-        DatePickerDialog(
-            onDismissRequest = { rescheduling = null },
-            confirmButton = {
-                TextButton(onClick = {
-                    pickerState.selectedDateMillis?.let {
-                        val date = Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()
-                        viewModel.reschedule(row.installment.id, PayLaterSchedule.millisOf(date, zone))
-                    }
-                    rescheduling = null
-                }) { Text(stringResource(R.string.pay_later_reschedule)) }
-            },
-            dismissButton = { TextButton(onClick = { rescheduling = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
-        ) { DatePicker(state = pickerState) }
-    }
+    PaidDialogHost(viewModel.paid, onRecordBill = {})
 }
 
+/** Everything still owed, one line per currency, and the next date money is due. */
 @Composable
-private fun InstallmentRow(
-    row: PayLaterSummary.Row,
-    hidden: Boolean,
-    history: Boolean,
-    onOpen: () -> Unit,
-    onPay: () -> Unit,
-    onReschedule: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(row.plan.merchant, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(row.label, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
+private fun LeftToPayCard(unpaid: List<PayLaterSummary.Row>, hidden: Boolean, today: LocalDate) {
+    MMCard(Modifier.fillMaxWidth()) {
+        val next = PayLaterSummary.nextDue(unpaid)
+        if (next == null) {
+            Text(stringResource(R.string.pay_later_nothing_due), style = MaterialTheme.typography.titleMedium, color = MMTheme.colors.textPrimary)
             Text(
-                moneyLabel(row.installment.amount, row.plan.currencyCode, hidden),
+                stringResource(R.string.pay_later_nothing_due_body),
                 style = MaterialTheme.typography.bodyMedium,
+                color = MMTheme.colors.textSecondary,
+            )
+        } else {
+            Text(stringResource(R.string.pay_later_left_to_pay), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+            PayLaterSummary.totalsByCurrency(unpaid).forEach { (currency, total) ->
+                Text(moneyLabel(total, currency, hidden), style = MaterialTheme.typography.headlineMedium, color = MMTheme.colors.textPrimary)
+            }
+            Text(
+                joinText(
+                    listOf(
+                        stringResource(R.string.pay_later_next, moneyLabel(next.amount, next.currencyCode, hidden)),
+                        dueLabel(next.daysUntil, next.dueDate, today, rememberSay()),
+                    ),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (next.daysUntil < 0) MMTheme.colors.danger else MMTheme.colors.textSecondary,
             )
         }
-        if (!history) {
-            TextButton(onClick = onReschedule) { Text(stringResource(R.string.pay_later_reschedule)) }
-            Button(onClick = onPay) { Text(stringResource(R.string.pay_later_detail_pay)) }
-        } else {
-            Text(stringResource(R.string.pay_later_detail_paid), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+    }
+}
+
+@Composable
+private fun PurchaseCard(
+    purchase: PayLaterSummary.Purchase,
+    hidden: Boolean,
+    today: LocalDate,
+    onOpen: () -> Unit,
+    onPaid: (installmentId: Long) -> Unit,
+) {
+    val plan = purchase.plan
+    MMCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+        Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+            Text(plan.merchant, style = MaterialTheme.typography.titleMedium, color = MMTheme.colors.textPrimary)
+            MMProgressBar(progress(purchase), tone = null)
+            Text(progressText(purchase, hidden), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
+            purchase.next?.let { next ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.pay_later_next, moneyLabel(next.installment.amount, plan.currencyCode, hidden)),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MMTheme.colors.textPrimary,
+                        )
+                        Text(
+                            dueLabel(next.daysUntil, next.dueDate, today, rememberSay()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (next.daysUntil < 0) MMTheme.colors.danger else MMTheme.colors.textSecondary,
+                        )
+                    }
+                    FilledTonalButton(onClick = { onPaid(next.installment.id) }) { Text(stringResource(R.string.pay_later_detail_paid)) }
+                }
+            }
         }
     }
 }
 
-/** Pick the account an installment is paid from and the date it was paid; confirming records the transaction. */
+internal fun progress(purchase: PayLaterSummary.Purchase): Float =
+    if (purchase.count == 0) 0f else purchase.paidCount.toFloat() / purchase.count
+
+/** "1 of 4 paid · AED 693.00 left", or "All paid · AED 924.00". */
 @Composable
-internal fun PayDialog(
-    row: PayLaterSummary.Row,
-    accounts: List<Account>,
-    onDismiss: () -> Unit,
-    onConfirm: (accountId: Long, paidAtMillis: Long) -> Unit,
-) {
-    val hidden = LocalHideBalances.current
-    val zone = remember { ZoneId.systemDefault() }
-    var accountId by remember { mutableStateOf(row.plan.payFromAccountId?.takeIf { id -> accounts.any { it.id == id } }) }
-    var date by remember { mutableStateOf(LocalDate.now(zone)) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.pay_later_screen_pay, row.plan.merchant)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    joinText(listOf(row.label, moneyLabel(row.installment.amount, row.plan.currencyCode, hidden))),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                AccountPickField("Pay from", accounts, accountId, allowNone = false, onPick = { accountId = it })
-                DatePickField("Paid on", date, onPick = { date = it })
-            }
+internal fun progressText(purchase: PayLaterSummary.Purchase, hidden: Boolean): String {
+    val code = purchase.plan.currencyCode
+    return joinText(
+        if (purchase.finished) {
+            listOf(stringResource(R.string.pay_later_all_paid), moneyLabel(purchase.plan.totalAmount, code, hidden))
+        } else {
+            listOf(
+                stringResource(R.string.pay_later_progress, purchase.paidCount.toString(), purchase.count.toString()),
+                stringResource(R.string.pay_later_left, moneyLabel(purchase.left, code, hidden)),
+            )
         },
-        confirmButton = {
-            TextButton(
-                enabled = accountId != null,
-                onClick = { accountId?.let { onConfirm(it, PayLaterSchedule.millisOf(date, zone)) } },
-            ) { Text(stringResource(R.string.pay_later_record_payment)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

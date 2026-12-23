@@ -91,7 +91,7 @@ fun PayLaterEditorScreen(
             if (!prefilled && p != null) {
                 merchant = p.merchant; provider = p.provider; note = p.note.orEmpty()
                 payFromId = p.payFromAccountId; payToId = p.payToAccountId
-                currency = p.currencyCode; total = p.totalAmount.toPlainString()
+                currency = p.currencyCode; total = AmountInput.fieldText(p.totalAmount)
                 count = p.installmentCount.toString(); cadence = p.cadence.name
                 sourceTransactionId = p.sourceTransactionId; categoryId = p.categoryId
                 sourceIsInstallment = p.sourceIsInstallment
@@ -99,7 +99,7 @@ fun PayLaterEditorScreen(
         } else if (transactionId != null && !prefilled) {
             viewModel.loadTransaction(transactionId)?.let { tx ->
                 merchant = tx.merchant.orEmpty()
-                total = tx.amount.toPlainString()
+                total = AmountInput.fieldText(tx.amount)
                 currency = tx.currencyCode
                 sourceTransactionId = tx.id
                 categoryId = tx.categoryId
@@ -173,7 +173,7 @@ fun PayLaterEditorScreen(
     }
 
     MMScaffold(
-        title = if (isEdit) "Edit plan" else "New Pay Later plan",
+        title = stringResource(if (isEdit) R.string.pay_later_edit_title else R.string.pay_later_new_title),
         onBack = onClose,
         actions = { TextButton(enabled = valid && !saving, onClick = ::save) { Text(stringResource(R.string.preferences_save)) } },
     ) { padding ->
@@ -217,24 +217,24 @@ fun PayLaterEditorScreen(
                     Column(Modifier.weight(0.6f)) {
                         Text(stringResource(R.string.subscription_manual_ui_repeats), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
                         MMOutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(cadenceValue.name.lowercase().replaceFirstChar(Char::uppercase))
+                            Text(stringResource(cadenceValue.labelRes()))
                         }
                         DropdownMenu(expanded = cadenceOpen, onDismissRequest = { cadenceOpen = false }) {
                             PayLaterCadence.entries.forEach { option ->
                                 DropdownMenuItem(
-                                    text = { Text(option.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                                    text = { Text(stringResource(option.labelRes())) },
                                     onClick = { cadence = option.name; cadenceOpen = false },
                                 )
                             }
                         }
                     }
                 }
-                DatePickField("First payment due", LocalDate.ofEpochDay(firstDueDay), onPick = { firstDueDay = it.toEpochDay() })
+                DatePickField(stringResource(R.string.pay_later_first_due), LocalDate.ofEpochDay(firstDueDay), onPick = { firstDueDay = it.toEpochDay() })
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.pay_later_editor_first_payment_already_paid), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Tabby takes the first payment at checkout",
+                            stringResource(R.string.pay_later_first_paid_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MMTheme.colors.textSecondary,
                         )
@@ -242,8 +242,8 @@ fun PayLaterEditorScreen(
                     Switch(checked = firstPaid, onCheckedChange = { firstPaid = it })
                 }
             }
-            AccountPickField("Pay from", state.accounts, payFromId, allowNone = true, onPick = { payFromId = it })
-            AccountPickField("Provider account (optional)", state.accounts, payToId, allowNone = true, onPick = { payToId = it })
+            AccountPickField(stringResource(R.string.paid_from), state.accounts, payFromId, allowNone = true, onPick = { payFromId = it })
+            AccountPickField(stringResource(R.string.pay_later_pays_off), state.accounts, payToId, allowNone = true, onPick = { payToId = it })
             Text(
                 // The switch below decides it: with "each payment when paid" on, only one payment was counted at checkout.
                 if (sourceTransactionId != null && !sourceIsInstallment) {
@@ -259,7 +259,7 @@ fun PayLaterEditorScreen(
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.pay_later_editor_each_payment_when_paid), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "The linked purchase is only one installment, so the other payments count as spending",
+                            stringResource(R.string.pay_later_each_payment_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MMTheme.colors.textSecondary,
                         )

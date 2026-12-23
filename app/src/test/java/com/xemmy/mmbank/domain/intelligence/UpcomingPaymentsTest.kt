@@ -214,4 +214,20 @@ class UpcomingPaymentsTest {
         assertEquals("another currency", 2, count(bill("Netflix", 4, "56", currency = "USD").copy(recurrence = monthly)))
         assertEquals("another rhythm", 2, count(bill("Netflix", 4, "56").copy(recurrence = com.xemmy.mmbank.domain.model.BillRecurrence.YEARLY)))
     }
+
+    @Test
+    fun `every row knows what it came from and has its own key`() {
+        val plan = PayLaterPlan(id = 8, merchant = "Noon", totalAmount = BigDecimal("200"), currencyCode = "AED", installmentCount = 2, createdAt = 0)
+        val installments = listOf(1, 2).map {
+            PayLaterInstallment(id = 80L + it, planId = 8, number = it, amount = BigDecimal("100"), dueDateMillis = millis(today.plusDays(4)))
+        }
+        val items = UpcomingPayments.build(
+            listOf(bill("Rent", 3).copy(id = 5), bill("Rent", 3).copy(id = 6)), listOf(sub("Netflix", 3).copy(id = 7)), listOf(card("Visa", 20)),
+            today, utc, UpcomingPayments.DEFAULT_HORIZON_DAYS, PayLaterSummary.unpaid(listOf(plan), installments, today, utc),
+        )
+        assertEquals(setOf(5L, 6L, 7L, 1L, 8L), items.map { it.sourceId }.toSet())
+        assertEquals(setOf(81L, 82L), items.mapNotNull { it.installmentId }.toSet())
+        assertEquals(items.size, items.map { it.key }.toSet().size)
+        assertEquals(setOf(Kind.BILL, Kind.PAY_LATER), items.filter { it.canMarkPaid }.map { it.kind }.toSet())
+    }
 }

@@ -26,14 +26,13 @@ class PayLaterSummaryTest {
         )
 
     @Test
-    fun `unpaid rows are ordered by date and carry the payment label`() {
+    fun `unpaid rows are ordered by date`() {
         val plans = listOf(plan(1, "Carrefour"), plan(2, "Noon", count = 3))
         val rows = PayLaterSummary.unpaid(
             plans, listOf(inst(1, 1, 2, 30), inst(2, 2, 1, 9), inst(3, 1, 1, 5, paid = true)), today, utc,
         )
         assertEquals(listOf("Noon", "Carrefour"), rows.map { it.plan.merchant })
-        assertEquals("Payment 1 of 3", rows[0].label)
-        assertEquals("Payment 2 of 4", rows[1].label)
+        assertEquals(listOf(1, 2), rows.map { it.installment.number })
         assertEquals(listOf(9L, 30L), rows.map { it.daysUntil })
     }
 
@@ -73,15 +72,6 @@ class PayLaterSummaryTest {
     }
 
     @Test
-    fun `rows group by due date in date order`() {
-        val plans = listOf(plan(1, "Carrefour"), plan(2, "Noon"))
-        val rows = PayLaterSummary.unpaid(plans, listOf(inst(1, 1, 1, 9), inst(2, 2, 1, 9), inst(3, 1, 2, 3)), today, utc)
-        val groups = PayLaterSummary.groupByDate(rows)
-        assertEquals(listOf(today.plusDays(3), today.plusDays(9)), groups.map { it.first })
-        assertEquals(listOf(1, 2), groups.map { it.second.size })
-    }
-
-    @Test
     fun `overdue rows are those due before today and are counted`() {
         val rows = PayLaterSummary.unpaid(listOf(plan(1, "Carrefour")), listOf(inst(1, 1, 1, -3), inst(2, 1, 2, 0), inst(3, 1, 3, 20)), today, utc)
         assertEquals(1, PayLaterSummary.overdue(rows).size)
@@ -89,22 +79,40 @@ class PayLaterSummaryTest {
     }
 
     @Test
-    fun `history lists paid rows most recent first and a plan is finished only when all are paid`() {
-        val plans = listOf(plan(1, "Carrefour"))
-        val installments = listOf(inst(1, 1, 1, -30, paid = true), inst(2, 1, 2, -2, paid = true), inst(3, 1, 3, 20))
-        val history = PayLaterSummary.history(plans, installments, today, utc)
-        assertEquals(listOf(2, 1), history.map { it.installment.number })
-        assertFalse(PayLaterSummary.isFinished(installments))
-        assertTrue(PayLaterSummary.isFinished(installments.map { it.copy(paidAtMillis = 1L) }))
-        assertFalse(PayLaterSummary.isFinished(emptyList()))
+    fun `a purchase knows how far along it is and what is next`() {
+        val installments = listOf(inst(3, 1, 3, 31), inst(1, 1, 1, -30, paid = true), inst(2, 1, 2, 1, amount = "93.50"))
+        val purchase = PayLaterSummary.purchases(listOf(plan(1, "Carrefour")), installments, today, utc).single()
+        assertEquals(listOf(1, 2, 3), purchase.rows.map { it.installment.number })
+        assertEquals(1, purchase.paidCount)
+        assertEquals(3, purchase.count)
+        assertEquals(2L, purchase.next?.installment?.id)
+        assertEquals(0, BigDecimal("193.50").compareTo(purchase.left))
+        assertFalse(purchase.finished)
     }
 
     @Test
-    fun `due labels`() {
-        assertEquals("Due in 9 days", PayLaterSummary.dueLabel(9))
-        assertEquals("Due tomorrow", PayLaterSummary.dueLabel(1))
-        assertEquals("Due today", PayLaterSummary.dueLabel(0))
-        assertEquals("Overdue by 1 day", PayLaterSummary.dueLabel(-1))
-        assertEquals("Overdue by 3 days", PayLaterSummary.dueLabel(-3))
+    fun `the next payment is the earliest due one, even after a later one was moved forward`() {
+        val installments = listOf(inst(1, 1, 1, 20), inst(2, 1, 2, 5))
+        val purchase = PayLaterSummary.purchases(listOf(plan(1, "Carrefour")), installments, today, utc).single()
+        assertEquals(2, purchase.next?.installment?.number)
+    }
+
+    @Test
+    fun `purchases come by next payment, and finished ones last with the latest first`() {
+        val plans = listOf(plan(1, "Old"), plan(2, "Later"), plan(3, "Soon"), plan(4, "Recent"))
+        val installments = listOf(
+            inst(1, 1, 1, -90, paid = true), inst(2, 2, 1, 12), inst(3, 3, 1, -2), inst(4, 4, 1, -5, paid = true),
+        )
+        val purchases = PayLaterSummary.purchases(plans, installments, today, utc)
+        assertEquals(listOf("Soon", "Later", "Recent", "Old"), purchases.map { it.plan.merchant })
+        assertEquals(listOf(false, false, true, true), purchases.map { it.finished })
+        assertNull(purchases.last().next)
+    }
+
+    @Test
+    fun `a plan with no payments is listed, not called finished`() {
+        val purchase = PayLaterSummary.purchases(listOf(plan(1, "Empty")), emptyList(), today, utc).single()
+        assertFalse(purchase.finished)
+        assertNull(purchase.next)
     }
 }

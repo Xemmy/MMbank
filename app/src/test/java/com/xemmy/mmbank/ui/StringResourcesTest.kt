@@ -273,7 +273,7 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 178
+        const val MAX_SCREEN_LITERALS = 169
 
         private val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[sd]""")
 

@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.bills
 
 import com.xemmy.mmbank.ui.designsystem.MMCard
-import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.recurrenceLabelRes
@@ -69,10 +68,9 @@ import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.theme.MMTheme
 import java.math.BigDecimal
 import java.time.LocalDate
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
@@ -83,8 +81,9 @@ import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MoneyField
+import com.xemmy.mmbank.ui.screens.paid.PaidDialogHost
+import com.xemmy.mmbank.ui.screens.paid.PaidFlow
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
-import com.xemmy.mmbank.ui.util.UndoEvent
 import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -124,7 +123,10 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BillsUiState())
 
     init {
-        refreshDetection()
+        // Paying a bill can change its payment history (and the ledger), so both are read again with the bills.
+        viewModelScope.launch {
+            container.billRepository.observeAll().catch { container.recordError("BillsViewModel.bills", it) }.collect { refreshDetection() }
+        }
     }
 
     private fun refreshDetection() {
@@ -185,10 +187,8 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    private val _events = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
-
-    /** "Rent marked paid", with Undo. */
-    val events: SharedFlow<UndoEvent> = _events
+    /** The "Paid" button: which payment was it, and Undo. */
+    val paid = PaidFlow(container, viewModelScope)
 
     /** Attaches an earlier number-less payment to [bill]'s line so it counts in the bill's history. Spending totals are unchanged. */
     fun attachPayment(bill: Bill, tx: com.xemmy.mmbank.domain.model.Transaction) {
@@ -200,41 +200,6 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
                 container.billRepository.save(bill.copy(lastPaidMillis = latest))
             }.onFailure { container.recordError("BillsViewModel.attachPayment", it) }
             refreshDetection()
-        }
-    }
-
-    /** One "Mark paid" per bill cycle: a double tap used to advance the bill two months. */
-    private val paidCycles = com.xemmy.mmbank.util.WriteOnce<Pair<Long, Long>>()
-
-    fun markPaid(billId: Long) {
-        viewModelScope.launch {
-            val before = runCatching { container.billRepository.observeAll().first().firstOrNull { it.id == billId } }
-                .getOrNull() ?: return@launch
-            val key = billId to before.nextDueDateMillis
-            if (!paidCycles.claim(key)) return@launch
-            runCatching { container.billRepository.markPaid(billId) }
-                .onSuccess {
-                    val message = if (before.recurrence == null) {
-                        container.say("bills_paid_removed", "%1\$s is paid and off your list", before.name)
-                    } else {
-                        container.say("bills_paid", "%1\$s is marked paid", before.name)
-                    }
-                    _events.tryEmit(UndoEvent(message) { undoPaid(before, key) })
-                }
-                .onFailure {
-                    paidCycles.release(key)
-                    container.recordError("BillsViewModel.markPaid", it)
-                }
-        }
-    }
-
-    private fun undoPaid(before: Bill, key: Pair<Long, Long>) {
-        viewModelScope.launch {
-            runCatching {
-                val now = container.billRepository.observeAll().first().firstOrNull { it.id == before.id }
-                container.billRepository.save(BillEdit.undoPaid(before, now))
-                paidCycles.release(key)
-            }.onFailure { container.recordError("BillsViewModel.undoPaid", it) }
         }
     }
 
@@ -262,7 +227,7 @@ fun BillsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Bill?>(null) }
-    val snackbar = rememberUndoSnackbar(viewModel.events)
+    val snackbar = rememberUndoSnackbar(viewModel.paid.events)
     var historyFor by remember { mutableStateOf<Bill?>(null) }
 
     MMScaffold(
@@ -317,8 +282,7 @@ fun BillsScreen(
                     BillRow(
                         bill = bill,
                         onOpen = { historyFor = bill },
-                        onMarkPaid = { viewModel.markPaid(bill.id) },
-                        onLogPayment = { onLogPayment(bill.id) },
+                        onPaid = { viewModel.paid.askBill(bill.id) },
                         onEdit = { editing = bill },
                         onDelete = { viewModel.delete(bill.id) },
                     )
@@ -352,6 +316,7 @@ fun BillsScreen(
         }
     }
 
+    PaidDialogHost(viewModel.paid, onRecordBill = onLogPayment)
     historyFor?.let { shown ->
         // Re-read the bill so the dialog follows saves made while it is open.
         val live = state.bills.firstOrNull { it.id == shown.id } ?: shown
@@ -383,8 +348,7 @@ fun BillsScreen(
 private fun BillRow(
     bill: Bill,
     onOpen: () -> Unit,
-    onMarkPaid: () -> Unit,
-    onLogPayment: () -> Unit,
+    onPaid: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -461,10 +425,7 @@ private fun BillRow(
                     color = MMTheme.colors.textSecondary,
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MMOutlinedButton(onClick = onLogPayment) { Text(stringResource(R.string.bills_log_payment)) }
-                FilledTonalButton(onClick = onMarkPaid) { Text(stringResource(R.string.bills_mark_paid)) }
-            }
+            FilledTonalButton(onClick = onPaid) { Text(stringResource(R.string.pay_later_detail_paid)) }
         }
     }
 }

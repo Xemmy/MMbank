@@ -44,6 +44,9 @@ object PayLaterAutoMatch {
      * The installment the user already marked paid with "Pay", when [tx] is the bank's message for that
      * same payment: the row "Pay" recorded is then replaced by the real one. [recorded] is each payment
      * row by id; only rows "Pay" itself wrote count, never a captured or already matched one.
+     *
+     * An installment the user only marked paid has no row at all; the message is that payment when it
+     * names the provider ("Tabby"). A purchase at the same shop for the same money is not enough.
      */
     fun matchRecorded(
         plans: List<PayLaterPlan>,
@@ -54,7 +57,8 @@ object PayLaterAutoMatch {
         plansPaidBy(plans, installments, tx).flatMap { plan ->
             installments.filter { it.planId == plan.id && fits(it, tx) && paidAround(it, tx) }
                 .filter { installment ->
-                    val row = installment.paymentTransactionId?.let(recorded::get)
+                    val rowId = installment.paymentTransactionId ?: return@filter namesProvider(plan, tx)
+                    val row = recorded[rowId]
                     row != null && row.id != tx.id && row.source == TransactionSource.MANUAL &&
                         row.matchedRuleName == PayLaterPayment.LABEL
                 }
@@ -64,6 +68,12 @@ object PayLaterAutoMatch {
     /** Whether [installment] was marked paid within a few days of [tx], so its payment row is worth reading. */
     fun paidAround(installment: PayLaterInstallment, tx: Transaction): Boolean =
         installment.paidAtMillis?.let { abs(tx.timestampMillis - it) <= RECORDED_WINDOW_MILLIS } == true
+
+    private fun namesProvider(plan: PayLaterPlan, tx: Transaction): Boolean {
+        val provider = key(plan.provider)
+        return provider.isNotEmpty() &&
+            (key(tx.merchant) == provider || PayLaterProviders.providerOf(tx.merchant, tx.rawMessage, tx.sender)?.let(::key) == provider)
+    }
 
     private fun fits(installment: PayLaterInstallment, tx: Transaction): Boolean {
         val expected = installment.amount.toDouble()

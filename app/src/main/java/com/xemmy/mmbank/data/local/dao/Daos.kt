@@ -162,6 +162,9 @@ interface TransactionDao {
     @Query("UPDATE transactions SET billRef = :ref WHERE id = :id AND billRef IS NULL")
     suspend fun setBillRef(id: Long, ref: String)
 
+    @Query("UPDATE transactions SET billRef = NULL WHERE id = :id AND billRef = :ref")
+    suspend fun clearBillRef(id: Long, ref: String)
+
     /**
      * A merged duplicate's card fills in what the kept row lacked: a Tabby receipt (no card)
      * that arrived before the bank's charge takes the bank's account and card ending, so the
@@ -913,10 +916,6 @@ interface BillDao {
 
     @Query("UPDATE bills SET nextDueDateMillis = :nextDueDateMillis WHERE id = :id")
     suspend fun updateNextDueDate(id: Long, nextDueDateMillis: Long)
-
-    /** "Mark paid": the next due date and when it was paid, together. */
-    @Query("UPDATE bills SET nextDueDateMillis = :nextDueDateMillis, lastPaidMillis = :paidAtMillis WHERE id = :id")
-    suspend fun markPaid(id: Long, nextDueDateMillis: Long, paidAtMillis: Long)
 
     @Query("DELETE FROM bills WHERE id = :id")
     suspend fun delete(id: Long)

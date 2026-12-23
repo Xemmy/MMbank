@@ -68,7 +68,7 @@ object LoanSchedule {
                 month = month.plusMonths(1)
                 date = dayOf(month)
             }
-            UpcomingPayments.LoanDue(loan.name, amount, loan.currencyCode, date)
+            UpcomingPayments.LoanDue(loan.name, amount, loan.currencyCode, date, accountId = loan.id)
         }
         .sortedBy { it.dueDate }
 
