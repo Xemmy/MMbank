@@ -6199,3 +6199,5 @@ Tests:
 Not covered by CI:
 - Colours, outlines and the keyboard on a real phone, in all four palettes; blur behind dialogs (Android 12+, and with battery saver on); the quick-add sheet from the launcher shortcut, which the harness does not draw.
 - Arabic still scrambles dates and amounts inside a line; that is older than this release and is next (0.185.2).
+
+CI: run 51262513880 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
