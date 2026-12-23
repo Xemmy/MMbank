@@ -2,8 +2,9 @@ package com.xemmy.mmbank.ui.screens.subscriptions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
 import com.xemmy.mmbank.ui.util.stringResource
-import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.Repeat
@@ -58,6 +58,7 @@ import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.rememberDateText
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -84,9 +85,6 @@ data class SubscriptionsUiState(
 
 class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() {
 
-    /** A message with an Undo action, shown as a snackbar. */
-    class UndoEvent(val message: String, val undo: (() -> Unit)?)
-
     private val _events = kotlinx.coroutines.flow.MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
     val events: kotlinx.coroutines.flow.SharedFlow<UndoEvent> = _events
 
@@ -109,7 +107,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         val now = System.currentTimeMillis()
         if (now - lastAutoScanMillis > AUTO_SCAN_INTERVAL_MILLIS) {
             lastAutoScanMillis = now
-            scan()
+            scan(announce = false)
         }
     }
 
@@ -151,7 +149,8 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         @Volatile var lastAutoScanMillis = 0L
     }
 
-    fun scan() {
+    /** [announce] false: the check on opening the screen, which speaks only when a subscription came or went. */
+    fun scan(announce: Boolean = true) {
         if (scanning.value) return
         viewModelScope.launch {
             scanning.value = true
@@ -159,7 +158,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
                 val transactions = container.transactionRepository.getAllReal()
                 val counts = container.subscriptionRepository.rescan(transactions)
                 lastResult.value = counts
-                _events.tryEmit(UndoEvent(scanMessage(counts), null))
+                if (announce || counts.changedTheList) _events.tryEmit(UndoEvent(scanMessage(counts), null))
             }.onFailure { container.recordError("SubscriptionsViewModel.scan", it) }
             hasScannedOnce.value = true
             scanning.value = false
@@ -309,13 +308,23 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         }
     }
 
-    /** Removes a row and its links, with an Undo that puts both back. */
+    /**
+     * Removes a row, with an Undo that puts it back. A row whose charges a scan would find again is
+     * kept among the dismissed ones instead of deleted, or it returned minutes later
+     * ([com.xemmy.mmbank.domain.intelligence.SubscriptionRescan.wouldComeBack]).
+     */
     fun deleteSubscription(subscription: Subscription) {
         viewModelScope.launch {
             runCatching {
                 val repository = container.subscriptionRepository
-                val snapshot = SubscriptionSnapshot.of(subscription, repository.links())
-                repository.delete(subscription.id)
+                val links = repository.links()
+                val snapshot = SubscriptionSnapshot.of(subscription, links)
+                val ledger = container.transactionRepository.getAllReal()
+                if (com.xemmy.mmbank.domain.intelligence.SubscriptionRescan.wouldComeBack(subscription, links, ledger)) {
+                    repository.dismiss(subscription.id)
+                } else {
+                    repository.delete(subscription.id)
+                }
                 _events.tryEmit(
                     UndoEvent("Removed ${subscription.merchant}") {
                         viewModelScope.launch {
@@ -398,21 +407,7 @@ fun SubscriptionsScreen(
     var addOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Subscription?>(null) }
     var dismissedOpen by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { androidx.compose.material3.SnackbarHostState() }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        // collectLatest: a newer message replaces the one on screen. A snackbar with an action
-        // label defaults to Indefinite in Material 3, so it never timed out and every later
-        // message queued behind it; it now lasts Long and can be closed with ✕.
-        viewModel.events.collectLatest { event ->
-            val result = snackbarHostState.showSnackbar(
-                message = event.message,
-                actionLabel = if (event.undo != null) "Undo" else null,
-                withDismissAction = event.undo != null,
-                duration = androidx.compose.material3.SnackbarDuration.Long,
-            )
-            if (result == androidx.compose.material3.SnackbarResult.ActionPerformed) event.undo?.invoke()
-        }
-    }
+    val snackbarHostState = rememberUndoSnackbar(viewModel.events)
     var chooserOpen by remember { mutableStateOf(false) }
     val pickable by viewModel.pickable.collectAsStateWithLifecycle()
     val verdicts by viewModel.verdicts.collectAsStateWithLifecycle()
@@ -493,7 +488,7 @@ fun SubscriptionsScreen(
             if (state.scanning) {
                 CircularProgressIndicator(modifier = Modifier.padding(end = 12.dp).size(24.dp))
             } else {
-                IconButton(onClick = viewModel::scan) {
+                IconButton(onClick = { viewModel.scan() }) {
                     Icon(Icons.Filled.Autorenew, contentDescription = stringResource(R.string.cd_scan_for_subscriptions))
                 }
             }
@@ -527,8 +522,26 @@ fun SubscriptionsScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item(key = "summary") { SummaryCard(state.subscriptions, state.hideBalances) }
                 val groups = SubscriptionGroups.group(state.subscriptions, LocalDate.now())
+                item(key = "summary") { SummaryCard(groups.running, state.hideBalances) }
+                if (groups.stopped.isNotEmpty()) {
+                    item(key = "h-stopped") {
+                        Text(
+                            stringResource(R.string.subscriptions_did_this_stop),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                        Text(
+                            stringResource(R.string.subscriptions_did_this_stop_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    items(groups.stopped, key = { it.id }) { subscription ->
+                        SubscriptionRow(subscription, state.hideBalances, stopped = true, onClick = { viewModel.openCharges(subscription) })
+                    }
+                }
                 listOf("Overdue" to groups.overdue, "Due this week" to groups.thisWeek, "Later" to groups.later)
                     .filter { it.second.isNotEmpty() }
                     .forEach { (label, rows) ->
@@ -614,7 +627,12 @@ private fun DismissedRow(subscription: Subscription, onRestore: () -> Unit) {
 }
 
 @Composable
-private fun SubscriptionRow(subscription: Subscription, hidden: Boolean, onClick: () -> Unit) {
+private fun SubscriptionRow(subscription: Subscription, hidden: Boolean, stopped: Boolean = false, onClick: () -> Unit) {
+    val renewal = if (stopped) {
+        stringResource(R.string.subscriptions_last_charged, rememberDateText().short(subscription.lastSeenMillis))
+    } else {
+        renewalLabel(subscription.nextDueDateMillis)
+    }
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Row(
             Modifier
@@ -634,7 +652,7 @@ private fun SubscriptionRow(subscription: Subscription, hidden: Boolean, onClick
                 Text(subscription.merchant, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
                     "${cadenceLabel(subscription.cadence)}${if (subscription.lines > 1) " ×${subscription.lines}" else ""} · " +
-                        "${renewalLabel(subscription.nextDueDateMillis)} · ${if (subscription.isManual) "Yours" else "Detected"}",
+                        "$renewal · ${if (subscription.isManual) "Yours" else "Detected"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

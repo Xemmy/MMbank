@@ -684,6 +684,13 @@ class PayLaterRepositoryImpl(
         }
     }
 
+    override suspend fun replaceRecordedPayment(installmentId: Long, transactionId: Long, paidAtMillis: Long) {
+        database.withTransaction {
+            undoPayment(installmentId)
+            matchInstallment(installmentId, transactionId, paidAtMillis)
+        }
+    }
+
     override suspend fun undoPayment(installmentId: Long) {
         val installment = dao.getInstallment(installmentId)?.toDomain() ?: return
         if (!installment.isPaid) return

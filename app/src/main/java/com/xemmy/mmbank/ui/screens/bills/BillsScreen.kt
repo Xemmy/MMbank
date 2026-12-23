@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.bills
 
-import androidx.compose.ui.platform.LocalContext
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.theme.MMSpacing
@@ -14,6 +13,9 @@ import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,7 +27,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.AlertDialog
@@ -37,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +48,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -54,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.intelligence.BillDetector
+import com.xemmy.mmbank.domain.intelligence.BillEdit
 import com.xemmy.mmbank.domain.intelligence.BillHistory
 import com.xemmy.mmbank.domain.intelligence.BillReminders
 import com.xemmy.mmbank.domain.model.Bill
@@ -62,18 +67,29 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.util.cardDueWhen
 import java.math.BigDecimal
-import java.util.concurrent.TimeUnit
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.MoneyField
+import com.xemmy.mmbank.ui.screens.paylater.DatePickField
+import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.dueLabel
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
+import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
 
 data class BillsUiState(
     val bills: List<Bill> = emptyList(),
@@ -84,6 +100,8 @@ data class BillsUiState(
     val duplicateCount: Int = 0,
     /** Real transactions, for each bill's payment history. */
     val ledger: List<com.xemmy.mmbank.domain.model.Transaction> = emptyList(),
+    /** False until the bills were read once, so an empty list is not mistaken for "no bills". */
+    val loaded: Boolean = false,
 )
 
 class BillsViewModel(private val container: AppContainer) : ViewModel() {
@@ -101,6 +119,7 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
             suggestions = found.filter { d -> d.id !in hidden && bills.none { BillDetector.tracks(it, d) } },
             duplicateCount = dups.size,
             ledger = ledger,
+            loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BillsUiState())
 
@@ -147,28 +166,29 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
         notBills.value = next
     }
 
-    fun addBill(name: String, amount: BigDecimal, dueInDays: Long, recurrence: BillRecurrence?) {
-        val clean = name.trim()
-        if (clean.isEmpty() || amount.signum() <= 0) return
+    /** Saves the bill form: a new bill, or the changes to [existing] (see [BillEdit.build]). */
+    fun saveBill(existing: Bill?, name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?) {
         viewModelScope.launch {
             runCatching {
-                val now = System.currentTimeMillis()
-                val due = now + dueInDays * TimeUnit.DAYS.toMillis(1)
-                container.billRepository.save(
-                    Bill(
-                        name = clean,
-                        amount = amount,
-                        currencyCode = container.preferences.defaultCurrency,
-                        recurrence = recurrence,
-                        nextDueDateMillis = due,
-                        createdAt = now,
-                        dueDayAnchor = java.time.Instant.ofEpochMilli(due)
-                            .atZone(java.time.ZoneId.systemDefault()).dayOfMonth,
-                    )
-                )
-            }.onFailure { container.recordError("BillsViewModel.addBill", it) }
+                // The row as it is now: a payment may have moved it on while the form was open.
+                val current = existing?.let { e -> container.billRepository.observeAll().first().firstOrNull { it.id == e.id } ?: return@launch }
+                BillEdit.build(
+                    existing = current,
+                    name = name,
+                    amount = amount,
+                    due = due,
+                    recurrence = recurrence,
+                    currency = container.preferences.defaultCurrency,
+                    nowMillis = System.currentTimeMillis(),
+                )?.let { container.billRepository.save(it) }
+            }.onFailure { container.recordError("BillsViewModel.saveBill", it) }
         }
     }
+
+    private val _events = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
+
+    /** "Rent marked paid", with Undo. */
+    val events: SharedFlow<UndoEvent> = _events
 
     /** Attaches an earlier number-less payment to [bill]'s line so it counts in the bill's history. Spending totals are unchanged. */
     fun attachPayment(bill: Bill, tx: com.xemmy.mmbank.domain.model.Transaction) {
@@ -188,15 +208,33 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun markPaid(billId: Long) {
         viewModelScope.launch {
-            val due = runCatching { container.billRepository.observeAll().first().firstOrNull { it.id == billId }?.nextDueDateMillis }
+            val before = runCatching { container.billRepository.observeAll().first().firstOrNull { it.id == billId } }
                 .getOrNull() ?: return@launch
-            val key = billId to due
+            val key = billId to before.nextDueDateMillis
             if (!paidCycles.claim(key)) return@launch
             runCatching { container.billRepository.markPaid(billId) }
+                .onSuccess {
+                    val message = if (before.recurrence == null) {
+                        container.say("bills_paid_removed", "%1\$s is paid and off your list", before.name)
+                    } else {
+                        container.say("bills_paid", "%1\$s is marked paid", before.name)
+                    }
+                    _events.tryEmit(UndoEvent(message) { undoPaid(before, key) })
+                }
                 .onFailure {
                     paidCycles.release(key)
                     container.recordError("BillsViewModel.markPaid", it)
                 }
+        }
+    }
+
+    private fun undoPaid(before: Bill, key: Pair<Long, Long>) {
+        viewModelScope.launch {
+            runCatching {
+                val now = container.billRepository.observeAll().first().firstOrNull { it.id == before.id }
+                container.billRepository.save(BillEdit.undoPaid(before, now))
+                paidCycles.release(key)
+            }.onFailure { container.recordError("BillsViewModel.undoPaid", it) }
         }
     }
 
@@ -209,10 +247,9 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
 }
 
 /**
- * Upcoming Bills: manually tracked bills (rent, EMI, variable-amount
- * utilities, one-off payments) that [com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine]
- * can't detect on its own, each with a due date and an opt-in reminder
- * (Settings -> Preferences).
+ * Bills: rent, EMI, utilities and one-off payments, each with a due date and an opt-in reminder
+ * (Settings -> Notifications). The user's own bills come first; providers found in the ledger are
+ * suggested underneath.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -224,29 +261,35 @@ fun BillsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Bill?>(null) }
+    val snackbar = rememberUndoSnackbar(viewModel.events)
     var historyFor by remember { mutableStateOf<Bill?>(null) }
 
     MMScaffold(
-        title = "Upcoming bills",
+        title = stringResource(R.string.plan_entry_bills),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(onClick = { addOpen = true }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_bill))
             }
         },
     ) { padding ->
-        if (state.bills.isEmpty() && state.suggestions.isEmpty() && state.duplicateCount == 0) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text(
-                    "No bills tracked yet. Tap + to add rent, an EMI, a variable-amount " +
-                        "utility, or any one-off payment worth a reminder.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(24.dp),
-                )
-            }
+        if (!state.loaded) {
+            LoadingState(Modifier.padding(padding))
+        } else if (state.bills.isEmpty() && state.suggestions.isEmpty() && state.duplicateCount == 0) {
+            EmptyState(
+                title = stringResource(R.string.bills_empty_title),
+                body = stringResource(R.string.bills_empty_body),
+                icon = Icons.Filled.Receipt,
+                modifier = Modifier.padding(padding),
+                actionLabel = stringResource(R.string.cd_add_bill),
+                onAction = { addOpen = true },
+            )
         } else {
             LazyColumn(
+                // A bill brought back by Undo at the top of the list has to be seen, not scrolled past.
+                state = rememberTopPinnedListState(state.duplicateCount > 0, state.bills.map { it.id }),
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -256,12 +299,12 @@ fun BillsScreen(
                         MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                             Column(Modifier.padding(16.dp)) {
                                 Text(
-                                    "${state.duplicateCount} bill payments were recorded twice (bank SMS + provider SMS)",
+                                    pluralStringResource(R.plurals.bills_recorded_twice, state.duplicateCount, state.duplicateCount.toString()),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                                 Text(
-                                    "Merging deletes the second copy, so your spending stops counting them twice. The line number is kept.",
+                                    stringResource(R.string.bills_merge_body),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MMTheme.colors.textSecondary,
                                 )
@@ -270,18 +313,30 @@ fun BillsScreen(
                         }
                     }
                 }
+                items(state.bills, key = { it.id }) { bill ->
+                    BillRow(
+                        bill = bill,
+                        onOpen = { historyFor = bill },
+                        onMarkPaid = { viewModel.markPaid(bill.id) },
+                        onLogPayment = { onLogPayment(bill.id) },
+                        onEdit = { editing = bill },
+                        onDelete = { viewModel.delete(bill.id) },
+                    )
+                }
                 if (state.suggestions.isNotEmpty()) {
                     item(key = "suggested-header") {
-                        Text(
-                            "Suggested bills",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            "Paid most months. Track one and its payment SMS will mark it paid automatically, whatever the amount or day.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Column(Modifier.padding(top = 8.dp)) {
+                            Text(
+                                stringResource(R.string.bills_suggested),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.semantics { heading() },
+                            )
+                            Text(
+                                stringResource(R.string.bills_suggested_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MMTheme.colors.textSecondary,
+                            )
+                        }
                     }
                     items(state.suggestions, key = { "s-${it.id}" }) { suggestion ->
                         SuggestedBillRow(
@@ -292,25 +347,6 @@ fun BillsScreen(
                             onNotABill = { viewModel.notABill(suggestion) },
                         )
                     }
-                    if (state.bills.isNotEmpty()) {
-                        item(key = "tracked-header") {
-                            Text(
-                                "Your bills",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
-                    }
-                }
-                items(state.bills, key = { it.id }) { bill ->
-                    BillRow(
-                        bill = bill,
-                        onOpen = { historyFor = bill },
-                        onMarkPaid = { viewModel.markPaid(bill.id) },
-                        onLogPayment = { onLogPayment(bill.id) },
-                        onDelete = { viewModel.delete(bill.id) },
-                    )
                 }
             }
         }
@@ -328,20 +364,30 @@ fun BillsScreen(
         )
     }
 
-    if (addOpen) {
-        AddBillDialog(
-            currency = state.currency,
-            onDismiss = { addOpen = false },
-            onAdd = { name, amount, dueInDays, recurrence ->
-                viewModel.addBill(name, amount, dueInDays, recurrence)
+    if (addOpen || editing != null) {
+        val bill = editing
+        BillDialog(
+            existing = bill,
+            currency = bill?.currencyCode ?: state.currency,
+            onDismiss = { addOpen = false; editing = null },
+            onSave = { name, amount, due, recurrence ->
+                viewModel.saveBill(bill, name, amount, due, recurrence)
                 addOpen = false
+                editing = null
             },
         )
     }
 }
 
 @Composable
-private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLogPayment: () -> Unit, onDelete: () -> Unit) {
+private fun BillRow(
+    bill: Bill,
+    onOpen: () -> Unit,
+    onMarkPaid: () -> Unit,
+    onLogPayment: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
     var confirming by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     if (confirming) {
@@ -378,6 +424,7 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                         Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_for, bill.name))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.bills_edit_bill)) }, onClick = { menu = false; onEdit() })
                         DropdownMenuItem(text = { Text(stringResource(R.string.bills_delete_bill_2)) }, onClick = { menu = false; confirming = true })
                     }
                 }
@@ -390,10 +437,14 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
+                dueLabel(days, BillEdit.dueDate(bill), today, rememberSay()),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (days < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
+            )
+            Text(
                 joinText(
                     listOfNotNull(
                         stringResource(recurrenceLabelRes(bill.recurrence)),
-                        LocalContext.current.cardDueWhen(days),
                         stringResource(R.string.bills_usual_amount).takeIf { bill.providerKey != null },
                     ),
                 ),
@@ -410,7 +461,7 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                     color = MMTheme.colors.textSecondary,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MMOutlinedButton(onClick = onLogPayment) { Text(stringResource(R.string.bills_log_payment)) }
                 FilledTonalButton(onClick = onMarkPaid) { Text(stringResource(R.string.bills_mark_paid)) }
             }
@@ -453,7 +504,7 @@ private fun BillHistoryDialog(
                         Text(stringResource(R.string.bills_earlier_payments_to_add), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(top = 8.dp))
                         Text(
-                            "Bank SMS with no line number. Tap Add to count one for this line. Your spending totals do not change.",
+                            stringResource(R.string.bills_candidates_body),
                             style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary,
                         )
                     }
@@ -476,68 +527,52 @@ private fun BillHistoryDialog(
     )
 }
 
+/** The bill form, for a new bill or [existing]. */
 @Composable
-private fun AddBillDialog(
+private fun BillDialog(
+    existing: Bill?,
     currency: String,
     onDismiss: () -> Unit,
-    onAdd: (name: String, amount: BigDecimal, dueInDays: Long, recurrence: BillRecurrence?) -> Unit,
+    onSave: (name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?) -> Unit,
 ) {
-    var name by remember { mutableStateOf("") }
-    var amount by remember { mutableStateOf("") }
-    var dueInDays by remember { mutableStateOf("7") }
-    var recurrence by remember { mutableStateOf<BillRecurrence?>(BillRecurrence.MONTHLY) }
-    var expanded by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf(existing?.name.orEmpty()) }
+    var amount by remember { mutableStateOf(existing?.let { AmountInput.fieldText(it.amount) }.orEmpty()) }
+    var due by remember { mutableStateOf(existing?.let { BillEdit.dueDate(it) } ?: LocalDate.now().plusWeeks(1)) }
+    var recurrence by remember { mutableStateOf(if (existing != null) existing.recurrence else BillRecurrence.MONTHLY) }
     val amountValue = parseMoneyInput(amount)
-    val dueInDaysValue = AmountInput.wholeNumber(dueInDays)?.toLong()
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.bills_new_bill)) },
+        title = { Text(stringResource(if (existing == null) R.string.bills_new_bill else R.string.bills_edit_bill)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.categories_and_people_name)) },
                     singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                MoneyField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text(stringResource(R.string.bills_screen_amount, currency)) },
-                    singleLine = true,
+                    label = stringResource(R.string.bills_amount),
+                    currencyCode = currency,
+                    maxFractionDigits = 3,
                 )
-                OutlinedTextField(
-                    value = dueInDays,
-                    onValueChange = { dueInDays = it },
-                    label = { Text(stringResource(R.string.bills_due_in_how_many_days)) },
-                    singleLine = true,
-                )
-                Box {
-                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                recurrence?.let { "Repeats: ${it.name.lowercase().replaceFirstChar(Char::uppercase)}" }
-                                    ?: "One-off (doesn't repeat)",
-                                modifier = Modifier.weight(1f),
-                            )
-                            IconButton(onClick = { expanded = true }) {
-                                Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.cd_choose_recurrence))
-                            }
-                        }
-                    }
-                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.bills_one_off_doesn_t_repeat)) },
-                            onClick = { recurrence = null; expanded = false },
-                        )
-                        BillRecurrence.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.name.lowercase().replaceFirstChar(Char::uppercase)) },
-                                onClick = { recurrence = option; expanded = false },
+                DatePickField(stringResource(R.string.bills_due_date), due, onPick = { due = it })
+                Column {
+                    Text(
+                        stringResource(R.string.bills_repeats),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MMTheme.colors.textSecondary,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                        (BillRecurrence.entries + null).forEach { option ->
+                            MMFilterChip(
+                                label = stringResource(recurrenceLabelRes(option)),
+                                selected = recurrence == option,
+                                onClick = { recurrence = option },
                             )
                         }
                     }
@@ -546,12 +581,9 @@ private fun AddBillDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = name.isNotBlank() && amountValue != null && amountValue.signum() > 0 &&
-                    dueInDaysValue != null,
-                onClick = {
-                    onAdd(name, amountValue ?: BigDecimal.ZERO, dueInDaysValue ?: 0L, recurrence)
-                },
-            ) { Text(stringResource(R.string.categories_and_people_add)) }
+                enabled = name.isNotBlank() && amountValue != null && amountValue.signum() > 0,
+                onClick = { amountValue?.let { onSave(name, it, due, recurrence) } },
+            ) { Text(stringResource(if (existing == null) R.string.categories_and_people_add else R.string.preferences_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
@@ -560,39 +592,40 @@ private fun AddBillDialog(
 @Composable
 private fun SuggestedBillRow(suggestion: BillDetector.DetectedBill, otherLine: Boolean, onTrack: () -> Unit, onNotABill: () -> Unit) {
     val hidden = com.xemmy.mmbank.ui.designsystem.LocalHideBalances.current
-    val money = { a: BigDecimal -> com.xemmy.mmbank.ui.designsystem.moneyLabel(a, suggestion.currencyCode, hidden) }
-    val range = if (suggestion.minAmount.compareTo(suggestion.maxAmount) == 0) {
-        money(suggestion.typicalAmount)
+    fun shown(a: BigDecimal) = com.xemmy.mmbank.ui.designsystem.moneyLabel(a, suggestion.currencyCode, hidden)
+    val line = when {
+        suggestion.accountRef != null -> stringResource(R.string.bills_line, suggestion.accountRef)
+        otherLine -> stringResource(R.string.bills_other_line)
+        else -> null
+    }
+    val usual = if (suggestion.minAmount.compareTo(suggestion.maxAmount) == 0) {
+        stringResource(R.string.bills_usually, shown(suggestion.typicalAmount))
     } else {
-        "${money(suggestion.minAmount)}–${money(suggestion.maxAmount)}"
+        stringResource(R.string.bills_usually_between, shown(suggestion.minAmount), shown(suggestion.maxAmount))
     }
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp).fillMaxWidth()) {
             Text(
-                suggestion.displayName + (suggestion.accountRef?.let { " · line …$it" } ?: if (otherLine) " · other line (no number in SMS)" else ""),
+                joinText(listOfNotNull(suggestion.displayName, line)),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                "Usually $range · around the ${ordinal(suggestion.typicalDay)}" +
-                    (if (suggestion.paymentsPerMonth > 1) " · ${suggestion.paymentsPerMonth} payments a month" else ""),
+                joinText(
+                    listOfNotNull(
+                        usual,
+                        stringResource(R.string.bills_around_day, suggestion.typicalDay.toString()),
+                        stringResource(R.string.bills_payments_a_month, suggestion.paymentsPerMonth.toString())
+                            .takeIf { suggestion.paymentsPerMonth > 1 },
+                    ),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
-            Row {
-                TextButton(onClick = onTrack) { Text(stringResource(R.string.bills_track)) }
+            FlowRow(Modifier.padding(top = MMSpacing.sm), horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                FilledTonalButton(onClick = onTrack) { Text(stringResource(R.string.bills_track)) }
                 TextButton(onClick = onNotABill) { Text(stringResource(R.string.bills_not_a_bill)) }
             }
         }
     }
-}
-
-internal fun ordinal(day: Int): String {
-    val suffix = if (day % 100 in 11..13) "th" else when (day % 10) {
-        1 -> "st"
-        2 -> "nd"
-        3 -> "rd"
-        else -> "th"
-    }
-    return "$day$suffix"
 }

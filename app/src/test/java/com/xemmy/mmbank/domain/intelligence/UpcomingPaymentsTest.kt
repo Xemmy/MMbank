@@ -140,7 +140,9 @@ class UpcomingPaymentsTest {
         assertEquals(1, items.size)
         val item = items.single()
         assertEquals(Kind.PAY_LATER, item.kind)
-        assertEquals("Carrefour · 2 of 4", item.name)
+        assertEquals("Carrefour", item.name)
+        assertEquals(2, item.installment)
+        assertEquals(4, item.installmentCount)
         assertEquals("AED", item.currencyCode)
         assertEquals(9L, item.daysUntil)
     }
@@ -151,7 +153,7 @@ class UpcomingPaymentsTest {
             emptyList(), emptyList(), emptyList(), today, utc, 30L,
             payLater = listOf(payLaterRow(2, 9), payLaterRow(3, 40)),
         )
-        assertEquals(listOf("Carrefour · 2 of 4"), items.map { it.name })
+        assertEquals(listOf(2), items.map { it.installment })
     }
 
     @Test
@@ -189,5 +191,27 @@ class UpcomingPaymentsTest {
         assertEquals(2, names(listOf(sub("Loan payment", 3, "2500")), listOf(loan("900"))).size)
         assertEquals(2, names(listOf(sub("Loan payment", 3, "2500")), listOf(loan("2500", "USD"))).size)
         assertEquals(2, names(listOf(sub("Gym", 3, "2500")), listOf(loan("2500"))).size)
+    }
+
+    @Test
+    fun `a subscription that is also a bill is listed once, as the bill`() {
+        fun kinds(bills: List<Bill>, subs: List<Subscription>) = build(bills, subs).map { it.kind }
+        val monthly = com.xemmy.mmbank.domain.model.BillRecurrence.MONTHLY
+        val netflixBill = bill("Netflix", 5, "56").copy(recurrence = monthly)
+        assertEquals(listOf(Kind.BILL), kinds(listOf(netflixBill), listOf(sub("NETFLIX.COM", 4, "55.99"))))
+        // Paid and moved on to next month while the bank's charge is still to be seen: the same money.
+        assertEquals(listOf(Kind.BILL), kinds(listOf(bill("Netflix", 33, "56").copy(recurrence = monthly)), listOf(sub("Netflix", 2, "56"))))
+        // One bill explains one subscription.
+        assertEquals(2, kinds(listOf(netflixBill), listOf(sub("Netflix", 4, "56"), sub("Netflix", 6, "56"))).size)
+    }
+
+    @Test
+    fun `a bill for something else leaves the subscription alone`() {
+        val monthly = com.xemmy.mmbank.domain.model.BillRecurrence.MONTHLY
+        fun count(bill: Bill) = build(listOf(bill), listOf(sub("Netflix", 4, "56"))).size
+        assertEquals("another payee", 2, count(bill("Gym", 4, "56").copy(recurrence = monthly)))
+        assertEquals("another amount", 2, count(bill("Netflix", 4, "80").copy(recurrence = monthly)))
+        assertEquals("another currency", 2, count(bill("Netflix", 4, "56", currency = "USD").copy(recurrence = monthly)))
+        assertEquals("another rhythm", 2, count(bill("Netflix", 4, "56").copy(recurrence = com.xemmy.mmbank.domain.model.BillRecurrence.YEARLY)))
     }
 }

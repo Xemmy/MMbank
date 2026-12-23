@@ -567,6 +567,40 @@ class AppContainer(context: Context) {
     }
 
     /**
+     * Everything about to be paid, in date order ([com.xemmy.mmbank.domain.intelligence.UpcomingPayments]):
+     * the Upcoming screen's list and the line on the Plan tab's card, so the two never disagree.
+     */
+    val upcomingPayments: kotlinx.coroutines.flow.Flow<List<com.xemmy.mmbank.domain.intelligence.UpcomingPayments.Item>> by lazy {
+        val ledger = kotlinx.coroutines.flow.combine(
+            accountRepository.observeActive(),
+            transactionRepository.observeTransactions(),
+            transactionRepository.observeLedgerEntries(),
+            ledgerFxFlow,
+        ) { accounts, transactions, entries, fx ->
+            val today = LocalDate.now()
+            com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today, fx) to
+                com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, transactions, today)
+        }
+        kotlinx.coroutines.flow.combine(
+            billRepository.observeAll(),
+            subscriptionRepository.observeActive(),
+            ledger,
+            payLaterRepository.observePlans(),
+            payLaterRepository.observeInstallments(),
+        ) { bills, subscriptions, (cards, loans), plans, installments ->
+            val today = LocalDate.now()
+            com.xemmy.mmbank.domain.intelligence.UpcomingPayments.build(
+                bills = bills,
+                subscriptions = subscriptions,
+                cards = cards,
+                today = today,
+                payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(plans, installments, today, ZoneId.systemDefault()),
+                loans = loans,
+            )
+        }
+    }
+
+    /**
      * Short one-off messages about something the ledger did on the user's behalf
      * (today: "Filed 12 older transactions. X's balance was kept."). Shown by
      * MainActivity whichever screen is open; a missed one is harmless, the same
@@ -1167,8 +1201,21 @@ class AppContainer(context: Context) {
             runCatching {
                 val plans = payLaterRepository.observePlansReal().first()
                 val installments = payLaterRepository.observeInstallmentsReal().first()
-                com.xemmy.mmbank.domain.paylater.PayLaterAutoMatch.match(plans, installments, transaction)?.let {
-                    payLaterRepository.matchInstallment(it.installment.id, transaction.id, transaction.timestampMillis)
+                val matcher = com.xemmy.mmbank.domain.paylater.PayLaterAutoMatch
+                // Already recorded with "Pay": the bank's message takes that row's place instead of being a second payment.
+                val recordedIds = installments.filter { matcher.paidAround(it, transaction) }.mapNotNull { it.paymentTransactionId }.toSet()
+                val recorded = if (recordedIds.isEmpty()) {
+                    emptyMap()
+                } else {
+                    transactionRepository.getAllReal().filter { it.id in recordedIds }.associateBy { it.id }
+                }
+                val already = matcher.matchRecorded(plans, installments, recorded, transaction)
+                if (already != null) {
+                    payLaterRepository.replaceRecordedPayment(already.installment.id, transaction.id, transaction.timestampMillis)
+                } else {
+                    matcher.match(plans, installments, transaction)?.let {
+                        payLaterRepository.matchInstallment(it.installment.id, transaction.id, transaction.timestampMillis)
+                    }
                 }
             }.onFailure { recordError("AppContainer.matchPayLaterInstallment", it) }
         }

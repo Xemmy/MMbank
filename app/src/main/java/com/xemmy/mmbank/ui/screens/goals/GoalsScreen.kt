@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -43,7 +42,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -54,14 +52,11 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.intelligence.GoalForecaster
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.screens.dashboard.computeDashboardStats
 import com.xemmy.mmbank.ui.util.CurrencyMath
-import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
-import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneySlot
 import com.xemmy.mmbank.ui.designsystem.withMoney
@@ -71,7 +66,6 @@ import com.xemmy.mmbank.ui.motion.motionItem
 import com.xemmy.mmbank.ui.motion.rememberListReveal
 import com.xemmy.mmbank.ui.motion.revealIn
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import java.math.BigDecimal
@@ -88,6 +82,23 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.runtime.rememberUpdatedState
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MoneyField
+import com.xemmy.mmbank.ui.screens.paylater.DatePickField
+import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
+import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
 
 data class GoalsUiState(
     val goals: List<SavingsGoal> = emptyList(),
@@ -96,6 +107,8 @@ data class GoalsUiState(
     val monthSurplus: Double = 0.0,
     /** Months-to-target projection per goal id, paced by the ledger's recent average monthly net savings. */
     val forecastByGoalId: Map<Long, GoalForecaster.Forecast> = emptyMap(),
+    /** False until the goals were read once, so an empty list is not mistaken for "no goals". */
+    val loaded: Boolean = false,
 )
 
 class GoalsViewModel(private val container: AppContainer) : ViewModel() {
@@ -138,23 +151,28 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
             currency = base,
             monthSurplus = (income - expenses).coerceAtLeast(0.0),
             forecastByGoalId = forecastByGoalId,
+            loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalsUiState())
 
-    fun addGoal(title: String, targetAmount: BigDecimal, icon: String, targetDateMillis: Long?) {
+    /** Saves the goal form: a new goal, or the changes to [existing] (what is saved so far stays). */
+    fun saveGoal(existing: SavingsGoal?, title: String, targetAmount: BigDecimal, icon: String, targetDate: LocalDate?) {
         val clean = title.trim()
         if (clean.isEmpty() || targetAmount.signum() <= 0) return
         viewModelScope.launch {
             runCatching {
+                // The row as it is now: money may have been added since the form was opened.
+                val current = existing?.let { e -> uiState.value.goals.firstOrNull { it.id == e.id } ?: e }
+                val millis = targetDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
                 container.savingsGoalRepository.save(
-                    SavingsGoal(
+                    (current ?: SavingsGoal(title = clean, targetAmount = targetAmount)).copy(
                         title = clean,
                         targetAmount = targetAmount,
-                        icon = icon.ifBlank { "🎯" },
-                        targetDateMillis = targetDateMillis,
-                    )
+                        icon = icon.ifBlank { DEFAULT_ICON },
+                        targetDateMillis = millis,
+                    ),
                 )
-            }.onFailure { container.recordError("GoalsViewModel.addGoal", it) }
+            }.onFailure { container.recordError("GoalsViewModel.saveGoal", it) }
         }
     }
 
@@ -163,10 +181,10 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
     /** One event (the goal's title) each time an allocation takes a goal across its target. */
     val goalReached: SharedFlow<String> = _goalReached.asSharedFlow()
 
-    /** Adds [amount] to [goalId]'s progress -- "Auto-Allocate Surplus". */
-    fun allocateSurplus(goalId: Long, amount: BigDecimal) {
-        if (amount.signum() <= 0) return
+    /** Adds [amount] to [goalId]'s progress; a negative amount takes money out, never below zero. */
+    fun moveMoney(goalId: Long, amount: BigDecimal) {
         val before = uiState.value.goals.firstOrNull { it.id == goalId }
+        if (amount.signum() == 0 || (before != null && before.currentAmount + amount < BigDecimal.ZERO)) return
         viewModelScope.launch {
             runCatching { container.savingsGoalRepository.allocate(goalId, amount) }
                 .onSuccess {
@@ -174,22 +192,43 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
                         _goalReached.tryEmit(before.title)
                     }
                 }
-                .onFailure { container.recordError("GoalsViewModel.allocateSurplus", it) }
+                .onFailure { container.recordError("GoalsViewModel.moveMoney", it) }
         }
     }
 
-    fun archive(goalId: Long) {
+    private val _events = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
+
+    /** "Car is archived", with Undo. */
+    val events: SharedFlow<UndoEvent> = _events
+
+    private fun unarchive(goal: SavingsGoal) {
         viewModelScope.launch {
-            runCatching { container.savingsGoalRepository.archive(goalId) }
+            runCatching { container.savingsGoalRepository.save(goal.copy(archived = false)) }
+                .onFailure { container.recordError("GoalsViewModel.unarchive", it) }
+        }
+    }
+
+    fun archive(goal: SavingsGoal) {
+        viewModelScope.launch {
+            runCatching { container.savingsGoalRepository.archive(goal.id) }
+                .onSuccess {
+                    _events.tryEmit(UndoEvent(container.say("goals_archived", "%1\$s is archived", goal.title)) { unarchive(goal) })
+                }
                 .onFailure { container.recordError("GoalsViewModel.archive", it) }
         }
     }
 }
 
+private const val DEFAULT_ICON = "\uD83C\uDFAF"
+
+/** One-tap icons for the goal form; a goal's own older icon is offered too. */
+private val GOAL_ICONS = listOf(
+    DEFAULT_ICON, "\uD83D\uDEDF", "\uD83C\uDFE0", "\uD83D\uDE97", "\u2708\uFE0F", "\uD83C\uDF93", "\uD83D\uDC8D", "\uD83D\uDC76", "\uD83D\uDCBB", "\uD83C\uDF81",
+)
+
 /**
- * Savings Goals & Debt Payoff Tracker: named targets (Emergency Fund,
- * Vacation, Debt Payoff, …) with a progress bar each, plus "Auto-Allocate
- * Surplus" to sweep this month's net surplus into a chosen goal.
+ * Savings goals: a target each, how far along it is, what it takes to be ready in time, and money in or
+ * out by hand. "Surplus this month" is what came in minus what went out so far.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -199,22 +238,25 @@ fun GoalsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<SavingsGoal?>(null) }
+    var moneyFor by remember { mutableStateOf<SavingsGoal?>(null) }
     var allocateOpen by remember { mutableStateOf(false) }
-    val snackbar = remember { SnackbarHostState() }
+    val snackbar = rememberUndoSnackbar(viewModel.events)
     val haptic = LocalHapticFeedback.current
     val celebration = LocalCelebration.current
+    val say by rememberUpdatedState(rememberSay())
     // A goal crossing its target: confetti (Motion Full), a confirm tick and a message TalkBack reads.
     LaunchedEffect(viewModel) {
         viewModel.goalReached.collect { title ->
             haptic.performHapticFeedback(HapticFeedbackType.Confirm)
             celebration.celebrate()
-            snackbar.showSnackbar("\uD83C\uDF89 $title reached!")
+            snackbar.showSnackbar("\uD83C\uDF89 " + say("goals_reached", "%1\$s reached!", title))
         }
     }
     val reveal = rememberListReveal()
 
     MMScaffold(
-        title = "Savings goals",
+        title = stringResource(R.string.plan_entry_goals),
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
@@ -223,65 +265,65 @@ fun GoalsScreen(
             }
         },
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding)) {
-            if (state.monthSurplus > 0.0 && state.goals.isNotEmpty()) {
-                MMCard(Modifier.fillMaxWidth().padding(16.dp), contentPadding = PaddingValues(0.dp)) {
-                    Row(
-                        Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Filled.Savings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.goals_surplus_this_month), style = MaterialTheme.typography.titleSmall)
-                            MoneySentenceText(
-                                withMoney(stringResource(R.string.goals_available, moneySlot(0)), money(state.monthSurplus, state.currency)),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MMTheme.colors.textSecondary,
-                            )
-                        }
-                        TextButton(onClick = { allocateOpen = true }) { Text(stringResource(R.string.goals_allocate)) }
-                    }
+        when {
+            !state.loaded -> LoadingState(Modifier.padding(padding))
+            state.goals.isEmpty() -> EmptyState(
+                title = stringResource(R.string.goals_empty_title),
+                body = stringResource(R.string.goals_empty_body),
+                icon = Icons.Filled.Savings,
+                modifier = Modifier.padding(padding),
+                actionLabel = stringResource(R.string.cd_add_goal),
+                onAction = { addOpen = true },
+            )
+            else -> LazyColumn(
+                Modifier.fillMaxSize().padding(padding),
+                state = rememberTopPinnedListState(state.monthSurplus > 0.0, state.goals.map { it.id }),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = MMSpacing.fabClearance),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (state.monthSurplus > 0.0) {
+                    item(key = "surplus") { SurplusCard(state.monthSurplus, state.currency, onAllocate = { allocateOpen = true }) }
                 }
-            }
-
-            if (state.goals.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        "No savings goals yet. Tap + to add an Emergency Fund, Vacation, " +
-                            "Debt Payoff or any other target.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(24.dp),
-                    )
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    items(state.goals, key = { it.id }) { goal ->
-                        Column(motionItem().revealIn(reveal, goal.id)) {
-                            GoalRow(
-                                goal,
-                                state.currency,
-                                forecast = state.forecastByGoalId[goal.id],
-                                onArchive = { viewModel.archive(goal.id) },
-                            )
-                        }
+                items(state.goals, key = { it.id }) { goal ->
+                    Column(motionItem().revealIn(reveal, goal.id)) {
+                        GoalRow(
+                            goal,
+                            state.currency,
+                            forecast = state.forecastByGoalId[goal.id],
+                            onMoney = { moneyFor = goal },
+                            onEdit = { editing = goal },
+                            onArchive = { viewModel.archive(goal) },
+                        )
                     }
                 }
             }
         }
     }
 
-    if (addOpen) {
-        AddGoalDialog(
+    if (addOpen || editing != null) {
+        val goal = editing
+        GoalDialog(
+            existing = goal,
             currency = state.currency,
-            onDismiss = { addOpen = false },
-            onAdd = { title, target, icon ->
-                viewModel.addGoal(title, target, icon, null)
+            onDismiss = { addOpen = false; editing = null },
+            onSave = { title, target, icon, date ->
+                viewModel.saveGoal(goal, title, target, icon, date)
                 addOpen = false
+                editing = null
+            },
+        )
+    }
+
+    moneyFor?.let { shown ->
+        // Follow the row while the dialog is open, so "take out" is checked against what is really there.
+        val goal = state.goals.firstOrNull { it.id == shown.id } ?: shown
+        GoalMoneyDialog(
+            goal = goal,
+            currency = state.currency,
+            onDismiss = { moneyFor = null },
+            onMove = { amount ->
+                viewModel.moveMoney(goal.id, amount)
+                moneyFor = null
             },
         )
     }
@@ -293,7 +335,7 @@ fun GoalsScreen(
             currency = state.currency,
             onDismiss = { allocateOpen = false },
             onAllocate = { goalId, amount ->
-                viewModel.allocateSurplus(goalId, amount)
+                viewModel.moveMoney(goalId, amount)
                 allocateOpen = false
             },
         )
@@ -301,8 +343,36 @@ fun GoalsScreen(
 }
 
 @Composable
-private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaster.Forecast?, onArchive: () -> Unit) {
+private fun SurplusCard(surplus: Double, currency: String, onAllocate: () -> Unit) {
+    MMCard(contentPadding = PaddingValues(0.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
+            Icon(Icons.Filled.Savings, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.goals_surplus_this_month), style = MaterialTheme.typography.titleSmall)
+                MoneySentenceText(
+                    withMoney(stringResource(R.string.goals_available, moneySlot(0)), money(surplus, currency)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MMTheme.colors.textSecondary,
+                )
+                Spacer(Modifier.height(8.dp))
+                MMOutlinedButton(onClick = onAllocate) { Text(stringResource(R.string.goals_allocate)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GoalRow(
+    goal: SavingsGoal,
+    currency: String,
+    forecast: GoalForecaster.Forecast?,
+    onMoney: () -> Unit,
+    onEdit: () -> Unit,
+    onArchive: () -> Unit,
+) {
     var confirming by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
@@ -312,119 +382,172 @@ private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaste
             dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         )
     }
-    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(16.dp)) {
+    MMCard(contentPadding = PaddingValues(0.dp)) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(goal.icon, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(goal.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    goal.targetDateMillis?.let { millis ->
-                        Text(
-                            stringResource(
-                                R.string.goals_by,
-                                rememberDateText().monthShort(YearMonth.from(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))),
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                IconButton(onClick = { confirming = true }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_archive_goal, goal.title))
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            MMProgressBar(
-                fraction = goal.progressFraction.toFloat(),
-                tone = null,
-                modifier = Modifier.height(8.dp),
-            )
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth()) {
-                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    MoneyText(
-                        amount = goal.currentAmount.toDouble(),
-                        currencyCode = currency,
-                        kind = TransactionKind.TRANSFER,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MMTheme.colors.textPrimary,
-                    )
-                    Text(" ${stringResource(R.string.insights_amount_of)} ", style = MaterialTheme.typography.bodySmall)
-                    MoneyText(
-                        amount = goal.targetAmount.toDouble(),
-                        currencyCode = currency,
-                        kind = TransactionKind.TRANSFER,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MMTheme.colors.textPrimary,
-                    )
-                }
+                Text(goal.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(
                     "${(goal.progressFraction * 100).toInt()}%",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_for, goal.title))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.goals_edit)) }, onClick = { menu = false; onEdit() })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.goals_archive)) }, onClick = { menu = false; confirming = true })
+                    }
+                }
             }
-            forecastText(forecast)?.let { text ->
-                Spacer(Modifier.height(4.dp))
-                Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            MMProgressBar(fraction = goal.progressFraction.toFloat(), tone = null, modifier = Modifier.height(8.dp))
+            Spacer(Modifier.height(8.dp))
+            MoneySentenceText(
+                withMoney(
+                    stringResource(R.string.goals_saved_of, moneySlot(0), moneySlot(1)),
+                    money(goal.currentAmount.toDouble(), currency),
+                    money(goal.targetAmount.toDouble(), currency),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            GoalPace(goal, forecast, currency)
+            MMOutlinedButton(onClick = onMoney, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.goals_add_money)) }
         }
     }
 }
 
-/** Human summary of a [GoalForecaster.Forecast], or null when there's nothing worth showing yet. */
-private fun forecastText(forecast: GoalForecaster.Forecast?): String? {
-    val months = forecast?.monthsToTarget ?: return null
-    return when {
-        months <= 0 -> "Target reached"
-        months == 1 -> "~1 month to go at your current savings pace"
-        else -> "~$months months to go at your current savings pace"
+/**
+ * What it takes to get there. With a target date: the amount a month that meets it. Without one: how long it
+ * takes at the pace of the last months, and only if all of it went to this goal, which the line says.
+ */
+@Composable
+private fun GoalPace(goal: SavingsGoal, forecast: GoalForecaster.Forecast?, currency: String) {
+    val today = rememberCurrentDate()
+    val now = remember(today) { System.currentTimeMillis() }
+    val style = MaterialTheme.typography.bodySmall
+    val color = MMTheme.colors.textSecondary
+    val needed = GoalForecaster.neededPerMonth(goal, now)
+    val byMonth = goal.targetDateMillis?.let {
+        rememberDateText().monthShort(YearMonth.from(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())))
+    }
+    val months = forecast?.monthsToTarget
+    when {
+        goal.currentAmount >= goal.targetAmount -> Text(stringResource(R.string.goals_target_reached), style = style, color = MMTheme.colors.moneyIn)
+        needed != null && byMonth != null -> MoneySentenceText(
+            withMoney(stringResource(R.string.goals_needed, moneySlot(0), byMonth), money(needed.perMonth.toDouble(), currency)),
+            style = style,
+            color = color,
+        )
+        GoalForecaster.isLate(goal, now) && byMonth != null ->
+            Text(stringResource(R.string.goals_late, byMonth), style = style, color = MMTheme.colors.danger)
+        months != null && months > 0 ->
+            Text(pluralStringResource(R.plurals.goals_pace, months, months.toString()), style = style, color = color)
     }
 }
 
+/** The goal form, for a new goal or [existing]. */
 @Composable
-private fun AddGoalDialog(
+private fun GoalDialog(
+    existing: SavingsGoal?,
     currency: String,
     onDismiss: () -> Unit,
-    onAdd: (title: String, target: BigDecimal, icon: String) -> Unit,
+    onSave: (title: String, target: BigDecimal, icon: String, targetDate: LocalDate?) -> Unit,
 ) {
-    var title by remember { mutableStateOf("") }
-    var target by remember { mutableStateOf("") }
-    var icon by remember { mutableStateOf("🎯") }
+    var title by remember { mutableStateOf(existing?.title.orEmpty()) }
+    var target by remember { mutableStateOf(existing?.let { AmountInput.fieldText(it.targetAmount) }.orEmpty()) }
+    var icon by remember { mutableStateOf(existing?.icon ?: DEFAULT_ICON) }
+    var date by remember {
+        mutableStateOf(existing?.targetDateMillis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() })
+    }
+    val icons = remember { (listOfNotNull(existing?.icon) + GOAL_ICONS).distinct() }
     val targetAmount = parseMoneyInput(target)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.goals_new_savings_goal)) },
+        title = { Text(stringResource(if (existing == null) R.string.goals_new_savings_goal else R.string.goals_edit)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = icon,
-                    onValueChange = { icon = it.take(2) },
-                    label = { Text(stringResource(R.string.goals_icon_emoji)) },
-                    singleLine = true,
-                    modifier = Modifier.width(120.dp),
-                )
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.goals_title)) },
                     singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
+                MoneyField(
                     value = target,
                     onValueChange = { target = it },
-                    label = { Text(stringResource(R.string.goals_screen_target_amount, currency)) },
-                    singleLine = true,
+                    label = stringResource(R.string.goals_target),
+                    currencyCode = currency,
+                    maxFractionDigits = 3,
                 )
+                val picked = date
+                if (picked == null) {
+                    TextButton(onClick = { date = LocalDate.now().plusYears(1) }) { Text(stringResource(R.string.goals_set_date)) }
+                } else {
+                    DatePickField(stringResource(R.string.goals_target_date), picked, onPick = { date = it })
+                    TextButton(onClick = { date = null }) { Text(stringResource(R.string.goals_remove_date)) }
+                }
+                Column {
+                    Text(stringResource(R.string.goals_icon), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                        icons.forEach { option -> MMFilterChip(label = option, selected = icon == option, onClick = { icon = option }) }
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = title.isNotBlank() && targetAmount != null && targetAmount.signum() > 0,
-                onClick = { onAdd(title, targetAmount ?: BigDecimal.ZERO, icon) },
-            ) { Text(stringResource(R.string.categories_and_people_add)) }
+                onClick = { targetAmount?.let { onSave(title, it, icon, date) } },
+            ) { Text(stringResource(if (existing == null) R.string.categories_and_people_add else R.string.preferences_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+    )
+}
+
+/** Money into [goal], or back out of it. It only moves the goal's own count, not any account. */
+@Composable
+private fun GoalMoneyDialog(goal: SavingsGoal, currency: String, onDismiss: () -> Unit, onMove: (BigDecimal) -> Unit) {
+    var takeOut by remember { mutableStateOf(false) }
+    var amount by remember { mutableStateOf("") }
+    val value = parseMoneyInput(amount)
+    val tooMuch = takeOut && value != null && value > goal.currentAmount
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(goal.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                    MMFilterChip(label = stringResource(R.string.goals_add_money), selected = !takeOut, onClick = { takeOut = false })
+                    MMFilterChip(label = stringResource(R.string.goals_take_out), selected = takeOut, onClick = { takeOut = true })
+                }
+                MoneyField(
+                    value = amount,
+                    onValueChange = { amount = it },
+                    label = stringResource(R.string.bills_amount),
+                    currencyCode = currency,
+                    maxFractionDigits = 3,
+                )
+                if (tooMuch) {
+                    MoneySentenceText(
+                        withMoney(stringResource(R.string.goals_only_saved, moneySlot(0)), money(goal.currentAmount.toDouble(), currency)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MMTheme.colors.danger,
+                    )
+                }
+                Text(stringResource(R.string.goals_money_note), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = value != null && value.signum() > 0 && !tooMuch,
+                onClick = { value?.let { onMove(if (takeOut) it.negate() else it) } },
+            ) { Text(stringResource(R.string.preferences_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
@@ -474,11 +597,12 @@ private fun AllocateSurplusDialog(
                         }
                     }
                 }
-                OutlinedTextField(
+                MoneyField(
                     value = amount,
                     onValueChange = { amount = it },
-                    label = { Text(stringResource(R.string.goals_screen_amount, currency)) },
-                    singleLine = true,
+                    label = stringResource(R.string.bills_amount),
+                    currencyCode = currency,
+                    maxFractionDigits = 3,
                 )
             }
         },

@@ -17,7 +17,6 @@ import com.xemmy.mmbank.domain.model.MerchantCategoryMapping
 import com.xemmy.mmbank.domain.model.ParsedTransaction
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.SavingsGoal
-import com.xemmy.mmbank.domain.model.SenderLabel
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.model.Subscription
@@ -351,7 +350,10 @@ interface MerchantAliasRepository {
 }
 
 /** What a rescan changed, for the "Found 2 new · 1 updated · 1 removed" message. */
-data class RescanCounts(val created: Int, val updated: Int, val removed: Int)
+data class RescanCounts(val created: Int, val updated: Int, val removed: Int) {
+    /** A subscription appeared or went away: worth saying even when the user didn't ask for a check. */
+    val changedTheList: Boolean get() = created > 0 || removed > 0
+}
 
 /**
  * Manually tracked bills -- see [Bill]. Unlike [SubscriptionRepository],
@@ -554,6 +556,12 @@ interface PayLaterRepository {
      * recording nothing new. Undo then only unmarks it; the captured transaction stays.
      */
     suspend fun matchInstallment(installmentId: Long, transactionId: Long, paidAtMillis: Long)
+
+    /**
+     * The bank's message for a payment already recorded with [pay] arrived: the recorded row(s) go
+     * and the captured transaction becomes the payment, in one step, so it is counted once.
+     */
+    suspend fun replaceRecordedPayment(installmentId: Long, transactionId: Long, paidAtMillis: Long)
 
     /**
      * Saves a reviewed Tabby split ([com.xemmy.mmbank.domain.paylater.TabbySplitPlan.Result]) and

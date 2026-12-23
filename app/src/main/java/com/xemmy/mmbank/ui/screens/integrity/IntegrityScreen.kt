@@ -9,11 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,6 +52,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kindLabel
+import com.xemmy.mmbank.ui.util.rememberDateText
+import java.math.BigDecimal
 
 data class IntegrityUiState(
     val report: IntegrityChecker.Report = IntegrityChecker.Report(emptyList(), emptyMap()),
@@ -169,69 +175,98 @@ fun IntegrityScreen(
     val names = state.accounts.associate { it.id to it.name }
     val reconciled = state.report.reconciliations.values.count { it.status == IntegrityChecker.Status.MATCHES }
     var editing by remember { mutableStateOf<Account?>(null) }
+    var allMovesShown by rememberSaveable { mutableStateOf(false) }
+    // Moves without a partner share one explanation and one card: the same three sentences on twenty cards hid the rest.
+    val moves = state.report.issues.filter { it.type == Type.UNPAIRED_MOVE }
+    val others = state.report.issues.filter { it.type != Type.UNPAIRED_MOVE }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-            }
-            Text(stringResource(R.string.integrity_integrity_check), style = MaterialTheme.typography.titleLarge)
+    @Composable
+    fun IssueItem(issue: Issue) {
+        val text = IntegrityWording.describe(
+            issue = issue,
+            accountName = issue.accountId?.let(names::get),
+            money = { v, c -> moneyLabel(v, c, hidden) },
+            // IntegrityWording is English only, so its dates are too.
+            date = { DateText.English.date(it) },
+        )
+        IssueCard(
+            severity = issue.severity,
+            title = text.title,
+            detail = text.detail,
+        ) {
+            IssueActions(
+                issue = issue,
+                onRecordDifference = { viewModel.recordDifference(issue) },
+                onMakeOrdinary = { viewModel.makeOrdinary(issue) },
+                onEditAccount = {
+                    editing = state.accounts.firstOrNull { it.id == issue.accountId }
+                    if (editing == null) onOpenAccounts()
+                },
+                onMute = { viewModel.mute(issue) },
+                onOpenUnassigned = onOpenUnassigned,
+                onSeeWhatChanged = { issue.accountId?.let(onOpenDrift) },
+            )
         }
+    }
 
+    MMScaffold(title = stringResource(R.string.integrity_integrity_check), onBack = onBack) { padding ->
+        if (!state.loaded) {
+            LoadingState(Modifier.padding(padding))
+            return@MMScaffold
+        }
         LazyColumn(
-            modifier = Modifier.weight(1f).padding(top = 8.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item(key = "summary") {
-                Text(
-                    when {
-                        !state.loaded -> "Checking…"
-                        state.report.issues.isEmpty() && reconciled > 0 ->
-                            pluralStringResource(R.plurals.integrity_all_match, reconciled.toInt(), reconciled.toInt())
-                        state.report.issues.isEmpty() ->
-                            "Nothing to flag. MMbank checks accounts against the balance your bank prints in its " +
-                                "messages; none has reported one yet."
-                        else -> "${state.report.actionableCount} to look at, " +
-                            "${state.report.issues.size - state.report.actionableCount} hint(s). " +
-                            "MMbank compares its books with the balance your bank prints in its messages."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val toCheck = state.report.actionableCount
+                val hints = state.report.issues.size - toCheck
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (state.report.issues.isNotEmpty()) {
+                        Text(
+                            joinText(
+                                listOfNotNull(
+                                    toCheck.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.integrity_to_check, it, it.toString()) },
+                                    hints.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.integrity_suggestions, it, it.toString()) },
+                                ),
+                            ),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    Text(
+                        when {
+                            state.report.issues.isNotEmpty() -> stringResource(R.string.integrity_about)
+                            reconciled > 0 -> pluralStringResource(R.plurals.integrity_all_match, reconciled, reconciled)
+                            else -> stringResource(R.string.integrity_nothing)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MMTheme.colors.textSecondary,
+                    )
+                }
             }
             item(key = "statement") {
                 MMOutlinedButton(onClick = onOpenStatement) {
                     Text(stringResource(R.string.integrity_compare_with_a_bank_statement))
                 }
             }
-            items(state.report.issues, key = { it.hashCode() }) { issue ->
-                val text = IntegrityWording.describe(
-                    issue = issue,
-                    accountName = issue.accountId?.let(names::get),
-                    money = { v, c -> moneyLabel(v, c, hidden) },
-                    // IntegrityWording is English only, so its dates are too.
-                    date = { DateText.English.date(it) },
-                )
-                IssueCard(
-                    severity = issue.severity,
-                    title = text.title,
-                    detail = text.detail,
-                ) {
-                    IssueActions(
-                        issue = issue,
-                        onRecordDifference = { viewModel.recordDifference(issue) },
-                        onMarkCorrect = { viewModel.markCorrect(issue) },
-                        onMakeOrdinary = { viewModel.makeOrdinary(issue) },
-                        onEditAccount = {
-                            editing = state.accounts.firstOrNull { it.id == issue.accountId }
-                            if (editing == null) onOpenAccounts()
-                        },
-                        onMute = { viewModel.mute(issue) },
-                        onOpenUnassigned = onOpenUnassigned,
-                        onSeeWhatChanged = { issue.accountId?.let(onOpenDrift) },
+            // In the checker's order (worst first); the grouped card stands where its first row did, after the problems.
+            val problems = others.filter { it.severity == Severity.PROBLEM }
+            items(problems, key = ::issueKey) { issue -> IssueItem(issue) }
+            if (moves.isNotEmpty()) {
+                item(key = "moves") {
+                    UnpairedMovesCard(
+                        moves = moves,
+                        names = names,
+                        hidden = hidden,
+                        showAll = allMovesShown,
+                        onShowAll = { allMovesShown = !allMovesShown },
+                        onMarkCorrect = viewModel::markCorrect,
+                        onMakeOrdinary = viewModel::makeOrdinary,
                     )
                 }
             }
+            items(others - problems.toSet(), key = ::issueKey) { issue -> IssueItem(issue) }
             if (state.mutedCount > 0) {
                 item(key = "muted") {
                     TextButton(onClick = viewModel::unmuteAll) {
@@ -241,7 +276,6 @@ fun IntegrityScreen(
             }
         }
     }
-
     editing?.let { account ->
         AccountDialog(
             existing = account,
@@ -269,7 +303,7 @@ private fun IssueCard(severity: Severity, title: String, detail: String, actions
             if (detail.isNotBlank()) {
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) { actions() }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) { actions() }
         }
     }
 }
@@ -278,7 +312,6 @@ private fun IssueCard(severity: Severity, title: String, detail: String, actions
 private fun IssueActions(
     issue: Issue,
     onRecordDifference: () -> Unit,
-    onMarkCorrect: () -> Unit,
     onMakeOrdinary: () -> Unit,
     onEditAccount: () -> Unit,
     onMute: () -> Unit,
@@ -290,10 +323,8 @@ private fun IssueActions(
             Button(onClick = onRecordDifference) { Text(stringResource(R.string.integrity_record_the_difference)) }
             MMOutlinedButton(onClick = onSeeWhatChanged) { Text(stringResource(R.string.integrity_see_what_changed)) }
         }
-        Type.UNPAIRED_MOVE -> {
-            MMOutlinedButton(onClick = onMarkCorrect) { Text(stringResource(R.string.integrity_it_s_correct)) }
-            MMOutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_it_s_an_ordinary_one)) }
-        }
+        // Listed together in UnpairedMovesCard.
+        Type.UNPAIRED_MOVE -> Unit
         Type.BROKEN_LINK -> MMOutlinedButton(onClick = onMakeOrdinary) { Text(stringResource(R.string.integrity_unlink)) }
         Type.UNASSIGNED -> MMOutlinedButton(onClick = onOpenUnassigned) { Text(stringResource(R.string.integrity_assign_accounts)) }
         Type.CURRENCY_MISMATCH -> {
@@ -303,6 +334,72 @@ private fun IssueActions(
         Type.CARD_SETUP -> {
             MMOutlinedButton(onClick = onEditAccount) { Text(stringResource(R.string.integrity_set_up_card)) }
             if (IntegrityChecker.muteKeyFor(issue) != null) TextButton(onClick = onMute) { Text(stringResource(R.string.integrity_no_due_day)) }
+        }
+    }
+}
+
+/** How many moves without a partner are listed before "Show all". */
+private const val MOVES_SHOWN = 3
+
+/** Stable through a re-check, so answering one row doesn't rebuild the others. */
+private fun issueKey(issue: Issue): String =
+    listOf(issue.type, issue.accountId, issue.currencyCode, issue.linkProblem, issue.transactionIds.take(2)).joinToString(":")
+
+/**
+ * Transfers and card payments whose other side was never captured: what that means once, then a short
+ * row each with its two answers.
+ */
+@Composable
+private fun UnpairedMovesCard(
+    moves: List<Issue>,
+    names: Map<Long, String>,
+    hidden: Boolean,
+    showAll: Boolean,
+    onShowAll: () -> Unit,
+    onMarkCorrect: (Issue) -> Unit,
+    onMakeOrdinary: (Issue) -> Unit,
+) {
+    val dates = rememberDateText()
+    MMCard(tone = MMTone.WARNING) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                pluralStringResource(R.plurals.integrity_moves_title, moves.size, moves.size.toString()),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                stringResource(R.string.integrity_moves_body),
+                style = MaterialTheme.typography.bodySmall,
+                color = MMTheme.colors.textSecondary,
+            )
+            (if (showAll) moves else moves.take(MOVES_SHOWN)).forEach { issue ->
+                HorizontalDivider(Modifier.padding(top = 4.dp), color = MMTheme.colors.borderSubtle)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(kindLabel(issue.transactionKind ?: TransactionKind.TRANSFER), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            joinText(listOfNotNull(issue.asOfMillis?.let(dates::date), issue.accountId?.let(names::get))),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MMTheme.colors.textSecondary,
+                        )
+                    }
+                    Text(
+                        moneyLabel(issue.amount ?: BigDecimal.ZERO, issue.currencyCode.orEmpty(), hidden),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MMOutlinedButton(onClick = { onMarkCorrect(issue) }) { Text(stringResource(R.string.integrity_it_s_correct)) }
+                    MMOutlinedButton(onClick = { onMakeOrdinary(issue) }) { Text(stringResource(R.string.integrity_it_s_an_ordinary_one)) }
+                }
+            }
+            if (moves.size > MOVES_SHOWN) {
+                TextButton(onClick = onShowAll) {
+                    Text(
+                        if (showAll) stringResource(R.string.integrity_show_fewer)
+                        else stringResource(R.string.integrity_show_all, moves.size.toString()),
+                    )
+                }
+            }
         }
     }
 }

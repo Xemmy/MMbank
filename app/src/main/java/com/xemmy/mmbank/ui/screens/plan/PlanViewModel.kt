@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 /** Feeds the one-line live status under each Plan card; see [PlanStatus]. */
@@ -44,8 +45,13 @@ class PlanViewModel(private val container: AppContainer) : ViewModel() {
         container.billRepository.observeAll(),
         container.subscriptionRepository.observeActive(),
         container.savingsGoalRepository.observeActive(),
-        combine(container.hideBalances, payLaterRows) { hidden, rows -> hidden to rows },
-    ) { b, bills, subscriptions, goals, (hidden, payRows) ->
+        // The upcoming list takes longest to work out: the other cards don't wait for it.
+        combine(
+            container.hideBalances,
+            payLaterRows,
+            container.upcomingPayments.onStart { emit(emptyList()) },
+        ) { hidden, rows, upcoming -> Triple(hidden, rows, upcoming) },
+    ) { b, bills, subscriptions, goals, (hidden, payRows, upcoming) ->
         val base = container.preferences.defaultCurrency
         val zone = ZoneId.systemDefault()
         val built = BudgetStatusBuilder.build(
@@ -69,6 +75,7 @@ class PlanViewModel(private val container: AppContainer) : ViewModel() {
             money = { amount, currency -> moneyLabel(amount, currency, hidden) },
             payLater = payRows,
             say = container.planStatusSay(),
+            upcoming = upcoming,
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

@@ -2,7 +2,6 @@ package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
@@ -68,5 +67,33 @@ class GoalForecasterTest {
     fun `a tiny remaining gap still needs at least one month, not zero`() {
         val forecast = GoalForecaster.forecast(goal("1000", "999"), BigDecimal("500"), now, zone)
         assertEquals(1, forecast.monthsToTarget)
+    }
+
+    private fun dated(target: String, current: String, date: LocalDate) =
+        goal(target, current).copy(targetDateMillis = date.atStartOfDay(zone).toInstant().toEpochMilli())
+
+    @Test
+    fun `a date says what to put aside each month, rounded up`() {
+        val needed = GoalForecaster.neededPerMonth(dated("1000", "0", LocalDate.of(2026, 4, 30)), now, zone)!!
+        assertEquals(3, needed.months)
+        assertEquals(0, needed.perMonth.compareTo(BigDecimal("334")))
+    }
+
+    @Test
+    fun `a date later this month leaves one month`() {
+        val needed = GoalForecaster.neededPerMonth(dated("1000", "400", LocalDate.of(2026, 1, 31)), now, zone)!!
+        assertEquals(1, needed.months)
+        assertEquals(0, needed.perMonth.compareTo(BigDecimal("600")))
+    }
+
+    @Test
+    fun `nothing is needed without a date, when reached, or once the date has passed`() {
+        assertNull(GoalForecaster.neededPerMonth(goal("1000", "0"), now, zone))
+        assertNull(GoalForecaster.neededPerMonth(dated("1000", "1000", LocalDate.of(2026, 4, 30)), now, zone))
+        val late = dated("1000", "10", LocalDate.of(2026, 1, 14))
+        assertNull(GoalForecaster.neededPerMonth(late, now, zone))
+        assertEquals(true, GoalForecaster.isLate(late, now, zone))
+        assertEquals(false, GoalForecaster.isLate(dated("1000", "10", LocalDate.of(2026, 1, 15)), now, zone))
+        assertEquals(false, GoalForecaster.isLate(dated("1000", "1000", LocalDate.of(2025, 1, 1)), now, zone))
     }
 }

@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import kotlin.math.abs
 
@@ -12,6 +13,10 @@ import kotlin.math.abs
  * When every Tabby installment arrives as its own SMS, a new debit that fits the next unpaid
  * installment of an open plan *is* that payment: mark it paid instead of recording another one,
  * so the money is not counted twice. Pure.
+ *
+ * A payment whose SMS never arrived does not stop the plan: the installment paid is the earliest
+ * unpaid one that is due around the charge, not simply the first unpaid one ([match]). A payment
+ * the user already recorded with "Pay" is the same payment when its SMS turns up ([matchRecorded]).
  */
 object PayLaterAutoMatch {
 
@@ -20,30 +25,65 @@ object PayLaterAutoMatch {
     private const val AMOUNT_TOLERANCE = 0.01
     private const val WINDOW_MILLIS = 7L * 24 * 60 * 60 * 1000
 
+    /** How far the bank's message may be from the day the user said they paid. */
+    private const val RECORDED_WINDOW_MILLIS = 3L * 24 * 60 * 60 * 1000
+
     private fun key(name: String?): String =
         name?.let { MerchantNormalizer.key(it).ifEmpty { it.trim().lowercase() } }.orEmpty()
 
-    fun match(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, tx: Transaction): Match? {
-        if (tx.direction != TransactionDirection.DEBIT || tx.kind != TransactionKind.SPEND || tx.excludeFromStats) return null
-        if (tx.id != 0L && installments.any { it.paymentTransactionId == tx.id }) return null
+    fun match(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, tx: Transaction): Match? =
+        plansPaidBy(plans, installments, tx).mapNotNull { plan ->
+            installments
+                .filter { it.planId == plan.id && !it.isPaid && fits(it, tx) }
+                .filter { abs(tx.timestampMillis - it.dueDateMillis) <= WINDOW_MILLIS }
+                .minByOrNull { it.number }
+                ?.let { Match(plan, it) }
+        }.minByOrNull { abs(tx.timestampMillis - it.installment.dueDateMillis) }
+
+    /**
+     * The installment the user already marked paid with "Pay", when [tx] is the bank's message for that
+     * same payment: the row "Pay" recorded is then replaced by the real one. [recorded] is each payment
+     * row by id; only rows "Pay" itself wrote count, never a captured or already matched one.
+     */
+    fun matchRecorded(
+        plans: List<PayLaterPlan>,
+        installments: List<PayLaterInstallment>,
+        recorded: Map<Long, Transaction>,
+        tx: Transaction,
+    ): Match? =
+        plansPaidBy(plans, installments, tx).flatMap { plan ->
+            installments.filter { it.planId == plan.id && fits(it, tx) && paidAround(it, tx) }
+                .filter { installment ->
+                    val row = installment.paymentTransactionId?.let(recorded::get)
+                    row != null && row.id != tx.id && row.source == TransactionSource.MANUAL &&
+                        row.matchedRuleName == PayLaterPayment.LABEL
+                }
+                .map { Match(plan, it) }
+        }.minByOrNull { abs(tx.timestampMillis - (it.installment.paidAtMillis ?: 0L)) }
+
+    /** Whether [installment] was marked paid within a few days of [tx], so its payment row is worth reading. */
+    fun paidAround(installment: PayLaterInstallment, tx: Transaction): Boolean =
+        installment.paidAtMillis?.let { abs(tx.timestampMillis - it) <= RECORDED_WINDOW_MILLIS } == true
+
+    private fun fits(installment: PayLaterInstallment, tx: Transaction): Boolean {
+        val expected = installment.amount.toDouble()
+        return expected > 0.0 && abs(tx.amount.toDouble() - expected) / expected <= AMOUNT_TOLERANCE
+    }
+
+    /** The plans [tx] could be a payment of, judged by what kind of row it is, its currency and who it names. */
+    private fun plansPaidBy(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, tx: Transaction): List<PayLaterPlan> {
+        if (tx.direction != TransactionDirection.DEBIT || tx.kind != TransactionKind.SPEND || tx.excludeFromStats) return emptyList()
+        if (tx.id != 0L && installments.any { it.paymentTransactionId == tx.id }) return emptyList()
         val txKey = key(tx.merchant)
         // The card's charge names Tabby however its bank words it ("at Tabby", "TABBY FZ LLC"),
         // even when the parser found no merchant -- the paying card can be any bank's.
         val paidProvider = PayLaterProviders.providerOf(tx.merchant, tx.rawMessage, tx.sender)?.let(::key)
-        if (txKey.isEmpty() && paidProvider == null) return null
-        val candidates = plans.mapNotNull { plan ->
-            if (plan.sourceTransactionId == tx.id && tx.id != 0L) return@mapNotNull null
-            if (!plan.currencyCode.equals(tx.currencyCode, ignoreCase = true)) return@mapNotNull null
+        if (txKey.isEmpty() && paidProvider == null) return emptyList()
+        return plans.filter { plan ->
+            val isItsOwnPurchase = plan.sourceTransactionId == tx.id && tx.id != 0L
             val sameName = txKey.isNotEmpty() && (txKey == key(plan.merchant) || txKey == key(plan.provider))
-            if (!sameName && paidProvider != key(plan.provider)) return@mapNotNull null
-            val next = installments.filter { it.planId == plan.id && !it.isPaid }.minByOrNull { it.number }
-                ?: return@mapNotNull null
-            val expected = next.amount.toDouble()
-            if (expected <= 0.0 || abs(tx.amount.toDouble() - expected) / expected > AMOUNT_TOLERANCE) return@mapNotNull null
-            val distance = abs(tx.timestampMillis - next.dueDateMillis)
-            if (distance > WINDOW_MILLIS) return@mapNotNull null
-            Triple(plan, next, distance)
+            !isItsOwnPurchase && plan.currencyCode.equals(tx.currencyCode, ignoreCase = true) &&
+                (sameName || paidProvider == key(plan.provider))
         }
-        return candidates.minByOrNull { it.third }?.let { Match(it.first, it.second) }
     }
 }

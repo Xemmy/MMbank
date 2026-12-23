@@ -1,8 +1,12 @@
 package com.xemmy.mmbank.domain.ledger
 
+import com.xemmy.mmbank.domain.intelligence.BillDetector
 import com.xemmy.mmbank.domain.model.AssignmentSource
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.domain.parser.MerchantNormalizer
+import kotlin.math.abs
 
 /**
  * Payments already recorded twice (0.144.0): one payment that reached the app through two
@@ -15,9 +19,13 @@ import com.xemmy.mmbank.domain.model.TransactionSource
  * late copy from another channel that printed nothing to match on
  * ([CaptureDedupPolicy.isPossibleDuplicate]), offered one at a time.
  *
- * Skipped on purpose: manual, adjustment and demo rows (never a capture), bill receipts and
- * Tabby receipts (their own cleanups), and a pair where both rows are already linked to a
- * transfer partner (merging would break a link).
+ * A payment the user typed in and the bank then reported is offered too ([typedMatches]), always as
+ * [Tier.POSSIBLE] and always keeping the bank's row: capture itself only merges the two within
+ * minutes, and a bill's "Log payment" is often followed by the SMS hours later.
+ *
+ * Skipped on purpose: adjustment and demo rows, two typed rows, rows a feature recorded (they carry
+ * a rule name and have their own matching), bill receipts and Tabby receipts (their own cleanups),
+ * and a pair where both rows are already linked to a transfer partner (merging would break a link).
  */
 object CaptureDuplicateFinder {
 
@@ -83,7 +91,45 @@ object CaptureDuplicateFinder {
             }
             result += resolveChains(pending)
         }
+        val gone = result.map { it.remove.id }.toSet()
+        result += typedMatches(transactions, captures.filter { it.id !in gone }, dismissedKeys)
         return result.sortedByDescending { it.keep.timestampMillis }
+    }
+
+    /**
+     * Each typed payment with the nearest captured one that looks like it: same amount, currency and
+     * direction within a day, and either the same account or, when one of them has no account, the same
+     * shop. Different accounts mean two payments. Each capture answers for one typed row.
+     */
+    private fun typedMatches(all: List<Transaction>, captures: List<Transaction>, dismissed: Set<String>): List<Match> {
+        val open = captures.filter { it.linkedTransactionId == null && !it.historyOnly }.toMutableList()
+        return all.filter(::isTyped).sortedBy { it.timestampMillis }.mapNotNull { typed ->
+            val bank = open
+                .filter { samePayment(typed, it) && keyOf(typed.id, it.id) !in dismissed }
+                .minByOrNull { abs(it.timestampMillis - typed.timestampMillis) }
+                ?: return@mapNotNull null
+            open.remove(bank)
+            Match(keep = bank, remove = typed, tier = Tier.POSSIBLE)
+        }
+    }
+
+    private fun isTyped(t: Transaction): Boolean =
+        !t.isDemo && t.source == TransactionSource.MANUAL && t.matchedRuleName == null &&
+            t.linkedTransactionId == null && !t.historyOnly && t.kind != TransactionKind.ADJUSTMENT
+
+    private fun samePayment(typed: Transaction, bank: Transaction): Boolean {
+        if (typed.amount.compareTo(bank.amount) != 0 || typed.direction != bank.direction) return false
+        if (!typed.currencyCode.equals(bank.currencyCode, ignoreCase = true)) return false
+        if (!CaptureDedupPolicy.isPossibleDuplicate(bank.toSide(), bank.timestampMillis, typed.toSide(), typed.timestampMillis)) return false
+        if (typed.accountId != null && bank.accountId != null) return typed.accountId == bank.accountId
+        return sameShop(typed.merchant, bank.merchant)
+    }
+
+    private fun sameShop(a: String?, b: String?): Boolean {
+        val biller = BillDetector.providerKey(a)
+        if (biller != null && biller == BillDetector.providerKey(b)) return true
+        val key = a?.let(MerchantNormalizer::key).orEmpty()
+        return key.isNotEmpty() && key == b?.let(MerchantNormalizer::key)
     }
 
     /** A row removed by a later match was itself a survivor earlier: point those earlier matches at the final survivor. */

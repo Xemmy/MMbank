@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
@@ -47,6 +46,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.DateText
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.rowEndAlign
+import kotlin.math.roundToInt
 
 data class YearUiState(val year: Int, val currency: String, val review: YearInReview?, val loaded: Boolean)
 
@@ -97,88 +110,128 @@ fun YearInReviewScreen(
     val review = state.review
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     val money = { v: Double -> moneyLabelWhole(v, state.currency, hidden) }
+    val say = rememberSay()
+    val dates = rememberDateText()
+    val thisYear = rememberCurrentDate().year
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back)) }
-            Text(stringResource(R.string.monthly_report_year_in_review), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            IconButton(onClick = viewModel::previousYear) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_year))
-            }
-            Text(state.year.toString(), style = MaterialTheme.typography.titleMedium)
-            IconButton(onClick = viewModel::nextYear) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_year))
-            }
-        }
-
-        if (review == null) {
-            Text(
-                if (state.loaded) "Nothing recorded in ${state.year}." else "Loading…",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
-            )
-            return@Column
-        }
-
-        LazyColumn(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item(key = "headline") {
-                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(stringResource(R.string.year_in_review_spent), style = MaterialTheme.typography.labelMedium)
-                        Text(money(review.spent), style = MaterialTheme.typography.headlineMedium)
-                        review.spendChangePercent?.let { pct ->
-                            val dir = if (pct >= 0) "more" else "less"
-                            Text(
-                                "${"%.0f".format(Locale.US, kotlin.math.abs(pct))}% $dir than ${state.year - 1}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            "Received ${money(review.received)} · Net ${money(review.net)}" +
-                                (review.savingsRate?.let { " · Saved ${"%.0f".format(Locale.US, it * 100)}%" } ?: ""),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    }
+    MMScaffold(title = stringResource(R.string.monthly_report_year_in_review), onBack = onBack) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                IconButton(onClick = viewModel::previousYear) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_year))
+                }
+                Text(state.year.toString(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp))
+                IconButton(onClick = viewModel::nextYear, enabled = state.year < thisYear) {
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = stringResource(R.string.cd_next_year))
                 }
             }
-            item(key = "facts") {
-                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Fact("Transactions", review.transactionCount.toString())
-                        val dates = rememberDateText()
-                        review.busiestMonth?.let { Fact("Busiest month", dates.monthName(it)) }
-                        review.quietestMonth?.let { Fact("Quietest month", dates.monthName(it)) }
-                        review.biggestExpense?.let {
-                            Fact("Biggest expense", joinText(listOf(it.merchant, money(it.amount), dates.short(it.date))))
-                        }
-                        Fact("Days with no spending", review.noSpendDays.toString())
-                    }
-                }
-            }
-            item(key = "months") {
-                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.year_in_review_spending_by_month), style = MaterialTheme.typography.titleSmall)
-                        val dates = rememberDateText()
-                        val peak = (review.monthlySpend.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
-                        review.monthlySpend.forEachIndexed { index, value ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    dates.monthNameShort(java.time.Month.of(index + 1)),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.padding(end = 8.dp),
-                                )
-                                MMProgressBar(fraction = progressFraction(value, peak), modifier = Modifier.weight(1f), tone = null)
-                                Text(money(value), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 8.dp))
+            when {
+                !state.loaded -> LoadingState()
+                review == null -> EmptyState(
+                    title = stringResource(R.string.year_empty_title, state.year.toString()),
+                    body = stringResource(R.string.year_empty_body),
+                )
+                else -> LazyColumn(
+                    Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item(key = "headline") { HeadlineCard(review, money, say) }
+                    item(key = "facts") {
+                        MMCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Fact(stringResource(R.string.merchant_payments), review.transactionCount.toString())
+                                review.busiestMonth?.let { Fact(stringResource(R.string.year_busiest_month), dates.monthName(it)) }
+                                review.quietestMonth?.let { Fact(stringResource(R.string.year_quietest_month), dates.monthName(it)) }
+                                Fact(stringResource(R.string.year_no_spend_days), review.noSpendDays.toString())
+                                review.biggestExpense?.let {
+                                    Fact(stringResource(R.string.year_biggest_expense), money(it.amount))
+                                    Text(
+                                        joinText(listOf(it.merchant ?: stringResource(R.string.no_merchant), dates.short(it.date))),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MMTheme.colors.textSecondary,
+                                    )
+                                }
                             }
                         }
                     }
+                    item(key = "months") { MonthsCard(review, money, dates) }
+                    if (review.topCategories.isNotEmpty()) {
+                        item(key = "categories") { RankedCard(stringResource(R.string.year_top_categories), review.topCategories, money) }
+                    }
+                    if (review.topMerchants.isNotEmpty()) {
+                        item(key = "merchants") { RankedCard(stringResource(R.string.year_top_merchants), review.topMerchants, money) }
+                    }
                 }
             }
-            if (review.topCategories.isNotEmpty()) item(key = "categories") { RankedCard("Top categories", review.topCategories, money) }
-            if (review.topMerchants.isNotEmpty()) item(key = "merchants") { RankedCard("Top merchants", review.topMerchants, money) }
+        }
+    }
+}
+
+@Composable
+private fun HeadlineCard(review: YearInReview, money: (Double) -> String, say: Say) {
+    MMCard {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.year_in_review_spent), style = MaterialTheme.typography.labelMedium)
+            Text(money(review.spent), style = MaterialTheme.typography.headlineMedium)
+            review.spendChangePercent?.let { pct ->
+                Text(
+                    yearComparison(pct, review.year - 1, say),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MMTheme.colors.textSecondary,
+                )
+            }
+            Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Fact(stringResource(R.string.year_received), money(review.received))
+                Fact(stringResource(R.string.year_left_over), money(review.net))
+                review.savingsRate?.takeIf { it > 0.0 }?.let {
+                    Fact(stringResource(R.string.year_saved_share), "%.0f%%".format(Locale.US, it * 100))
+                }
+            }
+        }
+    }
+}
+
+/** "12% more than 2025"; a change that rounds to nothing says so instead of "0% less". */
+internal fun yearComparison(percent: Double, previousYear: Int, say: Say): String {
+    val whole = kotlin.math.abs(percent).roundToInt()
+    return when {
+        whole == 0 -> say("year_same_as", "About the same as %1\$s", previousYear.toString())
+        percent > 0 -> say("year_more_than", "%1\$s more than %2\$s", "$whole%", previousYear.toString())
+        else -> say("year_less_than", "%1\$s less than %2\$s", "$whole%", previousYear.toString())
+    }
+}
+
+/** One bar a month, on shared columns so the bars all start and end together. */
+@Composable
+private fun MonthsCard(review: YearInReview, money: (Double) -> String, dates: DateText) {
+    val style = MaterialTheme.typography.bodySmall
+    val labels = review.months.map { dates.monthNameShort(it) }
+    val values = review.months.map { money(review.monthlySpend[it.value - 1]) }
+    val peak = review.monthlySpend.max().coerceAtLeast(1.0)
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val density = LocalDensity.current
+    fun widest(texts: List<String>) = with(density) { ((texts.maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width } ?: 0) + 1).toDp() }
+    val labelWidth = widest(labels)
+    val valueWidth = widest(values)
+    MMCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.year_in_review_spending_by_month), style = MaterialTheme.typography.titleSmall)
+            review.months.forEachIndexed { i, month ->
+                Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+                    Text(labels[i], style = style, maxLines = 1, modifier = Modifier.width(labelWidth))
+                    MMProgressBar(
+                        fraction = progressFraction(review.monthlySpend[month.value - 1], peak),
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                        tone = null,
+                    )
+                    Text(values[i], style = style, maxLines = 1, textAlign = rowEndAlign(), modifier = Modifier.width(valueWidth))
+                }
+            }
         }
     }
 }
@@ -186,15 +239,20 @@ fun YearInReviewScreen(
 @Composable
 private fun Fact(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
         Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 12.dp))
     }
 }
 
 @Composable
 private fun RankedCard(title: String, rows: List<YearInReview.Ranked>, money: (Double) -> String) {
-    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    MMCard {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             rows.forEach { Fact(if (it.count > 0) "${it.name} (${it.count})" else it.name, money(it.amount)) }
         }

@@ -1,0 +1,78 @@
+package com.xemmy.mmbank.domain.intelligence
+
+import com.xemmy.mmbank.domain.model.Bill
+import com.xemmy.mmbank.domain.model.BillRecurrence
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class BillEditTest {
+
+    private val dubai = ZoneId.of("Asia/Dubai")
+
+    private fun build(
+        existing: Bill? = null,
+        name: String = "Rent",
+        amount: String = "5000",
+        due: LocalDate = LocalDate.of(2026, 12, 31),
+        recurrence: BillRecurrence? = BillRecurrence.MONTHLY,
+    ) = BillEdit.build(existing, name, BigDecimal(amount), due, recurrence, "AED", nowMillis = 7L, zone = dubai)
+
+    @Test
+    fun `a new bill keeps the picked day and returns to it every month`() {
+        val bill = build(name = "  Rent ")!!
+        assertEquals("Rent", bill.name)
+        assertEquals("AED", bill.currencyCode)
+        assertEquals(31, bill.dueDayAnchor)
+        assertEquals(7L, bill.createdAt)
+        assertEquals(LocalDate.of(2026, 12, 31), BillEdit.dueDate(bill, dubai))
+    }
+
+    @Test
+    fun `a bill needs a name and an amount`() {
+        assertNull(build(name = "  "))
+        assertNull(build(amount = "0"))
+        assertNull(build(amount = "-5"))
+    }
+
+    @Test
+    fun `renaming a month-end bill in a short month keeps its real due day`() {
+        val february = build(due = LocalDate.of(2027, 2, 28))!!.copy(id = 4, dueDayAnchor = 31)
+        val renamed = build(existing = february, name = "Flat rent", due = LocalDate.of(2027, 2, 28))!!
+        assertEquals("Flat rent", renamed.name)
+        assertEquals(31, renamed.dueDayAnchor)
+        assertEquals(february.nextDueDateMillis, renamed.nextDueDateMillis)
+    }
+
+    @Test
+    fun `an edit keeps what the form does not show`() {
+        val linked = build()!!.copy(id = 9, currencyCode = "USD", providerKey = "du", accountRef = "1234", lastPaidMillis = 55L)
+        val edited = build(existing = linked, amount = "210.5", due = LocalDate.of(2027, 1, 5), recurrence = null)!!
+        assertEquals(
+            linked.copy(
+                amount = BigDecimal("210.5"),
+                recurrence = null,
+                nextDueDateMillis = edited.nextDueDateMillis,
+                dueDayAnchor = 5,
+            ),
+            edited,
+        )
+        assertEquals(LocalDate.of(2027, 1, 5), BillEdit.dueDate(edited, dubai))
+    }
+
+    @Test
+    fun `undoing a payment gives a repeating bill its date back and keeps later edits`() {
+        val before = build()!!.copy(id = 3, lastPaidMillis = 10L)
+        val now = before.copy(name = "Renamed", nextDueDateMillis = before.nextDueDateMillis + 1_000, lastPaidMillis = 99L)
+        assertEquals(before.copy(name = "Renamed"), BillEdit.undoPaid(before, now))
+    }
+
+    @Test
+    fun `undoing a one-off brings it back as a new row`() {
+        val before = build(recurrence = null)!!.copy(id = 3)
+        assertEquals(before.copy(id = 0), BillEdit.undoPaid(before, null))
+    }
+}

@@ -5,7 +5,6 @@ import com.xemmy.mmbank.domain.model.BillRecurrence
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
-import com.xemmy.mmbank.ui.screens.bills.ordinal
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -194,11 +193,6 @@ class BillDetectorTest {
     @Test fun `a payment far before the due date pays nothing`() {
         val early = tx(15, "E& TELECOM CORP", LocalDate.of(2026, 10, 1), "200.00")
         assertNull(BillAutoMatch.match(listOf(bill(LocalDate.of(2026, 11, 9))), early, utc))
-    }
-
-    @Test fun `ordinal suffixes`() {
-        assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "31st"),
-            listOf(1, 2, 3, 4, 11, 12, 13, 21, 22, 31).map(::ordinal))
     }
 
     @Test fun `a payment recorded twice counts once under the receipt's line, the other line stays separate`() {

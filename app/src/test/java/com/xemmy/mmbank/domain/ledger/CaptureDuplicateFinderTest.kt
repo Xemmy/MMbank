@@ -128,10 +128,10 @@ class CaptureDuplicateFinderTest {
         assertEquals("1-2", CaptureDuplicateFinder.keyOf(2, 1))
     }
 
-    @Test fun manualDemoAndDifferentAmountRowsAreIgnored() {
+    @Test fun recordedDemoAndDifferentAmountRowsAreIgnored() {
         val rows = listOf(
             tx(1, messages, t0, text("10:08PM")),
-            tx(2, "manual", t0, text("10:08PM"), source = TransactionSource.MANUAL),
+            tx(2, "manual", t0, text("10:08PM"), source = TransactionSource.MANUAL).copy(matchedRuleName = "paylater.payment"),
             tx(3, bankApp, t0, text("10:08PM"), demo = true),
             tx(4, bankApp, t0, text("10:08PM"), amount = "1299.00"),
             tx(5, bankApp, t0, text("10:08PM"), direction = TransactionDirection.CREDIT),
@@ -152,5 +152,50 @@ class CaptureDuplicateFinderTest {
             listOf(tx(1, messages, t0, text("10:08PM")), tx(2, bankApp, t0, text("10:08PM"), linked = 8)),
         )
         assertEquals(2L, found.single().keep.id)
+    }
+
+    private fun typed(id: Long, at: Long, merchant: String?, accountId: Long? = 9, amount: String = "410.50") = Transaction(
+        id = id, amount = BigDecimal(amount), currencyCode = "AED", direction = TransactionDirection.DEBIT,
+        source = TransactionSource.MANUAL, merchant = merchant, timestampMillis = at, createdAt = at, accountId = accountId,
+    )
+
+    private fun bank(id: Long, at: Long, merchant: String?, accountId: Long? = 9, amount: String = "410.50") =
+        tx(id, "ADCB", at, "AED $amount paid to $merchant", source = TransactionSource.SMS, amount = amount, accountId = accountId)
+            .copy(merchant = merchant, accountNumberSuffix = null)
+
+    @Test fun aPaymentTypedInAndThenReportedByTheBankIsOfferedAndKeepsTheBanksRow() {
+        val found = CaptureDuplicateFinder.find(listOf(typed(1, t0, "DEWA"), bank(2, t0 + 3 * hour, "Dubai Electricity")))
+        val match = found.single()
+        assertEquals(Tier.POSSIBLE, match.tier)
+        assertEquals(2L, match.keep.id)
+        assertEquals(1L, match.remove.id)
+        // Typed after the message is the same mistake the other way round.
+        assertEquals(2L, CaptureDuplicateFinder.find(listOf(typed(3, t0 + hour, "Lunch"), bank(2, t0, "ZAATAR"))).single().keep.id)
+    }
+
+    @Test fun aTypedPaymentOnAnotherAccountOrDaysApartIsAnotherPayment() {
+        assertTrue(CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym", accountId = 4), bank(2, t0 + hour, "Gym"))).isEmpty())
+        assertTrue(CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym"), bank(2, t0 + 30 * hour, "Gym"))).isEmpty())
+        assertTrue(CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym", amount = "400"), bank(2, t0 + hour, "Gym"))).isEmpty())
+    }
+
+    @Test fun withoutAnAccountTheShopHasToAgree() {
+        assertEquals(1, CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym", accountId = null), bank(2, t0 + hour, "GYM"))).size)
+        assertEquals(1, CaptureDuplicateFinder.find(listOf(typed(1, t0, "DEWA"), bank(2, t0 + hour, "Dewa bill", accountId = null))).size)
+        assertTrue(CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym", accountId = null), bank(2, t0 + hour, "Carrefour"))).isEmpty())
+        assertTrue(CaptureDuplicateFinder.find(listOf(typed(1, t0, null, accountId = null), bank(2, t0 + hour, null))).isEmpty())
+    }
+
+    @Test fun eachBankRowAnswersForOneTypedRowAndTwoTypedRowsNeverPair() {
+        assertTrue(CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym"), typed(2, t0, "Gym"))).isEmpty())
+        val found = CaptureDuplicateFinder.find(listOf(typed(1, t0, "Gym"), typed(2, t0 + min, "Gym"), bank(3, t0 + hour, "Gym")))
+        assertEquals(1, found.size)
+    }
+
+    @Test fun aTypedPairTheUserDismissedOrATransferLegIsNotOffered() {
+        val rows = listOf(typed(1, t0, "Gym"), bank(2, t0 + hour, "Gym"))
+        assertTrue(CaptureDuplicateFinder.find(rows, dismissedKeys = setOf("1-2")).isEmpty())
+        assertTrue(CaptureDuplicateFinder.find(listOf(rows[0].copy(linkedTransactionId = 8), rows[1])).isEmpty())
+        assertTrue(CaptureDuplicateFinder.find(listOf(rows[0], rows[1].copy(linkedTransactionId = 8))).isEmpty())
     }
 }

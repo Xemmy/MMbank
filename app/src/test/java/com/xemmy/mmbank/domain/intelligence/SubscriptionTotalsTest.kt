@@ -74,4 +74,15 @@ class SubscriptionTotalsTest {
         assertEquals(listOf(todayDue, week), g.thisWeek)
         assertEquals(listOf(later), g.later)
     }
+
+    @Test fun `a row not charged for over a whole extra cycle is asked about, not counted`() {
+        val today = LocalDate.of(2026, 4, 15)
+        val oneLate = sub("10.00", due = LocalDate.of(2026, 3, 20))
+        val stopped = sub("20.00", due = LocalDate.of(2026, 3, 10))
+        val byHand = stopped.copy(occurrenceCount = 0)
+        val g = SubscriptionGroups.group(listOf(oneLate, stopped, byHand), today, utc)
+        assertEquals(listOf(stopped), g.stopped)
+        assertEquals(listOf(byHand, oneLate), g.running)
+        assertEquals(listOf(oneLate, byHand), SubscriptionTotals.running(listOf(oneLate, stopped, byHand), millis(today), utc))
+    }
 }

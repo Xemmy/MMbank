@@ -2,6 +2,8 @@ package com.xemmy.mmbank.ui.screens.plan
 
 import com.xemmy.mmbank.ui.navigation.AppTab
 import com.xemmy.mmbank.ui.navigation.TabRouting
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -47,5 +49,19 @@ class PlanHubTest {
             listOf(PlanEntry.GOALS, PlanEntry.SPLITS, PlanEntry.REWARDS),
             grouped.single { it.first == PlanGroup.SAVING }.second,
         )
+    }
+
+    /** Search looks through [PlanEntry.title] and [PlanEntry.subtitle], the screen shows the resources: they must agree. */
+    @Test fun screenTextMatchesTheSearchedText() {
+        val file = listOf("src/main/res/values/strings.xml", "app/src/main/res/values/strings.xml").map(::File).first { it.exists() }
+        val nodes = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).getElementsByTagName("string")
+        val texts = (0 until nodes.length).associate {
+            nodes.item(it).attributes.getNamedItem("name").nodeValue to nodes.item(it).textContent.replace("\\'", "'")
+        }
+        PlanEntry.entries.forEach {
+            val key = "plan_entry_" + it.name.lowercase()
+            assertEquals(it.title, texts[key])
+            assertEquals(it.subtitle, texts[key + "_about"])
+        }
     }
 }

@@ -79,7 +79,6 @@ class DesignLintTest {
             { !it.startsWith("ui/designsystem/") },
             mapOf(
                 "ui/MainActivity.kt" to 1,
-                "ui/screens/cashback/CashbackScreen.kt" to 1,
                 "ui/screens/copilot/CopilotChatScreen.kt" to 1,
                 "ui/screens/paylater/TabbySplitReview.kt" to 1,
                 "ui/screens/review/ReviewTransactionsScreen.kt" to 1,

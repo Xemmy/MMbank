@@ -34,13 +34,16 @@ data class YearInReview(
     val topMerchants: List<Ranked>,
     val topCategories: List<Ranked>,
     val transactionCount: Int,
-    /** Days of the year (up to today, for the current year) with no purchase at all. */
+    /** The months the year covers: from the first tracked one up to this month, in order. */
+    val months: List<Month>,
+    /** Days with no purchase at all, from the first tracked day up to today (or the year's end). */
     val noSpendDays: Int,
     val previousYearSpent: Double?,
     /** Percent change in spending vs the year before; null when there was none to compare with. */
     val spendChangePercent: Double?,
 ) {
-    data class Expense(val merchant: String, val amount: Double, val date: LocalDate)
+    /** [merchant] is null when the payment names none. */
+    data class Expense(val merchant: String?, val amount: Double, val date: LocalDate)
     data class Ranked(val name: String, val amount: Double, val count: Int)
 }
 
@@ -73,7 +76,16 @@ object YearInReviewBuilder {
         }
         val monthsWithSpend = monthly.withIndex().filter { it.value > 0.0 }
         val busiest = monthsWithSpend.maxByOrNull { it.value }?.let { Month.of(it.index + 1) }
-        val quietest = monthsWithSpend.minByOrNull { it.value }?.let { Month.of(it.index + 1) }
+        // Tracking that starts in May says nothing about January, and a month still running (or
+        // one the app only saw the end of) looks quiet whatever is spent in it.
+        val firstDay = maxOf(LocalDate.of(year, 1, 1), transactions.minOf { dateOf(it, zone) })
+        val lastDay = minOf(LocalDate.of(year, 12, 31), today)
+        val quietest = monthsWithSpend
+            .filter { isWholeMonth(java.time.YearMonth.of(year, it.index + 1), firstDay, lastDay) }
+            .minByOrNull { it.value }
+            ?.let { Month.of(it.index + 1) }
+            ?.takeIf { it != busiest }
+        val lastMonth = maxOf(lastDay.takeIf { it.year == year }?.monthValue ?: 0, inYear.maxOf { monthOf(it, zone) })
 
         val purchases = inYear.filter { LedgerMath.isSpend(it) }
         val biggest = purchases
@@ -81,7 +93,7 @@ object YearInReviewBuilder {
             .maxByOrNull { it.second }
             ?.let { (tx, value) ->
                 YearInReview.Expense(
-                    merchant = tx.merchant?.takeIf { it.isNotBlank() }?.trim() ?: "(no merchant)",
+                    merchant = tx.merchant?.takeIf { it.isNotBlank() }?.trim(),
                     amount = value,
                     date = dateOf(tx, zone),
                 )
@@ -112,7 +124,8 @@ object YearInReviewBuilder {
                 name.lowercase() to name
             },
             transactionCount = inYear.size,
-            noSpendDays = noSpendDays(year, purchases, today, zone),
+            months = (firstDay.monthValue..lastMonth).map(Month::of),
+            noSpendDays = noSpendDays(firstDay, lastDay, purchases, zone),
             previousYearSpent = previousSpent,
             spendChangePercent = previousSpent?.takeIf { it > 0.0 }?.let { (spent - it) / it * 100.0 },
         )
@@ -141,9 +154,10 @@ object YearInReviewBuilder {
             .map { YearInReview.Ranked(it.name, it.amount, it.count) }
     }
 
-    private fun noSpendDays(year: Int, purchases: List<Transaction>, today: LocalDate, zone: ZoneId): Int {
-        val first = LocalDate.of(year, 1, 1)
-        val last = minOf(LocalDate.of(year, 12, 31), today)
+    private fun isWholeMonth(month: java.time.YearMonth, firstDay: LocalDate, lastDay: LocalDate): Boolean =
+        !month.atDay(1).isBefore(firstDay) && !month.atEndOfMonth().isAfter(lastDay)
+
+    private fun noSpendDays(first: LocalDate, last: LocalDate, purchases: List<Transaction>, zone: ZoneId): Int {
         if (last.isBefore(first)) return 0
         val spendDays = purchases.map { dateOf(it, zone) }.toSet()
         val total = (java.time.temporal.ChronoUnit.DAYS.between(first, last) + 1).toInt()

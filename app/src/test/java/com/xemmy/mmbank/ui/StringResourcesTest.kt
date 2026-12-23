@@ -211,6 +211,8 @@ class StringResourcesTest {
             "ui/screens/labels/LabelsViewModel.kt",
             "ui/screens/accounts/AccountsViewModel.kt",
             "ui/screens/dashboard/DashboardViewModel.kt",
+            "ui/screens/bills/BillsScreen.kt",
+            "ui/screens/goals/GoalsScreen.kt",
         )
         val keys = files.flatMap { f ->
             val src = listOf(
@@ -271,7 +273,7 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 195
+        const val MAX_SCREEN_LITERALS = 178
 
         private val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[sd]""")
 

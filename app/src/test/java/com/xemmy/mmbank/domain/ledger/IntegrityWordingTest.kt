@@ -64,6 +64,10 @@ class IntegrityWordingTest {
             describe(Issue(Type.UNASSIGNED, IntegrityChecker.Severity.WARNING, count = 1)).title,
         )
         assertEquals(
+            "It counts in Spent and Received but in no balance. Assign it to an account.",
+            describe(Issue(Type.UNASSIGNED, IntegrityChecker.Severity.WARNING, count = 1)).detail,
+        )
+        assertEquals(
             "3 transactions are in no account",
             describe(Issue(Type.UNASSIGNED, IntegrityChecker.Severity.WARNING, count = 3)).title,
         )

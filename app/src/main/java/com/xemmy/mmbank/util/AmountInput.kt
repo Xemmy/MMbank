@@ -70,6 +70,10 @@ object AmountInput {
         return s.toBigDecimalOrNull()
     }
 
+    /** A stored amount as the text its field starts with, every decimal kept: "100", "12.345". */
+    fun fieldText(value: BigDecimal): String =
+        if (value.signum() == 0) "0" else value.stripTrailingZeros().toPlainString()
+
     /**
      * [value] as the text an amount field starts with: rounded to cents, no
      * grouping, no exponent -- "2976.43", never "2976.4300000000003" or

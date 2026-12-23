@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.plan
 
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.intelligence.BillReminders
+import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
 import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
@@ -55,6 +56,27 @@ object PlanStatus {
         }
     }
 
+    /**
+     * "1 overdue · AED 1,240.00 due in the next 7 days" (the amount includes what is overdue), or the next
+     * payment when the week is clear. Currencies are listed side by side, never added up.
+     */
+    fun upcoming(items: List<UpcomingPayments.Item>, money: (BigDecimal, String) -> String, say: PlanSay = English): String? {
+        if (items.isEmpty()) return null
+        val week = items.filter { it.daysUntil <= UpcomingPayments.WEEK_DAYS }
+        if (week.isEmpty()) {
+            val next = items.minBy { it.daysUntil }
+            return say("bills_next", "Next: %1\$s in %2\$d days", arrayOf(next.name, next.daysUntil))
+        }
+        val totals = UpcomingPayments.dueWithin(items, UpcomingPayments.WEEK_DAYS)
+        val due = if (totals.isEmpty()) week.size.toString() else totals.entries.joinToString(" + ") { (currency, sum) -> money(sum, currency) }
+        val overdue = week.count { it.daysUntil < 0 }
+        return if (overdue > 0) {
+            say("upcoming_overdue_week", "%1\$d overdue · %2\$s due in the next 7 days", arrayOf(overdue, due))
+        } else {
+            say("upcoming_week", "%1\$s due in the next 7 days", arrayOf(due))
+        }
+    }
+
     /** "5 active · AED 140.00/month" when they share one currency, else just the count. */
     fun subscriptions(subscriptions: List<Subscription>, money: (BigDecimal, String) -> String, say: PlanSay = English): String? {
         val active = subscriptions.filter { !it.dismissed }
@@ -102,10 +124,13 @@ object PlanStatus {
         money: (BigDecimal, String) -> String,
         payLater: List<PayLaterSummary.Row> = emptyList(),
         say: PlanSay = English,
+        upcoming: List<UpcomingPayments.Item> = emptyList(),
     ): Map<PlanEntry, String> = buildMap {
+        upcoming(upcoming, money, say)?.let { put(PlanEntry.UPCOMING, it) }
         budgets(budgets, say)?.let { put(PlanEntry.BUDGETS, it) }
         bills(bills, nowMillis, say)?.let { put(PlanEntry.BILLS, it) }
-        subscriptions(subscriptions, money, say)?.let { put(PlanEntry.SUBSCRIPTIONS, it) }
+        val running = com.xemmy.mmbank.domain.intelligence.SubscriptionTotals.running(subscriptions, nowMillis)
+        subscriptions(running, money, say)?.let { put(PlanEntry.SUBSCRIPTIONS, it) }
         payLater(payLater, money, say)?.let { put(PlanEntry.PAY_LATER, it) }
         goals(goals, say)?.let { put(PlanEntry.GOALS, it) }
     }

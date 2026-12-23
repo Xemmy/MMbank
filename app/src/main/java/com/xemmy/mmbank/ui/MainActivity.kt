@@ -5,6 +5,7 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.ui.util.LocalTabReselect
+import com.xemmy.mmbank.domain.filter.ActivityDrillDown
 import kotlinx.coroutines.flow.MutableSharedFlow
 import com.xemmy.mmbank.R
 import android.view.WindowManager
@@ -51,7 +52,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import com.xemmy.mmbank.ui.navigation.NavChrome
 import com.xemmy.mmbank.ui.screens.search.SearchScreen
@@ -821,7 +821,12 @@ private fun AppNavHost(
             route = Routes.MERCHANT_DETAIL_PATTERN,
             arguments = listOf(navArgument("merchant") { type = NavType.StringType }),
         ) {
-            MerchantDetailScreen(onBack = { navController.goBack() })
+            MerchantDetailScreen(
+                onBack = { navController.goBack() },
+                onOpenPayments = { merchant ->
+                    navController.navigate(Routes.activityDrill(Uri.encode(ActivityDrillDown(query = merchant).encode())))
+                },
+            )
         }
         composable("copilot") {
             CopilotChatScreen(

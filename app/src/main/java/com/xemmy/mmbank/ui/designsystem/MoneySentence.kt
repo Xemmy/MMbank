@@ -99,7 +99,7 @@ fun MoneySentenceText(
                         val id = "aed_$i"
                         inline[id] = aedGlyphContent(c)
                         if (rightToLeft) append("${BidiText.ISOLATE_LTR}${BidiText.MARK_LTR}")
-                        withStyle(SpanStyle(color = c)) { appendMoney(moneySegmentDisplay(seg, hidden), c, id) }
+                        withStyle(SpanStyle(color = c)) { appendMoney(moneySegmentDisplay(seg, hidden), c, id, unbroken = true) }
                         if (rightToLeft) append(BidiText.POP)
                     }
                 }

@@ -245,10 +245,11 @@ fun PayLaterEditorScreen(
             AccountPickField("Pay from", state.accounts, payFromId, allowNone = true, onPick = { payFromId = it })
             AccountPickField("Provider account (optional)", state.accounts, payToId, allowNone = true, onPick = { payToId = it })
             Text(
-                if (sourceTransactionId != null) {
-                    "The purchase is already in your transactions, so payments won't be counted as spending again."
+                // The switch below decides it: with "each payment when paid" on, only one payment was counted at checkout.
+                if (sourceTransactionId != null && !sourceIsInstallment) {
+                    stringResource(R.string.pay_later_editor_hint_already_counted)
                 } else {
-                    "Payments are recorded as spending on the merchant when you pay them."
+                    stringResource(R.string.pay_later_editor_hint_each_payment)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,

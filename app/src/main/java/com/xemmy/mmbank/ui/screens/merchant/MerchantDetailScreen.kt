@@ -2,9 +2,7 @@ package com.xemmy.mmbank.ui.screens.merchant
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
@@ -48,7 +45,6 @@ import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
-import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
@@ -59,6 +55,12 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.BarChart
+import com.xemmy.mmbank.ui.designsystem.BarEntry
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import java.time.YearMonth
 
 data class MerchantDetailUiState(
     val merchant: String = "",
@@ -73,6 +75,8 @@ data class MerchantDetailUiState(
      * learned from a manual assignment. Null when nothing has been learned.
      */
     val learnedAccount: Account? = null,
+    /** False until the payments were read once. */
+    val loaded: Boolean = false,
 )
 
 class MerchantDetailViewModel(
@@ -112,6 +116,7 @@ class MerchantDetailViewModel(
             defaultCurrency = container.preferences.defaultCurrency,
             learnedAccount = AccountMatcher.match(merchantName, accountMappings)
                 ?.let { id -> accounts.firstOrNull { it.id == id } },
+            loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MerchantDetailUiState(merchant = merchantName))
 
@@ -174,6 +179,8 @@ class MerchantDetailViewModel(
 @Composable
 fun MerchantDetailScreen(
     onBack: () -> Unit,
+    /** Opens Activity with this merchant's payments. */
+    onOpenPayments: (String) -> Unit,
     viewModel: MerchantDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val hidden = LocalHideBalances.current
@@ -185,14 +192,16 @@ fun MerchantDetailScreen(
         onBack = onBack,
     ) { padding ->
         val profile = state.profile
+        if (!state.loaded) {
+            LoadingState(Modifier.padding(padding))
+            return@MMScaffold
+        }
         if (profile == null) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text(
-                    "No transaction history for this merchant.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            EmptyState(
+                title = stringResource(R.string.merchant_empty_title),
+                body = stringResource(R.string.merchant_empty_body),
+                modifier = Modifier.padding(padding),
+            )
             return@MMScaffold
         }
 
@@ -260,7 +269,7 @@ fun MerchantDetailScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                "New charges file under ${account.name}",
+                                stringResource(R.string.merchant_files_under, account.name),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.weight(1f),
@@ -268,33 +277,33 @@ fun MerchantDetailScreen(
                             TextButton(onClick = viewModel::forgetLearnedAccount) { Text(stringResource(R.string.rules_forget)) }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    MMOutlinedButton(onClick = { onOpenPayments(state.merchant) }) {
+                        Text(stringResource(R.string.merchant_see_payments))
+                    }
                 }
             }
 
-            if (profile.monthlySeries.isNotEmpty()) {
+            val series = MerchantProfiler.chartSeries(profile.monthlySeries, YearMonth.from(rememberCurrentDate()))
+            // One bar says nothing the figures above don't.
+            if (series.size > 1) {
                 MMCard(Modifier.fillMaxWidth()) {
                     Column {
                         Text(stringResource(R.string.merchant_detail_monthly_spend), style = MaterialTheme.typography.titleSmall)
                         Spacer(Modifier.height(12.dp))
-                        val maxValue = profile.monthlySeries.maxOf { it.total }.takeIf { it.signum() > 0 } ?: BigDecimal.ONE
-                        Row(
-                            Modifier.fillMaxWidth().height(90.dp),
-                            verticalAlignment = Alignment.Bottom,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            profile.monthlySeries.forEach { point ->
-                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    val fraction = (point.total.toDouble() / maxValue.toDouble()).toFloat()
-                                    MerchantChartBar(fraction)
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        point.yearMonth.month.name.take(3),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
+                        val dates = rememberDateText()
+                        BarChart(
+                            entries = series.map {
+                                BarEntry(
+                                    label = dates.monthNameShort(it.yearMonth.month),
+                                    value = it.total.toDouble(),
+                                    name = dates.month(it.yearMonth),
+                                )
+                            },
+                            title = stringResource(R.string.merchant_detail_monthly_spend),
+                            valueLabel = { moneyLabel(it, profile.currencyCode, hidden) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
@@ -305,9 +314,9 @@ fun MerchantDetailScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        MetaLabel("Category")
+                        MetaLabel(stringResource(R.string.transaction_detail_category))
                         Text(
-                            state.currentCategory?.let { "${it.icon}  ${it.name}" } ?: "Uncategorized",
+                            state.currentCategory?.let { "${it.icon}  ${it.name}" } ?: stringResource(R.string.transaction_detail_uncategorized),
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }
@@ -340,19 +349,4 @@ private fun StatColumn(label: String, value: String, modifier: Modifier = Modifi
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
     }
-}
-
-@Composable
-private fun MerchantChartBar(fraction: Float) {
-    val barColor = MMTheme.colors.accent
-    val barHeight = (fraction.coerceIn(0f, 1f) * 70).dp
-    Box(
-        Modifier
-            .width(14.dp)
-            .height(maxOf(barHeight, 2.dp))
-            .background(
-                if (barHeight > 2.dp) barColor else MaterialTheme.colorScheme.surfaceVariant,
-                RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp),
-            ),
-    )
 }

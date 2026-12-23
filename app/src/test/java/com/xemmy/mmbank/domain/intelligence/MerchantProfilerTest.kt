@@ -94,13 +94,28 @@ class MerchantProfilerTest {
     }
 
     @Test
-    fun `demo rows are excluded`() {
-        val transactions = listOf(
-            tx("10.00", at = millisFor(2025, 1, 5)),
-            tx("999.00", at = millisFor(2025, 1, 6), isDemo = true),
-        )
-        val profile = MerchantProfiler.profile(transactions, "Netflix", zone)!!
-        assertEquals(1, profile.transactionCount)
+    fun `the page works in Demo mode, where every row is a demo row`() {
+        val transactions = listOf(tx("999.00", at = millisFor(2025, 1, 6), isDemo = true))
+        assertEquals(1, MerchantProfiler.profile(transactions, "Netflix", zone)!!.transactionCount)
+    }
+
+    @Test
+    fun `the chart shows a month without a charge as an empty month`() {
+        val series = MerchantProfiler.profile(
+            listOf(tx("10.00", at = millisFor(2025, 1, 5)), tx("20.00", at = millisFor(2025, 3, 5))), "Netflix", zone,
+        )!!.monthlySeries
+        val chart = MerchantProfiler.chartSeries(series, YearMonth.of(2025, 4))
+        assertEquals((1..4).map { YearMonth.of(2025, it) }, chart.map { it.yearMonth })
+        assertEquals(listOf(10, 0, 20, 0), chart.map { it.total.toInt() })
+    }
+
+    @Test
+    fun `the chart keeps the last twelve months and is empty without history`() {
+        val old = MerchantProfiler.MonthlySpend(YearMonth.of(2023, 1), BigDecimal.TEN)
+        val chart = MerchantProfiler.chartSeries(listOf(old), YearMonth.of(2025, 4))
+        assertEquals(12, chart.size)
+        assertEquals(YearMonth.of(2024, 5), chart.first().yearMonth)
+        assertTrue(MerchantProfiler.chartSeries(emptyList(), YearMonth.of(2025, 4)).isEmpty())
     }
 
     @Test

@@ -337,4 +337,28 @@ class SubscriptionRescanTest {
         assertEquals(BigDecimal("20.00"), result.upserts.single { it.id == 1L }.averageAmount)
         assertEquals(1, result.created)
     }
+
+    private val netflixMonths = (1..4).map { tx(it.toLong(), "Netflix", LocalDate.of(2026, it, 1), amount = "39.99") }
+
+    @Test fun `a removed row with charges stays away, whether they were linked or not`() {
+        val own = row(1, "Netflix", amount = "39.99")
+        val links = netflixMonths.map { SubscriptionLink(it.id, 1) }
+        assertTrue(SubscriptionRescan.wouldComeBack(own, links, netflixMonths))
+        assertTrue(SubscriptionRescan.wouldComeBack(own, emptyList(), netflixMonths))
+        // Kept as dismissed, neither its old charges nor next month's start a new row.
+        val next = tx(5, "Netflix", LocalDate.of(2026, 5, 1), amount = "39.99")
+        listOf(links, emptyList()).forEach { kept ->
+            val result = plan(listOf(own.copy(dismissed = true)), kept, netflixMonths + next)
+            assertEquals(0, result.created)
+            assertTrue(result.upserts.all { it.id == 1L && it.dismissed })
+            assertTrue(result.deleteIds.isEmpty())
+        }
+    }
+
+    @Test fun `a removed row with nothing behind it can be deleted`() {
+        val own = row(1, "Magazine", amount = "20.00")
+        assertFalse(SubscriptionRescan.wouldComeBack(own, emptyList(), netflixMonths))
+        assertFalse("another price", SubscriptionRescan.wouldComeBack(row(2, "Netflix", amount = "80.00"), emptyList(), netflixMonths))
+        assertFalse("a link to a vanished charge", SubscriptionRescan.wouldComeBack(own, listOf(SubscriptionLink(99, 1)), netflixMonths))
+    }
 }

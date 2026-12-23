@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.plan
 
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.BudgetState
+import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
 import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.PayLaterInstallment
@@ -47,6 +48,20 @@ class PlanStatusTest {
         assertEquals("1 near their cap", PlanStatus.budgets(listOf(status(BudgetState.NEAR), status(BudgetState.UNDER))))
         assertEquals("2 over budget", PlanStatus.budgets(listOf(status(BudgetState.OVER), status(BudgetState.OVER))))
         assertEquals("1 over budget · 1 near their cap", PlanStatus.budgets(listOf(status(BudgetState.OVER), status(BudgetState.NEAR))))
+    }
+
+    private fun due(name: String, inDays: Long, amount: String? = "50", currency: String = "AED") = UpcomingPayments.Item(
+        kind = UpcomingPayments.Kind.BILL, name = name, amount = amount?.let(::BigDecimal), currencyCode = currency,
+        dueDate = java.time.LocalDate.of(2026, 12, 1).plusDays(inDays), daysUntil = inDays,
+    )
+
+    @Test
+    fun `upcoming totals the week per currency, and names the next payment when the week is free`() {
+        assertNull(PlanStatus.upcoming(emptyList(), money))
+        assertEquals("AED 100 due in the next 7 days", PlanStatus.upcoming(listOf(due("Rent", 0), due("Gym", 7), due("Far", 8)), money))
+        assertEquals("1 overdue · AED 100 due in the next 7 days", PlanStatus.upcoming(listOf(due("Rent", -2), due("Gym", 3)), money))
+        assertEquals("Next: Gym in 12 days", PlanStatus.upcoming(listOf(due("Rent", 40), due("Gym", 12)), money))
+        assertEquals("1 due in the next 7 days", PlanStatus.upcoming(listOf(due("Card", 2, amount = null)), money))
     }
 
     @Test
@@ -134,5 +149,13 @@ class PlanStatusTest {
         assertEquals("goals_one:Trip,50", PlanStatus.goals(listOf(goal("Trip", "50")), say))
         assertEquals("1 goal · closest: Trip 50%", PlanStatus.goals(listOf(goal("Trip", "50"))))
         assertEquals("2 goals · closest: B 60%", PlanStatus.goals(listOf(goal("A", "10"), goal("B", "60"))))
+    }
+
+    @Test
+    fun `a subscription that stopped long ago is not counted on the Plan card`() {
+        val running = sub("30", SubscriptionCadence.MONTHLY).copy(nextDueDateMillis = now)
+        val stopped = sub("50", SubscriptionCadence.MONTHLY).copy(nextDueDateMillis = now - 90L * 24 * 60 * 60 * 1000)
+        val map = PlanStatus.forEntries(emptyList(), emptyList(), listOf(running, stopped), emptyList(), now, money)
+        assertEquals("1 active · AED 30.00/month", map[PlanEntry.SUBSCRIPTIONS])
     }
 }

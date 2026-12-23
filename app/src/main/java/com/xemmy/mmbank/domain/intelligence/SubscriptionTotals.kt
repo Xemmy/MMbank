@@ -48,6 +48,19 @@ object SubscriptionTotals {
 
     private const val DAYS_PER_YEAR = 365
 
+    /**
+     * True when the bank has not charged for more than one whole extra cycle, so it has probably ended.
+     * Such a row is the user's to remove (a scan never deletes one of theirs), but it no longer counts
+     * as money going out. A hand-added row with no charges behind it cannot be told, so it never counts
+     * as stopped.
+     */
+    fun probablyStopped(subscription: Subscription, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        subscription.occurrenceCount > 0 && SubscriptionRadarEngine.hasStopped(subscription, nowMillis, zone)
+
+    /** The rows still being charged: neither dismissed nor [probablyStopped]. */
+    fun running(subscriptions: List<Subscription>, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): List<Subscription> =
+        subscriptions.filter { !it.dismissed && !probablyStopped(it, nowMillis, zone) }
+
     /** One entry per currency, biggest first. Dismissed rows are ignored. */
     fun byCurrency(subscriptions: List<Subscription>): List<Total> =
         subscriptions.filter { !it.dismissed }
@@ -70,15 +83,27 @@ object SubscriptionTotals {
     }
 }
 
-/** Overdue / due this week / later, each soonest first. */
+/** Probably stopped / overdue / due this week / later, each soonest first. */
 object SubscriptionGroups {
 
-    data class Groups(val overdue: List<Subscription>, val thisWeek: List<Subscription>, val later: List<Subscription>)
+    data class Groups(
+        val overdue: List<Subscription>,
+        val thisWeek: List<Subscription>,
+        val later: List<Subscription>,
+        /** No charge for over a whole extra cycle ([SubscriptionTotals.probablyStopped]): asked about, not counted. */
+        val stopped: List<Subscription> = emptyList(),
+    ) {
+        /** What the totals count. */
+        val running: List<Subscription> get() = overdue + thisWeek + later
+    }
 
     fun group(subscriptions: List<Subscription>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Groups {
         fun days(s: Subscription) = ChronoUnit.DAYS.between(today, Instant.ofEpochMilli(s.nextDueDateMillis).atZone(zone).toLocalDate())
-        val sorted = subscriptions.sortedBy { it.nextDueDateMillis }
+        val now = today.atStartOfDay(zone).toInstant().toEpochMilli()
+        val (stopped, sorted) = subscriptions.sortedBy { it.nextDueDateMillis }
+            .partition { SubscriptionTotals.probablyStopped(it, now, zone) }
         return Groups(
+            stopped = stopped,
             overdue = sorted.filter { days(it) < 0 },
             thisWeek = sorted.filter { days(it) in 0..7 },
             later = sorted.filter { days(it) > 7 },

@@ -6248,3 +6248,34 @@ Not covered by CI:
 - Swiping and long-press on a real phone, TalkBack's action menu, and the scroll animation when tapping a tab again.
 
 CI: run 51286841887 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## 0.187.0 — Plan tools easier to use; subscriptions, bills and Pay Later stop miscounting (Parts M12, M14)
+
+**What changed: payments counted wrongly**
+- **A missed Tabby SMS no longer blocks the next ones.** Only the first unpaid installment could be matched, so one missed SMS left every later payment unmatched. A payment now goes to the first unpaid installment that fits its amount and its date (7 days).
+- **"Pay", then the bank's SMS, is one payment.** The SMS takes the place of the row "Pay" recorded (within 3 days), instead of adding a second one.
+- **A payment you typed, then the bank's SMS**, is offered under "1 payment recorded twice" in Activity. Merging keeps the bank's row; the one you typed is marked "Added by you". Nothing is merged by itself.
+- **A removed subscription stays removed.** If its old charges would have made the next scan find it again, it is put aside instead of deleted. Undo still brings it back.
+- **A subscription that stopped leaves the totals.** One you track or added yourself that hasn't been charged for more than a whole cycle moves to "Did this stop?" and no longer counts in the monthly figure, on the Plan tab or in the monthly report.
+- **A bill and a subscription for the same service are planned once** in Upcoming, safe to spend and the money coach (same payee, about the same amount, due dates within a cycle).
+- A quick split always starts monthly, and the Pay Later form says what the "each payment when paid" switch does.
+
+**What changed: Plan tools**
+- **Upcoming**: totals for the next 7 and 30 days, sections (Overdue, Due this week, Later) and dates such as "in 5 days · 28 Dec". The Plan tab reads the same list, so they always agree.
+- **Bills** can be edited, with a calendar for the due date (it used to ask for a number of days). "Mark paid" can be undone.
+- **Subscriptions** no longer shows "0 new" every time the screen opens.
+- **Goals**: a target date with what to save each month, add money or take it out, and Undo for Archive.
+- **Rewards** starts with what you spend a month, taken from your last three complete months; type over any figure, 0 included.
+- **Checks** groups transfers with only one side instead of one card for each.
+- **A shop's page** opens its payments in Activity, and its chart shows empty months as empty.
+- **Year in review** compares with the same part of last year while the year is running, and has more to read (left over, share saved, days with no spending).
+- An amount inside a sentence no longer breaks over two lines.
+
+Tests:
+- `PayLaterAutoMatchTest` (a missed installment is skipped, a recorded payment is replaced once), `CaptureDuplicateFinderTest` (typed and captured rows), `SubscriptionRescanTest` (`wouldComeBack`), `SubscriptionTotalsTest` (`probablyStopped`, `running`), `UpcomingPaymentsTest` (`withoutBilled`), `PlanStatusTest`, `PlanHubTest`.
+- `BillEditTest`, `CashbackSpendEstimatorTest`, `CashbackSpendCodecTest`, `GoalForecasterTest`, `MerchantProfilerTest`, `YearInReviewTest`, `IntegrityWordingTest`, `AmountInputTest`, `ScanMessageTest`. `MAX_SCREEN_LITERALS` is now 178.
+- In the scratch harness: the changed screens drawn and looked at (dark, Arabic, a small phone with large text); real taps through editing a bill, Mark paid and Undo, a goal's money and archive, Rewards and the merchant page.
+
+Not covered by CI:
+- The two-step cases on a real phone: "Pay" followed by the bank's SMS, and merging a typed payment with its SMS (the account balance must move back once).
+- On a small phone with large text the Pay Later rows are still squeezed (next release).

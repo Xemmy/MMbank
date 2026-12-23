@@ -86,7 +86,7 @@ fun QuickSplitDialog(
     var otherText by remember { mutableStateOf("") }
     var otherSelected by remember { mutableStateOf(false) }
     var oneInstallment by remember { mutableStateOf(looksLikeTabby) }
-    var cadence by remember { mutableStateOf(if (looksLikeTabby) PayLaterCadence.BIWEEKLY else PayLaterCadence.MONTHLY) }
+    var cadence by remember { mutableStateOf(PayLaterCadence.MONTHLY) }
     val zone = ZoneId.systemDefault()
     val plans by viewModel.plans.collectAsState()
 

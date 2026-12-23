@@ -16,4 +16,11 @@ class ScanMessageTest {
     @Test fun `no change says so`() {
         assertEquals("Nothing changed", scanMessage(RescanCounts(0, 0, 0)))
     }
+
+    @Test fun `the check on opening the screen speaks only when a subscription came or went`() {
+        org.junit.Assert.assertFalse(RescanCounts(0, 0, 0).changedTheList)
+        org.junit.Assert.assertFalse(RescanCounts(0, 7, 0).changedTheList)
+        org.junit.Assert.assertTrue(RescanCounts(1, 0, 0).changedTheList)
+        org.junit.Assert.assertTrue(RescanCounts(0, 0, 2).changedTheList)
+    }
 }

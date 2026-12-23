@@ -1024,7 +1024,7 @@ Plan: bugs first (0.180.0), then fewer taps (0.181.0), the new-payment alert (0.
 
 How it was found: the real app (`MMbankApp` on a seeded ledger) was drawn on every route with Robolectric and Roborazzi in a scratch copy outside the repo, in dark, light, Arabic, empty, large text, Hide balances and tablet, then each picture was read next to the code. That harness is not part of the project; CI still proves only logic and the APK build.
 
-Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the Plan tools (0.187.0), one consistent look and simpler settings (0.188.0).
+Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the Plan tools (0.187.0), subscriptions, bills and Pay Later (0.188.0, 0.189.0), one consistent look and simpler settings (0.190.0).
 
 | # | Item | Release | Status |
 |---|---|---|---|
@@ -1040,8 +1040,12 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M10 | Smaller faults: cards of uneven width (monthly close, Rewards), the coloured bar of a card on the wrong side in Arabic, the donut's total cut off, transfers coloured as income or spending, names touching amounts, no back arrow on Settings and New rule, cut-off subtitles, "saves about 0.00 AED" and "1 transactions" in the advice; also Save hidden under the keyboard on long forms, text sliding under the screen's title, the + covering the last row of a list, a category with a different % on each screen, and "Accounts" cut off in the bottom bar with large text | 0.185.1 | ✅ |
 | M10b | Arabic reads in the right order: every line was laid out right to left whatever it held, so dates and amounts came out scrambled ("Dec 2026, 10:05 23", "AED 340.00−"), the Dirham symbol stood on the wrong side and full stops landed at the wrong end. Also one way to write a date on every screen (in the app's language), digits always 0-9, and the Splits list keeps each currency's money apart instead of adding dollars to dirhams | 0.185.2 | ✅ |
 | M11 | Activity: shorter rows, "Clear filters" on an empty result, a This month filter; Accounts: whole names, no zero balance for loans, a menu instead of a row of icons, the accounts right under net worth; the payment sheet shows its note and labels; "See all" on Home's recent payments; tapping the current tab goes to the top | 0.186.0 | ✅ |
-| M12 | Plan tools: edit a bill and pick its date, totals and readable dates in Upcoming, no message on every Subscriptions visit, grouped data checks, Rewards filled from known spending, the merchant page's payments, a year in review that compares fairly | 0.187.0 | planned |
-| M13 | One card style, one top bar, one date style (also in Arabic), one notifications notice instead of seven, plain names in Preferences, amounts in chart legends, a readable heatmap, a useful Search start page | 0.188.0 | planned |
+| M12 | Plan tools: edit a bill and pick its date, totals and readable dates in Upcoming, no message on every Subscriptions visit, grouped data checks, Rewards filled from known spending, the merchant page's payments, a year in review that compares fairly | 0.187.0 | ✅ |
+| M14 | Subscriptions, bills and Pay Later, the faults found in review: a Tabby payment whose SMS was missed no longer blocks the ones after it; a payment recorded with "Pay" or typed by hand no longer counts twice when the bank's SMS arrives; a removed subscription stays removed; a subscription that stopped being charged leaves the totals ("Did this stop?"); a bill and a subscription for the same service are planned once; a quick split starts monthly | 0.187.0 | ✅ |
+| M15 | One "Paid" action on Bills, Pay Later and Upcoming: it first looks for the payment in Activity, then offers "Record it now" or "Just mark it paid" | 0.188.0 | planned |
+| M16 | Pay Later by purchase: one card per purchase ("1 of 4 paid · next 3 Jan · 1,200 left"), "Left to pay" instead of "Total due"; Upcoming rows open their own item | 0.188.0 | planned |
+| M17 | A subscription's own page with "It ended" (kept under Ended) and "Not a subscription"; any bill can mark itself paid once linked to a payee | 0.189.0 | planned |
+| M13 | One card style, one top bar, one date style (also in Arabic), one notifications notice instead of seven, plain names in Preferences, amounts in chart legends, a readable heatmap, a useful Search start page | 0.190.0 | planned |
 
 ## Where things stand after 0.99.0
 

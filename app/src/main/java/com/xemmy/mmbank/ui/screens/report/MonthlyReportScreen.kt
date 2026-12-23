@@ -49,7 +49,6 @@ import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.report.MonthlyReport
 import com.xemmy.mmbank.domain.report.MonthlyReportBuilder
 import com.xemmy.mmbank.domain.report.MonthlyReportHtmlFormatter
@@ -193,7 +192,10 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
             previousMonthTransactions = slice(selectedMonth.minusMonths(1)),
             categoryNames = bundle.categoryNames,
             accountBalances = balances,
-            subscriptions = subscriptions,
+            // As things stood that month: one that ended since still belongs in an older report.
+            subscriptions = com.xemmy.mmbank.domain.intelligence.SubscriptionTotals.running(
+                subscriptions, minOf(System.currentTimeMillis(), window(selectedMonth).second), zone,
+            ),
             goals = bundle.goals,
             health = FinancialHealthEngine.calculate(
                 FinancialHealthEngine.HealthInputs(

@@ -53,6 +53,24 @@ object SubscriptionRescan {
 
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
+    /**
+     * Whether removing the user's own [row] would only bring it back: its charges are still in the
+     * ledger, so once the row and its links are gone the next scan finds the series again. Such a row
+     * is dismissed instead (it keeps its charges, and any new ones, out of detection); one with
+     * nothing behind it can really be deleted.
+     */
+    fun wouldComeBack(row: Subscription, links: List<SubscriptionLink>, ledger: List<Transaction>): Boolean {
+        val ownIds = links.filter { it.subscriptionId == row.id }.map { it.transactionId }.toSet()
+        return ledger.any { tx ->
+            tx.id in ownIds || (
+                tx.direction == TransactionDirection.DEBIT && tx.kind == TransactionKind.SPEND && !tx.excludeFromStats &&
+                    keyOf(tx.merchant) == keyOf(row.merchant) &&
+                    tx.currencyCode.equals(row.currencyCode, ignoreCase = true) &&
+                    within(tx.amount, row.averageAmount)
+                )
+        }
+    }
+
     fun plan(
         stored: List<Subscription>,
         links: List<SubscriptionLink>,

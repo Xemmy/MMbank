@@ -33,6 +33,7 @@ import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.ledger.CaptureDuplicateFinder
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.recoverAndRetry
@@ -183,7 +184,11 @@ private fun CopyLine(label: String, t: Transaction, bankName: (String?) -> Strin
     Text(
         "$label: " + joinText(
             listOf(
-                bankName(t.sender) ?: stringResource(R.string.unknown_name),
+                if (t.source == TransactionSource.MANUAL) {
+                    stringResource(R.string.capture_duplicates_typed_by_you)
+                } else {
+                    bankName(t.sender) ?: stringResource(R.string.unknown_name)
+                },
                 rememberDateText().shortDateTime(t.timestampMillis),
             ),
         ),

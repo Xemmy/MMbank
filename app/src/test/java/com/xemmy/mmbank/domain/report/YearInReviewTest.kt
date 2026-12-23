@@ -125,6 +125,41 @@ class YearInReviewTest {
     }
 
     @Test
+    fun `days before tracking started are not days without spending`() {
+        val r = YearInReviewBuilder.build(
+            2026, listOf(spend("2026-05-10", "10"), spend("2026-05-12", "10")), emptyMap(), "AED", inAed, LocalDate.parse("2026-05-19"), utc,
+        )!!
+        assertEquals(10 - 2, r.noSpendDays)
+    }
+
+    @Test
+    fun `the months run from the first tracked one to this one`() {
+        val r = YearInReviewBuilder.build(
+            2026, listOf(spend("2026-05-10", "10"), spend("2026-07-12", "10")), emptyMap(), "AED", inAed, LocalDate.parse("2026-08-02"), utc,
+        )!!
+        assertEquals(listOf(Month.MAY, Month.JUNE, Month.JULY, Month.AUGUST), r.months)
+        assertEquals(12, build(listOf(spend("2024-05-01", "1"), spend("2025-05-01", "1")))!!.months.size)
+    }
+
+    @Test
+    fun `a month only half seen is never the quietest`() {
+        val r = YearInReviewBuilder.build(
+            2026,
+            listOf(spend("2026-05-28", "5"), spend("2026-06-10", "300"), spend("2026-07-10", "200"), spend("2026-08-01", "10")),
+            emptyMap(), "AED", inAed, LocalDate.parse("2026-08-02"), utc,
+        )!!
+        assertEquals(Month.JULY, r.quietestMonth)
+        assertEquals(Month.JUNE, r.busiestMonth)
+    }
+
+    @Test
+    fun `one month cannot be both the busiest and the quietest`() {
+        val r = build(listOf(spend("2025-01-01", "1"), spend("2025-02-01", "0.5")).take(1))!!
+        assertEquals(Month.JANUARY, r.busiestMonth)
+        assertNull(r.quietestMonth)
+    }
+
+    @Test
     fun `spending is compared with the year before`() {
         val r = build(listOf(spend("2024-05-01", "1000"), spend("2025-05-01", "1500")))!!
         assertEquals(1000.0, r.previousYearSpent!!, 1e-9)

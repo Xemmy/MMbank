@@ -29,6 +29,9 @@ import com.xemmy.mmbank.ui.theme.ObsidianTokens
 
 internal const val AED_GLYPH_ID = "aed_glyph"
 
+/** Word joiner: invisible, and no line may end on either side of it. */
+private const val NO_BREAK = '\u2060'
+
 /**
  * Renders a money display string with the Obsidian Ledger typography split
  * (spec 5.1): numerals in IBM Plex Mono SemiBold with tabular figures, the
@@ -55,18 +58,28 @@ private val numeralSpanStyle = SpanStyle(
  * Appends one money display string ("−46.12 AED", "••••••") using the
  * AmountText typography split. AED gets the inline Dirham glyph [glyphId]
  * (supply it via [aedGlyphContent]); other codes trail small and muted.
+ *
+ * [unbroken] is for amounts inside wrapping text: a line may end next to a drawn symbol, so without
+ * it the Dirham symbol can stay on one line while its digits go to the next.
  */
-internal fun AnnotatedString.Builder.appendMoney(display: String, color: Color, glyphId: String = AED_GLYPH_ID) {
+internal fun AnnotatedString.Builder.appendMoney(
+    display: String,
+    color: Color,
+    glyphId: String = AED_GLYPH_ID,
+    unbroken: Boolean = false,
+) {
     val parts = splitMoneyDisplay(display)
     if (parts.currencyCode.equals("AED", ignoreCase = true)) {
         val (sign, digits) = splitLeadingSign(parts.numeral)
         withStyle(numeralSpanStyle) { append(sign) }
+        if (unbroken && sign.isNotEmpty()) append(NO_BREAK)
         appendInlineContent(glyphId, "Đ")
+        if (unbroken) append(NO_BREAK)
         withStyle(numeralSpanStyle) { append(digits) }
     } else {
         withStyle(numeralSpanStyle) { append(parts.numeral) }
         parts.currencyCode?.let { code ->
-            append(' ')
+            append(if (unbroken) '\u00A0' else ' ')
             withStyle(
                 SpanStyle(
                     fontFamily = AppFonts.inter,

@@ -2,7 +2,6 @@ package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -32,9 +31,10 @@ object MerchantProfiler {
     )
 
     /**
-     * Builds a profile from real DEBIT charges matching [merchant]
+     * Builds a profile from the charges matching [merchant]
      * (case-insensitive, trimmed — same key [SubscriptionRadarEngine] groups
-     * on). Scoped to the merchant's most common currency, mirroring the
+     * on). The caller's rows are already one side of the Demo switch, so demo
+     * rows count like any other here. Scoped to the merchant's most common currency, mirroring the
      * single-currency stance of [com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator]
      * and [com.xemmy.mmbank.domain.report.MonthlyReportBuilder]: a merchant
      * charged in two currencies would otherwise be averaged across both.
@@ -48,7 +48,6 @@ object MerchantProfiler {
         val key = merchant.trim().lowercase()
         val matches = transactions.filter {
             LedgerMath.isSpend(it) &&
-                !it.isDemo &&
                 it.merchant?.trim()?.lowercase() == key
         }
         if (matches.isEmpty()) return null
@@ -79,5 +78,24 @@ object MerchantProfiler {
             lastSeenMillis = sameCurrency.maxOf { it.timestampMillis },
             monthlySeries = monthlySeries,
         )
+    }
+
+    /** How many months the merchant page's chart covers at most. */
+    const val CHART_MONTHS = 12
+
+    /**
+     * [series] as a chart needs it: every month from the first one with a charge up to [lastMonth],
+     * with a zero for a month without one, and no more than the last [CHART_MONTHS]. Without the zeros
+     * a shop used in January and in June looked like it was used two months running.
+     */
+    fun chartSeries(series: List<MonthlySpend>, lastMonth: YearMonth): List<MonthlySpend> {
+        val byMonth = series.associate { it.yearMonth to it.total }
+        val first = byMonth.keys.minOrNull() ?: return emptyList()
+        val end = maxOf(lastMonth, byMonth.keys.max())
+        val start = maxOf(first, end.minusMonths(CHART_MONTHS - 1L))
+        return generateSequence(start) { it.plusMonths(1) }
+            .takeWhile { it <= end }
+            .map { MonthlySpend(it, byMonth[it] ?: BigDecimal.ZERO) }
+            .toList()
     }
 }

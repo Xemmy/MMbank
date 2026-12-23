@@ -59,7 +59,11 @@ object IntegrityWording {
             Type.UNASSIGNED -> Text(
                 title = "${issue.count} ${plural(issue.count, "transaction")} " +
                     "${if (issue.count == 1) "is" else "are"} in no account",
-                detail = "They count in Spent and Received but in no balance. Assign them to an account.",
+                detail = if (issue.count == 1) {
+                    "It counts in Spent and Received but in no balance. Assign it to an account."
+                } else {
+                    "They count in Spent and Received but in no balance. Assign them to an account."
+                },
             )
             Type.CURRENCY_MISMATCH -> Text(
                 title = "$account: ${issue.count} ${plural(issue.count, "transaction")} in another currency",

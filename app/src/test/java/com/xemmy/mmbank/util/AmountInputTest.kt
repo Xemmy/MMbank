@@ -81,4 +81,12 @@ class AmountInputTest {
         assertEquals("", AmountInput.fieldText(Double.POSITIVE_INFINITY))
         assertEquals("", AmountInput.fieldText(Double.NaN))
     }
+
+    @Test
+    fun fieldTextOfAStoredAmountKeepsEveryDecimal() {
+        assertEquals("100", AmountInput.fieldText(BigDecimal("100.00")))
+        assertEquals("12.345", AmountInput.fieldText(BigDecimal("12.345")))
+        assertEquals("5000", AmountInput.fieldText(BigDecimal("5E+3")))
+        assertEquals("0", AmountInput.fieldText(BigDecimal("0.00")))
+    }
 }

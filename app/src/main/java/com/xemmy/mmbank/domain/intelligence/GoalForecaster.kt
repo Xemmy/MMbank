@@ -2,8 +2,11 @@ package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlin.math.ceil
 
 /**
@@ -50,4 +53,31 @@ object GoalForecaster {
             .toEpochMilli()
         return Forecast(monthsToTarget = months, projectedCompletionMillis = projected)
     }
+
+    /** What has to go in each month to be ready by the goal's own date. */
+    data class Needed(val perMonth: BigDecimal, val months: Int)
+
+    /**
+     * The monthly amount that gets [goal] there by its target date, one payment a month from now on
+     * (at least one), rounded up to a whole unit. Null without a date, when the goal is already reached, or once the date has passed
+     * ([isLate] says so instead).
+     */
+    fun neededPerMonth(goal: SavingsGoal, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Needed? {
+        val target = goal.targetDateMillis ?: return null
+        val remaining = goal.targetAmount - goal.currentAmount
+        if (remaining.signum() <= 0 || isLate(goal, nowMillis, zone)) return null
+        val months = ChronoUnit.MONTHS.between(monthOf(nowMillis, zone), monthOf(target, zone)).toInt().coerceAtLeast(1)
+        return Needed(remaining.divide(BigDecimal(months), 0, RoundingMode.CEILING), months)
+    }
+
+    /** True when [goal]'s own date has passed and it is still short. */
+    fun isLate(goal: SavingsGoal, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean {
+        val target = goal.targetDateMillis ?: return false
+        if (goal.currentAmount >= goal.targetAmount) return false
+        return dayOf(target, zone).isBefore(dayOf(nowMillis, zone))
+    }
+
+    private fun dayOf(millis: Long, zone: ZoneId) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+
+    private fun monthOf(millis: Long, zone: ZoneId) = YearMonth.from(dayOf(millis, zone))
 }

@@ -427,6 +427,7 @@ class TransactionRepositoryImpl(
         val merged = keep.copy(
             accountId = keep.accountId ?: remove.accountId,
             accountNumberSuffix = keep.accountNumberSuffix ?: remove.accountNumberSuffix,
+            merchant = keep.merchant?.takeIf { it.isNotBlank() } ?: remove.merchant,
             billRef = keep.billRef ?: remove.billRef,
             note = keep.note?.takeIf { it.isNotBlank() } ?: remove.note,
             categoryId = if (takeCategory) remove.categoryId else keep.categoryId,
