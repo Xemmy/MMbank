@@ -30,6 +30,11 @@ import kotlin.math.abs
  *   removed**, so a cancelled subscription stops showing as "overdue" forever.
  *   A series more than one full cycle overdue counts as not found, even though
  *   its old charges are still in the ledger.
+ * - **A row the user said ended stays as it is** ([Subscription.endedAtMillis]) and
+ *   keeps its old charges out of detection. A charge made after that moment means it
+ *   did not end, so the row runs again instead of a second one appearing.
+ * - **A user-owned row answers to its own name and to the names on its linked
+ *   charges**, so "My Netflix" goes on collecting what the bank calls "NFLX".
  */
 object SubscriptionRescan {
 
@@ -71,6 +76,34 @@ object SubscriptionRescan {
         }
     }
 
+    /**
+     * The charges [row] stands for, oldest first: its links when it has any; for a detected row the
+     * series the radar would build today, else what matches by name and amount. A hand-added row with
+     * no link stands for none (its name may be anything).
+     */
+    fun chargesBehind(
+        row: Subscription,
+        links: List<SubscriptionLink>,
+        ledger: List<Transaction>,
+        zone: ZoneId = ZoneId.systemDefault(),
+        fxTolerance: (Transaction) -> Double = { SubscriptionRadarEngine.LOOSE_VARIANCE_THRESHOLD },
+    ): List<Transaction> {
+        val ownIds = links.filter { it.subscriptionId == row.id }.map { it.transactionId }.toSet()
+        if (ownIds.isNotEmpty()) return ledger.filter { it.id in ownIds }.sortedBy { it.timestampMillis }
+        if (row.isManual) return emptyList()
+        val taken = links.map { it.transactionId }.toSet()
+        val key = keyOf(row.merchant)
+        val pool = ledger.filter {
+            it.kind == TransactionKind.SPEND && !it.excludeFromStats && it.direction == TransactionDirection.DEBIT &&
+                it.id !in taken && keyOf(it.merchant) == key
+        }
+        val scan = SubscriptionRadarEngine.scan(pool, zone, emptySet(), fxTolerance)
+        val series = (scan.active + scan.possible)
+            .filter { it.subscription.currencyCode.equals(row.currencyCode, ignoreCase = true) }
+            .minByOrNull { (it.subscription.averageAmount - row.averageAmount).abs() }
+        return (series?.charges ?: SubscriptionLinks.similar(ledger, links, row)).sortedBy { it.timestampMillis }
+    }
+
     fun plan(
         stored: List<Subscription>,
         links: List<SubscriptionLink>,
@@ -90,11 +123,18 @@ object SubscriptionRescan {
         val linkedByRow = liveLinks.groupBy { it.subscriptionId }
         val userOwned = stored.filter { it.isManual || linkedByRow.containsKey(it.id) }
         val userOwnedIds = userOwned.map { it.id }.toSet()
+        val brands = userOwned.associate { row ->
+            row.id to buildSet {
+                add(keyOf(row.merchant))
+                linkedByRow[row.id].orEmpty().forEach { link -> byId[link.transactionId]?.let { add(keyOf(it.merchant)) } }
+                remove("")
+            }
+        }
         val detectedStored = stored.filter { it.id !in userOwnedIds }
 
         // Unambiguous new charges join the one user-owned row they obviously belong to.
         val linkedTxIds = liveLinks.map { it.transactionId }.toMutableSet()
-        val attached = autoAttach(userOwned, linkedByRow, byId, real.filter { it.id !in linkedTxIds })
+        val attached = autoAttach(userOwned, brands, linkedByRow, byId, real.filter { it.id !in linkedTxIds })
         linkedTxIds += attached.map { it.transactionId }
         val allLinkedByRow = (liveLinks + attached).groupBy { it.subscriptionId }
 
@@ -107,10 +147,10 @@ object SubscriptionRescan {
         val found = (scan.active + scan.possible)
             .filterNot { SubscriptionRadarEngine.hasStopped(it.subscription, nowMillis, zone) }
         val detected = found.map { it.subscription }
-            .filterNot { d -> userOwned.any { covers(it, d) } }
+            .filterNot { d -> userOwned.any { covers(it, brands.getValue(it.id), d) } }
 
         // A new price on an owned row's series updates that row instead of adding a second one.
-        val repriced = repricedRows(userOwned, allLinkedByRow, byId, found)
+        val repriced = repricedRows(userOwned, brands, allLinkedByRow, byId, found)
         val repricedLinks = repriced.flatMap { (rowId, series) -> series.charges.map { SubscriptionLink(it.id, rowId) } }
 
         // User-owned rows follow their own charges.
@@ -145,7 +185,7 @@ object SubscriptionRescan {
             } else {
                 available.remove(match)
                 keep += match.id
-                val next = d.copy(id = match.id, dismissed = match.dismissed, merchantKey = key)
+                val next = d.copy(id = match.id, dismissed = match.dismissed, endedAtMillis = match.endedAtMillis, merchantKey = key)
                 if (next != match) {
                     upserts += next
                     updated++
@@ -153,7 +193,7 @@ object SubscriptionRescan {
             }
         }
         // Stored detected rows not found again: dismissed ones stay (so they are not re-detected as new).
-        val gone = detectedStored.filter { it.id !in keep && !it.dismissed }
+        val gone = detectedStored.filter { it.id !in keep && !it.dismissed && it.endedAtMillis == null }
         return Result(upserts, gone.map { it.id }, attached + repricedLinks, created, updated, gone.size)
     }
 
@@ -167,6 +207,7 @@ object SubscriptionRescan {
      */
     private fun repricedRows(
         userOwned: List<Subscription>,
+        brands: Map<Long, Set<String>>,
         linkedByRow: Map<Long, List<SubscriptionLink>>,
         byId: Map<Long, Transaction>,
         found: List<SubscriptionRadarEngine.Found>,
@@ -175,10 +216,10 @@ object SubscriptionRescan {
         for (series in found) {
             val s = series.subscription
             val row = userOwned.filter {
-                keyOf(it.merchant) == keyOf(s.merchant) &&
+                keyOf(s.merchant) in brands.getValue(it.id) &&
                     it.currencyCode.equals(s.currencyCode, ignoreCase = true) &&
                     it.cadence == s.cadence
-            }.singleOrNull() ?: continue
+            }.onlyFit() ?: continue
             if (row.dismissed || row.lines != s.lines || within(s.averageAmount, row.averageAmount)) continue
             val ownLast = linkedByRow[row.id].orEmpty()
                 .mapNotNull { byId[it.transactionId] }
@@ -197,8 +238,11 @@ object SubscriptionRescan {
             .mapValues { it.value.single() }
     }
 
-    private fun covers(owned: Subscription, detected: Subscription): Boolean =
-        keyOf(owned.merchant) == keyOf(detected.merchant) &&
+    /** The only row that fits; an ended one gives way to the one still running (a cancelled line and its twin). */
+    private fun List<Subscription>.onlyFit(): Subscription? = filter { it.endedAtMillis == null }.singleOrNull() ?: singleOrNull()
+
+    private fun covers(owned: Subscription, brands: Set<String>, detected: Subscription): Boolean =
+        keyOf(detected.merchant) in brands &&
             owned.currencyCode.equals(detected.currencyCode, ignoreCase = true) &&
             (
                 within(detected.averageAmount, owned.averageAmount) ||
@@ -223,6 +267,7 @@ object SubscriptionRescan {
      */
     private fun autoAttach(
         userOwned: List<Subscription>,
+        brands: Map<Long, Set<String>>,
         linkedByRow: Map<Long, List<SubscriptionLink>>,
         byId: Map<Long, Transaction>,
         unlinked: List<Transaction>,
@@ -236,24 +281,28 @@ object SubscriptionRescan {
         }
         return unlinked.mapNotNull { tx ->
             val fits = userOwned.filter { row ->
-                keyOf(row.merchant) == keyOf(tx.merchant) &&
+                keyOf(tx.merchant) in brands.getValue(row.id) &&
                     row.currencyCode.equals(tx.currencyCode, ignoreCase = true) &&
                     within(tx.amount, row.averageAmount) &&
                     tx.timestampMillis > floor.getValue(row.id)
             }
-            fits.singleOrNull()?.let { SubscriptionLink(tx.id, it.id) }
+            fits.onlyFit()?.let { SubscriptionLink(tx.id, it.id) }
         }
     }
 
     /** Count, last seen and next due from the row's own charges; with none, the typed date rolls forward once past. */
     private fun recompute(row: Subscription, charges: List<Transaction>, nowMillis: Long, zone: ZoneId): Subscription {
         if (charges.isEmpty()) {
+            if (row.endedAtMillis != null) return row
             return row.copy(nextDueDateMillis = rollForward(row.nextDueDateMillis, row.cadence, nowMillis, zone, row.anchorDay))
         }
         return row.copy(
             occurrenceCount = charges.size,
-            lastSeenMillis = charges.last().timestampMillis,
+            // Never back in time: a charge the user took off this row would count as new again and rejoin it.
+            lastSeenMillis = maxOf(row.lastSeenMillis, charges.last().timestampMillis),
             nextDueDateMillis = SubscriptionRadarEngine.nextDue(charges, row.cadence, zone),
+            // Charged again after the user said it ended: it is running.
+            endedAtMillis = row.endedAtMillis?.takeIf { ended -> charges.last().timestampMillis <= ended },
         )
     }
 

@@ -161,7 +161,7 @@ object WhatChangedDigest {
             }
 
         val weekStartMillis = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()
-        subscriptions.filter { !it.dismissed && it.lastSeenMillis >= weekStartMillis }.forEach { sub ->
+        subscriptions.filter { !it.dismissed && it.endedAtMillis == null && it.lastSeenMillis >= weekStartMillis }.forEach { sub ->
             when {
                 sub.previousAmount != null && sub.previousAmount.compareTo(sub.averageAmount) != 0 ->
                     items += PriceChange(sub.merchant, sub.previousAmount, sub.averageAmount, sub.currencyCode.uppercase())

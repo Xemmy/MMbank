@@ -39,6 +39,7 @@ import com.xemmy.mmbank.ui.screens.settings.SettingsViewModel
 import com.xemmy.mmbank.ui.screens.splits.GroupDetailViewModel
 import com.xemmy.mmbank.ui.screens.splits.SplitsViewModel
 import com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionLinkViewModel
+import com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionDetailViewModel
 import com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionsViewModel
 import com.xemmy.mmbank.ui.screens.transactions.TransactionsViewModel
 
@@ -64,6 +65,7 @@ object AppViewModelProvider {
         initializer { ImportMessagesViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.settings.MerchantRenamesViewModel(mmBankApp().container) }
         initializer { SubscriptionsViewModel(mmBankApp().container) }
+        initializer { SubscriptionDetailViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { AnalyticsViewModel(mmBankApp().container) }
         initializer { GoalsViewModel(mmBankApp().container) }
         initializer { IntegrityViewModel(mmBankApp().container) }

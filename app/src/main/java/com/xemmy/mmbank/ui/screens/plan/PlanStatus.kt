@@ -79,7 +79,7 @@ object PlanStatus {
 
     /** "5 active · AED 140.00/month" when they share one currency, else just the count. */
     fun subscriptions(subscriptions: List<Subscription>, money: (BigDecimal, String) -> String, say: PlanSay = English): String? {
-        val active = subscriptions.filter { !it.dismissed }
+        val active = subscriptions.filter { !it.dismissed && it.endedAtMillis == null }
         if (active.isEmpty()) return null
         val perMonth = com.xemmy.mmbank.domain.intelligence.SubscriptionTotals.byCurrency(active)
             .associate { it.currency to it.perMonth }

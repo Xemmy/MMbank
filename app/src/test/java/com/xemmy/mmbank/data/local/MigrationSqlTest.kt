@@ -16,10 +16,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Executes the v25 -> v53 migrations against real SQLite (sqlite-jdbc) and
+ * Executes the v25 -> v54 migrations against real SQLite (sqlite-jdbc) and
  * checks two things Room only finds out on a device:
  *
- *  1. **Schema**: an upgraded database must look exactly like a fresh v53
+ *  1. **Schema**: an upgraded database must look exactly like a fresh v54
  *     install, or Room refuses to open it ("Migration didn't properly
  *     handle..."). The fresh install is built from the schema JSON Room's
  *     compiler exports during this same build (`app/schemas/.../46.json`), so
@@ -40,10 +40,10 @@ class MigrationSqlTest {
 
     private val schema: JsonObject by lazy {
         val file = listOf(
-            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/53.json"),
-            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/53.json"),
+            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/54.json"),
+            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/54.json"),
         ).firstOrNull { it.exists() }
-            ?: error("Room schema 53.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
+            ?: error("Room schema 54.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
         Json.parseToJsonElement(file.readText()).jsonObject["database"]!!.jsonObject
     }
 
@@ -68,8 +68,8 @@ class MigrationSqlTest {
         "parsing_rules" to listOf("assignKind"),
         "accounts" to listOf("creditLimit", "cardEndings", "accentColor", "sortOrder", "excludeFromTotals", "fxTolerancePercent"),
         "categories" to listOf("sortOrder", "flow", "spendKind"),
-        "bills" to listOf("dueDayAnchor", "providerKey", "accountRef", "lastPaidMillis"),
-        "subscriptions" to listOf("isManual", "merchantKey", "lines", "confidence", "anchorDay"),
+        "bills" to listOf("dueDayAnchor", "providerKey", "accountRef", "lastPaidMillis", "payee"),
+        "subscriptions" to listOf("isManual", "merchantKey", "lines", "confidence", "anchorDay", "endedAtMillis"),
     )
     private val addedTables = setOf("merchant_kind_mappings", "ignored_keywords", "exchange_rates_history", "account_changes", "labels", "transaction_labels", "pay_later_plans", "pay_later_installments", "subscription_links", "merchant_aliases")
 
@@ -115,6 +115,7 @@ class MigrationSqlTest {
         MigrationSql.MIGRATION_50_51_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_51_52_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_52_53_SQL.forEach { migrated.exec(it) }
+        MigrationSql.MIGRATION_53_54_SQL.forEach { migrated.exec(it) }
     }
 
     private fun migrateTo42() {
@@ -168,7 +169,7 @@ class MigrationSqlTest {
         }
 
     @Test
-    fun `an upgraded database matches a fresh v53 install table for table`() {
+    fun `an upgraded database matches a fresh v54 install table for table`() {
         migrate()
         val touched = addedColumns.keys + addedTables
         touched.forEach { table ->
@@ -699,5 +700,20 @@ class MigrationSqlTest {
         assertEquals(1, migrated.count("pay_later_plans"))
         assertEquals(listOf(10L), installmentsOf(0))
         assertEquals(1, migrated.count("pay_later_installments"))
+    }
+
+    @Test
+    fun `v54 adds when a subscription ended and who a bill is paid to, empty for existing rows`() {
+        migrate()
+        assertTrue(migrated.columns("subscriptions").any { it.startsWith("endedAtMillis:INTEGER") })
+        assertTrue(migrated.columns("bills").any { it.startsWith("payee:TEXT") })
+        migrated.createStatement().use { st ->
+            st.executeQuery(
+                "SELECT (SELECT COUNT(*) FROM subscriptions WHERE endedAtMillis IS NOT NULL) + (SELECT COUNT(*) FROM bills WHERE payee IS NOT NULL)",
+            ).use { rs ->
+                rs.next()
+                assertEquals(0, rs.getInt(1))
+            }
+        }
     }
 }

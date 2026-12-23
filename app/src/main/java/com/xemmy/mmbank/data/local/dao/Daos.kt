@@ -834,19 +834,34 @@ interface SubscriptionDao {
     suspend fun upsert(entity: SubscriptionEntity): Long
 
     /** Confident rows only (the radar's "possible" matches stay out of totals and reminders). */
-    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND confidence >= 0.8 ORDER BY nextDueDateMillis ASC")
+    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NULL AND confidence >= 0.8 ORDER BY nextDueDateMillis ASC")
     fun observeActive(): Flow<List<SubscriptionEntity>>
 
-    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND confidence < 0.8 ORDER BY confidence DESC, merchant COLLATE NOCASE ASC")
+    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NULL AND confidence < 0.8 ORDER BY confidence DESC, merchant COLLATE NOCASE ASC")
     fun observePossible(): Flow<List<SubscriptionEntity>>
 
     @Query("SELECT * FROM subscriptions WHERE dismissed = 1 ORDER BY merchant COLLATE NOCASE ASC")
     fun observeDismissed(): Flow<List<SubscriptionEntity>>
 
-    @Query("UPDATE subscriptions SET dismissed = 1 WHERE id = :id")
+    /** Rows the user said ended, latest first. */
+    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NOT NULL ORDER BY endedAtMillis DESC")
+    fun observeEnded(): Flow<List<SubscriptionEntity>>
+
+    @Query("SELECT * FROM subscriptions WHERE id = :id")
+    fun observeById(id: Long): Flow<SubscriptionEntity?>
+
+    /** The row becomes the user's own, so a rescan neither deletes nor re-detects it. */
+    @Query("UPDATE subscriptions SET endedAtMillis = :atMillis, isManual = 1, confidence = 1.0, dismissed = 0 WHERE id = :id")
+    suspend fun end(id: Long, atMillis: Long)
+
+    /** Renaming a merchant renames the subscriptions that carry its name. */
+    @Query("UPDATE subscriptions SET merchant = :to, merchantKey = :key WHERE TRIM(merchant) = TRIM(:from) COLLATE NOCASE")
+    suspend fun renameMerchant(from: String, to: String, key: String)
+
+    @Query("UPDATE subscriptions SET dismissed = 1, endedAtMillis = NULL WHERE id = :id")
     suspend fun dismiss(id: Long)
 
-    @Query("UPDATE subscriptions SET dismissed = 0 WHERE id = :id")
+    @Query("UPDATE subscriptions SET dismissed = 0, endedAtMillis = NULL WHERE id = :id")
     suspend fun restore(id: Long)
 
     @Query("DELETE FROM subscriptions WHERE id IN (:ids)")
@@ -901,6 +916,10 @@ interface SubscriptionDao {
 
 @Dao
 interface BillDao {
+
+    @Query("UPDATE bills SET payee = :to WHERE TRIM(payee) = TRIM(:from) COLLATE NOCASE")
+    suspend fun renamePayee(from: String, to: String)
+
 
     @Insert
     suspend fun insert(entity: BillEntity): Long

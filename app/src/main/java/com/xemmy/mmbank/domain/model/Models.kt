@@ -706,6 +706,11 @@ data class Subscription(
     val confidence: Double = 1.0,
     /** Day of month (29-31) a hand-added, charge-less row is anchored on, so a short month doesn't drag it to the 28th; 0 = none. */
     val anchorDay: Int = 0,
+    /**
+     * When the user said it ended; null while it runs. An ended row keeps its history, counts in no
+     * total and plans no payment. A charge made after this moment brings it back (see SubscriptionRescan).
+     */
+    val endedAtMillis: Long? = null,
 )
 
 /**
@@ -757,6 +762,11 @@ data class Bill(
     val accountRef: String? = null,
     /** When a captured payment last paid this bill (auto-match), so a second payment in one cycle is ignored. */
     val lastPaidMillis: Long? = null,
+    /**
+     * Who is really paid, as Activity names them ("Emaar Properties" for the bill "Rent"), learned when the
+     * user picks the payment. Their next captured payment marks the bill paid (see BillAutoMatch).
+     */
+    val payee: String? = null,
 )
 
 /** How often a [PayLaterPlan]'s installments fall due. */

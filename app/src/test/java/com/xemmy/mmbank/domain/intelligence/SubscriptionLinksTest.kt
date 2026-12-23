@@ -113,4 +113,13 @@ class SubscriptionLinksTest {
         assertEquals(listOf(1L), SubscriptionLinks.pickable(all, links, query = " net ").map { it.id })
         assertEquals(1, SubscriptionLinks.pickable(all, links, limit = 1).size)
     }
+
+    @Test fun `a merchant key is shown with the newest spelling, or as it is`() {
+        val netflix = SubscriptionRescan.keyOf("NETFLIX.COM")
+        val names = SubscriptionLinks.readableNames(
+            setOf(netflix, "gone"),
+            listOf(tx(1, "NETFLIX.COM", LocalDate.of(2026, 1, 5)), tx(2, " Netflix.com ", LocalDate.of(2026, 2, 5)), tx(3, null, LocalDate.of(2026, 3, 5))),
+        )
+        assertEquals(mapOf(netflix to "Netflix.com", "gone" to "gone"), names)
+    }
 }

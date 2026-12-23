@@ -44,7 +44,7 @@ fun RenameMerchantDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    pluralStringResource(R.plurals.rename_all_named, count.toInt(), count.toInt(), from),
+                    pluralStringResource(R.plurals.rename_all_named, count, count.toString(), from),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 OutlinedTextField(

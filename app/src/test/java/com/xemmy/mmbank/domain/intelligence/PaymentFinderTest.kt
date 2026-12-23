@@ -122,4 +122,10 @@ class PaymentFinderTest {
         )
         assertEquals(listOf(12L), forInstallment(tx(12, "100", 0, "Tabby").copy(isDemo = true), of = plan.copy(isDemo = true)))
     }
+
+    @Test
+    fun `a bill's learned payee is offered at any amount`() {
+        val rent = bill().copy(payee = "Ahmed Properties")
+        assertEquals(listOf(1L), forBill(rent, tx(1, "4700", 1, "AHMED PROPERTIES"), tx(2, "4700", 1, "Carrefour")))
+    }
 }

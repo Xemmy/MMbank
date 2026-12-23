@@ -230,4 +230,11 @@ class UpcomingPaymentsTest {
         assertEquals(items.size, items.map { it.key }.toSet().size)
         assertEquals(setOf(Kind.BILL, Kind.PAY_LATER), items.filter { it.canMarkPaid }.map { it.kind }.toSet())
     }
+
+    @Test
+    fun `an ended subscription is not planned, nor one a bill is known to pay`() {
+        assertTrue(build(subs = listOf(sub("Netflix", 3).copy(endedAtMillis = 1L))).isEmpty())
+        val items = build(bills = listOf(bill("Gym membership", 3, amount = "30").copy(payee = "Fitness Time")), subs = listOf(sub("Fitness Time", 3)))
+        assertEquals(listOf("Gym membership"), items.map { it.name })
+    }
 }

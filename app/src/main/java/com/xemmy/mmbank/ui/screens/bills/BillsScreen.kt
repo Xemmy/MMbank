@@ -169,7 +169,7 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Saves the bill form: a new bill, or the changes to [existing] (see [BillEdit.build]). */
-    fun saveBill(existing: Bill?, name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?) {
+    fun saveBill(existing: Bill?, name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) {
         viewModelScope.launch {
             runCatching {
                 // The row as it is now: a payment may have moved it on while the form was open.
@@ -182,6 +182,7 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
                     recurrence = recurrence,
                     currency = container.preferences.defaultCurrency,
                     nowMillis = System.currentTimeMillis(),
+                    keepPayee = keepPayee,
                 )?.let { container.billRepository.save(it) }
             }.onFailure { container.recordError("BillsViewModel.saveBill", it) }
         }
@@ -335,8 +336,8 @@ fun BillsScreen(
             existing = bill,
             currency = bill?.currencyCode ?: state.currency,
             onDismiss = { addOpen = false; editing = null },
-            onSave = { name, amount, due, recurrence ->
-                viewModel.saveBill(bill, name, amount, due, recurrence)
+            onSave = { name, amount, due, recurrence, keepPayee ->
+                viewModel.saveBill(bill, name, amount, due, recurrence, keepPayee)
                 addOpen = false
                 editing = null
             },
@@ -367,10 +368,12 @@ private fun BillRow(
     val today = com.xemmy.mmbank.ui.util.rememberCurrentDate()
     val now = remember(today) { System.currentTimeMillis() }
     val days = BillReminders.daysUntil(bill, now)
+    // Its payments are recognised in Activity, so there is a history to show.
+    val followsPayments = bill.providerKey != null || bill.payee != null
 
     MMCard(
         Modifier.fillMaxWidth(),
-        onClick = onOpen.takeIf { bill.providerKey != null },
+        onClick = onOpen.takeIf { followsPayments },
         contentPadding = PaddingValues(0.dp),
     ) {
         Column(Modifier.padding(16.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -415,10 +418,17 @@ private fun BillRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MMTheme.colors.textSecondary,
             )
+            bill.payee?.takeIf { bill.providerKey == null && bill.recurrence != null }?.let { payee ->
+                Text(
+                    stringResource(R.string.bills_marks_itself, payee),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MMTheme.colors.textSecondary,
+                )
+            }
             bill.lastPaidMillis?.let { paid ->
                 Text(
                     stringResource(
-                        if (bill.providerKey != null) R.string.bills_last_paid_tap else R.string.bills_last_paid,
+                        if (followsPayments) R.string.bills_last_paid_tap else R.string.bills_last_paid,
                         rememberDateText().date(paid),
                     ),
                     style = MaterialTheme.typography.bodySmall,
@@ -494,12 +504,14 @@ private fun BillDialog(
     existing: Bill?,
     currency: String,
     onDismiss: () -> Unit,
-    onSave: (name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?) -> Unit,
+    onSave: (name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var amount by remember { mutableStateOf(existing?.let { AmountInput.fieldText(it.amount) }.orEmpty()) }
     var due by remember { mutableStateOf(existing?.let { BillEdit.dueDate(it) } ?: LocalDate.now().plusWeeks(1)) }
     var recurrence by remember { mutableStateOf(if (existing != null) existing.recurrence else BillRecurrence.MONTHLY) }
+    var keepPayee by remember { mutableStateOf(true) }
+    val payee = existing?.payee?.takeIf { existing.providerKey == null && keepPayee }
     val amountValue = parseMoneyInput(amount)
 
     AlertDialog(
@@ -538,12 +550,23 @@ private fun BillDialog(
                         }
                     }
                 }
+                if (payee != null && recurrence != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                        Text(
+                            stringResource(R.string.bills_marks_itself, payee),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MMTheme.colors.textSecondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { keepPayee = false }) { Text(stringResource(R.string.bills_marks_itself_stop)) }
+                    }
+                }
             }
         },
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank() && amountValue != null && amountValue.signum() > 0,
-                onClick = { amountValue?.let { onSave(name, it, due, recurrence) } },
+                onClick = { amountValue?.let { onSave(name, it, due, recurrence, keepPayee) } },
             ) { Text(stringResource(if (existing == null) R.string.categories_and_people_add else R.string.preferences_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },

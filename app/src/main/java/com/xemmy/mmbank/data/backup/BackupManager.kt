@@ -348,6 +348,8 @@ data class BackupManualSubscription(
     val dismissed: Boolean = false,
     val lines: Int = 1,
     val anchorDay: Int = 0,
+    /** Format 27: when the user said it ended. */
+    val endedAtMillis: Long? = null,
 )
 
 /**
@@ -393,6 +395,8 @@ data class BackupBill(
     val providerKey: String? = null,
     val accountRef: String? = null,
     val lastPaidMillis: Long? = null,
+    /** Format 27: who the bill is really paid to. */
+    val payee: String? = null,
 )
 
 @Serializable
@@ -501,7 +505,7 @@ class BackupManager(
         val transactionRows = database.transactionDao().getAll()
         val transactionIds = transactionRows.mapTo(HashSet()) { it.id }
         val payload = BackupPayload(
-            formatVersion = 26,
+            formatVersion = 27,
             exportedAtMillis = System.currentTimeMillis(),
             defaultCurrency = preferences.defaultCurrency,
             cashbackSpendRaw = preferences.cashbackSpendRaw,
@@ -1101,19 +1105,21 @@ internal fun BillEntity.toBackup() = BackupBill(
     id = id, name = name, amount = amount.toPlainString(), currencyCode = currencyCode,
     recurrence = recurrence?.name, nextDueDateMillis = nextDueDateMillis, createdAt = createdAt,
     dueDayAnchor = dueDayAnchor, providerKey = providerKey, accountRef = accountRef, lastPaidMillis = lastPaidMillis,
+    payee = payee,
 )
 
 internal fun BackupBill.toEntity() = BillEntity(
     id = id, name = name, amount = BigDecimal(amount), currencyCode = currencyCode,
     recurrence = recurrence?.let { r -> BillRecurrence.values().firstOrNull { it.name == r } },
     nextDueDateMillis = nextDueDateMillis, createdAt = createdAt, dueDayAnchor = dueDayAnchor,
-    providerKey = providerKey, accountRef = accountRef, lastPaidMillis = lastPaidMillis,
+    providerKey = providerKey, accountRef = accountRef, lastPaidMillis = lastPaidMillis, payee = payee,
 )
 
 internal fun SubscriptionEntity.toBackup() = BackupManualSubscription(
     id = id, merchant = merchant, averageAmount = averageAmount.toPlainString(), currencyCode = currencyCode,
     cadence = cadence.name, nextDueDateMillis = nextDueDateMillis, lastSeenMillis = lastSeenMillis,
     occurrenceCount = occurrenceCount, dismissed = dismissed, lines = lines, anchorDay = anchorDay,
+    endedAtMillis = endedAtMillis,
 )
 
 internal fun BackupManualSubscription.toEntity() = SubscriptionEntity(
@@ -1122,6 +1128,7 @@ internal fun BackupManualSubscription.toEntity() = SubscriptionEntity(
     nextDueDateMillis = nextDueDateMillis, lastSeenMillis = lastSeenMillis, occurrenceCount = occurrenceCount,
     dismissed = dismissed, previousAmount = null, isManual = true,
     merchantKey = SubscriptionRescan.keyOf(merchant), lines = lines, anchorDay = anchorDay,
+    endedAtMillis = endedAtMillis,
 )
 
 internal fun PayLaterPlanEntity.toBackup() = BackupPayLaterPlan(

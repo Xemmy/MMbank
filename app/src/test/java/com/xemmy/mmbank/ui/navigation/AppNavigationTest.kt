@@ -343,4 +343,10 @@ class AdaptiveLayoutTest {
     fun `fab clearance clears the fab with its margin and a gap`() {
         assertTrue(com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance.value >= 56f + 16f)
     }
+
+    @Test fun aSubscriptionsPageKeepsThePlanTabHighlighted() {
+        assertEquals("subscription_detail/7", Routes.subscriptionDetail(7))
+        assertEquals(AppTab.PLAN, TabRouting.tabFor(Routes.SUBSCRIPTION_DETAIL_PATTERN))
+        assertEquals(AppTab.PLAN, TabRouting.tabFor(Routes.subscriptionDetail(7)))
+    }
 }

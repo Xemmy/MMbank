@@ -6,6 +6,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubscriptionTotalsTest {
@@ -56,13 +57,6 @@ class SubscriptionTotalsTest {
         assertEquals(BigDecimal("360.00"), totals[0].perYear)
     }
 
-    @Test fun `summary lines list the count then one line per currency`() {
-        val lines = SubscriptionTotals.summaryLines(listOf(sub("10.00"), sub("5.00", currency = "USD"))) { a, c -> "$c ${a.toPlainString()}" }
-        assertEquals("2 active", lines[0])
-        assertEquals(3, lines.size)
-        assertEquals(emptyList<String>(), SubscriptionTotals.summaryLines(emptyList()) { a, c -> "$c $a" })
-    }
-
     @Test fun `groups split overdue, this week and later, soonest first`() {
         val today = LocalDate.of(2026, 4, 15)
         val overdue = sub("1", due = LocalDate.of(2026, 4, 10))
@@ -84,5 +78,11 @@ class SubscriptionTotalsTest {
         assertEquals(listOf(stopped), g.stopped)
         assertEquals(listOf(byHand, oneLate), g.running)
         assertEquals(listOf(oneLate, byHand), SubscriptionTotals.running(listOf(oneLate, stopped, byHand), millis(today), utc))
+    }
+
+    @Test fun `an ended row is out of every total`() {
+        val ended = sub("50.00", due = LocalDate.of(2026, 5, 1)).copy(endedAtMillis = 1L)
+        assertTrue(SubscriptionTotals.byCurrency(listOf(ended)).isEmpty())
+        assertTrue(SubscriptionTotals.running(listOf(ended), millis(LocalDate.of(2026, 4, 20)), utc).isEmpty())
     }
 }

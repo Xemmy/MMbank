@@ -6,7 +6,6 @@ import com.xemmy.mmbank.domain.model.FinancialHealthMetrics
 import com.xemmy.mmbank.domain.model.SavingsGoal
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import java.math.BigDecimal
 
 /** One category's share of a month's spend. */
@@ -85,7 +84,7 @@ object MonthlyReportBuilder {
         // rates, so listing one above a total that silently omits it reads as
         // an arithmetic error.
         val activeSubscriptions = subscriptions
-            .filter { !it.dismissed && it.currencyCode.equals(currency, ignoreCase = true) }
+            .filter { !it.dismissed && it.endedAtMillis == null && it.currencyCode.equals(currency, ignoreCase = true) }
             .sortedBy { it.nextDueDateMillis }
 
         return MonthlyReport(

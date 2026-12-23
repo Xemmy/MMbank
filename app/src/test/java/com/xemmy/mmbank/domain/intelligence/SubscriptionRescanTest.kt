@@ -361,4 +361,66 @@ class SubscriptionRescanTest {
         assertFalse("another price", SubscriptionRescan.wouldComeBack(row(2, "Netflix", amount = "80.00"), emptyList(), netflixMonths))
         assertFalse("a link to a vanished charge", SubscriptionRescan.wouldComeBack(own, listOf(SubscriptionLink(99, 1)), netflixMonths))
     }
+
+    // 0.189.0: a row the user said ended.
+
+    @Test fun `an ended row keeps its charges, its dates and its place`() {
+        val ended = millis(LocalDate.of(2026, 4, 10))
+        val own = row(1, "Netflix", amount = "39.99").copy(endedAtMillis = ended)
+        val result = plan(listOf(own), netflixMonths.map { SubscriptionLink(it.id, 1) }, netflixMonths)
+        assertEquals(0, result.created)
+        assertTrue(result.deleteIds.isEmpty())
+        assertEquals(ended, result.upserts.single().endedAtMillis)
+
+        val detected = row(2, "Netflix", amount = "39.99", manual = false).copy(endedAtMillis = ended)
+        val again = plan(listOf(detected), emptyList(), netflixMonths)
+        assertEquals("its old charges don't make a second row", 0, again.created)
+        assertTrue(again.deleteIds.isEmpty())
+        assertTrue(again.upserts.all { it.id == 2L && it.endedAtMillis == ended })
+    }
+
+    @Test fun `an ended row with no charges is not rolled to a next renewal`() {
+        val own = row(1, "Magazine", nextDue = millis(LocalDate.of(2026, 1, 1))).copy(endedAtMillis = millis(LocalDate.of(2026, 1, 5)))
+        assertTrue(plan(listOf(own), emptyList(), emptyList()).upserts.isEmpty())
+    }
+
+    @Test fun `a charge after it ended means it is running again`() {
+        val own = row(1, "Netflix", amount = "39.99").copy(endedAtMillis = millis(LocalDate.of(2026, 3, 10)))
+        val links = netflixMonths.take(3).map { SubscriptionLink(it.id, 1) }
+        val result = plan(listOf(own), links, netflixMonths)
+        assertEquals(listOf(SubscriptionLink(4, 1)), result.newLinks)
+        assertEquals(null, result.upserts.single().endedAtMillis)
+        assertEquals(0, result.created)
+    }
+
+    @Test fun `a new charge joins the running row, not its ended twin`() {
+        val rows = listOf(row(1, "Gym").copy(endedAtMillis = millis(LocalDate.of(2026, 1, 20))), row(2, "Gym"))
+        val ledger = listOf(
+            tx(1, "Gym", LocalDate.of(2026, 1, 1)), tx(2, "Gym", LocalDate.of(2026, 1, 2)), tx(3, "Gym", LocalDate.of(2026, 2, 2)),
+        )
+        val result = plan(rows, listOf(SubscriptionLink(1, 1), SubscriptionLink(2, 2)), ledger)
+        assertEquals(listOf(SubscriptionLink(3, 2)), result.newLinks)
+    }
+
+    @Test fun `a renamed row goes on collecting the name its charges carry`() {
+        val own = row(1, "My films", amount = "39.99")
+        val links = netflixMonths.take(3).map { SubscriptionLink(it.id, 1) }
+        val result = plan(listOf(own), links, netflixMonths)
+        assertEquals(listOf(SubscriptionLink(4, 1)), result.newLinks)
+        assertEquals("no second row under the bank's name", 0, result.created)
+    }
+
+    @Test fun `the newest charge taken off a row stays off`() {
+        val own = row(1, "Netflix", amount = "39.99", lastSeen = netflixMonths.last().timestampMillis)
+        val links = netflixMonths.take(3).map { SubscriptionLink(it.id, 1) }
+        assertTrue(plan(listOf(own), links, netflixMonths).newLinks.isEmpty())
+    }
+
+    @Test fun `the charges behind a row are its links, else the series it was found from`() {
+        fun behind(row: Subscription, links: List<SubscriptionLink> = emptyList()) =
+            SubscriptionRescan.chargesBehind(row, links, netflixMonths + tx(9, "Netflix", LocalDate.of(2026, 2, 14), "250.00"), utc).map { it.id }
+        assertEquals(listOf(1L, 3L), behind(row(1, "Films"), listOf(SubscriptionLink(3, 1), SubscriptionLink(1, 1), SubscriptionLink(2, 7))))
+        assertEquals(listOf(1L, 2L, 3L, 4L), behind(row(1, "Netflix", amount = "39.99", manual = false)))
+        assertEquals("a hand-added name proves nothing", emptyList<Long>(), behind(row(1, "Netflix", amount = "39.99")))
+    }
 }

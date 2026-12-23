@@ -96,12 +96,12 @@ object MonthlyClose {
 
     /**
      * An active subscription that should have charged by the month's end but was last seen before the
-     * month started: it may have stopped, or its charge was missed. Dismissing it or matching the
+     * month started: it may have stopped, or its charge was missed. Ending it, removing it or matching the
      * charge clears it.
      */
     fun subscriptionsOpen(subscriptions: List<Subscription>, month: YearMonth, zone: ZoneId): Int =
         subscriptions.count { s ->
-            !s.dismissed &&
+            !s.dismissed && s.endedAtMillis == null &&
                 s.nextDueDateMillis < month.endMillis(zone) &&
                 s.lastSeenMillis < month.startMillis(zone)
         }

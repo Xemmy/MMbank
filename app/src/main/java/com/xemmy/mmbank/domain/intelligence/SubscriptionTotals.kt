@@ -57,13 +57,16 @@ object SubscriptionTotals {
     fun probablyStopped(subscription: Subscription, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Boolean =
         subscription.occurrenceCount > 0 && SubscriptionRadarEngine.hasStopped(subscription, nowMillis, zone)
 
-    /** The rows still being charged: neither dismissed nor [probablyStopped]. */
+    /** The rows still being charged: not dismissed, ended or [probablyStopped]. */
     fun running(subscriptions: List<Subscription>, nowMillis: Long, zone: ZoneId = ZoneId.systemDefault()): List<Subscription> =
-        subscriptions.filter { !it.dismissed && !probablyStopped(it, nowMillis, zone) }
+        subscriptions.filter { it.counts() && !probablyStopped(it, nowMillis, zone) }
 
-    /** One entry per currency, biggest first. Dismissed rows are ignored. */
+    /** Neither removed nor ended by the user. */
+    private fun Subscription.counts(): Boolean = !dismissed && endedAtMillis == null
+
+    /** One entry per currency, biggest first. Dismissed and ended rows are ignored. */
     fun byCurrency(subscriptions: List<Subscription>): List<Total> =
-        subscriptions.filter { !it.dismissed }
+        subscriptions.filter { it.counts() }
             .groupBy { it.currencyCode.uppercase() }
             .map { (currency, rows) ->
                 Total(
@@ -73,14 +76,6 @@ object SubscriptionTotals {
                 )
             }
             .sortedByDescending { it.perMonth }
-
-    /** "5 active" plus one "AED 140.00/month · AED 1,680.00/year" line per currency. */
-    fun summaryLines(subscriptions: List<Subscription>, money: (BigDecimal, String) -> String): List<String> {
-        val active = subscriptions.count { !it.dismissed }
-        if (active == 0) return emptyList()
-        val totals = byCurrency(subscriptions)
-        return listOf("$active active") + totals.map { "${money(it.perMonth, it.currency)}/month · ${money(it.perYear, it.currency)}/year" }
-    }
 }
 
 /** Probably stopped / overdue / due this week / later, each soonest first. */

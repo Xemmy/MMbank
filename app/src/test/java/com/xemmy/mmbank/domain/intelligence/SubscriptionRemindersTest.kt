@@ -123,4 +123,9 @@ class SubscriptionRemindersTest {
             SubscriptionReminders.prune(stored, listOf(live)),
         )
     }
+
+    @Test
+    fun `an ended subscription does not remind`() {
+        assertTrue(SubscriptionReminders.pending(listOf(subscription(1, dueInDays = 1).copy(endedAtMillis = now)), now, emptySet()).isEmpty())
+    }
 }

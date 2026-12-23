@@ -83,11 +83,9 @@
     <string name="subscription_manual_ui_repeats">Repeats</string>
     <string name="subscription_manual_ui_edit">Edit</string>
     <string name="subscription_manual_ui_merchant_page">Merchant page</string>
-    <string name="subscription_manual_ui_rename">Rename…</string>
     <string name="subscription_manual_ui_split_into_2">Split into 2</string>
     <string name="subscription_manual_ui_done">Done</string>
     <string name="subscription_manual_ui_dismiss">Dismiss</string>
-    <string name="subscription_manual_ui_never">Never</string>
     <string name="subscription_manual_ui_add_subscription">Add subscription</string>
     <string name="subscription_manual_ui_from_an_existing_transaction">From an existing transaction</string>
     <string name="subscription_manual_ui_add_new">Add new</string>
@@ -113,10 +111,8 @@
     <string name="goals_icon_emoji">Icon (emoji)</string>
     <string name="goals_title">Title</string>
     <string name="goals_auto_allocate_surplus">Add this month\'s surplus to a goal</string>
-    <string name="subscriptions_never_a_subscription">Never a subscription</string>
     <string name="subscriptions_allow_again">Allow again</string>
     <string name="subscriptions_restore">Restore</string>
-    <string name="subscriptions_not_this_one">Not this one</string>
     <string name="subscriptions_why_isn_t_it_detected">Why isn\'t it detected?</string>
     <string name="subscriptions_search_merchant">Search merchant</string>
     <string name="labels_merge_into">Merge into…</string>
@@ -382,7 +378,6 @@
     <string name="accounts_screen_will_be_removed_from_your">“%1$s” will be removed from your accounts list. Its captured transactions are kept but unlinked from it.</string>
     <string name="debt_planner_screen_monthly_budget_for_debts">Monthly budget for debts (%1$s)</string>
     <string name="subscription_manual_ui_linked_to">Linked to %1$s</string>
-    <string name="subscription_manual_ui_link_similar_charges">Link %1$s similar charges</string>
     <string name="insights_screen_target_amount">Target amount (%1$s)</string>
     <string name="insights_screen_by_category">%1$s by category</string>
     <string name="insights_screen_by_person">%1$s by person</string>
@@ -724,8 +719,8 @@
         <item quantity="other">Also matches %d other recorded transactions.</item>
     </plurals>
     <plurals name="rename_all_named">
-        <item quantity="one">Rename all %1$d transaction named “%2$s” to:</item>
-        <item quantity="other">Rename all %1$d transactions named “%2$s” to:</item>
+        <item quantity="one">Rename all %1$s transaction named “%2$s” to:</item>
+        <item quantity="other">Rename all %1$s transactions named “%2$s” to:</item>
     </plurals>
     <plurals name="import_messages">
         <item quantity="one">Import %d message</item>
@@ -1321,8 +1316,6 @@
     <string name="recurrence_yearly">Yearly</string>
     <string name="recurrence_one_off">One-off</string>
     <string name="subscriptions_next_renewal">Next renewal %1$s</string>
-    <string name="subscriptions_yours">Yours</string>
-    <string name="subscriptions_detected">Detected</string>
     <string name="tabby_split_payments_found">%1$s of %2$s payments found</string>
     <string name="tabby_split_purchase_line">%1$s on %2$s · every month on day %3$s</string>
     <string name="tabby_split_paid_on">paid %1$s</string>
@@ -1524,7 +1517,7 @@
     <string name="cashback_card_fee">Less a fee of %1$s a month</string>
     <string name="cashback_best_card">Use %1$s: %2$s back, %3$s a month</string>
     <string name="subscriptions_did_this_stop">Did this stop?</string>
-    <string name="subscriptions_did_this_stop_detail">The bank hasn\'t charged these for more than a whole cycle, so they are not in the totals. Open one to add a missed charge or remove it.</string>
+    <string name="subscriptions_did_this_stop_detail">The bank hasn\'t charged these for more than a whole cycle, so they are not in the totals. Tap \"It ended\" if you cancelled one, or open it to add a missed charge.</string>
     <string name="subscriptions_last_charged">Last charged %1$s</string>
     <string name="capture_duplicates_typed_by_you">Added by you</string>
     <string name="pay_later_editor_hint_already_counted">The purchase is already counted in full, so payments won\'t be counted as spending again.</string>
@@ -1574,5 +1567,80 @@
     <plurals name="pay_later_payments">
         <item quantity="one">%s payment</item>
         <item quantity="other">%s payments</item>
+    </plurals>
+    <string name="bills_paid_learned">%1$s is marked paid. From now on a payment to %2$s marks it paid by itself.</string>
+    <string name="bills_marks_itself">Marks itself paid when %1$s charges</string>
+    <string name="bills_marks_itself_stop">Stop</string>
+    <string name="subscriptions_tracked">%1$s is on your list</string>
+    <string name="subscriptions_ended_message">%1$s has ended. It is out of your totals.</string>
+    <string name="subscriptions_removed_message">%1$s is off your list</string>
+    <string name="subscriptions_never_message">%1$s will never be found as a subscription</string>
+    <string name="subscriptions_split_message">%1$s is now two rows on your list</string>
+    <string name="subscriptions_it_ended">It ended</string>
+    <string name="subscriptions_still_running">It\'s still running</string>
+    <string name="subscriptions_not_a_subscription">Not a subscription</string>
+    <string name="subscriptions_not_body">Hide only this one, or never look for a subscription at %1$s again?</string>
+    <string name="subscriptions_hide_one">Hide only this one</string>
+    <string name="subscriptions_never_merchant">Never for this merchant</string>
+    <string name="subscriptions_was">was %1$s</string>
+    <string name="subscriptions_ended_on">Ended %1$s</string>
+    <string name="subscriptions_cadence_lines">%1$s × %2$s</string>
+    <string name="subscriptions_per_month">%1$s a month</string>
+    <string name="subscriptions_empty_title">No subscriptions yet</string>
+    <string name="subscriptions_empty_body">One shows here by itself after 3 charges on a regular rhythm at a similar amount. You can also add one yourself, and the ? above says why a merchant was not found.</string>
+    <string name="subscriptions_possible">Possible subscriptions</string>
+    <string name="subscriptions_possible_detail">These look like subscriptions but are not certain, so they are not in the totals.</string>
+    <string name="subscriptions_ended_section">Ended (%1$s)</string>
+    <string name="subscriptions_removed_section">Removed (%1$s)</string>
+    <string name="subscriptions_never_section">Never a subscription (%1$s)</string>
+    <string name="subscriptions_no_repeats">No merchant has two or more similar charges yet.</string>
+    <string name="subscriptions_no_match">No merchant matches.</string>
+    <string name="subscriptions_verdict_detected">Detected as a subscription</string>
+    <string name="subscriptions_verdict_possible">Possible subscription (%1$s sure)</string>
+    <string name="subscriptions_verdict_too_few">Too few charges: %1$s</string>
+    <string name="subscriptions_verdict_irregular">Not on a regular rhythm: %1$s</string>
+    <string name="subscriptions_verdict_stopped">Looks cancelled: %1$s</string>
+    <string name="subscriptions_verdict_price">The price varies: %1$s</string>
+    <string name="subscriptions_verdict_mixed">Mixed with other purchases: %1$s</string>
+    <string name="subscriptions_scan_new">Found %1$s new</string>
+    <string name="subscriptions_scan_updated">%1$s updated</string>
+    <string name="subscriptions_scan_removed">%1$s removed</string>
+    <string name="subscriptions_scan_nothing">Nothing changed</string>
+    <string name="subscription_detail_add_charge">Add a charge</string>
+    <string name="subscription_detail_remove_title">Remove %1$s?</string>
+    <string name="subscription_detail_remove_body">Its payments stay in Activity. If you cancelled it, choose \"It ended\" instead to keep its history.</string>
+    <string name="subscription_detail_gone">This subscription is off your list</string>
+    <string name="subscription_detail_per_year">%1$s a year</string>
+    <string name="subscription_detail_paid_so_far">%1$s paid since %2$s</string>
+    <string name="subscription_detail_found">Found from your payments</string>
+    <string name="subscription_detail_stopped">The bank hasn\'t charged it for more than a whole cycle, so it is not in the totals. Did it end?</string>
+    <string name="subscription_detail_possible">Not certain, so it is not in the totals. Track it if it is a subscription.</string>
+    <string name="subscription_detail_no_charges">No payment is counted for it yet. Add one, and its date and price follow.</string>
+    <string name="subscription_detail_matched_by_name">Matched by name and amount.</string>
+    <string name="subscription_detail_show_all">Show all %1$s</string>
+    <string name="subscription_detail_nothing_to_add">No other %1$s payment matches.</string>
+    <string name="subscription_editor_edit">Edit subscription</string>
+    <string name="subscription_editor_next_renewal">Next renewal</string>
+    <string name="subscription_picker_none">No matching purchases.</string>
+    <string name="subscription_manual_ui_counts_toward">Counts this charge toward the subscription\'s history and next renewal.</string>
+    <string name="recurrence_quarterly">Every 3 months</string>
+    <string name="recurrence_semi_annual">Every 6 months</string>
+    <string name="cd_section_open">Expanded</string>
+    <string name="cd_section_closed">Collapsed</string>
+    <plurals name="subscriptions_running">
+        <item quantity="one">%1$s subscription</item>
+        <item quantity="other">%1$s subscriptions</item>
+    </plurals>
+    <plurals name="subscriptions_show_blocked">
+        <item quantity="one">Show %1$s blocked merchant (taxis, groceries, fuel, restaurants…)</item>
+        <item quantity="other">Show %1$s blocked merchants (taxis, groceries, fuel, restaurants…)</item>
+    </plurals>
+    <plurals name="subscription_detail_charges">
+        <item quantity="one">%1$s charge</item>
+        <item quantity="other">%1$s charges</item>
+    </plurals>
+    <plurals name="subscription_detail_link_similar">
+        <item quantity="one">Add %1$s similar charge</item>
+        <item quantity="other">Add %1$s similar charges</item>
     </plurals>
 </resources>

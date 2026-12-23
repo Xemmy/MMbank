@@ -129,4 +129,19 @@ class BackupExtrasTest {
         )
         assertEquals(extras, json.decodeFromString<BackupExtras>(json.encodeToString(extras)))
     }
+
+    @Test fun `an ended subscription and a bill's payee are backed up, and older backups have neither`() {
+        val e = SubscriptionEntity(
+            id = 4, merchant = "Gym", averageAmount = BigDecimal("150.00"), currencyCode = "AED",
+            cadence = SubscriptionCadence.MONTHLY, nextDueDateMillis = 1_700_000_000_000, lastSeenMillis = 5,
+            occurrenceCount = 2, isManual = true, merchantKey = com.xemmy.mmbank.domain.intelligence.SubscriptionRescan.keyOf("Gym"),
+            endedAtMillis = 1_699_000_000_000,
+        )
+        assertEquals(e, e.toBackup().toEntity())
+        val old = Json.decodeFromString<BackupBill>(
+            """{"id":1,"name":"Rent","amount":"5000","currencyCode":"AED","recurrence":"MONTHLY","nextDueDateMillis":5,"createdAt":1}""",
+        )
+        assertEquals(null, old.toEntity().payee)
+        assertEquals("Emaar", old.copy(payee = "Emaar").toEntity().toBackup().payee)
+    }
 }

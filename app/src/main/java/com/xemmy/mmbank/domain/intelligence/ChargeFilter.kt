@@ -60,8 +60,8 @@ object ChargeFilter {
     }
 
     /** Quick date ranges for the charge search chips; null bounds are open. */
-    enum class Preset(val label: String) {
-        ALL("All"), THIS_MONTH("This month"), LAST_3_MONTHS("Last 3 months"), THIS_YEAR("This year");
+    enum class Preset {
+        ALL, THIS_MONTH, LAST_3_MONTHS, THIS_YEAR;
 
         fun range(today: LocalDate): Pair<LocalDate?, LocalDate?> = when (this) {
             ALL -> null to null

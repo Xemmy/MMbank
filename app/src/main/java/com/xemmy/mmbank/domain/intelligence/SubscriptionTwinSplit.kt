@@ -13,7 +13,7 @@ object SubscriptionTwinSplit {
     fun plan(row: Subscription): Plan? {
         if (row.lines < 2) return null
         val keep = row.copy(lines = row.lines - 1, isManual = true)
-        val added = row.copy(id = 0, lines = 1, isManual = true, dismissed = false, previousAmount = null)
+        val added = row.copy(id = 0, lines = 1, isManual = true, dismissed = false, previousAmount = null, endedAtMillis = null)
         return Plan(keep, added)
     }
 }

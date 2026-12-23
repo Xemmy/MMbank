@@ -295,8 +295,22 @@ class SubscriptionRepositoryImpl(
     override fun observePossible(): Flow<List<Subscription>> =
         dao.observePossible().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun track(id: Long): Unit = writeLock.withLock {
+    override suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction> =
+        SubscriptionRescan.chargesBehind(row, links(), ledger, fxTolerance = fxTolerance())
+
+    private suspend fun fxTolerance(): (Transaction) -> Double {
+        val byAccount = fxTolerances()
+        return { tx -> tx.accountId?.let(byAccount::get) ?: SubscriptionRadarEngine.LOOSE_VARIANCE_THRESHOLD }
+    }
+
+    /** Identical twins share one row: linking their charges would count two lines as one long series. */
+    private suspend fun linkBehind(id: Long, lines: Int, charges: List<Transaction>) {
+        if (lines <= 1) charges.forEach { dao.upsertLink(SubscriptionLink(it.id, id).toEntity()) }
+    }
+
+    override suspend fun track(id: Long, charges: List<Transaction>): Unit = writeLock.withLock {
         val row = dao.getAll().firstOrNull { it.id == id } ?: return@withLock
+        linkBehind(id, row.lines, charges)
         dao.upsert(row.copy(isManual = true, confidence = 1.0, dismissed = false))
         Unit
     }
@@ -305,6 +319,16 @@ class SubscriptionRepositoryImpl(
         dao.observeDismissed().map { list -> list.map { it.toDomain() } }
 
     override suspend fun dismiss(id: Long): Unit = writeLock.withLock { dao.dismiss(id) }
+
+    override fun observeEnded(): Flow<List<Subscription>> =
+        dao.observeEnded().map { list -> list.map { it.toDomain() } }
+
+    override fun observe(id: Long): Flow<Subscription?> = dao.observeById(id).map { it?.toDomain() }
+
+    override suspend fun end(id: Long, atMillis: Long, charges: List<Transaction>): Unit = writeLock.withLock {
+        dao.getAll().firstOrNull { it.id == id }?.let { linkBehind(id, it.lines, charges) }
+        dao.end(id, atMillis)
+    }
 
     override suspend fun restore(id: Long): Unit = writeLock.withLock { dao.restore(id) }
 
@@ -344,11 +368,7 @@ class SubscriptionRepositoryImpl(
             ledger = transactions,
             nowMillis = System.currentTimeMillis(),
             never = neverKeys(),
-            fxTolerance = fxTolerances().let { byAccount ->
-                { tx: Transaction ->
-                    tx.accountId?.let(byAccount::get) ?: SubscriptionRadarEngine.LOOSE_VARIANCE_THRESHOLD
-                }
-            },
+            fxTolerance = fxTolerance(),
         )
         plan.newLinks.forEach { dao.upsertLink(it.toEntity()) }
         plan.upserts.forEach { dao.upsert(it.toEntity()) }
@@ -363,6 +383,8 @@ class SubscriptionRepositoryImpl(
         dao.linkedTransactions(subscriptionId).map { it.toDomain() }
 
     override suspend fun restoreRow(snapshot: com.xemmy.mmbank.domain.intelligence.SubscriptionSnapshot): Unit = writeLock.withLock {
+        // Links added since (Track and "It ended" add them) are taken back too.
+        dao.deleteLinksFor(snapshot.row.id)
         dao.upsert(snapshot.row.toEntity())
         snapshot.links.forEach { dao.upsertLink(it.toEntity()) }
     }
@@ -386,6 +408,9 @@ class MerchantAliasRepositoryImpl(
         if (target.isEmpty()) return 0
         val count = database.withTransaction {
             val renamed = transactionDao.renameMerchant(from, target)
+            // What follows this merchant's payments has to follow its new name.
+            database.subscriptionDao().renameMerchant(from, target, SubscriptionRescan.keyOf(target))
+            database.billDao().renamePayee(from, target)
             val key = com.xemmy.mmbank.domain.intelligence.MerchantAliases.keyOf(from)
             if (alsoFuture && key.isNotEmpty() && key != com.xemmy.mmbank.domain.intelligence.MerchantAliases.keyOf(target)) {
                 dao.upsert(com.xemmy.mmbank.data.local.entity.MerchantAliasEntity(key, target))

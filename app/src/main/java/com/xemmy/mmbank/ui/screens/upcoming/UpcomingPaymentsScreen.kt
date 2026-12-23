@@ -260,7 +260,7 @@ private fun UpcomingPayments.Kind.icon(): ImageVector = when (this) {
 /** Each payment opens the thing it belongs to. */
 private fun routeFor(item: UpcomingPayments.Item): String = when (item.kind) {
     UpcomingPayments.Kind.BILL -> Routes.BILLS
-    UpcomingPayments.Kind.SUBSCRIPTION -> Routes.SUBSCRIPTIONS
+    UpcomingPayments.Kind.SUBSCRIPTION -> Routes.subscriptionDetail(item.sourceId)
     UpcomingPayments.Kind.PAY_LATER -> Routes.payLaterDetail(item.sourceId)
     UpcomingPayments.Kind.CARD, UpcomingPayments.Kind.LOAN -> Routes.accountHistory(item.sourceId)
 }

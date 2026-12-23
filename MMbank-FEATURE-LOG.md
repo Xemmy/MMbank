@@ -6302,3 +6302,31 @@ Not covered by CI:
 - The list of possible payments with a real ledger: whether the right payment comes first.
 - "Record the payment" for a bill: saving the transaction page has to mark the bill paid with that date.
 - The database writes behind "Paid" and Undo (Room needs a phone).
+
+CI: runs 51305085387 (push) and 51305101961 (pull request) green; dev APK published.
+
+## 0.189.0 — A page for each subscription, and bills that mark themselves paid (Part M17)
+
+**What changed: Subscriptions**
+- **Every subscription has its own page**: price, next renewal, cost a year, what was paid so far, and every charge behind it. Charges can be opened, taken off or added there. Tapping a row used to open a dialog with a row of small icons.
+- **"It ended"** for one you cancelled: it leaves the totals, reminders, Upcoming payments, the monthly close and the reports, and stays under "Ended" with its history. If the shop charges again after that, it is running again by itself.
+- **"Not a subscription"** asks once: only this one, or nothing from this shop ever again. Shops set to "never" are listed at the bottom, where they can be allowed again.
+- **The list is grouped by when things renew**, with "Did this stop?", "Possible subscriptions" (Track / Not a subscription), "Ended" and "Removed". Every answer that takes something off the list can be undone.
+- **A renamed subscription keeps collecting its charges** under the name the bank uses. It used to stop, and a second one appeared.
+- **A charge taken off a subscription stays off.** The newest one used to come back at the next check.
+- The Subscriptions screens are translated into Arabic.
+
+**What changed: Bills**
+- **Any repeating bill can mark itself paid**, not only phone and utility bills. When you mark a bill paid with a payment from Activity, the app remembers who was paid; the next payment to them of about that amount (half to double), near the due date, marks the bill paid. The bill keeps your amount. The bill's form shows this and has a switch to stop it.
+- A subscription paid to the same payee as a bill is planned once.
+
+**Data**: database version 54 (`subscriptions.endedAtMillis`, `bills.payee`); backup format 27 carries both, and older backups still restore.
+
+Tests:
+- `SubscriptionRescanTest` (ended rows, renamed rows, twins, a charge taken off, `chargesBehind`), `SubscriptionTotalsTest`, `SubscriptionLinksTest`, `SubscriptionRemindersTest`, `UpcomingPaymentsTest`, `PlanStatusTest`, `SubscriptionTextTest`, `BillDetectorTest` (learned payee), `BillEditTest`, `PaymentFinderTest`, `MigrationSqlTest` (v54), `EntityMappersTest`, `BackupExtrasTest`, `AppNavigationTest`. `MAX_SCREEN_LITERALS` is now 157.
+- In the scratch harness: the list and the page looked at in dark, light, Arabic and on a small phone with large text; real taps through It ended, Undo, Track, Not a subscription, Restore and Add a charge.
+
+Not covered by CI:
+- The upgrade of a real database from 53 to 54.
+- Whether the payee learned from a real rent or school payment matches next month's SMS.
+- The database writes behind each answer and its Undo.

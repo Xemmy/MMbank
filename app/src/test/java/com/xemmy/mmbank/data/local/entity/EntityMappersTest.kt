@@ -954,4 +954,18 @@ class EntityMappersTest {
         val unpaid = installment.copy(paidAtMillis = null, paymentTransactionId = null)
         assertEquals(unpaid, unpaid.toEntity().toDomain())
     }
+
+    @Test
+    fun `when a subscription ended and who a bill is paid to survive the round trip`() {
+        val ended = Subscription(
+            id = 9, merchant = "Gym", averageAmount = BigDecimal("150.00"), currencyCode = "AED", cadence = SubscriptionCadence.MONTHLY,
+            nextDueDateMillis = 5, lastSeenMillis = 4, occurrenceCount = 3, isManual = true, endedAtMillis = 1_700_000_000_000,
+        )
+        assertEquals(ended, ended.toEntity().toDomain())
+        val rent = Bill(
+            id = 1, name = "Rent", amount = BigDecimal("5000"), currencyCode = "AED", recurrence = BillRecurrence.MONTHLY,
+            nextDueDateMillis = 5, createdAt = 1, payee = "Emaar Properties",
+        )
+        assertEquals(rent, rent.toEntity().toDomain())
+    }
 }

@@ -46,7 +46,7 @@ object PaymentFinder {
                 val itsBiller = biller != null && BillDetector.providerKey(tx.merchant) == biller
                 // The same company, but the message names the user's other line.
                 if (itsBiller && line != null && bill.accountRef != null && line != bill.accountRef) return@mapNotNull null
-                val samePayee = itsBiller || (payee.isNotEmpty() && payee == key(tx.merchant))
+                val samePayee = itsBiller || BillPayee.isPaidTo(bill, tx.merchant) || (payee.isNotEmpty() && payee == key(tx.merchant))
                 candidate(tx, samePayee, bill.amount.toDouble(), bill.nextDueDateMillis).takeIf { samePayee || it.sameAmount }
             }
             .best()
@@ -106,7 +106,8 @@ object PaymentFinder {
     private fun windowStart(due: Long, now: Long, earlyDays: Long): Long = minOf(due, now) - earlyDays * DAY_MILLIS
 
     private fun sameBiller(bill: Bill, tx: Transaction): Boolean =
-        (bill.providerKey != null && bill.providerKey == BillDetector.providerKey(tx.merchant)) || key(bill.name) == key(tx.merchant)
+        (bill.providerKey != null && bill.providerKey == BillDetector.providerKey(tx.merchant)) ||
+            BillPayee.isPaidTo(bill, tx.merchant) || key(bill.name) == key(tx.merchant)
 
     private fun key(name: String?): String =
         name?.let { MerchantNormalizer.key(it).ifEmpty { it.trim().lowercase() } }.orEmpty()

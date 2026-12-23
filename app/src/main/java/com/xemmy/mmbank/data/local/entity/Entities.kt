@@ -430,6 +430,8 @@ data class SubscriptionEntity(
     val lines: Int = 1,
     val confidence: Double = 1.0,
     val anchorDay: Int = 0,
+    /** When the user said it ended; null while it runs. */
+    val endedAtMillis: Long? = null,
 )
 
 /** See [com.xemmy.mmbank.domain.model.SubscriptionLink]. No FK: a link to a deleted transaction is simply ignored. */
@@ -457,6 +459,7 @@ data class BillEntity(
     val providerKey: String? = null,
     val accountRef: String? = null,
     val lastPaidMillis: Long? = null,
+    val payee: String? = null,
 )
 
 @Entity(tableName = "pay_later_plans")
@@ -795,21 +798,21 @@ fun ExchangeRateOnDay.toEntity() = ExchangeRateHistoryEntity(baseCode, quoteCode
 
 fun SubscriptionEntity.toDomain() = Subscription(
     id, merchant, averageAmount, currencyCode, cadence, nextDueDateMillis, lastSeenMillis, occurrenceCount, dismissed,
-    previousAmount, isManual, merchantKey, lines, confidence, anchorDay,
+    previousAmount, isManual, merchantKey, lines, confidence, anchorDay, endedAtMillis,
 )
 
 fun Subscription.toEntity() = SubscriptionEntity(
     id, merchant, averageAmount, currencyCode, cadence, nextDueDateMillis, lastSeenMillis, occurrenceCount, dismissed,
-    previousAmount, isManual, merchantKey, lines, confidence, anchorDay,
+    previousAmount, isManual, merchantKey, lines, confidence, anchorDay, endedAtMillis,
 )
 
 fun SubscriptionLinkEntity.toDomain() = SubscriptionLink(transactionId, subscriptionId)
 
 fun SubscriptionLink.toEntity() = SubscriptionLinkEntity(transactionId, subscriptionId)
 
-fun BillEntity.toDomain() = Bill(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis)
+fun BillEntity.toDomain() = Bill(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis, payee)
 
-fun Bill.toEntity() = BillEntity(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis)
+fun Bill.toEntity() = BillEntity(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis, payee)
 
 fun SavingsGoalEntity.toDomain() = SavingsGoal(
     id, title, targetAmount, currentAmount, targetDateMillis, icon, createdAt, archived,

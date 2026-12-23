@@ -72,6 +72,14 @@ object SubscriptionLinks {
             .toList()
     }
 
+    /** Merchant names to show for brand [keys]: the spelling on the newest charge, else the key itself. */
+    fun readableNames(keys: Set<String>, transactions: List<Transaction>): Map<String, String> {
+        val newest = transactions.asSequence()
+            .filter { !it.merchant.isNullOrBlank() }
+            .groupBy { SubscriptionRescan.keyOf(it.merchant) }
+        return keys.associateWith { key -> newest[key]?.maxByOrNull { it.timestampMillis }?.merchant?.trim() ?: key }
+    }
+
     /**
      * Purchases to start a subscription from: real spending not already linked
      * to a subscription, newest first. [query] searches merchant, SMS text, note

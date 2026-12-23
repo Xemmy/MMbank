@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.BillRecurrence
+import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 
@@ -46,3 +47,17 @@ fun recurrenceLabelRes(recurrence: BillRecurrence?): Int = when (recurrence) {
     BillRecurrence.MONTHLY -> R.string.recurrence_monthly
     BillRecurrence.YEARLY -> R.string.recurrence_yearly
 }
+
+@StringRes
+fun cadenceLabelRes(cadence: SubscriptionCadence): Int = when (cadence) {
+    SubscriptionCadence.WEEKLY -> R.string.recurrence_weekly
+    SubscriptionCadence.BIWEEKLY -> R.string.recurrence_biweekly
+    SubscriptionCadence.MONTHLY -> R.string.recurrence_monthly
+    SubscriptionCadence.QUARTERLY -> R.string.recurrence_quarterly
+    SubscriptionCadence.SEMI_ANNUAL -> R.string.recurrence_semi_annual
+    SubscriptionCadence.YEARLY -> R.string.recurrence_yearly
+}
+
+/** How often a subscription is charged, e.g. "Every 3 months". */
+@Composable
+fun cadenceLabel(cadence: SubscriptionCadence): String = stringResource(cadenceLabelRes(cadence))

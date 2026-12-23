@@ -141,10 +141,16 @@ class PaidFlow(private val container: AppContainer, private val scope: Coroutine
         val line = before.accountRef?.takeIf { tx != null && BillDetector.lineOf(tx) == null }
         if (tx != null && line != null) container.transactionRepository.setBillRef(tx.id, line)
         repo.markPaid(before.id, paidAtMillis, amount)
-        val message = if (before.recurrence == null) {
-            container.say("bills_paid_removed", "%1\$s is paid and off your list", name)
-        } else {
-            container.say("bills_paid", "%1\$s is marked paid", name)
+        val payee = BillEdit.payeeToLearn(before, tx)
+        if (payee != null) {
+            repo.observeAll().first().firstOrNull { it.id == before.id }?.let { repo.save(it.copy(payee = payee)) }
+        }
+        val message = when {
+            before.recurrence == null -> container.say("bills_paid_removed", "%1\$s is paid and off your list", name)
+            payee != null -> container.say(
+                "bills_paid_learned", "%1\$s is marked paid. From now on a payment to %2\$s marks it paid by itself.", name, payee,
+            )
+            else -> container.say("bills_paid", "%1\$s is marked paid", name)
         }
         _events.tryEmit(
             UndoEvent(message) {

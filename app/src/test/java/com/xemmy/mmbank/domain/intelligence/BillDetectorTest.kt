@@ -257,4 +257,55 @@ class BillDetectorTest {
         assertNull(changed.getValue(2).lastPaidMillis)
         assertEquals(LocalDate.of(2026, 12, 9).atStartOfDay(utc).toInstant().toEpochMilli(), changed.getValue(1).nextDueDateMillis)
     }
+
+    // 0.189.0: a bill the user wrote, and the payee it learned.
+
+    private fun rent(due: LocalDate, every: BillRecurrence? = BillRecurrence.MONTHLY, lastPaid: LocalDate? = null, amount: String = "5000", id: Long = 1) =
+        bill(due, lastPaid = lastPaid, id = id).copy(name = "Rent", amount = BigDecimal(amount), recurrence = every, providerKey = null, payee = "Emaar Properties")
+
+    private fun dueOf(bill: Bill?) = bill?.let { java.time.Instant.ofEpochMilli(it.nextDueDateMillis).atZone(utc).toLocalDate() }
+
+    @Test fun `a payment to the learned payee marks the bill paid and keeps its amount`() {
+        val due = LocalDate.of(2026, 11, 20)
+        val paid = BillAutoMatch.match(listOf(rent(due)), tx(1, "EMAAR PROPERTIES", LocalDate.of(2026, 11, 18), "5150"), utc)
+        assertEquals(LocalDate.of(2026, 12, 20), dueOf(paid))
+        assertEquals(BigDecimal("5000"), paid!!.amount)
+        assertEquals(millis(LocalDate.of(2026, 11, 18)), paid.lastPaidMillis)
+    }
+
+    @Test fun `a small purchase, another payee, a refund or a hidden row is not the bill`() {
+        val bills = listOf(rent(LocalDate.of(2026, 11, 20)))
+        val day = LocalDate.of(2026, 11, 20)
+        assertNull(BillAutoMatch.match(bills, tx(1, "Emaar Properties", day, "120"), utc))
+        assertNull(BillAutoMatch.match(bills, tx(1, "Nakheel", day, "5000"), utc))
+        assertNull(BillAutoMatch.match(bills, tx(1, "Emaar Properties", day, "5000").copy(direction = TransactionDirection.CREDIT), utc))
+        assertNull(BillAutoMatch.match(bills, tx(1, "Emaar Properties", day, "5000").copy(historyOnly = true), utc))
+        assertNull(BillAutoMatch.match(bills, tx(1, "Emaar Properties", day, "5000").copy(currencyCode = "USD"), utc))
+        assertNull("a one-off is the user's to close", BillAutoMatch.match(listOf(rent(day, every = null)), tx(1, "Emaar Properties", day, "5000"), utc))
+    }
+
+    @Test fun `a second payment in the same month does not pay the next one`() {
+        val bills = listOf(rent(LocalDate.of(2026, 12, 20), lastPaid = LocalDate.of(2026, 11, 19)))
+        assertNull(BillAutoMatch.match(bills, tx(2, "Emaar Properties", LocalDate.of(2026, 11, 25), "5000"), utc))
+    }
+
+    @Test fun `a weekly bill is paid every week`() {
+        val bills = listOf(rent(LocalDate.of(2026, 11, 20), every = BillRecurrence.WEEKLY, lastPaid = LocalDate.of(2026, 11, 13), amount = "200"))
+        assertEquals(LocalDate.of(2026, 11, 27), dueOf(BillAutoMatch.match(bills, tx(2, "Emaar Properties", LocalDate.of(2026, 11, 20), "200"), utc)))
+    }
+
+    @Test fun `two bills to one payee, the closer amount is paid`() {
+        val due = LocalDate.of(2026, 11, 20)
+        val bills = listOf(rent(due, id = 1), rent(due, amount = "3000", id = 2))
+        assertEquals(2L, BillAutoMatch.match(bills, tx(1, "Emaar Properties", due, "3100"), utc)!!.id)
+    }
+
+    @Test fun `the history of a learned payee lists its payments`() {
+        val rows = listOf(
+            tx(1, "Emaar Properties", LocalDate.of(2026, 9, 20), "5000"), tx(2, "EMAAR PROPERTIES", LocalDate.of(2026, 10, 20), "5000"),
+            tx(3, "Emaar Properties", LocalDate.of(2026, 10, 25), "60"), tx(4, "Carrefour", LocalDate.of(2026, 10, 26), "5000"),
+        )
+        assertEquals(listOf(2L, 1L), BillHistory.paymentsFor(rent(LocalDate.of(2026, 11, 20)), rows).map { it.id })
+        assertTrue(BillHistory.paymentsFor(rent(LocalDate.of(2026, 11, 20)).copy(payee = null), rows).isEmpty())
+    }
 }

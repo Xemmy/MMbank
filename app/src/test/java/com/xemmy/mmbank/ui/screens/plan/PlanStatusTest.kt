@@ -158,4 +158,9 @@ class PlanStatusTest {
         val map = PlanStatus.forEntries(emptyList(), emptyList(), listOf(running, stopped), emptyList(), now, money)
         assertEquals("1 active · AED 30.00/month", map[PlanEntry.SUBSCRIPTIONS])
     }
+
+    @Test
+    fun `ended subscriptions are not active`() {
+        assertNull(PlanStatus.subscriptions(listOf(sub("10", SubscriptionCadence.MONTHLY).copy(endedAtMillis = 1L)), money))
+    }
 }

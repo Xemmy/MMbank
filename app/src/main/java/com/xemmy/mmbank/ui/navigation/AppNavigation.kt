@@ -53,6 +53,7 @@ object Routes {
     const val STATEMENT_RECONCILE = "statement_reconcile"
     const val YEAR_IN_REVIEW = "year_in_review"
     const val UPCOMING = "upcoming_payments"
+    const val SUBSCRIPTION_DETAIL_PATTERN = "subscription_detail/{subscriptionId}"
     const val PAY_LATER = "pay_later"
     const val PAY_LATER_DETAIL_PATTERN = "pay_later_detail/{planId}"
     const val PAY_LATER_EDITOR_PATTERN = "pay_later_editor?planId={planId}&txId={txId}"
@@ -80,6 +81,7 @@ object Routes {
     /** A new transaction prefilled from a bill ("Log payment"); saving it also marks the bill paid. */
     fun transactionEditorForBill(billId: Long) = "transaction_editor?id=-1&bill=$billId"
 
+    fun subscriptionDetail(subscriptionId: Long) = "subscription_detail/$subscriptionId"
     fun payLaterDetail(planId: Long) = "pay_later_detail/$planId"
 
     /** A new plan; [fromTransactionId] prefills it from a captured purchase ("Split with Pay Later"). */
@@ -123,6 +125,7 @@ object TabRouting {
         Routes.SPENDING_DETAIL to AppTab.INSIGHTS,
         Routes.CASH_FLOW_DETAIL to AppTab.INSIGHTS,
         Routes.SUBSCRIPTIONS to AppTab.PLAN,
+        "subscription_detail" to AppTab.PLAN,
         Routes.GOALS to AppTab.PLAN,
         Routes.BILLS to AppTab.PLAN,
         Routes.SPLITS to AppTab.PLAN,

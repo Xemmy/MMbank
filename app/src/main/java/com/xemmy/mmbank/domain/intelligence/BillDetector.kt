@@ -209,11 +209,51 @@ object BillDetector {
 
     /** True when [bill] already tracks [detected] (same provider and line). */
     fun tracks(bill: Bill, detected: DetectedBill): Boolean =
-        bill.providerKey == detected.providerKey && bill.accountRef == detected.accountRef &&
-            bill.currencyCode.equals(detected.currencyCode, ignoreCase = true)
+        bill.currencyCode.equals(detected.currencyCode, ignoreCase = true) &&
+            if (bill.providerKey == null) {
+                BillPayee.isPaidTo(bill, detected.displayName) && BillPayee.amountFits(bill, detected.typicalAmount)
+            } else {
+                bill.providerKey == detected.providerKey && bill.accountRef == detected.accountRef
+            }
 }
 
-/** Marks a provider-linked bill paid when its payment is captured: any amount, any day within the cycle. */
+/**
+ * A bill the user wrote ("Rent") and the name its payments carry in Activity ("Emaar Properties"),
+ * learned when the user picks the payment ([Bill.payee]). Pure.
+ */
+object BillPayee {
+
+    private const val SMALLEST_SHARE = 0.5
+    private const val LARGEST_SHARE = 2.0
+
+    /** Whether [bill] is paid to [merchant]: the same name, or the same phone or utility company under another spelling. */
+    fun isPaidTo(bill: Bill, merchant: String?): Boolean {
+        val payee = SubscriptionRescan.keyOf(bill.payee)
+        if (payee.isEmpty()) return false
+        if (payee == SubscriptionRescan.keyOf(merchant)) return true
+        val company = BillDetector.providerKey(bill.payee)
+        return company != null && company == BillDetector.providerKey(merchant)
+    }
+
+    /** The bill can cost more or less than usual, but a small purchase at the same payee is not the bill. */
+    fun amountFits(bill: Bill, amount: BigDecimal): Boolean {
+        val usual = bill.amount.toDouble()
+        return usual > 0.0 && amount.toDouble() / usual in SMALLEST_SHARE..LARGEST_SHARE
+    }
+
+    /** A payment of [bill]: money that left an account for its payee and is not already something else. */
+    fun isPayment(bill: Bill, tx: Transaction): Boolean =
+        tx.direction == TransactionDirection.DEBIT &&
+            (tx.kind == TransactionKind.SPEND || tx.kind == TransactionKind.TRANSFER) &&
+            !tx.historyOnly && tx.linkedTransactionId == null && tx.loanAccountId == null &&
+            tx.currencyCode.equals(bill.currencyCode, ignoreCase = true) &&
+            isPaidTo(bill, tx.merchant) && amountFits(bill, tx.amount)
+}
+
+/**
+ * Marks a bill paid when its payment is captured. A phone or utility bill takes any amount, on any day
+ * within the cycle; a bill the user wrote follows the payee they once picked ([BillPayee]).
+ */
 object BillAutoMatch {
 
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
@@ -225,8 +265,40 @@ object BillAutoMatch {
     /** Two payments of one bill closer than this belong to the same cycle (the second is ignored). */
     private const val MIN_DAYS_BETWEEN_PAYMENTS = 20L
 
-    /** The bill [tx] pays, advanced one cycle with the paid amount and time recorded; null when it pays none. */
-    fun match(bills: List<Bill>, tx: Transaction, zone: ZoneId = ZoneId.systemDefault()): Bill? {
+    /** The bill [tx] pays, advanced one cycle with the time recorded; null when it pays none. */
+    fun match(bills: List<Bill>, tx: Transaction, zone: ZoneId = ZoneId.systemDefault()): Bill? =
+        matchProvider(bills, tx, zone) ?: matchPayee(bills, tx, zone)
+
+    /** How far from the due date a payment still counts, and how close two payments can be. Short cycles use less. */
+    private class Window(bill: Bill) {
+        private val cycleDays = bill.recurrence?.period?.let { it.toTotalMonths() * 30 + it.days } ?: 30L
+        val early = minOf(EARLY_DAYS, cycleDays / 2)
+        val late = minOf(LATE_DAYS, cycleDays * 5 / 6)
+        val between = minOf(MIN_DAYS_BETWEEN_PAYMENTS, cycleDays * 2 / 3)
+    }
+
+    /** The bill keeps the amount the user gave it: rent paid with a late fee is still the same rent. */
+    private fun matchPayee(bills: List<Bill>, tx: Transaction, zone: ZoneId): Bill? =
+        bills
+            .filter { it.providerKey == null && it.recurrence != null && BillPayee.isPayment(it, tx) }
+            .mapNotNull { bill ->
+                val window = Window(bill)
+                val due = catchUp(bill, tx.timestampMillis, zone, window.late) ?: return@mapNotNull null
+                val fromDue = tx.timestampMillis - due.nextDueDateMillis
+                val sinceLast = bill.lastPaidMillis?.let { tx.timestampMillis - it }
+                due.takeIf {
+                    fromDue >= -window.early * DAY_MILLIS && fromDue <= window.late * DAY_MILLIS &&
+                        (sinceLast == null || sinceLast >= window.between * DAY_MILLIS)
+                }
+            }
+            .minWithOrNull(
+                compareBy<Bill> { (it.amount - tx.amount).abs() }
+                    .thenBy { kotlin.math.abs(it.nextDueDateMillis - tx.timestampMillis) },
+            )
+            ?.let { BillAdvancer.advance(it, zone) }
+            ?.copy(lastPaidMillis = tx.timestampMillis)
+
+    private fun matchProvider(bills: List<Bill>, tx: Transaction, zone: ZoneId): Bill? {
         if (tx.kind != TransactionKind.SPEND || tx.direction != TransactionDirection.DEBIT || tx.excludeFromStats) return null
         val key = BillDetector.providerKey(tx.merchant) ?: return null
         val ref = BillDetector.lineOf(tx)
@@ -292,10 +364,10 @@ object BillAutoMatch {
         paidAt >= bill.nextDueDateMillis - EARLY_DAYS * DAY_MILLIS && paidAt <= bill.nextDueDateMillis + LATE_DAYS * DAY_MILLIS
 
     /** Moves a bill whose due date is long past (missed months) forward to the cycle the payment belongs to. */
-    private fun catchUp(bill: Bill, paidAt: Long, zone: ZoneId): Bill? {
+    private fun catchUp(bill: Bill, paidAt: Long, zone: ZoneId, lateDays: Long = LATE_DAYS): Bill? {
         var current = bill
         var steps = 0
-        while (paidAt > current.nextDueDateMillis + LATE_DAYS * DAY_MILLIS && steps < 36) {
+        while (paidAt > current.nextDueDateMillis + lateDays * DAY_MILLIS && steps < 36) {
             current = BillAdvancer.advance(current, zone) ?: return null
             steps++
         }
@@ -303,7 +375,7 @@ object BillAutoMatch {
     }
 }
 
-/** A provider bill's past payments, and the captured ones that could still be attached to it. */
+/** A bill's past payments (a provider's, or the learned payee's), and the captured ones that could still be attached to it. */
 object BillHistory {
 
     private const val LOOKBACK_DAYS = 365L
@@ -317,7 +389,10 @@ object BillHistory {
     /** Payments that count for [bill]: its own line when it has a number, else the number-less ones. Newest first. */
     fun paymentsFor(bill: Bill, transactions: List<Transaction>): List<Transaction> =
         transactions
-            .filter { isProviderSpend(bill, it) && BillDetector.lineOf(it) == bill.accountRef }
+            .filter {
+                if (bill.providerKey == null) BillPayee.isPayment(bill, it)
+                else isProviderSpend(bill, it) && BillDetector.lineOf(it) == bill.accountRef
+            }
             .sortedByDescending { it.timestampMillis }
 
     /**

@@ -120,6 +120,15 @@ object MigrationSql {
         "CREATE INDEX IF NOT EXISTS `index_pay_later_installments_planId` ON `pay_later_installments` (`planId`)",
     )
 
+    /**
+     * v54 (from v53): when the user said a subscription ended, and who a bill is really paid to
+     * (additive, nullable: empty = still running / no payee known).
+     */
+    val MIGRATION_53_54_SQL: List<String> = listOf(
+        "ALTER TABLE `subscriptions` ADD COLUMN `endedAtMillis` INTEGER",
+        "ALTER TABLE `bills` ADD COLUMN `payee` TEXT",
+    )
+
     /** v53 (from v52): the per-account foreign-currency price tolerance for subscription detection (additive, nullable: empty = 12%). */
     val MIGRATION_52_53_SQL: List<String> = listOf(
         "ALTER TABLE `accounts` ADD COLUMN `fxTolerancePercent` REAL",

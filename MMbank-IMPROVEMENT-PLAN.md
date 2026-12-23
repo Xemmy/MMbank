@@ -1044,7 +1044,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M14 | Subscriptions, bills and Pay Later, the faults found in review: a Tabby payment whose SMS was missed no longer blocks the ones after it; a payment recorded with "Pay" or typed by hand no longer counts twice when the bank's SMS arrives; a removed subscription stays removed; a subscription that stopped being charged leaves the totals ("Did this stop?"); a bill and a subscription for the same service are planned once; a quick split starts monthly | 0.187.0 | ✅ |
 | M15 | One "Paid" action on Bills, Pay Later and Upcoming: it first looks for the payment in Activity, then offers "Record the payment" or "Just mark it paid" | 0.188.0 | ✅ |
 | M16 | Pay Later by purchase: one card per purchase ("1 of 4 paid · next 3 Jan · 1,200 left"), "Left to pay" instead of "Total due"; Upcoming rows open their own item | 0.188.0 | ✅ |
-| M17 | A subscription's own page with "It ended" (kept under Ended) and "Not a subscription"; any bill can mark itself paid once linked to a payee | 0.189.0 | planned |
+| M17 | A subscription's own page with "It ended" (kept under Ended) and "Not a subscription"; any bill can mark itself paid once linked to a payee | 0.189.0 | ✅ |
 | M13 | One card style, one top bar, one date style (also in Arabic), one notifications notice instead of seven, plain names in Preferences, amounts in chart legends, a readable heatmap, a useful Search start page | 0.190.0 | planned |
 
 ## Where things stand after 0.99.0

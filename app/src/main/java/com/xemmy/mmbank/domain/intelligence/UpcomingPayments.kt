@@ -95,7 +95,7 @@ object UpcomingPayments {
             val due = dateOf(b.nextDueDateMillis)
             Item(Kind.BILL, b.name, b.amount, b.currencyCode.uppercase(), due, days(due), sourceId = b.id)
         }
-        val listed = withoutBilled(withoutLoanInstalments(subscriptions.filter { !it.dismissed }, loans), bills)
+        val listed = withoutBilled(withoutLoanInstalments(subscriptions.filter { !it.dismissed && it.endedAtMillis == null }, loans), bills)
         val subscriptionItems = listed.mapNotNull { s ->
             val due = dateOf(s.nextDueDateMillis)
             val d = days(due)
@@ -156,7 +156,8 @@ object UpcomingPayments {
 
     private fun sameCharge(bill: Bill, s: Subscription): Boolean {
         val biller = BillDetector.providerKey(bill.name)
-        val samePayee = SubscriptionRescan.keyOf(bill.name) == SubscriptionRescan.keyOf(s.merchant) ||
+        val key = SubscriptionRescan.keyOf(s.merchant)
+        val samePayee = SubscriptionRescan.keyOf(bill.name) == key || SubscriptionRescan.keyOf(bill.payee) == key ||
             (biller != null && biller == BillDetector.providerKey(s.merchant))
         // A one-off bill has no rhythm to compare; its amount and date still have to fit.
         val sameRhythm = bill.recurrence == null || bill.recurrence.name == s.cadence.name

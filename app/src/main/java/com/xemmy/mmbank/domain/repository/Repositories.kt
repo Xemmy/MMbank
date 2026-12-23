@@ -308,12 +308,23 @@ interface SubscriptionRepository {
     fun observeActive(): Flow<List<Subscription>>
     /** Low-confidence detections, listed as "Possible subscriptions". */
     fun observePossible(): Flow<List<Subscription>>
-    /** Accepts a possible row: it becomes the user's own, fully confident subscription. */
-    suspend fun track(id: Long)
+    /** The charges behind a row, oldest first (see [com.xemmy.mmbank.domain.intelligence.SubscriptionRescan.chargesBehind]). */
+    suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction>
+    /**
+     * Makes a row the user's own, fully confident subscription. [charges] are the ones behind it: they are
+     * linked to it, so its count and dates go on following them.
+     */
+    suspend fun track(id: Long, charges: List<Transaction> = emptyList())
     /** Rows the user dismissed, so they can be restored. */
     fun observeDismissed(): Flow<List<Subscription>>
     suspend fun dismiss(id: Long)
-    /** Brings a dismissed row back. */
+    /** Rows the user said ended, latest first. */
+    fun observeEnded(): Flow<List<Subscription>>
+    /** One row whatever its state; null once it is gone. */
+    fun observe(id: Long): Flow<Subscription?>
+    /** The user cancelled it: the row stays with its history ([charges], as in [track]), but counts in no total and plans no payment. */
+    suspend fun end(id: Long, atMillis: Long, charges: List<Transaction> = emptyList())
+    /** Brings a dismissed or ended row back. */
     suspend fun restore(id: Long)
     /** Inserts a new user-owned row (id 0) or updates the one with that id; returns its id. Never merges by merchant. */
     suspend fun saveManual(subscription: Subscription): Long
@@ -332,7 +343,7 @@ interface SubscriptionRepository {
     suspend fun rescan(transactions: List<Transaction>): RescanCounts
     /** The transactions linked to subscription [subscriptionId], oldest first, with their original merchant text. */
     suspend fun linkedTransactions(subscriptionId: Long): List<Transaction>
-    /** Puts a removed row back with its original id and links (Undo of Remove). */
+    /** Puts a row back exactly as it was, with its original id and links (Undo). */
     suspend fun restoreRow(snapshot: com.xemmy.mmbank.domain.intelligence.SubscriptionSnapshot)
 }
 

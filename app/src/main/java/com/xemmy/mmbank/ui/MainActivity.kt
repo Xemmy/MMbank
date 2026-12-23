@@ -132,6 +132,7 @@ import com.xemmy.mmbank.ui.screens.analytics.AnalyticsScreen
 import com.xemmy.mmbank.ui.screens.review.ReviewTransactionsScreen
 import com.xemmy.mmbank.ui.screens.rules.RuleEditorScreen
 import com.xemmy.mmbank.ui.screens.rules.RulesScreen
+import com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionDetailScreen
 import com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionsScreen
 import com.xemmy.mmbank.ui.screens.plan.PlanScreen
 import com.xemmy.mmbank.ui.screens.settings.AiSettingsScreen
@@ -740,8 +741,17 @@ private fun AppNavHost(
         composable("subscriptions") {
             SubscriptionsScreen(
                 onBack = { navController.goBack() },
+                onOpen = { id -> navController.navigate(Routes.subscriptionDetail(id)) },
+            )
+        }
+        composable(
+            route = Routes.SUBSCRIPTION_DETAIL_PATTERN,
+            arguments = listOf(navArgument("subscriptionId") { type = NavType.LongType }),
+        ) {
+            SubscriptionDetailScreen(
+                onBack = { navController.goBack() },
                 onOpenMerchant = { merchant -> navController.navigate(Routes.merchantDetail(Uri.encode(merchant))) },
-                onEditTransaction = { id -> navController.navigate(Routes.transactionEditor(id)) },
+                onOpenTransaction = { id -> navController.navigate(Routes.transactionEditor(id)) },
             )
         }
         composable("goals") { GoalsScreen(onBack = { navController.goBack() }) }

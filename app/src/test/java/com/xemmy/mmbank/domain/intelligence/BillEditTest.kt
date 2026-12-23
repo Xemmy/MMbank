@@ -2,6 +2,9 @@ package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.BillRecurrence
+import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.model.TransactionSource
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
@@ -83,5 +86,31 @@ class BillEditTest {
         assertEquals(before, BillEdit.undoPaid(before, paid, BigDecimal("312.4")))
         val edited = paid.copy(amount = BigDecimal("350"))
         assertEquals(BigDecimal("350"), BillEdit.undoPaid(before, edited, BigDecimal("312.4")).amount)
+    }
+
+    private fun payment(merchant: String?) = Transaction(
+        id = 5, amount = BigDecimal("5000"), currencyCode = "AED", direction = TransactionDirection.DEBIT, merchant = merchant,
+        source = TransactionSource.SMS, timestampMillis = 0,
+    )
+
+    @Test
+    fun `the payment the user picks teaches a bill who it is paid to`() {
+        val rent = build()!!
+        assertEquals("Emaar Properties", BillEdit.payeeToLearn(rent, payment(" Emaar Properties ")))
+        assertNull("it knows already", BillEdit.payeeToLearn(rent.copy(payee = "EMAAR PROPERTIES"), payment("Emaar Properties")))
+        assertNull("no payment", BillEdit.payeeToLearn(rent, null))
+        assertNull("no name", BillEdit.payeeToLearn(rent, payment(" ")))
+        assertNull("a one-off", BillEdit.payeeToLearn(rent.copy(recurrence = null), payment("Emaar Properties")))
+        assertNull("a phone bill", BillEdit.payeeToLearn(rent.copy(providerKey = "du"), payment("du Telecom")))
+    }
+
+    @Test
+    fun `an edit keeps the payee unless the user turns it off, and undo takes back a learned one`() {
+        val rent = build()!!.copy(id = 3, payee = "Emaar Properties")
+        assertEquals("Emaar Properties", build(existing = rent, name = "Flat")!!.payee)
+        val off = BillEdit.build(rent, "Rent", BigDecimal("5000"), LocalDate.of(2026, 12, 31), BillRecurrence.MONTHLY, "AED", 7L, dubai, keepPayee = false)
+        assertNull(off!!.payee)
+        val before = rent.copy(payee = null)
+        assertNull(BillEdit.undoPaid(before, rent.copy(lastPaidMillis = 9L)).payee)
     }
 }

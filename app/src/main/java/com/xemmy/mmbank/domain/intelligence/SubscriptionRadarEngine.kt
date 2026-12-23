@@ -4,7 +4,6 @@ import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -87,6 +86,9 @@ object SubscriptionRadarEngine {
     private const val POSSIBLE_DAY_OF_MONTH_TOLERANCE = 2
 
     /** Active (confident) subscriptions plus lower-confidence "possible" ones, with the charges behind each. */
+    /** From here up a row is a subscription; below it is only "possible" (the DAO's queries use the same line). */
+    const val CONFIDENT = 0.8
+
     data class Found(val subscription: Subscription, val charges: List<Transaction>)
 
     data class Scan(val active: List<Found>, val possible: List<Found>)

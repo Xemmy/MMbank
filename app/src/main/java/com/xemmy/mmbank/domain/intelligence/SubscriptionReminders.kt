@@ -46,7 +46,7 @@ object SubscriptionReminders {
     ): List<Subscription> {
         val horizon = nowMillis + windowDays * DAY_MILLIS
         return subscriptions
-            .filter { !it.dismissed }
+            .filter { !it.dismissed && it.endedAtMillis == null }
             .filter { it.nextDueDateMillis <= horizon }
             .filter { reminderKey(it) !in alreadyNotified }
             .sortedBy { it.nextDueDateMillis }
