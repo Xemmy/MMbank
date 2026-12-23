@@ -56,6 +56,7 @@ import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.budget.CategoryHierarchy
 import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
 import com.xemmy.mmbank.data.digest.WeeklyDigestWorker
+import com.xemmy.mmbank.data.repository.RatesUpdater
 import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
@@ -232,11 +233,34 @@ class AppContainer(context: Context) {
         _monthlySpendBudget.value = preferences.monthlySpendBudget
     }
 
+    /**
+     * The currency every total is shown in; a flow because the exchange rates, and every figure worked
+     * out from them, follow it ([RatesRepositoryImpl.observeRates]).
+     */
+    private val _defaultCurrency by lazy { MutableStateFlow(preferences.defaultCurrency) }
+    val defaultCurrency: StateFlow<String> by lazy { _defaultCurrency.asStateFlow() }
+
+    /** Rates for [code] are worked out from the stored ones first, so no total is left unconverted, offline too. */
+    suspend fun changeDefaultCurrency(code: String) {
+        val from = _defaultCurrency.value
+        if (!code.equals(from, ignoreCase = true)) {
+            try {
+                ratesRepository.rebase(from, code)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                recordError("AppContainer.changeDefaultCurrency", e)
+            }
+        }
+        preferences.defaultCurrency = code
+        _defaultCurrency.value = preferences.defaultCurrency
+    }
+
     /** After a restore wrote the preferences directly, bring the live flows back in line with them. */
     fun reloadAdviceSettings() {
         _adviceProfile.value = com.xemmy.mmbank.domain.advice.AdviceProfile.decode(preferences.adviceProfileRaw)
         _paydayOfMonth.value = preferences.paycheckDayOfMonth
         _monthlySpendBudget.value = preferences.monthlySpendBudget
+        _defaultCurrency.value = preferences.defaultCurrency
     }
 
     // Single reactive source of truth for the Dark/Light/System theme: every
@@ -387,7 +411,7 @@ class AppContainer(context: Context) {
 
     /**
      * Redraws the home-screen widgets a few seconds after the ledger, "hide balances", the colour
-     * theme or the app lock changes (so a captured payment shows without waiting for the 30-minute
+     * theme, the app lock or the exchange rates change (so a captured payment shows without waiting for the 30-minute
      * system refresh). Called once from the Application.
      */
     @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -398,7 +422,9 @@ class AppContainer(context: Context) {
                 hideBalances,
                 colorPalette,
                 appLock.locked,
-            ) { _, _, _, _ -> }
+                // The rates of the day, or another default currency: both change the figures.
+                ratesRepository.observeRates(),
+            ) { _, _, _, _, _ -> }
                 .drop(1)
                 .debounce(3_000)
                 .collect { com.xemmy.mmbank.ui.widgets.WidgetRefresher.refreshAll(appContext) }
@@ -749,7 +775,12 @@ class AppContainer(context: Context) {
         )
     }
     val ratesRepository: RatesRepository by lazy {
-        RatesRepositoryImpl(forexApi, database.exchangeRateDao(), database.exchangeRateHistoryDao())
+        RatesRepositoryImpl(forexApi, database.exchangeRateDao(), database.exchangeRateHistoryDao(), defaultCurrency)
+    }
+
+    /** Fetches the day's exchange rates while the app is open (started and stopped by the Application). */
+    val ratesUpdater: RatesUpdater by lazy {
+        RatesUpdater(ratesRepository, defaultCurrency, applicationScope, ::recordError)
     }
 
     val backupManager: BackupManager by lazy {

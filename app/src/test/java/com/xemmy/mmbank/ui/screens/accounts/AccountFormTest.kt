@@ -54,6 +54,7 @@ class AccountFormTest {
     fun `name, currency and opening balance are checked`() {
         val errors = AccountFormValidator.errors(input().copy(name = " ", currency = "AE", openingBalance = "x"))
         assertEquals(setOf(AccountField.NAME, AccountField.CURRENCY, AccountField.OPENING), errors.keys)
+        assertTrue("a USDT account can be saved", AccountFormValidator.errors(input().copy(currency = "USDT")).isEmpty())
     }
 
     @Test

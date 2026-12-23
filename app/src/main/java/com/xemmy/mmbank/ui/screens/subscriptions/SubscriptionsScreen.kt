@@ -57,6 +57,7 @@ import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.repository.RescanCounts
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.DialogList
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
@@ -528,7 +529,7 @@ private fun WhyNotDetectedDialog(verdicts: List<SubscriptionRadarEngine.Verdict>
                         color = MMTheme.colors.textSecondary,
                     )
                 }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                DialogList(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
                     items(shown, key = { "${it.merchant}|${it.currencyCode}|${it.amount}" }) { v ->
                         Column {
                             Text(

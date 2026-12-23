@@ -40,6 +40,8 @@ import com.xemmy.mmbank.domain.model.PayLaterCadence
 import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CurrencyField
+import com.xemmy.mmbank.ui.designsystem.MMFieldPair
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.util.AmountInput
@@ -194,18 +196,18 @@ fun PayLaterEditorScreen(
                 singleLine = true, keyboardOptions = MMKeyboard.Name, modifier = Modifier.fillMaxWidth(),
             )
             if (!isEdit) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = total, onValueChange = { total = sanitizeMoneyInput(it) }, label = { Text(stringResource(R.string.pay_later_editor_total)) },
-                        singleLine = true, keyboardOptions = MMKeyboard.Decimal,
-                        isError = total.isNotBlank() && totalValue == null,
-                        modifier = Modifier.weight(0.62f),
-                    )
-                    OutlinedTextField(
-                        value = currency, onValueChange = { currency = it.uppercase().take(3) }, label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
-                        singleLine = true, keyboardOptions = MMKeyboard.Code, modifier = Modifier.weight(0.38f),
-                    )
-                }
+                MMFieldPair(
+                    first = {
+                        OutlinedTextField(
+                            value = total, onValueChange = { total = sanitizeMoneyInput(it) }, label = { Text(stringResource(R.string.pay_later_editor_total)) },
+                            singleLine = true, keyboardOptions = MMKeyboard.Decimal,
+                            isError = total.isNotBlank() && totalValue == null,
+                            modifier = it.fillMaxWidth(),
+                        )
+                    },
+                    second = { CurrencyField(currency, onPick = { code -> currency = code }, modifier = it) },
+                    firstWeight = 0.62f,
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom, modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
                         value = count, onValueChange = { count = Digits.only(it).take(2) },

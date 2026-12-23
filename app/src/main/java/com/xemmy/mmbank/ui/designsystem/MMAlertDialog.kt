@@ -1,11 +1,17 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import android.view.WindowManager
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -30,7 +36,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
  * - **The body scrolls.** Material gives the body whatever height is left and squashes what doesn't
  *   fit, so on a small phone, or with large text, the last fields of a form had no height at all.
  *   A hairline above or below the body says there is more. A body that is a lazy list scrolls by
- *   itself: pass [scrolls] = false.
+ *   itself: pass [scrolls] = false and use [DialogList].
  * - **One width**, the screen less a gutter each side. Left to itself, Android lays a dialog out
  *   twice on every pass, first at 320 dp and then at its real width. A field label that fits on one
  *   line at one of them and wraps at the other then asks for another pass, for ever: the form
@@ -105,8 +111,27 @@ private val MAX_WIDTH = 560.dp
 val MMAlertDialogShape: Shape
     @Composable get() = MaterialTheme.shapes.large
 
+/**
+ * A long list in a pop-up ([MMAlertDialog] with scrolls = false). The same hairlines say that it goes
+ * on: a list that happened to end in a heading looked as if there were nothing under it.
+ */
+@Composable
+fun DialogList(
+    modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: LazyListScope.() -> Unit,
+) = LazyColumn(
+    modifier = modifier.fillMaxWidth().moreHairlines(state, MMTheme.colors.borderStrong),
+    state = state,
+    contentPadding = contentPadding,
+    verticalArrangement = verticalArrangement,
+    content = content,
+)
+
 /** A hairline along the edge behind which there is more to scroll to. */
-private fun Modifier.moreHairlines(scroll: ScrollState, color: Color): Modifier = drawWithContent {
+private fun Modifier.moreHairlines(scroll: ScrollableState, color: Color): Modifier = drawWithContent {
     drawContent()
     val line = 1.dp.toPx()
     if (scroll.canScrollBackward) drawLine(color, Offset(0f, line / 2), Offset(size.width, line / 2), line)

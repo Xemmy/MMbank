@@ -72,12 +72,13 @@ import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.AiParsingIndicator
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.components.CurrencyField
 import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMFieldPair
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import java.time.LocalDateTime
@@ -272,7 +273,7 @@ private fun EditorBody(
             }
             Text(kindHint(form.kind, transferMode, rememberSay()), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            val amountField: @Composable (Modifier) -> Unit = { fieldModifier ->
                 OutlinedTextField(
                     value = form.amount,
                     onValueChange = { form = form.copy(amount = sanitizeMoneyInput(it)) },
@@ -281,18 +282,17 @@ private fun EditorBody(
                     singleLine = true,
                     keyboardOptions = MMKeyboard.Decimal,
                     isError = form.amount.isNotBlank() && form.amountValue == null,
-                    modifier = Modifier.weight(if (transferMode) 1f else 0.62f),
+                    modifier = fieldModifier.fillMaxWidth(),
                 )
-                if (!transferMode) {
-                    OutlinedTextField(
-                        value = form.currency,
-                        onValueChange = { form = form.copy(currency = it.uppercase().take(CURRENCY_CODE_MAX_LENGTH)) },
-                        label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
-                        singleLine = true,
-                        keyboardOptions = MMKeyboard.Code,
-                        modifier = Modifier.weight(0.38f),
-                    )
-                }
+            }
+            if (transferMode) {
+                amountField(Modifier)
+            } else {
+                MMFieldPair(
+                    first = amountField,
+                    second = { CurrencyField(form.currency, onPick = { code -> form = form.copy(currency = code) }, modifier = it) },
+                    firstWeight = 0.62f,
+                )
             }
             OutlinedTextField(
                 value = form.merchant,

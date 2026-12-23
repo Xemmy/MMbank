@@ -122,8 +122,9 @@ exit as cheaply as possible:
   custom rule whose sender filter matches the package still works, so an
   intentional bot/channel feed can be mapped deliberately (`SocialApps`).
 
-There is no background polling: Forex and Binance are fetched only on demand
-from the UI. The Settings screen offers a one-tap battery-optimization
+There is no background polling: nothing is fetched while the app is closed.
+Binance is fetched only on demand; exchange rates also refresh by themselves
+while the app is open (see Forex below). The Settings screen offers a one-tap battery-optimization
 exemption — it exists purely so aggressive OEM battery managers don't kill the
 notification listener and silently stop capture.
 
@@ -170,9 +171,12 @@ transactions, so history is fixed too — not just future captures.
 ### Forex
 
 Rates come from [open.er-api.com](https://www.exchangerate-api.com/docs/free) (no API key;
-supports AED and 160+ base currencies, unlike the ECB feed), fetched with your default
-currency as base and cached in Room. Dashboard net worth converts every account balance +
-crypto USD total into the default currency; unconvertible balances are flagged with “≈”.
+supports AED and 160+ base currencies, unlike the ECB feed), fetched with your main
+currency as base and cached in Room. While the app is open they refresh about once a day,
+and only when something is in another currency; the request carries nothing but the main
+currency's code. Dollar coins (USDT, …) take the dollar's rate. Dashboard net worth converts
+every account balance + crypto USD total into the main currency; unconvertible balances are
+flagged with “≈”.
 
 ## Building
 
@@ -195,7 +199,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
    notification listener (the app does no background polling, so the exemption
    costs effectively nothing).
 5. (Optional) Paste Binance read-only keys and tap *Test & sync*.
-6. Set your default currency and refresh Forex rates.
+6. Choose your main currency (Settings → Currency & preferences); exchange rates follow by themselves.
 
 ## Repo layout
 

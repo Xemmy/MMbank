@@ -14,11 +14,10 @@
     <string name="auto_backup_change_folder">Change folder</string>
     <string name="import_inbox_description">Or read your phone\'s SMS inbox once: the last 90 days of messages that mention an amount are parsed here on the phone with the same rules, and duplicates are skipped. Nothing is sent anywhere and the app does not keep reading your inbox afterwards.</string>
     <string name="import_inbox_button">Import from my SMS inbox</string>
-    <string name="preferences_default_currency">Default currency</string>
+    <string name="preferences_default_currency">Main currency</string>
     <string name="preferences_save">Save</string>
     <string name="preferences_monthly_spend_budget">Monthly spend budget</string>
     <string name="preferences_carry_unspent_budget_forward">Carry unspent budget forward</string>
-    <string name="preferences_refresh_forex_rates_now">Refresh Forex rates now</string>
     <string name="backup_diagnostics_backup_password">Backup password</string>
     <string name="backup_diagnostics_confirm_password_for_export">Confirm password (for export)</string>
     <string name="backup_diagnostics_replace_all_data">Replace all data?</string>
@@ -764,8 +763,6 @@
     <string name="vm_failed">Failed: %1$s</string>
     <string name="vm_removed_from_the_list">%1$s removed from the list</string>
     <string name="vm_renamed_to_everywhere">Renamed %1$s to %2$s everywhere</string>
-    <string name="vm_default_currency_set_to">Default currency set to %1$s</string>
-    <string name="vm_currency_must_be_a_3_letter_iso_code">Currency must be a 3-letter ISO code</string>
     <string name="vm_monthly_budget_cleared">Monthly budget cleared</string>
     <string name="vm_budget_must_be_a_positive_amount">Budget must be a positive amount</string>
     <string name="vm_monthly_budget_set_to">Monthly budget set to %1$s</string>
@@ -790,10 +787,8 @@
     <string name="vm_both_keys_are_required">Both keys are required</string>
     <string name="vm_binance_keys_removed">Binance keys removed</string>
     <string name="vm_contacting_binance">Contacting Binance…</string>
-    <string name="vm_binance_error">Binance error: %1$s</string>
-    <string name="vm_fetching_rates">Fetching rates…</string>
-    <string name="vm_exchange_rates_updated">%1$s exchange rates updated</string>
-    <string name="vm_rates_error">Rates error: %1$s</string>
+    <string name="vm_fetching_rates">Updating the exchange rates…</string>
+    <string name="vm_exchange_rates_updated">Exchange rates updated</string>
     <string name="vm_encrypting_backup">Encrypting backup…</string>
     <string name="vm_backup_exported_encrypted">Backup exported (encrypted)</string>
     <string name="vm_export_failed">Export failed: %1$s</string>
@@ -900,7 +895,7 @@
     <string name="accounts_due_d">due %1$s (in %2$s days)</string>
     <string name="accounts_due_day_1_31">Due day (1-31)</string>
     <string name="accounts_due_day_n">due day %1$s</string>
-    <string name="accounts_error_currency">3-letter code, e.g. AED</string>
+    <string name="accounts_error_currency">Choose a currency</string>
     <string name="accounts_error_date">Use YYYY-MM-DD</string>
     <string name="accounts_error_day">Day 1-31</string>
     <string name="accounts_error_fx_tolerance">0 to 30</string>
@@ -1132,7 +1127,7 @@
     <string name="home_safe_to_spend_until_payday_d_day">Safe to spend until payday (%1$s, %2$sd): %3$s (%4$s/day)</string>
     <string name="home_savings_rate">Savings rate</string>
     <string name="home_show_balances">Show balances</string>
-    <string name="home_some_balances_lack_an_exchange_rate_refr">Some balances lack an exchange rate — refresh rates in Settings.</string>
+    <string name="home_some_balances_lack_an_exchange_rate_refr">Some balances have no exchange rate yet. Tap the refresh button to get it.</string>
     <string name="home_spot_assets">%1$s spot assets</string>
     <string name="home_unusually_quiet">Unusually quiet</string>
     <string name="home_wallets">%1$s wallets</string>
@@ -1777,7 +1772,6 @@
     <string name="settings_alert_payday_title">Payday reminder</string>
     <string name="settings_alert_payday_about">On payday, a reminder to move your savings first, with a suggested amount. Payday is the day your salary arrives, or the one set in your Money profile.</string>
     <string name="settings_prefs_currency">Currency</string>
-    <string name="settings_prefs_currency_about">Totals are shown in this currency. Three letters, such as AED.</string>
     <string name="settings_prefs_budget">Budget</string>
     <string name="settings_prefs_budget_about">What you want to spend in a month at most. Home and Activity show how much is left. Leave empty for none.</string>
     <string name="settings_prefs_carry_about">What a category\'s monthly limit didn\'t use is added to its next month, up to 6 months back. Overspending is never carried over.</string>
@@ -1985,7 +1979,6 @@
     <string name="categories_merge_about">Its transactions, merchant rules and sub-categories move to the one you pick, then “%1$s” is deleted.</string>
     <string name="categories_leave_uncategorized">Leave uncategorized</string>
     <string name="categories_spent_of_cap">%1$s of %2$s</string>
-    <string name="refresh_rates_failed">Exchange rates: %1$s</string>
     <string name="refresh_wallets_unread">Couldn\'t read: %1$s (check API key permissions)</string>
     <string name="refresh_done">Refreshed</string>
     <string name="copilot_no_answer">Sorry, I couldn\'t get an answer: %1$s</string>
@@ -2196,7 +2189,7 @@
     <string name="dhealth_rates_ok_body">Exchange rates are available for every currency you use.</string>
     <string name="dhealth_rates_one">1 transaction with no exchange rate</string>
     <string name="dhealth_rates_many">%1$s transactions with no exchange rate</string>
-    <string name="dhealth_rates_body">They are left out of totals until a rate is available. Refresh rates in Currency &amp; preferences.</string>
+    <string name="dhealth_rates_body">They are left out of totals until a rate is available. Update the exchange rates in Currency &amp; preferences.</string>
     <string name="dhealth_backed_up_today">Backed up today</string>
     <string name="dhealth_backed_up_yesterday">Backed up yesterday</string>
     <string name="dhealth_backed_up_days">Backed up %1$s days ago</string>
@@ -2559,4 +2552,23 @@
     <string name="vm_ai_limit_invalid">The daily limit must be 1 or more</string>
     <string name="vm_ai_limit_saved">Daily limit saved: %1$s</string>
     <string name="vm_ai_key_removed">API key removed</string>
+    <string name="currency_choose">Choose a currency</string>
+    <string name="currency_search">Search by name or country</string>
+    <string name="currency_group_yours">Yours</string>
+    <string name="currency_group_common">Common</string>
+    <string name="currency_group_all">All currencies</string>
+    <string name="currency_no_rate">No exchange rate</string>
+    <string name="currency_none_found">Nothing found for %1$s</string>
+    <string name="currency_use_typed">Use %1$s</string>
+    <string name="currency_use_typed_about">This code isn\'t in the list. Amounts in it can\'t be converted.</string>
+    <string name="currency_default">Main currency (%1$s)</string>
+    <string name="settings_prefs_rates_from">Totals are shown in this currency, at exchange rates from %1$s. While you use another currency, the rates update by themselves about once a day.</string>
+    <string name="settings_prefs_rates_none">Totals are shown in this currency. There are no exchange rates yet; they are only needed when you use another one.</string>
+    <string name="settings_prefs_rates_update">Update exchange rates now</string>
+    <string name="vm_totals_now_in">Totals are now shown in %1$s</string>
+    <string name="vm_totals_now_in_check_budgets">Totals are now shown in %1$s. Check your budgets: their amounts did not change.</string>
+    <string name="rates_none_for">There are no exchange rates for %1$s.</string>
+    <string name="rates_offline">Couldn\'t update the exchange rates. Check your internet connection and try again.</string>
+    <string name="rates_failed">Couldn\'t update the exchange rates. Try again later.</string>
+    <string name="binance_failed">Couldn\'t read your Binance balances, so the last ones are kept. Check your internet connection and the API key.</string>
 </resources>

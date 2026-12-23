@@ -1051,6 +1051,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M20 | On a small phone the answer to a tap could be below the end of the screen (Import messages, Compare with a statement, Monthly report, Labels), and AI parsing's "Save limit" and "Clear" gave none | 0.194.1 | ✅ |
 | M21 | Pay Later: changing one payment's date left the later ones behind, with no answer and no Undo; deleting a split could leave its purchase counted nowhere; a failed rule save said nothing | 0.195.0 | ✅ |
 | M22 | About 60 changes failed without a word (a few closed the app), and leaving the page stopped a restore, an export, "Accept all" or a Demo switch half-way; saving a backup over a longer file could spoil it | 0.196.0 | ✅ |
+| M23 | Seven forms took a typed currency code: a slip was saved and never converted, and USDT could not be used; exchange rates stayed as old as the last manual update, and changing the main currency left totals and charts without rates | 0.197.0 | ✅ |
 
 ## Where things stand after 0.99.0
 

@@ -5,6 +5,7 @@ import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.domain.model.Currencies
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
@@ -85,7 +86,7 @@ internal object AccountFormValidator {
         val notANumber = say("accounts_error_not_a_number", "Not a number")
         val day = say("accounts_error_day", "Day 1-31")
         if (input.name.isBlank()) put(AccountField.NAME, say("accounts_error_name", "Give it a name"))
-        if (!input.currency.trim().matches(Regex("[A-Za-z]{3}"))) put(AccountField.CURRENCY, say("accounts_error_currency", "3-letter code, e.g. AED"))
+        if (Currencies.codeIn(input.currency) == null) put(AccountField.CURRENCY, say("accounts_error_currency", "Choose a currency"))
         if (parseMoneyInput(input.openingBalance.ifBlank { "0" }) == null) put(AccountField.OPENING, notANumber)
         if (input.fxTolerance.isNotBlank()) {
             val pct = parseFxTolerance(input.fxTolerance)

@@ -6595,3 +6595,27 @@ Tests:
 
 Not covered by CI:
 - The messages on screen, and a document picker's real files (checked in the harness only, with the file's bytes in memory).
+
+CI: runs 51409251853 (push) and 51409268226 (pull request) green; dev APK published.
+
+## 0.197.0 — Pick a currency instead of typing its code
+
+Seven forms asked for a typed three-letter code, each with its own rules. A slip ("ADE") was saved without a word and then never converted, and USDT could not be saved at all.
+
+- **One currency list everywhere:** a payment, a bill, a subscription, a Pay Later purchase, an account (quick and full form), a parsing rule and Settings. It shows your own currencies first, then the usual ones, then all. Search by code, name or country, in English or Arabic ("peso", "السعودية"). A code that is not in the list can still be used when you type it whole. A currency with no exchange rate says so.
+- **Bills** can be in another currency than the main one.
+- **USDT** and the other dollar coins can be used for accounts and payments, and are converted at the dollar's rate.
+- **Changing the main currency** ("Default currency" before) changes every total and chart at once, also offline: the rates you have are turned around for the new one. A message says so, and asks you to check your budgets, because their amounts are plain numbers that don't convert.
+- **Exchange rates update by themselves:** when the app is open, something is in another currency and the rates are more than 12 hours old. Only the main currency's code is sent. Settings says from when the rates are, and still has "Update exchange rates now". Before, rates stayed as old as the last tap.
+- **When rates or Binance can't be reached,** the message says what to do instead of showing the technical error.
+- **Long lists in pop-ups** (currencies, categories, people, charges, the order of cards) show a thin line where there is more to scroll to.
+- **Rule editor:** the fallback currency shows the code in use, with "Main currency" under it.
+
+Tests:
+- `CurrenciesTest` (names, countries, search, unlisted codes), `RateTableTest` (dollar coins, turning rates around, when they are due), `RatesRepositoryImplTest`, `RatesUpdaterTest` (once a day, no fetch without a foreign currency, a pause after a failure), `FetchErrorTextTest`; new cases for the payment, account, subscription and bill forms. `MigrationSqlTest` runs the "currencies in use" query on the real schema.
+- `DesignLintTest` fails on a typed currency field, and on a pop-up list without the line.
+- In the scratch harness: the picker opened, searched and used on each form in English, in Arabic and on a small phone with large text (the full account form in English only), and the pictures looked at. A bill, an account and a payment were saved in another currency and read back from the database. Changing the main currency and updating the rates were done against the real provider.
+
+Not covered by CI:
+- The picker on screen, and the automatic update on a phone (checked in the harness only).
+- Payments saved earlier with a mistyped code are not corrected by the update.

@@ -52,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.diagnostics.Diagnostics
 import com.xemmy.mmbank.ui.AppViewModelProvider
@@ -75,10 +76,11 @@ fun SettingsScreen(
     var captureOk by remember { mutableStateOf(true) }
     var crashRecorded by remember { mutableStateOf(false) }
     val say = rememberSay()
+    val currency by viewModel.defaultCurrency.collectAsStateWithLifecycle()
     val menu = SettingsMenuState(
         captureOk = captureOk,
         crashRecorded = crashRecorded,
-        currency = viewModel.savedCurrency,
+        currency = currency,
         alerts = listOf(
             viewModel.subscriptionRemindersEnabled,
             viewModel.billRemindersEnabled,

@@ -66,6 +66,8 @@ import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.BillRecurrence
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.ui.components.CurrencyField
+import com.xemmy.mmbank.ui.designsystem.DialogList
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.theme.MMTheme
 import java.math.BigDecimal
@@ -80,6 +82,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MMFieldPair
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MoneyField
@@ -186,7 +189,7 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Saves the bill form: a new bill, or the changes to [existing] (see [BillEdit.build]). */
-    fun saveBill(existing: Bill?, name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) {
+    fun saveBill(existing: Bill?, name: String, amount: BigDecimal, currency: String, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) {
         container.userAction("BillsViewModel.saveBill") {
             // The row as it is now: a payment may have moved it on while the form was open.
             val current = existing?.let { e -> container.billRepository.observeAll().first().firstOrNull { it.id == e.id } ?: return@userAction }
@@ -196,7 +199,7 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
                 amount = amount,
                 due = due,
                 recurrence = recurrence,
-                currency = container.preferences.defaultCurrency,
+                currency = currency,
                 nowMillis = System.currentTimeMillis(),
                 keepPayee = keepPayee,
             )?.let { container.billRepository.save(it) }
@@ -349,10 +352,10 @@ fun BillsScreen(
         val bill = editing
         BillDialog(
             existing = bill,
-            currency = bill?.currencyCode ?: state.currency,
+            startCurrency = bill?.currencyCode ?: state.currency,
             onDismiss = { addOpen = false; editing = null },
-            onSave = { name, amount, due, recurrence, keepPayee ->
-                viewModel.saveBill(bill, name, amount, due, recurrence, keepPayee)
+            onSave = { name, amount, currency, due, recurrence, keepPayee ->
+                viewModel.saveBill(bill, name, amount, currency, due, recurrence, keepPayee)
                 addOpen = false
                 editing = null
             },
@@ -471,7 +474,7 @@ private fun BillHistoryDialog(
         scrolls = false,
         title = { Text(bill.name) },
         text = {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DialogList(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 item {
                     Text(stringResource(R.string.bills_payments_counted), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 }
@@ -519,12 +522,13 @@ private fun BillHistoryDialog(
 @Composable
 private fun BillDialog(
     existing: Bill?,
-    currency: String,
+    startCurrency: String,
     onDismiss: () -> Unit,
-    onSave: (name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) -> Unit,
+    onSave: (name: String, amount: BigDecimal, currency: String, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) -> Unit,
 ) {
     var name by remember { mutableStateOf(existing?.name.orEmpty()) }
     var amount by remember { mutableStateOf(existing?.let { AmountInput.fieldText(it.amount) }.orEmpty()) }
+    var currency by remember { mutableStateOf(startCurrency) }
     var due by remember { mutableStateOf(existing?.let { BillEdit.dueDate(it) } ?: LocalDate.now().plusWeeks(1)) }
     var recurrence by remember { mutableStateOf(if (existing != null) existing.recurrence else BillRecurrence.MONTHLY) }
     var keepPayee by remember { mutableStateOf(true) }
@@ -545,13 +549,19 @@ private fun BillDialog(
                     keyboardOptions = MMKeyboard.Name,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                MoneyField(
-                    value = amount,
-                    onValueChange = { amount = it },
-                    label = stringResource(R.string.bills_amount),
-                    currencyCode = currency,
-                    maxFractionDigits = 3,
-                    imeAction = ImeAction.Done,
+                MMFieldPair(
+                    first = {
+                        MoneyField(
+                            value = amount,
+                            onValueChange = { typed -> amount = typed },
+                            label = stringResource(R.string.bills_amount),
+                            maxFractionDigits = 3,
+                            imeAction = ImeAction.Done,
+                            modifier = it,
+                        )
+                    },
+                    second = { CurrencyField(currency, onPick = { code -> currency = code }, modifier = it) },
+                    firstWeight = 0.6f,
                 )
                 DatePickField(stringResource(R.string.bills_due_date), due, onPick = { due = it })
                 Column {
@@ -586,7 +596,7 @@ private fun BillDialog(
         confirmButton = {
             TextButton(
                 enabled = name.isNotBlank() && amountValue != null && amountValue.signum() > 0,
-                onClick = { amountValue?.let { onSave(name, it, due, recurrence, keepPayee) } },
+                onClick = { amountValue?.let { onSave(name, it, currency, due, recurrence, keepPayee) } },
             ) { Text(stringResource(if (existing == null) R.string.categories_and_people_add else R.string.preferences_save)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },

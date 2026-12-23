@@ -4,21 +4,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CurrencyField
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
+import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
 
 /** Settings > Currency & preferences: currency and rates, the budget, the default person, what Home shows. */
@@ -34,20 +40,29 @@ fun PreferencesSettingsScreen(
         onMessageShown = viewModel::clearStatus,
     ) {
         SettingsSection(stringResource(R.string.settings_prefs_currency)) {
-            PreferenceField(
-                value = viewModel.defaultCurrency,
-                onValueChange = { typed -> viewModel.defaultCurrency = typed.filter { it.isLetter() }.uppercase().take(3) },
+            val currency by viewModel.defaultCurrency.collectAsStateWithLifecycle()
+            val ratesFetchedAt by viewModel.ratesFetchedAt.collectAsStateWithLifecycle()
+            val dates = rememberDateText()
+            CurrencyField(
+                code = currency,
+                onPick = viewModel::chooseDefaultCurrency,
                 label = stringResource(R.string.preferences_default_currency),
-                about = stringResource(R.string.settings_prefs_currency_about),
-                changed = viewModel.defaultCurrency != viewModel.savedCurrency,
-                onSave = viewModel::saveDefaultCurrency,
-                keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                named = true,
+                moneyOnly = true,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+            Text(
+                ratesFetchedAt?.let { stringResource(R.string.settings_prefs_rates_from, dates.shortDateTime(it)) }
+                    ?: stringResource(R.string.settings_prefs_rates_none),
+                style = MaterialTheme.typography.bodySmall,
+                color = MMTheme.colors.textSecondary,
+                modifier = Modifier.padding(horizontal = 16.dp),
             )
             MMOutlinedButton(
                 onClick = viewModel::refreshRates,
                 enabled = !viewModel.busy,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            ) { Text(stringResource(R.string.preferences_refresh_forex_rates_now)) }
+            ) { Text(stringResource(R.string.settings_prefs_rates_update)) }
         }
 
         SettingsSection(stringResource(R.string.settings_prefs_budget)) {

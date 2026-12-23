@@ -28,12 +28,19 @@ import com.xemmy.mmbank.domain.people.PersonBackfill
 import com.xemmy.mmbank.domain.people.PersonCounts
 import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.util.binanceErrorText
 import com.xemmy.mmbank.ui.util.offMain
+import com.xemmy.mmbank.ui.util.ratesErrorText
+import com.xemmy.mmbank.ui.util.recoverAndRetry
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -43,11 +50,17 @@ private const val TEST_AI_MESSAGE = "TEST MESSAGE — You spent AED 42.00 at Tes
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
-    var defaultCurrency by mutableStateOf(container.preferences.defaultCurrency)
+    val defaultCurrency: StateFlow<String> get() = container.defaultCurrency
+
+    /** When the exchange rates in use were fetched; null = there are none. */
+    val ratesFetchedAt: StateFlow<Long?> =
+        combine(container.ratesRepository.observeRates(), container.defaultCurrency) { rates, base ->
+            rates.filter { it.baseCode == base }.maxOfOrNull { it.fetchedAt }
+        }.flowOn(Dispatchers.Default)
+            .recoverAndRetry("SettingsViewModel.ratesFetchedAt", container) { null }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** What is stored, so a field offers Save only while it says something else. */
-    var savedCurrency by mutableStateOf(container.preferences.defaultCurrency)
-        private set
     var savedPerson by mutableStateOf(container.preferences.defaultPerson.orEmpty())
         private set
     var savedBudgetInput by mutableStateOf(budgetFieldText())
@@ -178,8 +191,6 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         inactivePersons = container.preferences.inactivePersons
         if (defaultPerson == savedPerson) defaultPerson = container.preferences.defaultPerson.orEmpty()
         savedPerson = container.preferences.defaultPerson.orEmpty()
-        if (defaultCurrency == savedCurrency) defaultCurrency = container.preferences.defaultCurrency
-        savedCurrency = container.preferences.defaultCurrency
         if (monthlySpendBudgetInput == savedBudgetInput) monthlySpendBudgetInput = budgetFieldText()
         savedBudgetInput = budgetFieldText()
         recomputeUnlisted()
@@ -400,15 +411,18 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun saveDefaultCurrency() {
-        val code = defaultCurrency.trim().uppercase()
-        if (code.length == 3) {
-            container.preferences.defaultCurrency = code
-            defaultCurrency = code
-            savedCurrency = code
-            statusMessage = container.say("vm_default_currency_set_to", "Default currency set to %1\$s", code)
-        } else {
-            statusMessage = container.say("vm_currency_must_be_a_3_letter_iso_code", "Currency must be a 3-letter ISO code")
+    /** A budget is a plain amount in the currency totals are shown in, so it can't follow the change by itself. */
+    fun chooseDefaultCurrency(code: String) {
+        if (code == defaultCurrency.value) return
+        container.userAction("SettingsViewModel.chooseDefaultCurrency") {
+            container.changeDefaultCurrency(code)
+            val budgeted = container.preferences.monthlySpendBudget > 0.0 ||
+                container.categoryRepository.observeAll().first().any { it.monthlyCap != null }
+            statusMessage = if (budgeted) {
+                container.say("vm_totals_now_in_check_budgets", "Totals are now shown in %1\$s. Check your budgets: their amounts did not change.", code)
+            } else {
+                container.say("vm_totals_now_in", "Totals are now shown in %1\$s", code)
+            }
         }
     }
 
@@ -431,7 +445,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.setMonthlySpendBudget(amount)
         monthlySpendBudgetInput = budgetFieldText()
         savedBudgetInput = monthlySpendBudgetInput
-        statusMessage = container.say("vm_monthly_budget_set_to", "Monthly budget set to %1\$s", moneyLabel(amount, defaultCurrency))
+        statusMessage = container.say("vm_monthly_budget_set_to", "Monthly budget set to %1\$s", moneyLabel(amount, defaultCurrency.value))
     }
 
     /**
@@ -809,7 +823,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                         container.say("vm_synced_holdings_but_couldn_t_read", "Synced %1\$s holdings, but couldn't read: %2\$s. Enable those permissions on the API key.", it, failed.joinToString(", "))
                     }
                 }
-                .onFailure { statusMessage = container.say("vm_binance_error", "Binance error: %1\$s", it.message) }
+                .onFailure { statusMessage = binanceErrorText(container.say) }
             changing = false
         }
     }
@@ -818,10 +832,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (busy) return
         viewModelScope.launch {
             changing = true
-            statusMessage = container.say("vm_fetching_rates", "Fetching rates…")
-            container.ratesRepository.refresh(container.preferences.defaultCurrency)
-                .onSuccess { statusMessage = container.say("vm_exchange_rates_updated", "%1\$s exchange rates updated", it) }
-                .onFailure { statusMessage = container.say("vm_rates_error", "Rates error: %1\$s", it.message) }
+            statusMessage = container.say("vm_fetching_rates", "Updating the exchange rates…")
+            container.ratesUpdater.refreshNow()
+                .onSuccess { statusMessage = container.say("vm_exchange_rates_updated", "Exchange rates updated") }
+                .onFailure { statusMessage = ratesErrorText(it, container.say) }
             changing = false
         }
     }
@@ -883,6 +897,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             // Import clears every table (demo rows included) and restores real
             // data, so Demo mode must not stay on pointing at an empty partition.
             container.forceDemoModeOff()
+            container.changeDefaultCurrency(container.preferences.defaultCurrency)
             container.reloadAdviceSettings()
             container.say("vm_backup_restored_accounts_transactions", "Backup restored: %1\$s accounts, %2\$s transactions", accounts, transactions)
         }

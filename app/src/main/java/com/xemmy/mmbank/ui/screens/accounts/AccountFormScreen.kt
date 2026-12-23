@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.parser.BankDetailsParser
+import com.xemmy.mmbank.ui.components.CurrencyField
 import com.xemmy.mmbank.ui.theme.MMShapes
 import java.math.BigDecimal
 import java.time.Instant
@@ -208,13 +209,7 @@ internal fun AccountDialog(
                         ?: if (type.isCreditCard() || type.isLoan()) stringResource(R.string.accounts_negative_what_you_owe) else null,
                     isError = errorFor(AccountField.OPENING, openingBalance) != null,
                 )
-                CompactField(
-                    value = currency,
-                    onValueChange = { currency = it.uppercase().take(3) },
-                    label = stringResource(R.string.subscription_manual_ui_currency),
-                    keyboard = MMKeyboard.Code,
-                    error = errorFor(AccountField.CURRENCY, currency),
-                )
+                CurrencyField(currency, onPick = { currency = it }, named = true, error = errorFor(AccountField.CURRENCY, currency))
 
                 if (type.isCreditCard()) {
                     EditorSectionHeader(stringResource(R.string.accounts_card))

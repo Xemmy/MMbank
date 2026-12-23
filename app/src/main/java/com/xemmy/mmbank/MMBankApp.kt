@@ -43,9 +43,11 @@ class MMBankApp : Application() {
                 // The screen lock may have changed while we were away.
                 container.refreshLockAvailability()
                 container.appLock.onAppForegrounded()
+                container.ratesUpdater.start()
             }
             override fun onStop(owner: LifecycleOwner) {
                 container.appLock.onAppBackgrounded()
+                container.ratesUpdater.stop()
                 container.scheduleWidgetLock()
             }
         })

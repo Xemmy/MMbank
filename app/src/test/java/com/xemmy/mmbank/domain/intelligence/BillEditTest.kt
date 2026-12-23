@@ -22,7 +22,8 @@ class BillEditTest {
         amount: String = "5000",
         due: LocalDate = LocalDate.of(2026, 12, 31),
         recurrence: BillRecurrence? = BillRecurrence.MONTHLY,
-    ) = BillEdit.build(existing, name, BigDecimal(amount), due, recurrence, "AED", nowMillis = 7L, zone = dubai)
+        currency: String = "AED",
+    ) = BillEdit.build(existing, name, BigDecimal(amount), due, recurrence, currency, nowMillis = 7L, zone = dubai)
 
     @Test
     fun `a new bill keeps the picked day and returns to it every month`() {
@@ -52,7 +53,7 @@ class BillEditTest {
 
     @Test
     fun `an edit keeps what the form does not show`() {
-        val linked = build()!!.copy(id = 9, currencyCode = "USD", providerKey = "du", accountRef = "1234", lastPaidMillis = 55L)
+        val linked = build()!!.copy(id = 9, providerKey = "du", accountRef = "1234", lastPaidMillis = 55L)
         val edited = build(existing = linked, amount = "210.5", due = LocalDate.of(2027, 1, 5), recurrence = null)!!
         assertEquals(
             linked.copy(
@@ -64,6 +65,12 @@ class BillEditTest {
             edited,
         )
         assertEquals(LocalDate.of(2027, 1, 5), BillEdit.dueDate(edited, dubai))
+    }
+
+    @Test
+    fun `an edit can move a bill to another currency`() {
+        val bill = build(currency = "USD")!!.copy(id = 9)
+        assertEquals("AED", build(existing = bill, currency = "AED")!!.currencyCode)
     }
 
     @Test

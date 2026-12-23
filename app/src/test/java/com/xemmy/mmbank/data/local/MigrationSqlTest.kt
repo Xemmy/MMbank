@@ -649,6 +649,43 @@ class MigrationSqlTest {
         }
     }
 
+    @Test
+    fun `currencies in use are listed by how much they are used, dismissed subscriptions left out`() {
+        migrate()
+        fun insert(table: String, values: Map<String, Any>) {
+            // Whatever else the table requires, filled with nothing of interest.
+            val required = migrated.createStatement().use { st ->
+                val rs = st.executeQuery("PRAGMA table_info(`$table`)")
+                buildMap<String, Any> {
+                    while (rs.next()) {
+                        val optional = rs.getInt("notnull") == 0 || rs.getString("dflt_value") != null || rs.getInt("pk") > 0
+                        if (!optional) put(rs.getString("name"), if (rs.getString("type") == "TEXT") "x" else 0)
+                    }
+                }
+            }
+            val row = required + values
+            migrated.prepareStatement("INSERT INTO `$table` (${row.keys.joinToString { "`$it`" }}) VALUES (${row.keys.joinToString { "?" }})").use { st ->
+                row.values.forEachIndexed { i, v -> st.setObject(i + 1, v) }
+                st.executeUpdate()
+            }
+        }
+        repeat(3) { insert("transactions", mapOf("currencyCode" to "AED")) }
+        repeat(2) { insert("transactions", mapOf("currencyCode" to "EUR")) }
+        insert("bills", mapOf("currencyCode" to "GBP"))
+        insert("subscriptions", mapOf("currencyCode" to "INR", "dismissed" to 1))
+        insert("asset_balances", mapOf("asset" to "BTC"))
+        insert("asset_balances", mapOf("asset" to "ETH"))
+
+        val source = listOf("src/main", "app/src/main").map { File("$it/java/com/xemmy/mmbank/data/local/dao/Daos.kt") }.first { it.isFile }.readText()
+        val query = Regex("""@Query\(\s*\"{3}((?:(?!@Query).)*?)\"{3},\s*\)\s*fun observeCurrenciesInUse""", RegexOption.DOT_MATCHES_ALL)
+            .find(source)!!.groupValues[1]
+        val listed = migrated.createStatement().use { st ->
+            val rs = st.executeQuery(query)
+            buildList { while (rs.next()) add(rs.getString(1)) }
+        }
+        assertEquals(listOf("AED", "EUR", "GBP", "USD"), listed)
+    }
+
     private fun Connection.count(table: String): Int =
         createStatement().use { st -> st.executeQuery("SELECT COUNT(*) FROM `$table`").use { rs -> rs.next(); rs.getInt(1) } }
 

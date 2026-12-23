@@ -20,7 +20,7 @@ object SearchDestinations {
         SettingsEntry.RULES to "regex bank message format sender",
         SettingsEntry.AI to "ai model online provider privacy gemma",
         SettingsEntry.NOTIFICATIONS to "alerts reminders weekly digest unusual charge subscription bill due",
-        SettingsEntry.PREFERENCES to "default currency forex rates exchange default person retention",
+        SettingsEntry.PREFERENCES to "main default currency forex exchange rates default person retention",
         SettingsEntry.MONEY_PROFILE to "advice family dependents visa job income emergency fund target payday salary day",
         SettingsEntry.CATEGORIES_PEOPLE to "category people person manage",
         SettingsEntry.LABELS to "tags label tag transactions rename merge",

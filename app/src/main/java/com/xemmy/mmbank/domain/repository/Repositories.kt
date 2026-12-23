@@ -247,12 +247,22 @@ interface PortfolioRepository {
 }
 
 interface RatesRepository {
+    /** The stored rates; emitted again when the default currency changes, so every total is worked out anew. */
     fun observeRates(): Flow<List<ExchangeRate>>
-    /** Daily rate recordings (quote per 1 [baseCurrency]) for the currencies the user holds, oldest first. */
-    fun observeHistory(baseCurrency: String): Flow<List<com.xemmy.mmbank.domain.model.ExchangeRateOnDay>>
+    /** Daily rate recordings (quote per 1 of the default currency) for the currencies the user holds, oldest first. */
+    fun observeHistory(): Flow<List<com.xemmy.mmbank.domain.model.ExchangeRateOnDay>>
+    /** Every currency the user has something in, the most used first. */
+    fun observeCurrenciesInUse(): Flow<List<String>>
+    /** When the rates of [baseCurrency] were fetched, or null when there are none. */
+    suspend fun fetchedAt(baseCurrency: String): Long?
     /** Refreshes Forex rates for [baseCurrency]. Returns the number of rates stored. */
     suspend fun refresh(baseCurrency: String): Result<Int>
+    /** Works out the rates (and the recorded days) of [to] from those of [from], as old as they are; offline. */
+    suspend fun rebase(from: String, to: String)
 }
+
+/** The rate provider has no rates for [code]. */
+class NoExchangeRatesException(val code: String) : Exception("No exchange rates for $code")
 
 /**
  * Dynamic categories + learned merchant mappings (Phase 1/2 of the smart

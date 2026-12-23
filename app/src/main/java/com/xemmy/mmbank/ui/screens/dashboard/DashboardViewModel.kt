@@ -42,6 +42,8 @@ import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.report.DayTotal
 import com.xemmy.mmbank.domain.report.DayTotals
 import com.xemmy.mmbank.domain.filter.PeriodWindow
+import com.xemmy.mmbank.ui.util.binanceErrorText
+import com.xemmy.mmbank.ui.util.ratesErrorText
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
@@ -430,7 +432,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         container.accountRepository.observeActive(),
         transactions,
         container.ratesRepository.observeRates(),
-        container.ratesRepository.observeHistory(container.preferences.defaultCurrency),
+        container.ratesRepository.observeHistory(),
     ) { accounts, transactions, rates, history ->
         computeNetWorthTrend(
             accounts = accounts,
@@ -818,16 +820,15 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             message.value = null
             val errors = mutableListOf<String>()
 
-            container.ratesRepository.refresh(container.preferences.defaultCurrency)
-                .onFailure { errors += container.say("refresh_rates_failed", "Exchange rates: %1\$s", it.message.orEmpty()) }
+            container.ratesUpdater.refreshNow().onFailure { errors += ratesErrorText(it, container.say) }
 
             if (container.credentialStore.hasBinanceCredentials) {
-                container.portfolioRepository.syncSpotBalances()
-                    .onFailure { errors += "Binance: ${it.message}" }
+                val synced = container.portfolioRepository.syncSpotBalances()
+                    .onFailure { errors += binanceErrorText(container.say) }
                 // A wallet the key can't read (e.g. Earn) is a partial success —
                 // tell the user which, so it's not silently missing.
                 container.binanceWalletAssets.lastFailedWallets
-                    .takeIf { it.isNotEmpty() }
+                    .takeIf { it.isNotEmpty() && synced.isSuccess }
                     ?.let { errors += container.say("refresh_wallets_unread", "Couldn't read: %1\$s (check API key permissions)", it.joinToString(", ")) }
             }
 

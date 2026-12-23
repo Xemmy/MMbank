@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.ui.designsystem.DialogList
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
@@ -74,10 +74,7 @@ fun ManageAccountsBottomSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
+                DialogList(contentPadding = PaddingValues(vertical = 4.dp)) {
                     items(accounts, key = { it.account.id }) { row ->
                         ManageAccountRow(
                             modifier = Modifier.animateItem(),

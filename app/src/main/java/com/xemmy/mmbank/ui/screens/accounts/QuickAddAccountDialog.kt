@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.ui.components.CurrencyField
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
@@ -115,15 +116,11 @@ internal fun QuickAddAccountDialog(
                         isError = showErrors && errors.containsKey(AccountField.OPENING),
                     )
                 }
-                OutlinedTextField(
-                    value = input.currency,
-                    onValueChange = { input = input.copy(currency = it.uppercase().take(3)) },
-                    label = { Text(stringResource(R.string.subscription_manual_ui_currency)) },
-                    isError = showErrors && errors.containsKey(AccountField.CURRENCY),
-                    supportingText = (if (showErrors) errors[AccountField.CURRENCY] else null)?.let { { Text(it) } },
-                    singleLine = true,
-                    keyboardOptions = MMKeyboard.Code,
-                    modifier = Modifier.fillMaxWidth(),
+                CurrencyField(
+                    input.currency,
+                    onPick = { input = input.copy(currency = it) },
+                    named = true,
+                    error = if (showErrors) errors[AccountField.CURRENCY] else null,
                 )
                 OutlinedTextField(
                     value = input.lastDigits,

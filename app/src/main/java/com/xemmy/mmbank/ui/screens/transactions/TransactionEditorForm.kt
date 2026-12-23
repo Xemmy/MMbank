@@ -2,11 +2,10 @@ package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.domain.ledger.TransferLegs
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
-import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
-import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MIN_LENGTH
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
@@ -86,7 +85,7 @@ data class TransactionEditorForm(
     fun valid(accounts: List<Account>, isEdit: Boolean, zone: ZoneId): Boolean {
         val value = amountValue
         if (value == null || value.signum() <= 0) return false
-        if (!transferMode(isEdit) && currency.trim().length !in CURRENCY_CODE_MIN_LENGTH..CURRENCY_CODE_MAX_LENGTH) return false
+        if (!transferMode(isEdit) && Currencies.codeIn(currency) == null) return false
         if (transferMode(isEdit)) {
             val draft = transferDraft(accounts, isEdit, zone) ?: return false
             return transferError(accounts, isEdit, zone) == null && draft.amount.signum() > 0

@@ -43,6 +43,7 @@ import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
 import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.DialogList
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -460,7 +461,7 @@ private fun CategoryReassignDialog(
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                LazyColumn {
+                DialogList {
                     item {
                         MMRadioRow(
                             label = stringResource(R.string.categories_leave_uncategorized),

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.layout.ScreenLayout
 import com.xemmy.mmbank.domain.layout.SectionSpec
+import com.xemmy.mmbank.ui.designsystem.DialogList
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
 import com.xemmy.mmbank.ui.designsystem.ReorderHandle
@@ -55,10 +55,7 @@ fun CustomizeLayoutSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 4.dp),
-                ) {
+                DialogList(contentPadding = PaddingValues(vertical = 4.dp)) {
                     items(layout.order, key = { it }) { id ->
                         val spec = byId[id] ?: return@items
                         var lifted by remember { mutableStateOf(false) }

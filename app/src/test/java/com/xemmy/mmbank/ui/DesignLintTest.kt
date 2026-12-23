@@ -165,6 +165,13 @@ class DesignLintTest {
                 "ui/screens/transactions/TransactionsViewModel.kt" to 1,
             ),
         ),
+        // A typed currency code is saved with its slips and then never converted: CurrencyField picks one.
+        Rule(
+            "TYPED_CURRENCY",
+            Regex("uppercase\\(\\)\\.take\\([35]\\)|take\\([35]\\)\\.uppercase\\(\\)|value = \\w*\\.?(currency|currencyCode|defaultCurrency)\\b"),
+            { it != "ui/components/CurrencyPicker.kt" },
+            emptyMap(),
+        ),
         // An error that is only logged is for reading in the background. What the user asked for goes
         // through container.userAction or container.pageWork, which also say that it failed.
         Rule(
@@ -225,13 +232,27 @@ class DesignLintTest {
             val code = file.readText()
             Regex("(?<![A-Za-z])(OutlinedTextField|BasicTextField|TextField)\\(").findAll(code).mapNotNull { m ->
                 val call = callAt(code, m.range.last)
-                val oneLine = "singleLine = true" in call
+                val oneLine = "singleLine = true" in call && "readOnly = true" !in call
                 // `keyboardOptions = keyboard`: the caller chose it, and is checked where it does.
                 val says = "MMKeyboard." in call || "imeAction" in call || Regex("keyboardOptions = [a-z]") in call
                 "${file.name}:${code.substring(0, m.range.first).count { it == '\n' } + 1}".takeIf { oneLine && !says }
             }
         }.toList()
         assertTrue("No keyboardOptions with MMKeyboard or an imeAction: $bare", bare.isEmpty())
+    }
+
+    /** A plain lazy list in a pop-up has no line at its cut edge: a heading there looked like an empty section. */
+    @Test
+    fun `a pop-up that leaves the scrolling to its list uses DialogList`() {
+        val silent = File(uiRoot(), "ui").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            val code = file.readText()
+            Regex("(?<![A-Za-z])MMAlertDialog\\(").findAll(code).mapNotNull { m ->
+                val call = callAt(code, m.range.last)
+                val plain = Regex("(?<![A-Za-z])LazyColumn(\\(|\\s*\\{)") in call
+                "${file.name}:${code.substring(0, m.range.first).count { it == '\n' } + 1}".takeIf { plain }
+            }
+        }.toList()
+        assertTrue("Use DialogList: $silent", silent.isEmpty())
     }
 
     /** The last of two buttons in a Row gets what is left over: on a small phone, a strip one letter wide. */

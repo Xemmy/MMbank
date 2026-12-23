@@ -827,6 +827,28 @@ interface ExchangeRateDao {
 
     @Query("SELECT * FROM exchange_rates")
     fun observeAll(): Flow<List<ExchangeRateEntity>>
+
+    @Query("SELECT * FROM exchange_rates WHERE baseCode = :baseCode")
+    suspend fun getForBase(baseCode: String): List<ExchangeRateEntity>
+
+    /**
+     * Every currency the user has something in, the most used first. Coins held at Binance are valued
+     * in dollars, so they count as USD.
+     */
+    @Query(
+        """
+        SELECT code FROM (
+            SELECT currencyCode AS code, COUNT(*) AS uses FROM transactions GROUP BY currencyCode
+            UNION ALL SELECT currencyCode, COUNT(*) FROM accounts GROUP BY currencyCode
+            UNION ALL SELECT currencyCode, COUNT(*) FROM subscriptions WHERE dismissed = 0 GROUP BY currencyCode
+            UNION ALL SELECT currencyCode, COUNT(*) FROM bills GROUP BY currencyCode
+            UNION ALL SELECT currencyCode, COUNT(*) FROM pay_later_plans GROUP BY currencyCode
+            UNION ALL SELECT 'USD', 1 FROM asset_balances GROUP BY 1
+        )
+        GROUP BY code ORDER BY SUM(uses) DESC, code ASC
+        """,
+    )
+    fun observeCurrenciesInUse(): Flow<List<String>>
 }
 
 @Dao
@@ -838,6 +860,9 @@ interface ExchangeRateHistoryDao {
 
     @Query("SELECT * FROM exchange_rates_history WHERE baseCode = :baseCode ORDER BY day ASC")
     fun observeForBase(baseCode: String): Flow<List<ExchangeRateHistoryEntity>>
+
+    @Query("SELECT * FROM exchange_rates_history WHERE baseCode = :baseCode ORDER BY day ASC")
+    suspend fun getForBase(baseCode: String): List<ExchangeRateHistoryEntity>
 
     /** Every currency an account or a transaction is in -- the only ones worth keeping a history for. */
     @Query("SELECT DISTINCT currencyCode FROM accounts UNION SELECT DISTINCT currencyCode FROM transactions")

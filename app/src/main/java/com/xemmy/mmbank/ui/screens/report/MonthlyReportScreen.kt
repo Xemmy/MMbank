@@ -128,7 +128,7 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
             ReportInputs(transactions, accounts, categories.associate { it.id to it.name }, subscriptions, goals, emptyList(), emptyList())
         },
         container.ratesRepository.observeRates(),
-        container.ratesRepository.observeHistory(container.preferences.defaultCurrency),
+        container.ratesRepository.observeHistory(),
     ) { base, rates, history -> base.copy(rates = rates, history = history) }
 
     val uiState: StateFlow<MonthlyReportUiState> = combine(inputs, month) { bundle, selectedMonth ->

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
@@ -15,13 +16,13 @@ object SubscriptionForm {
     /** A form that passed [validate]. */
     data class Parsed(val name: String, val amount: BigDecimal, val currency: String)
 
-    /** Null while the name is blank, the amount is not a positive number, or the currency is not 3 letters. */
+    /** Null while the name is blank, the amount is not a positive number, or no currency is chosen. */
     fun validate(name: String, amount: String, currency: String): Parsed? {
         val cleanName = name.trim()
         // "1,250" is 1250 and "39,9" is 39.90 ([AmountInput]); a blind comma-to-dot read "1,250" as 1.25.
         val value = AmountInput.parse(amount)?.takeIf { it.signum() > 0 }
-        val code = currency.trim().uppercase()
-        if (cleanName.isEmpty() || value == null || code.length != 3 || !code.all { it.isLetter() }) return null
+        val code = Currencies.codeIn(currency)
+        if (cleanName.isEmpty() || value == null || code == null) return null
         return Parsed(cleanName, value.setScale(2, RoundingMode.HALF_UP), code)
     }
 

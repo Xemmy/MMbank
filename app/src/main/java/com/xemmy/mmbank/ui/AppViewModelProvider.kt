@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.xemmy.mmbank.MMBankApp
+import com.xemmy.mmbank.ui.components.CurrencyPickerViewModel
 import com.xemmy.mmbank.ui.screens.accounts.AccountHistoryViewModel
 import com.xemmy.mmbank.ui.screens.accounts.AccountsViewModel
 import com.xemmy.mmbank.ui.screens.accounts.WealthViewModel
@@ -48,6 +49,7 @@ object AppViewModelProvider {
 
     val Factory = viewModelFactory {
         initializer { DashboardViewModel(mmBankApp().container) }
+        initializer { CurrencyPickerViewModel(mmBankApp().container) }
         initializer { AdviceViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.advice.DataHealthViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.advice.MonthlyCloseViewModel(mmBankApp().container) }

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.util
 
+import com.xemmy.mmbank.domain.model.Currencies
 import java.math.BigDecimal
 import com.xemmy.mmbank.domain.parser.MessageAmountMask
 import java.time.Instant
@@ -14,7 +15,7 @@ import java.util.Locale
  * 2 for anything unrecognised.
  */
 fun fractionDigitsFor(currencyCode: String): Int {
-    if (currencyCode in CRYPTO_CODES) return 8
+    if (currencyCode in Currencies.CRYPTO) return 8
     return try {
         Currency.getInstance(currencyCode).defaultFractionDigits.let { if (it < 0) 2 else it }
     } catch (_: IllegalArgumentException) {
@@ -22,11 +23,10 @@ fun fractionDigitsFor(currencyCode: String): Int {
     }
 }
 
-private val CRYPTO_CODES = setOf("BTC", "ETH", "USDT", "USDC", "BNB", "SOL", "XRP", "ADA", "DOGE", "MATIC", "BUSD", "DOT", "LTC", "TRX")
 
 fun Double.asMoney(currencyCode: String): String {
     val max = fractionDigitsFor(currencyCode)
-    val min = if (max > 2 && currencyCode in CRYPTO_CODES) 2 else max
+    val min = if (max > 2 && currencyCode in Currencies.CRYPTO) 2 else max
     val nf = java.text.NumberFormat.getNumberInstance(Locale.US).apply {
         minimumFractionDigits = min
         maximumFractionDigits = max
@@ -80,21 +80,6 @@ fun BigDecimal.asMoney(currencyCode: String): String =
 fun BigDecimal.asMoneyOrMask(currencyCode: String, hidden: Boolean): String =
     if (hidden) AMOUNT_MASK else asMoney(currencyCode)
 
-/**
- * Accepted currency-code length: 3–5 uppercase letters. Covers ISO-4217 fiat
- * (3, e.g. AED/USD) plus the crypto tickers the app now ingests — notably USDT
- * (4) from Binance, and up to 5 (MATIC). Single source of truth so the
- * transaction editor's validation and the split-typography formatter agree on
- * what a code is; before this, both hard-coded 3 and rejected USDT (an edited
- * USDT row could not be saved, and its code did not get the split styling).
- */
-const val CURRENCY_CODE_MIN_LENGTH = 3
-const val CURRENCY_CODE_MAX_LENGTH = 5
-
-/** True for a trailing money token that is a 3–5 letter uppercase currency code. */
-fun isCurrencyCode(token: String): Boolean =
-    token.length in CURRENCY_CODE_MIN_LENGTH..CURRENCY_CODE_MAX_LENGTH && token.all { it in 'A'..'Z' }
-
 /** The numeral and ISO-code halves of a rendered money string, for split styling. */
 data class MoneyParts(val numeral: String, val currencyCode: String?)
 
@@ -108,7 +93,7 @@ fun splitMoneyDisplay(display: String): MoneyParts {
     val spaceAt = display.lastIndexOf(' ')
     if (spaceAt <= 0) return MoneyParts(display, null)
     val tail = display.substring(spaceAt + 1)
-    return if (isCurrencyCode(tail)) {
+    return if (Currencies.isCode(tail)) {
         MoneyParts(display.substring(0, spaceAt), tail)
     } else {
         MoneyParts(display, null)

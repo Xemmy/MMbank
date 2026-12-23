@@ -46,6 +46,8 @@ class TransactionEditorFormTest {
         assertFalse(f.copy(amount = "abc").valid(accounts, false, zone))
         assertFalse(f.copy(currency = "").valid(accounts, false, zone))
         assertFalse(f.copy(currency = "A").valid(accounts, false, zone))
+        assertFalse("three signs that are no code", f.copy(currency = "12$").valid(accounts, false, zone))
+        assertTrue("a coin", f.copy(currency = "USDT").valid(accounts, false, zone))
     }
 
     @Test

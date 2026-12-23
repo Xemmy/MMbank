@@ -6,7 +6,6 @@ import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.SearchField
-import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,9 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,6 +46,9 @@ import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CurrencyField
+import com.xemmy.mmbank.ui.designsystem.DialogList
+import com.xemmy.mmbank.ui.designsystem.MMFieldPair
 import com.xemmy.mmbank.ui.designsystem.MoneyField
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
@@ -196,7 +197,7 @@ fun SubscriptionPickerDialog(
                 )
                 current?.let { Text(stringResource(R.string.subscription_manual_ui_linked_to, it), style = MaterialTheme.typography.labelLarge) }
                 // The list takes what is left, so the buttons under it stay in reach.
-                LazyColumn(Modifier.weight(1f, fill = false)) {
+                DialogList(Modifier.weight(1f, fill = false)) {
                     items(subscriptions, key = { it.id }) { sub ->
                         Column(
                             Modifier
@@ -257,19 +258,20 @@ fun SubscriptionEditorDialog(
                     value = merchant, onValueChange = { merchant = it },
                     label = { Text(stringResource(R.string.categories_and_people_name)) }, singleLine = true, keyboardOptions = MMKeyboard.Name, modifier = Modifier.fillMaxWidth(),
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MoneyField(
-                        value = amount,
-                        onValueChange = { amount = it },
-                        label = stringResource(R.string.subscription_manual_ui_amount),
-                        maxFractionDigits = 3,
-                        modifier = Modifier.weight(0.6f),
-                    )
-                    OutlinedTextField(
-                        value = currency, onValueChange = { currency = it.uppercase().take(3) },
-                        label = { Text(stringResource(R.string.subscription_manual_ui_currency)) }, singleLine = true, keyboardOptions = MMKeyboard.Code.last(), modifier = Modifier.weight(0.4f),
-                    )
-                }
+                MMFieldPair(
+                    first = {
+                        MoneyField(
+                            value = amount,
+                            onValueChange = { typed -> amount = typed },
+                            label = stringResource(R.string.subscription_manual_ui_amount),
+                            maxFractionDigits = 3,
+                            imeAction = ImeAction.Done,
+                            modifier = it,
+                        )
+                    },
+                    second = { CurrencyField(currency, onPick = { code -> currency = code }, modifier = it) },
+                    firstWeight = 0.6f,
+                )
                 Column {
                     Text(stringResource(R.string.subscription_manual_ui_repeats), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     MMOutlinedButton(onClick = { cadenceOpen = true }, modifier = Modifier.fillMaxWidth()) { Text(cadenceLabel(cadence)) }
@@ -332,7 +334,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                LazyColumn {
+                DialogList {
                     items(shown.orEmpty(), key = { it.id }) { tx ->
                         Column(Modifier.fillMaxWidth().clickable { onPick(tx) }.padding(vertical = 8.dp)) {
                             Text(chargeLabel(tx), style = MaterialTheme.typography.bodyMedium)

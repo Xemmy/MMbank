@@ -31,6 +31,7 @@ import com.xemmy.mmbank.data.local.entity.toDomain
 import com.xemmy.mmbank.data.local.entity.toEntity
 import com.xemmy.mmbank.data.remote.forex.ForexApi
 import com.xemmy.mmbank.domain.account.AccountChangeDiff
+import com.xemmy.mmbank.domain.account.RateTable
 import com.xemmy.mmbank.domain.intelligence.BillAdvancer
 import com.xemmy.mmbank.domain.intelligence.SubscriptionRescan
 import com.xemmy.mmbank.domain.model.Account
@@ -55,6 +56,7 @@ import com.xemmy.mmbank.domain.repository.BillRepository
 import com.xemmy.mmbank.domain.repository.FriendRepository
 import com.xemmy.mmbank.domain.repository.IgnoredKeywordRepository
 import com.xemmy.mmbank.domain.repository.IgnoredMessageRepository
+import com.xemmy.mmbank.domain.repository.NoExchangeRatesException
 import com.xemmy.mmbank.domain.repository.ParsingRuleRepository
 import com.xemmy.mmbank.domain.repository.RatesRepository
 import com.xemmy.mmbank.domain.repository.SavingsGoalRepository
@@ -63,16 +65,19 @@ import com.xemmy.mmbank.domain.repository.SplitGroupRepository
 import com.xemmy.mmbank.domain.repository.RescanCounts
 import com.xemmy.mmbank.domain.repository.SubscriptionRepository
 import java.math.BigDecimal
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import retrofit2.HttpException
 
 class AccountRepositoryImpl(
     private val dao: AccountDao,
@@ -233,30 +238,70 @@ class RatesRepositoryImpl(
     private val api: ForexApi,
     private val dao: ExchangeRateDao,
     private val historyDao: ExchangeRateHistoryDao,
+    private val defaultCurrency: Flow<String>,
     private val today: () -> java.time.LocalDate = { java.time.LocalDate.now() },
+    private val now: () -> Long = System::currentTimeMillis,
 ) : RatesRepository {
 
     override fun observeRates(): Flow<List<ExchangeRate>> =
-        dao.observeAll().map { list -> list.map(ExchangeRateEntity::toDomain) }
+        combine(dao.observeAll(), defaultCurrency) { list, _ -> list.map(ExchangeRateEntity::toDomain) }
 
-    override fun observeHistory(baseCurrency: String): Flow<List<com.xemmy.mmbank.domain.model.ExchangeRateOnDay>> =
-        historyDao.observeForBase(baseCurrency.trim().uppercase())
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeHistory(): Flow<List<com.xemmy.mmbank.domain.model.ExchangeRateOnDay>> =
+        defaultCurrency.flatMapLatest { base -> historyDao.observeForBase(base.trim().uppercase()) }
             .map { list -> list.map { it.toDomain() } }
 
-    override suspend fun refresh(baseCurrency: String): Result<Int> = runCatching {
-        val response = api.latest(baseCurrency.trim().uppercase())
-        if (response.result != "success") {
-            error("Rate provider error: ${response.errorType ?: "unknown"} (check the currency code)")
+    override fun observeCurrenciesInUse(): Flow<List<String>> =
+        dao.observeCurrenciesInUse().map { list ->
+            list.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.distinct()
+        }.distinctUntilChanged()
+
+    override suspend fun fetchedAt(baseCurrency: String): Long? =
+        dao.getForBase(baseCurrency.trim().uppercase()).maxOfOrNull { it.fetchedAt }
+
+    override suspend fun rebase(from: String, to: String) {
+        val old = from.trim().uppercase()
+        val new = to.trim().uppercase()
+        if (old == new) return
+        val rows = dao.getForBase(old)
+        val fetchedAt = rows.maxOfOrNull { it.fetchedAt } ?: return
+        // Rates already fetched for the new currency, and not older, are the provider's own: keep them.
+        if ((fetchedAt(new) ?: Long.MIN_VALUE) < fetchedAt) {
+            dao.upsertAll(
+                RateTable.rebase(old, new, rows.associate { it.quoteCode to it.rate })
+                    .map { (quote, rate) -> ExchangeRateEntity(new, quote, rate, fetchedAt) },
+            )
         }
-        val now = System.currentTimeMillis()
-        val entities = response.rates
+        val recorded = historyDao.getForBase(new).mapTo(mutableSetOf()) { it.toDomain().day }
+        historyDao.upsertAll(
+            RateTable.rebase(historyDao.getForBase(old).map { it.toDomain() }, old, new)
+                .filter { it.day !in recorded }
+                .map { it.toEntity() },
+        )
+    }
+
+    override suspend fun refresh(baseCurrency: String): Result<Int> = runCatching {
+        val base = baseCurrency.trim().uppercase()
+        val response = try {
+            api.latest(base)
+        } catch (e: HttpException) {
+            throw if (e.code() == HTTP_NOT_FOUND) NoExchangeRatesException(base) else e
+        }
+        if (response.result != "success") {
+            if (response.errorType == "unsupported-code") throw NoExchangeRatesException(base)
+            error("Rate provider error: ${response.errorType ?: "unknown"}")
+        }
+        val fetchedAt = now()
+        val rates = response.rates.filterValues { it > 0.0 }
+            .map { (quote, rate) -> quote.uppercase() to BigDecimal.valueOf(rate) }.toMap()
+        val entities = RateTable.complete(response.baseCode.uppercase(), rates)
             .filterKeys { !it.equals(response.baseCode, ignoreCase = true) }
             .map { (quote, rate) ->
                 ExchangeRateEntity(
                     baseCode = response.baseCode.uppercase(),
-                    quoteCode = quote.uppercase(),
-                    rate = BigDecimal.valueOf(rate),
-                    fetchedAt = now,
+                    quoteCode = quote,
+                    rate = rate,
+                    fetchedAt = fetchedAt,
                 )
             }
         dao.upsertAll(entities)
@@ -274,6 +319,10 @@ class RatesRepositoryImpl(
             )
         }
         entities.size
+    }.onFailure { if (it is CancellationException) throw it }
+
+    private companion object {
+        const val HTTP_NOT_FOUND = 404
     }
 }
 

@@ -21,6 +21,10 @@ class SubscriptionFormTest {
         assertEquals("AED", parsed.currency)
     }
 
+    @Test fun `a subscription paid in USDT can be saved`() {
+        assertEquals("USDT", SubscriptionForm.validate("VPN", "5", "usdt")!!.currency)
+    }
+
     @Test fun `blank name, bad amount or bad currency are rejected`() {
         assertNull(SubscriptionForm.validate("", "10", "AED"))
         assertNull(SubscriptionForm.validate("X", "", "AED"))

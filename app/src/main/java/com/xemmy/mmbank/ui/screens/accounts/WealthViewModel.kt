@@ -43,7 +43,7 @@ class WealthViewModel(private val container: AppContainer) : ViewModel() {
         container.accountRepository.observeActive(),
         container.transactionRepository.observeTransactions(),
         container.ratesRepository.observeRates(),
-        container.ratesRepository.observeHistory(container.preferences.defaultCurrency),
+        container.ratesRepository.observeHistory(),
         range,
     ) { accounts, transactions, rates, history, selected ->
         val zone = ZoneId.systemDefault()

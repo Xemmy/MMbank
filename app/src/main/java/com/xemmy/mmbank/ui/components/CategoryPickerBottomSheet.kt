@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.designsystem.DialogList
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.SearchField
 import com.xemmy.mmbank.ui.util.stringResource
@@ -82,7 +82,7 @@ fun CategoryPickerBottomSheet(
                             modifier = Modifier.padding(vertical = 12.dp),
                         )
                     }
-                    LazyColumn {
+                    DialogList {
                         items(filteredCategories, key = { it.id }) { category ->
                             Row(
                                 Modifier

@@ -153,7 +153,7 @@ object DataHealthText {
             } else {
                 Line(
                     if (one) say("dhealth_rates_one", "1 transaction with no exchange rate") else say("dhealth_rates_many", "%1\$s transactions with no exchange rate", n),
-                    say("dhealth_rates_body", "They are left out of totals until a rate is available. Refresh rates in Currency & preferences."),
+                    say("dhealth_rates_body", "They are left out of totals until a rate is available. Update the exchange rates in Currency & preferences."),
                 )
             }
             HealthKind.BACKUP -> when {

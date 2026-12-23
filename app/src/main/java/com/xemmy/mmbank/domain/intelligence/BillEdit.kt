@@ -45,6 +45,7 @@ object BillEdit {
         return existing.copy(
             name = clean,
             amount = amount,
+            currencyCode = currency,
             recurrence = recurrence,
             nextDueDateMillis = if (sameDay) existing.nextDueDateMillis else dueMillis,
             dueDayAnchor = if (sameDay) existing.dueDayAnchor else due.dayOfMonth,

@@ -54,6 +54,8 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.parser.RuleCompiler
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CurrencyField
+import com.xemmy.mmbank.ui.designsystem.MMFieldPair
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -104,9 +106,12 @@ class RuleEditorViewModel(
     val assignedAccountName: String?
         get() = accounts.firstOrNull { it.id == draft.assignAccountId }?.name
 
+    /** What a rule with no currency of its own uses. */
+    val appCurrency: String get() = container.preferences.defaultCurrency
+
     /** Runs the current pattern against the sample text exactly as the live pipeline would. */
     fun testAgainstSample(draft: RuleDraft): ParsedTransaction? =
-        runCatching { draft.preview(container.preferences.defaultCurrency, System.currentTimeMillis()) }.getOrNull()
+        runCatching { draft.preview(appCurrency, System.currentTimeMillis()) }.getOrNull()
 
     fun save(onDone: () -> Unit) {
         val rule = draft.toRule(original, id = if (isEditing) ruleId else 0) ?: return
@@ -287,24 +292,28 @@ fun RuleEditorScreen(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                value = draft.defaultCurrency,
-                onValueChange = { viewModel.draft = draft.copy(defaultCurrency = it.uppercase().take(3)) },
-                label = { Text(stringResource(R.string.rule_editor_fallback_currency)) },
-                singleLine = true,
-                keyboardOptions = MMKeyboard.Code,
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = draft.priorityText,
-                onValueChange = { viewModel.draft = draft.copy(priorityText = Digits.only(it).take(4)) },
-                label = { Text(stringResource(R.string.rule_editor_priority)) },
-                singleLine = true,
-                keyboardOptions = MMKeyboard.Whole.last(),
-                modifier = Modifier.weight(1f),
-            )
-        }
+        MMFieldPair(
+            first = {
+                CurrencyField(
+                    draft.defaultCurrency,
+                    onPick = { code -> viewModel.draft = draft.copy(defaultCurrency = code) },
+                    modifier = it,
+                    label = stringResource(R.string.rule_editor_fallback_currency),
+                    named = true,
+                    follows = viewModel.appCurrency,
+                )
+            },
+            second = {
+                OutlinedTextField(
+                    value = draft.priorityText,
+                    onValueChange = { typed -> viewModel.draft = draft.copy(priorityText = Digits.only(typed).take(4)) },
+                    label = { Text(stringResource(R.string.rule_editor_priority)) },
+                    singleLine = true,
+                    keyboardOptions = MMKeyboard.Whole.last(),
+                    modifier = it.fillMaxWidth(),
+                )
+            },
+        )
 
         Text(stringResource(R.string.rule_editor_rule_tester), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         OutlinedTextField(
