@@ -1387,7 +1387,8 @@
     <string name="splits_you_owe">عليك %1$s</string>
     <string name="splits_all_settled">كل الحسابات مسوّاة</string>
     <string name="splits_settled">مسوّى</string>
-    <string name="splits_empty">لا مجموعات بعد. اضغط + لبدء مجموعة لرحلة أو لزملاء السكن أو لأي شيء تتقاسمه مع غيرك.</string>
+    <string name="splits_empty_title">لا مجموعات بعد</string>
+    <string name="splits_empty_body">ابدأ مجموعة لرحلة أو لزملاء السكن أو لأي شيء تتقاسمه مع غيرك.</string>
     <plurals name="splits_people">
         <item quantity="zero">%s شخص</item>
         <item quantity="one">شخص واحد</item>
@@ -1623,6 +1624,7 @@
     <string name="work_still_busy">ما زال التطبيق مشغولاً بشيء آخر. حاول بعد لحظات.</string>
     <string name="restore_wrong_password">لم يتغيّر أي شيء. كلمة المرور غير صحيحة أو أن الملف تالف.</string>
     <string name="restore_not_a_backup">لم يتغيّر أي شيء. هذا الملف ليس نسخة احتياطية من MMbank.</string>
+    <string name="restore_newer_version">لم يتغيّر شيء. أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من MMbank: حدّث التطبيق ثم استعدها.</string>
     <string name="restore_failed">لم يتغيّر أي شيء. تعذّرت استعادة النسخة الاحتياطية.</string>
     <string name="auto_backup_saved">تم حفظ %1$s</string>
     <string name="auto_backup_failed">فشلت المحاولة الأخيرة: %1$s</string>
@@ -1999,7 +2001,8 @@
     <string name="search_start_about">ابحث عن دفعة أو متجر أو حساب أو شاشة أو إعداد. اكتب مبلغاً للعثور على الدفعة نفسها.</string>
     <string name="search_recent">أحدث المدفوعات</string>
     <string name="search_often">يُحتاج إليها كثيراً</string>
-    <string name="labels_none_yet">لا وسوم بعد. أضف وسماً هنا أو أثناء إضافة معاملة.</string>
+    <string name="labels_empty_title">لا وسوم بعد</string>
+    <string name="labels_empty_body">أضف وسماً هنا أو أثناء إضافة معاملة.</string>
     <string name="labels_new">وسم جديد</string>
     <string name="labels_rename">إعادة تسمية الوسم</string>
     <string name="budgets_all_spending">كل الإنفاق</string>

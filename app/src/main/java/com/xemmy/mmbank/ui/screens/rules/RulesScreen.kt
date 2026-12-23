@@ -26,11 +26,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.Button
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -67,6 +66,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.util.offMain
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.spotlight
 
 /** Learned merchant rules as (merchant, what it maps to) pairs, for display. */
 data class LearnedRules(
@@ -82,12 +83,13 @@ private val SUGGESTED_NAME_PREFIX = "${AiSelfHealingRuleGenerator.PENDING_RULE_P
 
 class RulesViewModel(private val container: AppContainer) : ViewModel() {
 
-    val rules: StateFlow<List<ParsingRule>> = container.parsingRuleRepository.observeAll()
+    /** Null until the rules were read once. */
+    val rules: StateFlow<List<ParsingRule>?> = container.parsingRuleRepository.observeAll()
         .catch { e ->
             container.recordError("RulesViewModel", e)
             emit(emptyList())
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * What the app learned from the user's corrections, so they can see and
@@ -155,21 +157,23 @@ fun RulesScreen(
     onBack: () -> Unit,
     viewModel: RulesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val rules by viewModel.rules.collectAsStateWithLifecycle()
+    val read by viewModel.rules.collectAsStateWithLifecycle()
+    val rules = read.orEmpty()
     val learned by viewModel.learned.collectAsStateWithLifecycle()
     val suggested = rules.filter { it.name.startsWith(SUGGESTED_NAME_PREFIX) }
     val custom = rules.filterNot { it.name.startsWith(SUGGESTED_NAME_PREFIX) }
 
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(listState, read?.let { custom.map { rule -> rule.id } }, addedOnAnotherPage = true)
+
     MMScaffold(
         title = SettingsEntry.RULES.title(rememberSay()),
         onBack = onBack,
-        floatingActionButton = {
-            FloatingActionButton(onClick = onNewRule) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_new_rule))
-            }
-        },
+        addLabel = stringResource(R.string.cd_new_rule),
+        onAdd = onNewRule,
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -209,7 +213,7 @@ fun RulesScreen(
                 )
             }
             items(custom, key = { it.id }) { rule ->
-                MMCard(Modifier.fillMaxWidth(), onClick = { onEditRule(rule.id) }, contentPadding = PaddingValues(0.dp)) {
+                MMCard(Modifier.fillMaxWidth().spotlight(rule.id in newRow.lit), onClick = { onEditRule(rule.id) }, contentPadding = PaddingValues(0.dp)) {
                     Row(
                         Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,

@@ -3,7 +3,6 @@ package com.xemmy.mmbank.ui.screens.splits
 import androidx.compose.foundation.text.KeyboardActions
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,11 +13,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -42,6 +40,8 @@ import com.xemmy.mmbank.domain.model.Friend
 import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCheckRow
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
@@ -58,6 +58,8 @@ import kotlinx.coroutines.flow.stateIn
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.moneySlot
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.spotlight
 
 data class SplitsUiState(
     val groups: List<SplitGroup> = emptyList(),
@@ -67,6 +69,8 @@ data class SplitsUiState(
     val myBalanceByGroup: Map<Long, Map<String, BigDecimal>> = emptyMap(),
     /** The same across every group, each currency on its own. */
     val netOverall: Map<String, BigDecimal> = emptyMap(),
+    /** False until the groups were read once, so "no groups yet" never flashes on opening. */
+    val loaded: Boolean = false,
 )
 
 class SplitsViewModel(private val container: AppContainer) : ViewModel() {
@@ -89,6 +93,7 @@ class SplitsViewModel(private val container: AppContainer) : ViewModel() {
             currency = currency,
             myBalanceByGroup = myBalanceByGroup,
             netOverall = GroupBalances.mine(groups.flatMap { byGroup[it.id].orEmpty() }, splitsByExpenseId, currency),
+            loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SplitsUiState())
 
@@ -133,29 +138,31 @@ fun SplitsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var addGroupOpen by remember { mutableStateOf(false) }
 
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(listState, state.groups.map { it.id }.takeIf { state.loaded })
+
     MMScaffold(
         title = stringResource(R.string.splits_title),
         onBack = onBack,
-        floatingActionButton = {
-            FloatingActionButton(onClick = { addGroupOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_group))
-            }
-        },
+        addLabel = stringResource(R.string.cd_add_group),
+        onAdd = { addGroupOpen = true },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            NetBalanceHeader(state.netOverall, state.currency)
+            if (state.groups.isNotEmpty()) NetBalanceHeader(state.netOverall, state.currency)
 
-            if (state.groups.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.splits_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(24.dp),
-                    )
-                }
+            if (!state.loaded) {
+                LoadingState()
+            } else if (state.groups.isEmpty()) {
+                EmptyState(
+                    title = stringResource(R.string.splits_empty_title),
+                    icon = Icons.Filled.Groups,
+                    body = stringResource(R.string.splits_empty_body),
+                    actionLabel = stringResource(R.string.cd_add_group),
+                    onAction = { addGroupOpen = true },
+                )
             } else {
                 LazyColumn(
+                    state = listState,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -165,6 +172,7 @@ fun SplitsScreen(
                             balances = state.myBalanceByGroup[group.id].orEmpty(),
                             currency = state.currency,
                             onClick = { onOpenGroup(group.id) },
+                            modifier = Modifier.spotlight(group.id in newRow.lit),
                         )
                     }
                 }
@@ -178,6 +186,7 @@ fun SplitsScreen(
             onDismiss = { addGroupOpen = false },
             onAddFriend = viewModel::addFriend,
             onAdd = { name, icon, memberIds ->
+                newRow.expect()
                 viewModel.addGroup(name, icon, memberIds)
                 addGroupOpen = false
             },
@@ -213,8 +222,8 @@ private fun MyBalances(balances: Map<String, BigDecimal>, defaultCurrency: Strin
 }
 
 @Composable
-private fun GroupRow(group: SplitGroup, balances: Map<String, BigDecimal>, currency: String, onClick: () -> Unit) {
-    MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
+private fun GroupRow(group: SplitGroup, balances: Map<String, BigDecimal>, currency: String, onClick: () -> Unit, modifier: Modifier) {
+    MMCard(modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

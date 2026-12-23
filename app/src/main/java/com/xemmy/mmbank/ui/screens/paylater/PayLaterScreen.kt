@@ -10,11 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
@@ -55,9 +52,11 @@ import com.xemmy.mmbank.ui.util.dates
 import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import java.time.ZoneId
@@ -157,15 +156,16 @@ fun PayLaterScreen(
         PayLaterSummary.purchases(state.plans, state.installments, today, zone).partition { it.finished }
     }
 
+    // "Paid" and its Undo can move a purchase to the top; it has to be seen there.
+    val listState = rememberTopPinnedListState(active.map { it.plan.id })
+    val newRow = rememberNewRowSpotlight(listState, active.map { it.plan.id }.takeIf { state.loaded }, addedOnAnotherPage = true)
+
     MMScaffold(
         title = stringResource(R.string.plan_entry_pay_later),
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = onAddPlan) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_pay_later))
-            }
-        },
+        addLabel = stringResource(R.string.cd_add_pay_later),
+        onAdd = onAddPlan,
     ) { padding ->
         when {
             !state.loaded -> LoadingState(Modifier.padding(padding))
@@ -178,8 +178,7 @@ fun PayLaterScreen(
                 onAction = onAddPlan,
             )
             else -> LazyColumn(
-                // "Paid" and its Undo can move a purchase to the top; it has to be seen there.
-                state = rememberTopPinnedListState(active.map { it.plan.id }),
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(
                     start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.fabClearance,
@@ -194,6 +193,7 @@ fun PayLaterScreen(
                         today = today,
                         onOpen = { onOpenPlan(purchase.plan.id) },
                         onPaid = { id -> viewModel.paid.askInstallment(id) },
+                        modifier = Modifier.spotlight(purchase.plan.id in newRow.lit),
                     )
                 }
                 if (finished.isNotEmpty()) {
@@ -253,9 +253,10 @@ private fun PurchaseCard(
     today: LocalDate,
     onOpen: () -> Unit,
     onPaid: (installmentId: Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val plan = purchase.plan
-    MMCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+    MMCard(modifier.fillMaxWidth(), onClick = onOpen) {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
             Text(plan.merchant, style = MaterialTheme.typography.titleMedium, color = MMTheme.colors.textPrimary)
             MMProgressBar(progress(purchase), tone = null)

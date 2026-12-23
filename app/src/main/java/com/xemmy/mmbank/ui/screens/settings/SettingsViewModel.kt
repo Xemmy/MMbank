@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xemmy.mmbank.data.backup.NewerBackupException
 import com.xemmy.mmbank.data.backup.NotABackupException
 import com.xemmy.mmbank.data.backup.WrongBackupPasswordException
 import com.xemmy.mmbank.domain.ai.RetentionBackupGate
@@ -909,6 +910,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             container.say("restore_wrong_password", "Nothing was changed. The password is wrong, or the file is damaged.")
         is NotABackupException ->
             container.say("restore_not_a_backup", "Nothing was changed. That file isn't an MMbank backup.")
+        is NewerBackupException ->
+            container.say("restore_newer_version", "Nothing was changed. This backup was made by a newer version of MMbank: update the app, then restore it.")
         else -> container.say("restore_failed", "Nothing was changed. The backup couldn't be restored.")
     }
 }

@@ -22,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
@@ -58,6 +60,7 @@ fun MMTopBar(
         val size = LocalTextStyle.current.fontSize
         Text(
             title,
+            modifier = Modifier.semantics { heading() },
             autoSize = if (size.isSp) {
                 TextAutoSize.StepBased(minFontSize = minOf(MIN_TITLE_SP, size.value).sp, maxFontSize = size, stepSize = 0.5.sp)
             } else {
@@ -102,23 +105,26 @@ fun MMScaffold(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
-    floatingActionButton: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
+    /** What the + adds, for TalkBack; the + shows when [onAdd] is set. */
+    addLabel: String = "",
+    onAdd: (() -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val addButton = rememberAddButtonState()
     val behavior = if (onBack == null) {
         TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     } else {
         TopAppBarDefaults.pinnedScrollBehavior()
     }
     Scaffold(
-        modifier = modifier.nestedScroll(behavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(addButton.scrolling).nestedScroll(behavior.nestedScrollConnection),
         containerColor = Color.Transparent,
         contentColor = MMTheme.colors.textPrimary,
         topBar = {
             MMTopBar(title = title, onBack = onBack, actions = actions, scrollBehavior = behavior)
         },
-        floatingActionButton = floatingActionButton,
+        floatingActionButton = { if (onAdd != null) MMAddButton(onAdd, addLabel, addButton) },
         snackbarHost = snackbarHost,
         content = content,
     )

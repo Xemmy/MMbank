@@ -1291,7 +1291,8 @@
     <string name="splits_you_owe">You owe %1$s</string>
     <string name="splits_all_settled">All settled up</string>
     <string name="splits_settled">Settled up</string>
-    <string name="splits_empty">No groups yet. Tap + to start one for a trip, roommates, or anything else you split with someone.</string>
+    <string name="splits_empty_title">No groups yet</string>
+    <string name="splits_empty_body">Start one for a trip, roommates, or anything else you split with someone.</string>
     <plurals name="splits_people">
         <item quantity="one">%s person</item>
         <item quantity="other">%s people</item>
@@ -1499,6 +1500,7 @@
     <string name="work_still_busy">Still busy with something else. Try again in a moment.</string>
     <string name="restore_wrong_password">Nothing was changed. The password is wrong, or the file is damaged.</string>
     <string name="restore_not_a_backup">Nothing was changed. That file isn\'t an MMbank backup.</string>
+    <string name="restore_newer_version">Nothing was changed. This backup was made by a newer version of MMbank: update the app, then restore it.</string>
     <string name="restore_failed">Nothing was changed. The backup couldn\'t be restored.</string>
     <string name="auto_backup_saved">Saved %1$s</string>
     <string name="auto_backup_failed">Last attempt failed: %1$s</string>
@@ -1852,7 +1854,8 @@
     <string name="search_start_about">Find a payment, shop, account, screen or setting. Type an amount to find that exact payment.</string>
     <string name="search_recent">Recent payments</string>
     <string name="search_often">Often needed</string>
-    <string name="labels_none_yet">No labels yet. Add one here, or while adding a transaction.</string>
+    <string name="labels_empty_title">No labels yet</string>
+    <string name="labels_empty_body">Add one here, or while adding a transaction.</string>
     <string name="labels_new">New label</string>
     <string name="labels_rename">Rename label</string>
     <string name="budgets_all_spending">All spending</string>

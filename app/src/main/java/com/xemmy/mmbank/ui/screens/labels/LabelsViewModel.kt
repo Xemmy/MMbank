@@ -15,13 +15,14 @@ data class LabelRow(val label: Label, val uses: Int)
 
 class LabelsViewModel(private val container: AppContainer) : ViewModel() {
 
-    val rows: StateFlow<List<LabelRow>> = combine(
+    /** Null until the labels were read once, so "no labels yet" never flashes on opening. */
+    val rows: StateFlow<List<LabelRow>?> = combine(
         container.labelRepository.observeAll(),
         container.labelRepository.observeLinks(),
     ) { labels, links ->
         val counts = LabelRules.useCounts(links)
         labels.map { LabelRow(it, counts[it.id] ?: 0) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message

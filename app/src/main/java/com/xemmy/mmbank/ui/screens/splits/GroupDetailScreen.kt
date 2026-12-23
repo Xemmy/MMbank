@@ -13,13 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -50,6 +49,7 @@ import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMCheckRow
@@ -73,6 +73,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.spotlight
 
 data class GroupDetailUiState(
     val group: SplitGroup? = null,
@@ -88,6 +90,8 @@ data class GroupDetailUiState(
     /** The default currency, for new expenses and the empty balances card. */
     val currency: String = "USD",
     val settlements: List<GroupExpenseForm.CurrencySettlement> = emptyList(),
+    /** False until the group was read once, so "no expenses yet" never flashes on opening. */
+    val loaded: Boolean = false,
 )
 
 class GroupDetailViewModel(
@@ -117,6 +121,7 @@ class GroupDetailViewModel(
             balancesByCurrency = balancesByCurrency,
             currency = currency,
             settlements = GroupExpenseForm.settlements(balancesByCurrency),
+            loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GroupDetailUiState())
 
@@ -194,20 +199,25 @@ fun GroupDetailScreen(
     var addExpenseOpen by remember { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<GroupExpense?>(null) }
 
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(listState, state.expenses.map { it.id }.takeIf { state.loaded })
+
     MMScaffold(
-        title = state.group?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.group_untitled),
+        title = state.group?.let { "${it.icon} ${it.name}" } ?: if (state.loaded) stringResource(R.string.group_untitled) else "",
         onBack = onBack,
-        floatingActionButton = {
-            FloatingActionButton(onClick = { addExpenseOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_expense))
-            }
-        },
+        addLabel = stringResource(R.string.cd_add_expense),
+        onAdd = { addExpenseOpen = true },
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (!state.loaded) {
+                item(key = "loading") { LoadingState() }
+                return@LazyColumn
+            }
             if (state.balancesByCurrency.isEmpty()) {
                 item(key = "balances") {
                     BalancesCard(emptyMap(), state.memberFriends, state.currency, showCurrency = false)
@@ -230,7 +240,7 @@ fun GroupDetailScreen(
                         settlement = item.settlement,
                         friends = state.memberFriends,
                         currency = item.currency,
-                        onRecord = { viewModel.recordSettlement(item) },
+                        onRecord = { newRow.expect(); viewModel.recordSettlement(item) },
                     )
                 }
             }
@@ -253,6 +263,7 @@ fun GroupDetailScreen(
                     currency = expense.currencyCode,
                     onEdit = { editingExpense = expense },
                     onDelete = { viewModel.deleteExpense(expense.id) },
+                    modifier = Modifier.spotlight(expense.id in newRow.lit),
                 )
             }
         }
@@ -266,6 +277,7 @@ fun GroupDetailScreen(
             existingSplits = emptyList(),
             onDismiss = { addExpenseOpen = false },
             onSave = { id, description, amount, paidBy, splitType, splits ->
+                newRow.expect()
                 viewModel.saveExpense(id, description, amount, paidBy, splitType, splits)
                 addExpenseOpen = false
             },
@@ -374,8 +386,9 @@ private fun ExpenseRow(
     currency: String,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier,
 ) {
-    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+    MMCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Row(
             Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

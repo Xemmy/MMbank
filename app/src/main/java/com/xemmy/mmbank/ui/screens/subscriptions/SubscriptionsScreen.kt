@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,9 +76,11 @@ import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.LocalDate
@@ -231,6 +232,16 @@ fun SubscriptionsScreen(
     var removedOpen by rememberSaveable { mutableStateOf(false) }
     var neverOpen by rememberSaveable { mutableStateOf(false) }
 
+    val zone = remember { ZoneId.systemDefault() }
+    val today = rememberCurrentDate(zone)
+    val groups = remember(state.subscriptions, today) { SubscriptionGroups.group(state.subscriptions, today, zone) }
+    // The scan on opening adds rows at the top, and Undo brings one back there.
+    val listState = rememberTopPinnedListState(state.subscriptions.map { it.id })
+    val newRow = rememberNewRowSpotlight(
+        listState,
+        remember(groups) { groups.run { stopped + overdue + thisWeek + later }.map { it.id } }.takeIf { state.loaded },
+    )
+
     MMScaffold(
         title = stringResource(R.string.plan_entry_subscriptions),
         onBack = onBack,
@@ -247,11 +258,8 @@ fun SubscriptionsScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { chooserOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_subscription))
-            }
-        },
+        addLabel = stringResource(R.string.cd_add_subscription),
+        onAdd = { chooserOpen = true },
     ) { padding ->
         when {
             !state.loaded -> LoadingState(Modifier.padding(padding))
@@ -264,12 +272,8 @@ fun SubscriptionsScreen(
                 onAction = { chooserOpen = true },
             )
             else -> {
-                val zone = remember { ZoneId.systemDefault() }
-                val today = rememberCurrentDate(zone)
-                val groups = remember(state.subscriptions, today) { SubscriptionGroups.group(state.subscriptions, today, zone) }
                 LazyColumn(
-                    // The scan on opening adds rows at the top, and Undo brings one back there.
-                    state = rememberTopPinnedListState(state.subscriptions.map { it.id }),
+                    state = listState,
                     modifier = Modifier.fillMaxSize().padding(padding),
                     contentPadding = PaddingValues(
                         start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.fabClearance,
@@ -280,7 +284,7 @@ fun SubscriptionsScreen(
                     if (groups.stopped.isNotEmpty()) {
                         item(key = "h-stopped") { GroupHeader(R.string.subscriptions_did_this_stop, R.string.subscriptions_did_this_stop_detail) }
                         items(groups.stopped, key = { it.id }) { row ->
-                            SubscriptionRow(row, today, zone, stopped = true, onClick = { onOpen(row.id) }) {
+                            SubscriptionRow(row, today, zone, Modifier.spotlight(row.id in newRow.lit), stopped = true, onClick = { onOpen(row.id) }) {
                                 MMOutlinedButton(onClick = { actions.end(row) }) { Text(stringResource(R.string.subscriptions_it_ended)) }
                             }
                         }
@@ -292,13 +296,15 @@ fun SubscriptionsScreen(
                     ).forEach { (title, rows) ->
                         if (rows.isEmpty()) return@forEach
                         item(key = "h-$title") { GroupHeader(title) }
-                        items(rows, key = { it.id }) { row -> SubscriptionRow(row, today, zone, onClick = { onOpen(row.id) }) }
+                        items(rows, key = { it.id }) { row ->
+                            SubscriptionRow(row, today, zone, Modifier.spotlight(row.id in newRow.lit), onClick = { onOpen(row.id) })
+                        }
                     }
                     if (state.possible.isNotEmpty()) {
                         item(key = "h-possible") { GroupHeader(R.string.subscriptions_possible, R.string.subscriptions_possible_detail) }
                         items(state.possible, key = { it.id }) { row ->
                             SubscriptionRow(row, today, zone, onClick = { onOpen(row.id) }) {
-                                FilledTonalButton(onClick = { actions.track(row) }) { Text(stringResource(R.string.bills_track)) }
+                                FilledTonalButton(onClick = { newRow.expect(); actions.track(row) }) { Text(stringResource(R.string.bills_track)) }
                                 MMOutlinedButton(onClick = { rejecting = row }) { Text(stringResource(R.string.subscriptions_not_a_subscription)) }
                             }
                         }
@@ -309,7 +315,7 @@ fun SubscriptionsScreen(
                         }
                         if (endedOpen) items(state.ended, key = { it.id }) { row ->
                             SubscriptionRow(row, today, zone, onClick = { onOpen(row.id) }) {
-                                MMOutlinedButton(onClick = { actions.restore(row) }) { Text(stringResource(R.string.subscriptions_still_running)) }
+                                MMOutlinedButton(onClick = { newRow.expect(); actions.restore(row) }) { Text(stringResource(R.string.subscriptions_still_running)) }
                             }
                         }
                     }
@@ -318,7 +324,7 @@ fun SubscriptionsScreen(
                             FoldHeader(stringResource(R.string.subscriptions_removed_section, state.removed.size.toString()), removedOpen) { removedOpen = !removedOpen }
                         }
                         if (removedOpen) items(state.removed, key = { it.id }) { row ->
-                            AnswerRow(row.merchant, cadenceAndPrice(row), stringResource(R.string.subscriptions_restore)) { actions.restore(row) }
+                            AnswerRow(row.merchant, cadenceAndPrice(row), stringResource(R.string.subscriptions_restore)) { newRow.expect(); actions.restore(row) }
                         }
                     }
                     if (neverNames.isNotEmpty()) {
@@ -354,7 +360,7 @@ fun SubscriptionsScreen(
         TransactionPickDialog(
             transactions = list,
             onDismiss = viewModel::closePicker,
-            onPick = { viewModel.closePicker(); actions.createFrom(it) },
+            onPick = { viewModel.closePicker(); newRow.expect(); actions.createFrom(it) },
         )
     }
     if (addOpen) {
@@ -362,7 +368,7 @@ fun SubscriptionsScreen(
             initial = null,
             defaultCurrency = viewModel.defaultCurrency,
             onDismiss = { addOpen = false },
-            onSave = { actions.add(it); addOpen = false },
+            onSave = { newRow.expect(); actions.add(it); addOpen = false },
         )
     }
 }
@@ -428,12 +434,13 @@ private fun SubscriptionRow(
     row: Subscription,
     today: LocalDate,
     zone: ZoneId,
+    modifier: Modifier = Modifier,
     stopped: Boolean = false,
     onClick: () -> Unit,
     answers: (@Composable () -> Unit)? = null,
 ) {
     val hidden = LocalHideBalances.current
-    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+    MMCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = MMSpacing.lg, vertical = MMSpacing.md)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
                 Column(Modifier.weight(1f)) {

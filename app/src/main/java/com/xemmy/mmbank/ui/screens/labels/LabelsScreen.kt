@@ -3,9 +3,6 @@ package com.xemmy.mmbank.ui.screens.labels
 import com.xemmy.mmbank.ui.screens.settings.rememberMessageSnackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMDialog
@@ -25,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,11 +37,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.ListRow
+import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
-import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.ui.util.stringResource
 
 /** Every label with how many transactions use it: add, rename, merge into another, delete. */
@@ -58,32 +60,36 @@ fun LabelsScreen(
     var deleting by remember { mutableStateOf<LabelRow?>(null) }
     var mergeFrom by remember { mutableStateOf<LabelRow?>(null) }
 
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(listState, rows?.map { it.label.id })
+
     MMScaffold(
         title = SettingsEntry.LABELS.title(rememberSay()),
         onBack = onBack,
         snackbarHost = { SnackbarHost(rememberMessageSnackbar(message, viewModel::consumeMessage)) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { adding = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.labels_new))
-            }
-        },
+        addLabel = stringResource(R.string.labels_new),
+        onAdd = { adding = true },
     ) { padding ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (rows.isEmpty()) {
-                item {
-                    Text(
-                        stringResource(R.string.labels_none_yet),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MMTheme.colors.textSecondary,
+            if (rows == null) item(key = "loading") { LoadingState() }
+            if (rows?.isEmpty() == true) {
+                item(key = "empty") {
+                    EmptyState(
+                        title = stringResource(R.string.labels_empty_title),
+                        icon = Icons.AutoMirrored.Outlined.Label,
+                        body = stringResource(R.string.labels_empty_body),
+                        actionLabel = stringResource(R.string.labels_new),
+                        onAction = { adding = true },
                     )
                 }
             }
-            items(rows, key = { it.label.id }) { row ->
-                MMCard(Modifier.fillMaxWidth(), onClick = { renaming = row }, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
+            items(rows.orEmpty(), key = { it.label.id }) { row ->
+                MMCard(Modifier.fillMaxWidth().spotlight(row.label.id in newRow.lit), onClick = { renaming = row }, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
                     ListRow(
                         title = row.label.name,
                         subtitle = pluralStringResource(R.plurals.transactions_count, row.uses, row.uses),
@@ -92,7 +98,7 @@ fun LabelsScreen(
                                 of = row.label.name,
                                 actions = listOfNotNull(
                                     stringResource(R.string.categories_and_people_rename) to { renaming = row },
-                                    (stringResource(R.string.labels_merge_into) to { mergeFrom = row }).takeIf { rows.size > 1 },
+                                    (stringResource(R.string.labels_merge_into) to { mergeFrom = row }).takeIf { rows.orEmpty().size > 1 },
                                     stringResource(R.string.bills_delete) to { deleting = row },
                                 ),
                             )
@@ -107,7 +113,7 @@ fun LabelsScreen(
         MMTextDialog(
             title = stringResource(R.string.labels_new),
             confirmLabel = stringResource(R.string.categories_and_people_add),
-            onConfirm = { viewModel.create(it); adding = false },
+            onConfirm = { newRow.expect(); viewModel.create(it); adding = false },
             onDismiss = { adding = false },
         )
     }
@@ -139,7 +145,7 @@ fun LabelsScreen(
             text = {
                 Column {
                     Text(stringResource(R.string.labels_merge_about, from.label.name), style = MaterialTheme.typography.bodyMedium)
-                    rows.filter { it.label.id != from.label.id }.forEach { target ->
+                    rows.orEmpty().filter { it.label.id != from.label.id }.forEach { target ->
                         MMRadioRow(target.label.name, selected = into == target.label.id, onClick = { into = target.label.id })
                     }
                 }

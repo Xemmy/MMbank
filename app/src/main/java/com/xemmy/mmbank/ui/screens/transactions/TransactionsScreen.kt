@@ -46,7 +46,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category as CategoryIcon
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
@@ -61,7 +60,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -124,6 +122,8 @@ import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MoneyTone
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.designsystem.MMAddButton
+import com.xemmy.mmbank.ui.designsystem.rememberAddButtonState
 import com.xemmy.mmbank.ui.theme.GlowPalette
 import com.xemmy.mmbank.ui.theme.GlowTone
 import com.xemmy.mmbank.ui.theme.GlowTones
@@ -343,11 +343,13 @@ fun TransactionsScreen(
 
     // Tapping Activity again goes back to the newest payment, with the summary and filters open.
     val listState = rememberLazyListState()
+    val addButton = rememberAddButtonState()
     OnTabReselected(AppTab.ACTIVITY) { animate ->
         listState.backToTop(animate)
         collapse.expand()
         collapseFraction = 0f
         heroScrollBehavior.state.heightOffset = 0f
+        addButton.show()
     }
 
     // Back leaves multi-select instead of leaving the screen.
@@ -355,14 +357,13 @@ fun TransactionsScreen(
 
     Scaffold(
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-        modifier = Modifier.nestedScroll(heroScrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(addButton.scrolling).nestedScroll(heroScrollBehavior.nestedScrollConnection),
         // The app root paints the background (theme and Settings → Appearance).
         containerColor = Color.Transparent,
         contentColor = MMTheme.colors.textPrimary,
+        // Not while choosing several rows: the + has nothing to do with them, and it covers their ends.
         floatingActionButton = {
-            FloatingActionButton(onClick = { onOpenEditor(null) }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_transaction))
-            }
+            MMAddButton({ onOpenEditor(null) }, stringResource(R.string.cd_add_transaction), addButton, enabled = !state.isInBulkMode)
         },
     ) { padding ->
         Column(

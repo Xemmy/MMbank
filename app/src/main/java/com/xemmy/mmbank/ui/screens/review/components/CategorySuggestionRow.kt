@@ -1,11 +1,9 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
 import com.xemmy.mmbank.R
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material3.Icon
@@ -21,7 +19,8 @@ import com.xemmy.mmbank.ui.util.stringResource
  * Top AI-recommended category chips (up to 3, from [com.xemmy.mmbank.domain.parser.CategorySuggestionEngine])
  * plus a "More Categories…" chip opening the searchable picker sheet. A
  * single tap on a suggestion assigns it and, via the reactive uncategorized
- * queue, removes the row from the review list.
+ * queue, removes the row from the review list. The chips wrap, so no choice
+ * is ever hidden past the card's edge.
  */
 @Composable
 fun CategorySuggestionRow(
@@ -30,10 +29,8 @@ fun CategorySuggestionRow(
     onMoreCategories: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+    FlowRow(
+        modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         suggestions.forEach { suggestion ->

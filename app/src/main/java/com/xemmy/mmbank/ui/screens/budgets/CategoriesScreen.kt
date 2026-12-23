@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,6 +45,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.DialogList
+import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -57,7 +59,9 @@ import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -79,6 +83,8 @@ data class CategoriesUiState(
     val transactionCounts: Map<Long, Int> = emptyMap(),
     /** Month-to-date spend in currencies with no forex rate -- left out of every cap, so say so. */
     val uncountedByCurrency: Map<String, BigDecimal> = emptyMap(),
+    /** False until the categories were read once, so "no categories yet" never flashes on opening. */
+    val loaded: Boolean = false,
 ) {
     /** Transactions filed directly on [categoryId] -- the rows a delete would actually move. */
     fun directCount(categoryId: Long): Int = transactionCounts[categoryId] ?: 0
@@ -128,6 +134,7 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
             categories = categories,
             transactionCounts = transactionCounts,
             uncountedByCurrency = built.uncountedByCurrency,
+            loaded = true,
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesUiState())
@@ -262,7 +269,15 @@ fun CategoriesTabContent(
     val uncounted = uncountedNotice(state.uncountedByCurrency, hidden, rememberSay())
     val sideLabel = stringResource(if (showIncome) R.string.categories_move_to_expenses else R.string.categories_move_to_income)
 
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(
+        listState,
+        remember(tree) { tree.flatMap { node -> listOf(node.category.id) + node.children.map { it.id } } }.takeIf { state.loaded },
+        keyOf = { "cat_$it" },
+    )
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -289,7 +304,8 @@ fun CategoriesTabContent(
                 )
             }
         }
-        if (state.categories.isEmpty()) {
+        if (!state.loaded) item(key = "loading") { LoadingState() }
+        if (state.loaded && state.categories.isEmpty()) {
             item {
                 Text(
                     stringResource(R.string.categories_empty, "80%"),
@@ -302,7 +318,7 @@ fun CategoriesTabContent(
         tree.forEach { node ->
             item(key = "cat_${node.category.id}") {
                 CategoryRow(
-                    modifier = Modifier.animateItem(),
+                    modifier = Modifier.animateItem().spotlight(node.category.id in newRow.lit),
                     category = node.category,
                     status = statusByCategoryId[node.category.id],
                     currency = state.currency,
@@ -327,7 +343,7 @@ fun CategoriesTabContent(
                     status = statusByCategoryId[child.id],
                     currency = state.currency,
                     hidden = hidden,
-                    modifier = Modifier.animateItem().padding(start = 20.dp),
+                    modifier = Modifier.animateItem().padding(start = 20.dp).spotlight(child.id in newRow.lit),
                     onEdit = { editing = child },
                     onDelete = { confirmingDelete = child },
                 )
@@ -342,6 +358,7 @@ fun CategoriesTabContent(
             allCategories = state.categories,
             onDismiss = { onCreatingNewChange(false) },
             onSave = { name, icon, colorHex, cap, parentId, spendKind ->
+                newRow.expect()
                 viewModel.create(name, icon, colorHex, cap, parentId, side, spendKind)
                 onCreatingNewChange(false)
             },

@@ -191,6 +191,8 @@ class DesignLintTest {
                 "ui/screens/subscriptions/SubscriptionsScreen.kt" to 1,
             ),
         ),
+        // The + is MMScaffold(onAdd =) or MMAddButton, which step aside while the page is scrolled down.
+        Rule("OWN_ADD_BUTTON", Regex("\\bFloatingActionButton\\("), { it != "ui/designsystem/MMAddButton.kt" }, emptyMap()),
     )
 
     private fun uiRoot(): File =

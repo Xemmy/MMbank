@@ -28,13 +28,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -92,9 +90,11 @@ import com.xemmy.mmbank.ui.screens.paylater.DatePickField
 import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import com.xemmy.mmbank.ui.util.spotlight
 import com.xemmy.mmbank.util.forEachThenFail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -245,16 +245,16 @@ fun BillsScreen(
     var editing by remember { mutableStateOf<Bill?>(null) }
     val snackbar = rememberUndoSnackbar(viewModel.paid.events)
     var historyFor by remember { mutableStateOf<Bill?>(null) }
+    // A bill brought back by Undo at the top of the list has to be seen, not scrolled past.
+    val listState = rememberTopPinnedListState(state.duplicateCount > 0, state.bills.map { it.id })
+    val newRow = rememberNewRowSpotlight(listState, state.bills.map { it.id }.takeIf { state.loaded })
 
     MMScaffold(
         title = stringResource(R.string.plan_entry_bills),
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { addOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_bill))
-            }
-        },
+        addLabel = stringResource(R.string.cd_add_bill),
+        onAdd = { addOpen = true },
     ) { padding ->
         if (!state.loaded) {
             LoadingState(Modifier.padding(padding))
@@ -269,8 +269,7 @@ fun BillsScreen(
             )
         } else {
             LazyColumn(
-                // A bill brought back by Undo at the top of the list has to be seen, not scrolled past.
-                state = rememberTopPinnedListState(state.duplicateCount > 0, state.bills.map { it.id }),
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -297,6 +296,7 @@ fun BillsScreen(
                 items(state.bills, key = { it.id }) { bill ->
                     BillRow(
                         bill = bill,
+                        modifier = Modifier.spotlight(bill.id in newRow.lit),
                         onOpen = { historyFor = bill },
                         onPaid = { viewModel.paid.askBill(bill.id) },
                         onEdit = { editing = bill },
@@ -323,7 +323,7 @@ fun BillsScreen(
                             suggestion,
                             otherLine = suggestion.accountRef == null &&
                                 state.suggestions.any { it.providerKey == suggestion.providerKey && it.accountRef != null },
-                            onTrack = { viewModel.track(suggestion) },
+                            onTrack = { newRow.expect(); viewModel.track(suggestion) },
                             onNotABill = { viewModel.notABill(suggestion) },
                         )
                     }
@@ -355,6 +355,7 @@ fun BillsScreen(
             startCurrency = bill?.currencyCode ?: state.currency,
             onDismiss = { addOpen = false; editing = null },
             onSave = { name, amount, currency, due, recurrence, keepPayee ->
+                if (bill == null) newRow.expect()
                 viewModel.saveBill(bill, name, amount, currency, due, recurrence, keepPayee)
                 addOpen = false
                 editing = null
@@ -366,6 +367,7 @@ fun BillsScreen(
 @Composable
 private fun BillRow(
     bill: Bill,
+    modifier: Modifier,
     onOpen: () -> Unit,
     onPaid: () -> Unit,
     onEdit: () -> Unit,
@@ -391,7 +393,7 @@ private fun BillRow(
     val followsPayments = bill.providerKey != null || bill.payee != null
 
     MMCard(
-        Modifier.fillMaxWidth(),
+        modifier.fillMaxWidth(),
         onClick = onOpen.takeIf { followsPayments },
         contentPadding = PaddingValues(0.dp),
     ) {

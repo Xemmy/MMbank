@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -546,5 +547,16 @@ class BackupMappersTest {
         val old = entity.toBackup().copy(sortOrder = 0, excludeFromTotals = false).toEntity()
         assertEquals(0, old.sortOrder)
         assertFalse(old.excludeFromTotals)
+    }
+
+    @Test
+    fun `a backup from a newer version is refused, this version's own and older ones are read`() {
+        fun file(format: Int) = """{"formatVersion":$format,"exportedAtMillis":1,"defaultCurrency":"AED","cashbackSpendRaw":"0",
+             "accounts":[],"transactions":[],"rules":[],"senderLabels":[],"somethingNew":[{"a":1}]}"""
+        assertEquals(BACKUP_FORMAT_VERSION, readBackup(file(BACKUP_FORMAT_VERSION)).formatVersion)
+        assertEquals(3, readBackup(file(3)).formatVersion)
+        assertThrows(NewerBackupException::class.java) { readBackup(file(BACKUP_FORMAT_VERSION + 1)) }
+        // Even when the newer file can't be read as today's payload at all.
+        assertThrows(NewerBackupException::class.java) { readBackup("""{"formatVersion":${BACKUP_FORMAT_VERSION + 1},"accounts":{}}""") }
     }
 }

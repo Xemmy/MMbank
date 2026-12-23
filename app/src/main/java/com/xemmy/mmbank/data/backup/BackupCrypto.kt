@@ -11,6 +11,9 @@ import javax.crypto.spec.SecretKeySpec
 /** The chosen file isn't an MMbank backup at all. */
 class NotABackupException : IllegalArgumentException("Not an MMbank backup file")
 
+/** The file was made by a newer version of the app, so parts of it would be lost here. */
+class NewerBackupException : IllegalArgumentException("Made by a newer version of MMbank")
+
 /** The password doesn't open the file, or part of the file is missing or changed. */
 class WrongBackupPasswordException : IllegalArgumentException("Wrong password, or the file is corrupted")
 

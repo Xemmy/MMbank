@@ -44,13 +44,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,6 +94,10 @@ import com.xemmy.mmbank.domain.account.BalanceChangeReason
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.domain.ledger.IntegrityChecker
 import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator
+import com.xemmy.mmbank.ui.designsystem.MMAddButton
+import com.xemmy.mmbank.ui.designsystem.rememberAddButtonState
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.spotlight
 
 @Composable
 fun AccountsScreen(
@@ -121,11 +124,16 @@ fun AccountsScreen(
     var linkingSuggestion by remember { mutableStateOf<com.xemmy.mmbank.domain.account.UnknownAccountSuggestions.Suggestion?>(null) }
     var historyDialogOpen by remember { mutableStateOf(false) }
 
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(listState, rows.map { it.account.id }.takeIf { state.loaded })
+    val addButton = rememberAddButtonState()
+
     addingSuggestion?.let { suggestion ->
         AddFromSuggestionDialog(
             suggestion = suggestion,
             onDismiss = { addingSuggestion = null },
             onConfirm = { name, type, limit ->
+                newRow.expect()
                 viewModel.addFromSuggestion(suggestion, name, type, limit)
                 addingSuggestion = null
             },
@@ -154,18 +162,17 @@ fun AccountsScreen(
     }
 
     Scaffold(
+        modifier = Modifier.nestedScroll(addButton.scrolling),
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         // The app root paints the background (theme and Settings → Appearance).
         containerColor = Color.Transparent,
         contentColor = MMTheme.colors.textPrimary,
-        floatingActionButton = {
-            FloatingActionButton(onClick = { quickAdding = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_account))
-            }
-        },
+        floatingActionButton = { MMAddButton({ quickAdding = true }, stringResource(R.string.cd_add_account), addButton) },
     ) { padding ->
-        val listState = rememberLazyListState()
-        OnTabReselected(AppTab.ACCOUNTS) { animate -> listState.backToTop(animate) }
+        OnTabReselected(AppTab.ACCOUNTS) { animate ->
+            listState.backToTop(animate)
+            addButton.show()
+        }
         LazyColumn(
             state = listState,
             modifier = Modifier
@@ -224,6 +231,7 @@ fun AccountsScreen(
                     onHistory = { onOpenHistory(row.account.id) },
                     onArchive = { viewModel.archive(row.account) },
                     onDelete = { viewModel.delete(row.account) },
+                    modifier = Modifier.spotlight(row.account.id in newRow.lit),
                 )
             }
             // The accounts are what this tab is opened for, so these two follow them.
@@ -257,7 +265,7 @@ fun AccountsScreen(
                 }
                 if (showArchived) {
                     items(state.archived, key = { "archived_${it.account.id}" }) { row ->
-                        ArchivedAccountRow(row = row, hidden = hidden, onRestore = { viewModel.unarchive(row.account) })
+                        ArchivedAccountRow(row = row, hidden = hidden, onRestore = { newRow.expect(); viewModel.unarchive(row.account) })
                     }
                 }
             }
@@ -271,6 +279,7 @@ fun AccountsScreen(
             onSave = { saved ->
                 val dup = viewModel.duplicateOf(saved)
                 if (dup == null) {
+                    newRow.expect()
                     viewModel.save(saved)
                     editing = null
                 } else {
@@ -285,8 +294,8 @@ fun AccountsScreen(
             defaultCurrency = viewModel.defaultCurrency,
             hidden = hidden,
             plan = viewModel::planQuickAdd,
-            onCreate = viewModel::save,
-            onUpdate = viewModel::applyUpdate,
+            onCreate = { newRow.expect(); viewModel.save(it) },
+            onUpdate = { plan, updateBalance -> newRow.expect(); viewModel.applyUpdate(plan, updateBalance) },
             planUpdateOf = viewModel::planUpdateOf,
             onMoreDetails = { draft ->
                 quickAdding = false
@@ -299,6 +308,7 @@ fun AccountsScreen(
     duplicate?.let { (saved, result) ->
         val isNew = saved.id == 0L
         val saveAnyway = DuplicateAction(if (isNew) stringResource(R.string.accounts_create_a_separate_account) else stringResource(R.string.accounts_save_anyway)) {
+            newRow.expect()
             viewModel.save(saved)
             duplicate = null
             editing = null
@@ -309,6 +319,7 @@ fun AccountsScreen(
             else say("accounts_update", "Update %1\$s", existing.name),
             primary = true,
         ) {
+            newRow.expect()
             viewModel.mergeInto(existing, matchedOn, saved)
             duplicate = null
             editing = null
@@ -355,6 +366,7 @@ private fun AccountCard(
     onHistory: () -> Unit,
     onArchive: () -> Unit,
     onDelete: () -> Unit,
+    modifier: Modifier,
 ) {
     val a = row.account
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -363,7 +375,7 @@ private fun AccountCard(
     // for accounts with none registered.
     val originTone = GlowTones.forAccountOrigin(a.name, a.bankName) ?: GlowTone.SYSTEM_SLATE
     MMCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             // Loan-section expansion and edits glide instead of snapping.
             .animateContentSize(),

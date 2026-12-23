@@ -16,7 +16,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Checklist
@@ -47,6 +46,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -168,7 +169,10 @@ import kotlinx.coroutines.flow.first
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.xemmy.mmbank.ui.designsystem.MMAddButton
+import com.xemmy.mmbank.ui.designsystem.rememberAddButtonState
 import com.xemmy.mmbank.ui.util.SecureScreenPolicy
 
 // FragmentActivity (not ComponentActivity) because BiometricPrompt requires
@@ -405,11 +409,16 @@ fun MMbankApp(
     // old saveState/restoreState switch brought back whichever child screen the
     // tab held last, so the bar looked stuck until you used the back arrow.
     val tabReselect = remember { MutableSharedFlow<AppTab>(extraBufferCapacity = 1) }
+    val addButton = rememberAddButtonState()
+    LaunchedEffect(currentRoute) { addButton.show() }
     val onTabClick: (AppTab) -> Unit = { dest ->
         val entryHasArgs = backStack.map { it.hasFilterArgs() }
         when (val action = TabRouting.planTabTap(stackRoutes, entryHasArgs, dest)) {
             // Already here: back to the top of the list.
-            TabTapAction.Stay -> tabReselect.tryEmit(dest)
+            TabTapAction.Stay -> {
+                tabReselect.tryEmit(dest)
+                addButton.show()
+            }
             is TabTapAction.PopTo ->
                 backStack.getOrNull(action.index)?.let { navController.popBackStack(it.destination.id, inclusive = false) }
             is TabTapAction.ResetRoot -> {
@@ -429,9 +438,7 @@ fun MMbankApp(
         // One + on the tabs that have no add button of their own (TabRouting.showsAddPayment).
         floatingActionButton = {
             if (TabRouting.showsAddPayment(currentRoute)) {
-                androidx.compose.material3.FloatingActionButton(onClick = { navController.navigate(Routes.transactionEditor()) }) {
-                    Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_transaction))
-                }
+                MMAddButton({ navController.navigate(Routes.transactionEditor()) }, stringResource(R.string.cd_add_transaction), addButton)
             }
         },
         bottomBar = {
@@ -472,6 +479,7 @@ fun MMbankApp(
     ) { innerPadding ->
       Row(
         Modifier
+            .nestedScroll(addButton.scrolling)
             .padding(innerPadding)
             .consumeWindowInsets(innerPadding)
             // Every screen ends above the keyboard, so a form can be scrolled to its last
@@ -539,7 +547,7 @@ fun MMbankApp(
                     Text(
                         currentTab?.let { stringResource(it.labelRes()) }.orEmpty(),
                         style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     IconButton(onClick = { navController.navigate(Routes.SEARCH) { launchSingleTop = true } }) {
                         Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.cd_search))

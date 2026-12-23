@@ -6619,3 +6619,23 @@ Tests:
 Not covered by CI:
 - The picker on screen, and the automatic update on a phone (checked in the harness only).
 - Payments saved earlier with a mistyped code are not corrected by the update.
+
+CI: runs 51414721670 (push) and 51414730167 (pull request) green; dev APK published.
+
+## 0.198.0 — You see what you saved
+
+After "Save", a new account or bill often landed somewhere the list wasn't looking (at the end, or in another group), and the round + sat on top of the amounts.
+
+- **The new row is shown:** the list goes to it and it lights up for a moment. This works for accounts, bills, goals, subscriptions, Pay Later, splits and their expenses, labels, categories and rules. A payment that arrives meanwhile never moves the list, and taking hold of the list stops it.
+- **The + steps aside** while you scroll down and is back as soon as you scroll up, reach an end, or tap the tab again. It works the same on every screen.
+- **Splits, Labels, Rules and Categories** show that they are loading instead of flashing "No labels yet" or "All settled up" first. Empty Splits and Labels pages say what they are for and have the button to start.
+- **To review:** the suggested categories wrap onto a second line. Before, "More categories…" was cut off at the card's edge.
+- **A backup made by a newer version of MMbank** is refused with "update MMbank first". Before, the parts this version doesn't know were dropped without a word.
+- **TalkBack** can jump to every page's title.
+
+Tests:
+- `NewRowTest` (which rows are new, which way to search, how far to scroll), `AddButtonRuleTest` (when the + shows), a newer backup refused in `BackupMappersTest`. `DesignLintTest` fails on a + of a screen's own.
+- In the scratch harness, on a real database: an account, bill, goal, group, expense, label, category and subscription added, each found on screen and lit; the + counted while scrolling on Accounts, Subscriptions, Insights and Activity, also with motion off; Bills in Arabic and on a small phone with large text.
+
+Not covered by CI:
+- The scrolling and the light on a real phone.

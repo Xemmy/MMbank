@@ -478,6 +478,23 @@ data class BackupIgnoredMessagePattern(
     val createdAt: Long,
 )
 
+/** What this version of the app writes, and the newest it can read; see [BackupPayload.formatVersion]. */
+internal const val BACKUP_FORMAT_VERSION = 27
+
+internal val BackupJson = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+@Serializable
+private data class BackupVersion(val formatVersion: Int = 1)
+
+/**
+ * The payload in [text]. A file from a newer version is refused before anything is replaced: what this
+ * version doesn't know would be dropped without a word, and lost with the next backup.
+ */
+internal fun readBackup(text: String): BackupPayload {
+    if (BackupJson.decodeFromString<BackupVersion>(text).formatVersion > BACKUP_FORMAT_VERSION) throw NewerBackupException()
+    return BackupJson.decodeFromString(text)
+}
+
 /**
  * Exports the entire ledger (accounts incl. archived, transactions, custom
  * rules, sender labels, key settings) to a password-encrypted blob, and
@@ -492,7 +509,7 @@ class BackupManager(
     private val preferences: AppPreferences,
 ) {
 
-    private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val json = BackupJson
 
     /**
      * Off the main thread: key derivation, AES and the JSON of the whole ledger are CPU work
@@ -505,7 +522,7 @@ class BackupManager(
         val transactionRows = database.transactionDao().getAll()
         val transactionIds = transactionRows.mapTo(HashSet()) { it.id }
         val payload = BackupPayload(
-            formatVersion = 27,
+            formatVersion = BACKUP_FORMAT_VERSION,
             exportedAtMillis = System.currentTimeMillis(),
             defaultCurrency = preferences.defaultCurrency,
             cashbackSpendRaw = preferences.cashbackSpendRaw,
@@ -599,7 +616,7 @@ class BackupManager(
     suspend fun import(blob: ByteArray, password: CharArray): Pair<Int, Int> {
         // Key derivation, AES and JSON parsing off the main thread.
         val payload = withContext(Dispatchers.Default) {
-            json.decodeFromString<BackupPayload>(BackupCrypto.decrypt(blob, password).toString(Charsets.UTF_8))
+            readBackup(BackupCrypto.decrypt(blob, password).toString(Charsets.UTF_8))
         }
         // A v1 backup (formatVersion < 2) never captured categories or
         // merchant mappings in the first place -- restoring one must leave

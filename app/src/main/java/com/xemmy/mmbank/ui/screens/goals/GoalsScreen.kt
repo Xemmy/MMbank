@@ -25,12 +25,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -96,9 +94,11 @@ import com.xemmy.mmbank.ui.screens.paylater.DatePickField
 import com.xemmy.mmbank.ui.util.UndoEvent
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import com.xemmy.mmbank.ui.util.spotlight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
 
@@ -246,16 +246,15 @@ fun GoalsScreen(
         }
     }
     val reveal = rememberListReveal()
+    val listState = rememberTopPinnedListState(state.monthSurplus > 0.0, state.goals.map { it.id })
+    val newRow = rememberNewRowSpotlight(listState, state.goals.map { it.id }.takeIf { state.loaded })
 
     MMScaffold(
         title = stringResource(R.string.plan_entry_goals),
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { addOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_goal))
-            }
-        },
+        addLabel = stringResource(R.string.cd_add_goal),
+        onAdd = { addOpen = true },
     ) { padding ->
         when {
             !state.loaded -> LoadingState(Modifier.padding(padding))
@@ -269,7 +268,7 @@ fun GoalsScreen(
             )
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
-                state = rememberTopPinnedListState(state.monthSurplus > 0.0, state.goals.map { it.id }),
+                state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = MMSpacing.fabClearance),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -277,7 +276,7 @@ fun GoalsScreen(
                     item(key = "surplus") { SurplusCard(state.monthSurplus, state.currency, onAllocate = { allocateOpen = true }) }
                 }
                 items(state.goals, key = { it.id }) { goal ->
-                    Column(motionItem().revealIn(reveal, goal.id)) {
+                    Column(motionItem().revealIn(reveal, goal.id).spotlight(goal.id in newRow.lit)) {
                         GoalRow(
                             goal,
                             state.currency,
@@ -299,6 +298,7 @@ fun GoalsScreen(
             currency = state.currency,
             onDismiss = { addOpen = false; editing = null },
             onSave = { title, target, icon, date ->
+                if (goal == null) newRow.expect()
                 viewModel.saveGoal(goal, title, target, icon, date)
                 addOpen = false
                 editing = null
