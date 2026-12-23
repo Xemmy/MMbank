@@ -14,8 +14,8 @@ android {
         applicationId = "com.xemmy.mmbank"
         minSdk = 26
         targetSdk = 35
-        versionCode = 300
-        versionName = "0.193.1"
+        versionCode = 301
+        versionName = "0.194.0"
     }
 
     // A fixed debug keystore (committed, standard well-known debug password)
@@ -33,6 +33,12 @@ android {
     }
 
     buildTypes {
+        // The build CI publishes and people install. Left debuggable, Android holds its compiler back
+        // (no ahead-of-time code, no start-up profiles), so every list and page runs at a fraction of
+        // its speed, and anyone with a USB cable can read the app's private files. Nothing needs it.
+        debug {
+            isDebuggable = false
+        }
         release {
             // Personal sideloaded build: keep minification off so stack traces
             // from the background services stay readable.
@@ -61,6 +67,8 @@ android {
         // MutableLiveData at all, so the detector has nothing to find. Drop this
         // once AGP ships a lint whose analysis API matches the Kotlin plugin.
         disable += "NullSafeMutableLiveData"
+        // A build that is not debuggable would run lint while assembling; lint never runs here.
+        checkReleaseBuilds = false
     }
 
     compileOptions {

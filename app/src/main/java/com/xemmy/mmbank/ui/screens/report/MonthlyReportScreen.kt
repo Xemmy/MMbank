@@ -80,6 +80,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import kotlinx.coroutines.flow.flowOn
 
 data class MonthlyReportUiState(
     val month: YearMonth = YearMonth.now(),
@@ -210,7 +211,8 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
             ),
         )
         MonthlyReportUiState(month = selectedMonth, report = report)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthlyReportUiState())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthlyReportUiState())
 
     fun showPreviousMonth() {
         month.value = month.value.minusMonths(1)

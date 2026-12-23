@@ -8,6 +8,7 @@ import com.xemmy.mmbank.domain.intelligence.SubscriptionTwinSplit
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.offMain
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -72,7 +73,8 @@ class SubscriptionActions(private val container: AppContainer, private val scope
      */
     fun remove(row: Subscription) = run("remove") {
         withUndo(row, removedMessage(row)) {
-            if (SubscriptionRescan.wouldComeBack(row, repository.links(), ledger())) repository.dismiss(row.id) else repository.delete(row.id)
+            val comesBack = offMain { SubscriptionRescan.wouldComeBack(row, repository.links(), ledger()) }
+            if (comesBack) repository.dismiss(row.id) else repository.delete(row.id)
         }
     }
 

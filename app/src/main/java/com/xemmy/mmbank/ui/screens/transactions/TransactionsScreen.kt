@@ -129,7 +129,6 @@ import com.xemmy.mmbank.ui.theme.GlowTone
 import com.xemmy.mmbank.ui.theme.GlowTones
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.dayPillLabel
-import com.xemmy.mmbank.ui.util.toLocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -205,6 +204,8 @@ fun TransactionsScreen(
         }
     }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // What the search box and the chips show: set at once, while the rows below are still being found.
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelLinks by viewModel.labelLinks.collectAsStateWithLifecycle()
     // Label names per transaction for the row line (up to two are shown).
@@ -387,8 +388,8 @@ fun TransactionsScreen(
                 )
             } else {
                 CompactFilterBar(
-                    query = state.filters.query,
-                    filtersActive = state.filters.active,
+                    query = filters.query,
+                    filtersActive = filters.active,
                     fraction = collapseFraction,
                     onExpand = {
                         collapse.expand()
@@ -445,7 +446,7 @@ fun TransactionsScreen(
                 ) {
                     Column {
                     TransactionFilterBar(
-                        state = state,
+                        state = state.copy(filters = filters),
                         onQuery = viewModel::setQuery,
                         onDateRange = viewModel::setDateRange,
                         onDirectionFilter = viewModel::setDirectionFilter,
@@ -463,7 +464,7 @@ fun TransactionsScreen(
                     )
                     // The category filter has no picker in either bar, so it
                     // is always shown here while active, with a way out.
-                    state.filters.categoryIds?.let { ids ->
+                    filters.categoryIds?.let { ids ->
                         CategoryFilterRow(
                             label = categoryFilterLabel(ids, state.categories, rememberSay()),
                             onClear = { viewModel.setCategoryFilter(null) },
@@ -496,16 +497,10 @@ fun TransactionsScreen(
                     }
                 }
             } else {
-                // Floating day pills (spec 5.3): group the already date-sorted
-                // feed by calendar day and float a sticky label over each
-                // section. groupBy preserves first-encounter key order, which
-                // matches the feed's order as long as it stays date-sorted.
+                // Floating day pills (spec 5.3): a sticky label floats over each day's section.
                 val today = rememberCurrentDate()
                 val dayTotals by viewModel.dayTotals.collectAsStateWithLifecycle()
                 val hideBalances by viewModel.hideBalances.collectAsStateWithLifecycle()
-                val grouped = remember(state.transactions) {
-                    state.transactions.groupBy { it.timestampMillis.toLocalDate() }
-                }
                 val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
                 // Rows fade/slide in on first show and animate as filters add or remove them.
                 val reveal = rememberListReveal()
@@ -516,7 +511,7 @@ fun TransactionsScreen(
                     // Bottom clearance so the "+" never floats over the last row.
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance),
                 ) {
-                    grouped.forEach { (day, dayTransactions) ->
+                    state.days.forEach { (day, dayTransactions) ->
                         stickyHeader(key = "day-$day") {
                             DayPill(day = day, today = today, total = dayTotals[day], currency = state.defaultCurrency, hidden = hideBalances)
                         }

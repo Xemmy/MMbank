@@ -51,7 +51,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -63,6 +62,8 @@ import com.xemmy.mmbank.domain.usecase.QuickEdits
 import com.xemmy.mmbank.domain.usecase.QuickField
 import com.xemmy.mmbank.domain.usecase.QuickLesson
 import com.xemmy.mmbank.domain.usecase.QuickValue
+import com.xemmy.mmbank.ui.util.toLocalDate
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 
@@ -71,8 +72,11 @@ const val MANUAL_ENTRY_LABEL = "Manual entry"
 
 data class TransactionsUiState(
     val transactions: List<Transaction> = emptyList(),
+    /** The same rows by calendar day, newest day first, for the feed's sections. */
+    val days: Map<LocalDate, List<Transaction>> = emptyMap(),
     val accounts: List<Account> = emptyList(),
     val senderLabels: Map<String, String> = emptyMap(),
+    /** The filters these rows answer; [TransactionsViewModel.filters] can already be a letter ahead. */
     val filters: ActivityFilters = ActivityFilters(),
     /** Every person seen so far, for the quick-assign menu. */
     val knownPersons: List<String> = emptyList(),
@@ -193,8 +197,8 @@ internal fun rowsOfMonth(
     zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
 ): List<Transaction> {
     val month = java.time.YearMonth.from(today)
-    val window = DateWindow(month.atDay(1), month.atEndOfMonth())
-    return transactions.filter { window.contains(it.timestampMillis, zone) }
+    val millis = DateWindow(month.atDay(1), month.atEndOfMonth()).millis(zone)
+    return transactions.filter { it.timestampMillis in millis }
 }
 
 /** The lists the payment detail sheet's pickers offer ([TransactionsViewModel.detailContext]). */
@@ -208,14 +212,21 @@ data class DetailSheetContext(
 
 class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val filters = MutableStateFlow(ActivityFilters())
+    private val _filters = MutableStateFlow(ActivityFilters())
+
+    /**
+     * What the user has set, at once. The search box and the chips read this: the rows are found in
+     * the background, and a text field fed from them would lose letters.
+     */
+    val filters: StateFlow<ActivityFilters> = _filters
     private val bulkMode = MutableStateFlow(BulkModeState())
 
-    val uiState: StateFlow<TransactionsUiState> = combine(
+    /** The feed under the filters, before multi-select: ticking a row must not go over the ledger again. */
+    private val feed: StateFlow<TransactionsUiState> = combine(
         container.transactionRepository.observeTransactions(),
         container.accountRepository.observeActive(),
         container.senderLabelRepository.observeLabels(),
-        filters,
+        _filters,
         // Categories and label links ride together so this stays within combine's five typed slots.
         combine(container.categoryRepository.observeAll(), container.labelRepository.observeLinks()) { c, l -> c to l },
     ) { transactions, accounts, senderLabels, f, categoriesAndLinks ->
@@ -241,6 +252,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         )
         TransactionsUiState(
             transactions = visible,
+            days = visible.groupBy { it.timestampMillis.toLocalDate() },
             accounts = accounts,
             senderLabels = senderLabels,
             filters = f,
@@ -251,10 +263,16 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             categories = categories,
             loaded = true,
         )
-    }.combine(bulkMode) { base, bulk ->
-        base.copy(isInBulkMode = bulk.isInBulkMode, selectedTransactionIds = bulk.selectedIds)
-    }.recoverAndRetry("TransactionsViewModel", container) {
+    }.flowOn(Dispatchers.Default).recoverAndRetry("TransactionsViewModel", container) {
         TransactionsUiState(defaultCurrency = container.preferences.defaultCurrency)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        TransactionsUiState(defaultCurrency = container.preferences.defaultCurrency),
+    )
+
+    val uiState: StateFlow<TransactionsUiState> = feed.combine(bulkMode) { base, bulk ->
+        base.copy(isInBulkMode = bulk.isInBulkMode, selectedTransactionIds = bulk.selectedIds)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),
@@ -263,11 +281,11 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
     /**
      * Premium hero card's total spend + budget consumption for the currently
-     * filtered feed (see [computeSpendSummary]). Riding [uiState] means it
+     * filtered feed (see [computeSpendSummary]). Riding [feed] means it
      * reflects every active filter, not just Time/Type/Account.
      */
     internal val spendSummaryState: StateFlow<SpendSummaryState> = combine(
-        uiState,
+        feed,
         container.ratesRepository.observeRates(),
         container.transactionRepository.observeTransactions(),
         container.labelRepository.observeLinks(),
@@ -302,7 +320,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             comparedWith = comparedWith,
             monthTransactions = rowsOfMonth(all, today),
         )
-    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+    }.flowOn(Dispatchers.Default)
         .recoverAndRetry("TransactionsViewModel.spendSummary", container) {
         SpendSummaryState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SpendSummaryState())
@@ -342,7 +360,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Per-day totals of exactly the rows the filtered feed shows, in the base currency (Activity's day headers). */
     val dayTotals: StateFlow<Map<java.time.LocalDate, com.xemmy.mmbank.domain.report.DayTotal>> = combine(
-        uiState,
+        feed,
         container.ratesRepository.observeRates(),
     ) { state, rates ->
         val base = container.preferences.defaultCurrency
@@ -352,13 +370,12 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         com.xemmy.mmbank.domain.report.DayTotals.byDay(state.transactions, java.time.ZoneId.systemDefault()) { tx ->
             CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase)
         }
-    }.flowOn(kotlinx.coroutines.Dispatchers.Default)
+    }.flowOn(Dispatchers.Default)
         .recoverAndRetry("TransactionsViewModel.dayTotals", container) { emptyMap() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** How many real transactions still need a dynamic category -- drives the Uncategorized queue entry point. */
-    val uncategorizedCount: StateFlow<Int> = container.transactionRepository.observeUncategorized()
-        .map { it.size }
+    val uncategorizedCount: StateFlow<Int> = container.transactionRepository.observeUncategorizedCount()
         .recoverAndRetry("TransactionsViewModel.uncategorizedCount", container) { 0 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
@@ -502,14 +519,11 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     suspend fun createLabel(name: String): com.xemmy.mmbank.domain.model.Label? = container.labelRepository.create(name)
 
     /** One saved row by id, for the full-screen editor; null when it no longer exists. */
-    suspend fun loadTransaction(id: Long): Transaction? =
-        container.transactionRepository.observeTransactions().first().firstOrNull { it.id == id }
+    suspend fun loadTransaction(id: Long): Transaction? = container.transactionRepository.observeTransaction(id).first()
 
     /** The saved row as it changes (null once deleted): the detail sheet shows edits made from it. */
     fun observeTransaction(id: Long): kotlinx.coroutines.flow.Flow<Transaction?> =
-        container.transactionRepository.observeTransactions()
-            .map { rows -> rows.firstOrNull { it.id == id } }
-            .distinctUntilChanged()
+        container.transactionRepository.observeTransaction(id)
 
     /** The account a new manual entry starts on ([com.xemmy.mmbank.domain.account.DefaultAccount]). */
     suspend fun defaultAccountId(): Long? = runCatching {
@@ -542,31 +556,31 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         return AiEditorFill(amount, currency, parsed.merchant, direction)
     }
 
-    fun setDateRange(range: DateRangeFilter) { filters.value = filters.value.copy(dateRange = range) }
-    fun setQuery(query: String) { filters.value = filters.value.copy(query = query) }
+    fun setDateRange(range: DateRangeFilter) { _filters.value = filters.value.copy(dateRange = range) }
+    fun setQuery(query: String) { _filters.value = filters.value.copy(query = query) }
     fun setDirectionFilter(direction: TransactionDirection?) {
-        filters.value = filters.value.copy(direction = direction)
+        _filters.value = filters.value.copy(direction = direction)
     }
-    fun setAccountFilter(account: AccountFilter) { filters.value = filters.value.copy(account = account) }
-    fun setPersonFilter(person: PersonFilter) { filters.value = filters.value.copy(person = person) }
-    fun setTriageOnly(enabled: Boolean) { filters.value = filters.value.copy(triageOnly = enabled) }
+    fun setAccountFilter(account: AccountFilter) { _filters.value = filters.value.copy(account = account) }
+    fun setPersonFilter(person: PersonFilter) { _filters.value = filters.value.copy(person = person) }
+    fun setTriageOnly(enabled: Boolean) { _filters.value = filters.value.copy(triageOnly = enabled) }
     fun setAmountRange(min: java.math.BigDecimal?, max: java.math.BigDecimal?) {
-        filters.value = filters.value.copy(minAmount = min, maxAmount = max)
+        _filters.value = filters.value.copy(minAmount = min, maxAmount = max)
     }
-    fun setSourceFilter(source: TransactionSource?) { filters.value = filters.value.copy(source = source) }
+    fun setSourceFilter(source: TransactionSource?) { _filters.value = filters.value.copy(source = source) }
     fun setKindFilter(kind: TransactionKind?) {
-        filters.value = filters.value.copy(kind = kind)
+        _filters.value = filters.value.copy(kind = kind)
     }
 
     /** Toggles one label in the Activity label filter; clearing the last one removes the filter. */
     fun toggleLabelFilter(labelId: Long) {
         val current = filters.value.labelIds.orEmpty()
         val next = if (labelId in current) current - labelId else current + labelId
-        filters.value = filters.value.copy(labelIds = next.ifEmpty { null })
+        _filters.value = filters.value.copy(labelIds = next.ifEmpty { null })
     }
 
     fun setAnalyticsStatus(status: AnalyticsStatusFilter?) {
-        filters.value = filters.value.copy(analyticsStatus = status)
+        _filters.value = filters.value.copy(analyticsStatus = status)
     }
 
     /**
@@ -615,7 +629,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Category drill-down filter; null clears it. There's no picker -- it arrives via [applyDrillDown]. */
     fun setCategoryFilter(categoryIds: Set<Long>?) {
-        filters.value = filters.value.copy(categoryIds = categoryIds)
+        _filters.value = filters.value.copy(categoryIds = categoryIds)
     }
 
     /**
@@ -624,9 +638,9 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
      * narrow what the answer was about.
      */
     fun applyDrillDown(drill: ActivityDrillDown) {
-        filters.value = drill.applyTo(ActivityFilters())
+        _filters.value = drill.applyTo(ActivityFilters())
     }
-    fun clearFilters() { filters.value = ActivityFilters() }
+    fun clearFilters() { _filters.value = ActivityFilters() }
 
     fun enterBulkMode(initialId: Long) {
         bulkMode.value = BulkModeState(isInBulkMode = true, selectedIds = setOf(initialId))
@@ -999,8 +1013,8 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
      * (no seeded-name match) or no category at all falls back to
      * UNCATEGORIZED, same as an ordinary uncategorized capture.
      */
-    private fun resolveLegacySpendingCategory(categoryId: Long?): SpendingCategory {
-        val name = categoryId?.let { id -> uiState.value.categories.firstOrNull { it.id == id }?.name }
+    private suspend fun resolveLegacySpendingCategory(categoryId: Long?): SpendingCategory {
+        val name = categoryId?.let { container.categoryRepository.getById(it)?.name }
         return name?.let { CategoryMigrationMapping.CATEGORY_NAME_TO_ENUM[it] } ?: SpendingCategory.UNCATEGORIZED
     }
 

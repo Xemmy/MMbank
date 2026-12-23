@@ -308,4 +308,17 @@ class BillDetectorTest {
         assertEquals(listOf(2L, 1L), BillHistory.paymentsFor(rent(LocalDate.of(2026, 11, 20)), rows).map { it.id })
         assertTrue(BillHistory.paymentsFor(rent(LocalDate.of(2026, 11, 20)).copy(payee = null), rows).isEmpty())
     }
+
+    @Test
+    fun `a provider is recognised the same way however often it is asked`() {
+        repeat(3) {
+            assertEquals("du", BillDetector.providerKey("DU TELECOM"))
+            assertEquals("du", BillDetector.providerKey("  du telecom "))
+            assertEquals("etisalat", BillDetector.providerKey("E& UAE"))
+            assertNull(BillDetector.providerKey("DU Google Payment"))
+            assertNull(BillDetector.providerKey("Dubai Duty Free"))
+            assertNull(BillDetector.providerKey("   "))
+            assertNull(BillDetector.providerKey(null))
+        }
+    }
 }

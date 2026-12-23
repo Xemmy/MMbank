@@ -39,11 +39,12 @@ object SubscriptionLinks {
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<Transaction> {
         val linked = links.map { it.transactionId }.toSet()
+        val search = ChargeFilter.Search(query, from, to, zone)
         return transactions
             .asSequence()
             .filter { it.isLinkable() && it.id !in linked }
             .filter { it.currencyCode.equals(subscription.currencyCode, ignoreCase = true) }
-            .filter { ChargeFilter.matches(it, query, from, to, zone) }
+            .filter(search::matches)
             .sortedByDescending { it.timestampMillis }
             .take(limit)
             .toList()
@@ -65,9 +66,9 @@ object SubscriptionLinks {
         return transactions
             .asSequence()
             .filter { it.isLinkable() && it.id !in linked }
-            .filter { SubscriptionRescan.keyOf(it.merchant) == key }
             .filter { it.currencyCode.equals(subscription.currencyCode, ignoreCase = true) }
             .filter { kotlin.math.abs(it.amount.toDouble() - ref) / ref <= 0.05 }
+            .filter { SubscriptionRescan.keyOf(it.merchant) == key }
             .sortedBy { it.timestampMillis }
             .toList()
     }
@@ -96,10 +97,11 @@ object SubscriptionLinks {
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<Transaction> {
         val linked = links.map { it.transactionId }.toSet()
+        val search = ChargeFilter.Search(query, from, to, zone)
         return transactions
             .asSequence()
             .filter { it.isLinkable() && it.id !in linked }
-            .filter { ChargeFilter.matches(it, query, from, to, zone) }
+            .filter(search::matches)
             .sortedByDescending { it.timestampMillis }
             .take(limit)
             .toList()

@@ -547,8 +547,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Badge count for the Home tab's "Review Transactions" entry point -- still-uncategorized real transactions. */
-    val pendingReviewCount: StateFlow<Int> = container.transactionRepository.observeUncategorized()
-        .map { it.size }
+    val pendingReviewCount: StateFlow<Int> = container.transactionRepository.observeUncategorizedCount()
         .recoverAndRetry("DashboardViewModel.pendingReviewCount", container) { 0 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 

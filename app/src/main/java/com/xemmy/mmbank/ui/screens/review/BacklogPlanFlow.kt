@@ -4,8 +4,10 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.categorize.BacklogSorter
 import com.xemmy.mmbank.domain.paylater.PayLaterAttribution
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 
 /**
  * The shop-list sorting plan for the payments still waiting for a category, kept up to date as
@@ -23,4 +25,4 @@ internal fun backlogPlanFlow(container: AppContainer): Flow<BacklogSorter.Plan> 
         listOfNotNull(plan.sourceTransactionId) + PayLaterAttribution.paymentIds(plan, installments)
     }.toSet()
     BacklogSorter.plan(transactions, categories, splitIds, closed, ZoneId.systemDefault())
-}
+}.flowOn(Dispatchers.Default)

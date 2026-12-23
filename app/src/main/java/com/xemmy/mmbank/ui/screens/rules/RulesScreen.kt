@@ -66,6 +66,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.util.offMain
 
 /** Learned merchant rules as (merchant, what it maps to) pairs, for display. */
 data class LearnedRules(
@@ -138,7 +139,7 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
         val messages = runCatching {
             container.transactionRepository.observeTransactions().first().mapNotNull { it.rawMessage }
         }.getOrDefault(emptyList())
-        return RuleHistoryTester.countMatches(rule, messages, container.preferences.defaultCurrency)
+        return offMain { RuleHistoryTester.countMatches(rule, messages, container.preferences.defaultCurrency) }
     }
 
     /** Turns a suggested candidate into an active rule -- the only path that ever enables AI-generated output. */

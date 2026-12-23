@@ -35,6 +35,7 @@ import com.xemmy.mmbank.ui.screens.accounts.signedMoney
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -106,7 +107,8 @@ class StatementReconcileViewModel(private val container: AppContainer) : ViewMod
         }
         viewModelScope.launch {
             runCatching {
-                val parsed = StatementCsvParser.parse(text.value)
+                val pasted = text.value
+                val parsed = offMain { StatementCsvParser.parse(pasted) }
                 if (parsed.lines.isEmpty()) {
                     outcome.value = Outcome(
                         null, parsed.skipped, 0,
@@ -114,11 +116,11 @@ class StatementReconcileViewModel(private val container: AppContainer) : ViewMod
                     )
                     return@runCatching
                 }
-                val rows = container.transactionRepository.observeTransactions().first().filter { it.accountId == selected }
-                outcome.value = Outcome(
-                    StatementReconciler.reconcile(parsed.lines, rows, zone = ZoneId.systemDefault()),
-                    parsed.skipped, parsed.lines.size, null,
-                )
+                val ledger = container.transactionRepository.observeTransactions().first()
+                val result = offMain {
+                    StatementReconciler.reconcile(parsed.lines, ledger.filter { it.accountId == selected }, zone = ZoneId.systemDefault())
+                }
+                outcome.value = Outcome(result, parsed.skipped, parsed.lines.size, null)
             }.onFailure {
                 container.recordError("StatementReconcileViewModel.compare", it)
                 outcome.value = Outcome(null, emptyList(), 0, container.say("statement_failed", "Couldn't compare: %1\$s", it.message.orEmpty()))

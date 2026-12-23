@@ -212,4 +212,15 @@ class GlobalSearchTest {
         assertEquals("الميزانيات", first("الميز"))
         assertTrue(run("budgets", destinations = places).any { it.title == "الميزانيات" })
     }
+
+    @Test
+    fun `with thousands of matches the best come first and the newest of those`() {
+        // Every other payment is at a shop that only contains the word; the exact name still leads.
+        val txs = (1L..4_000L).map { tx(if (it % 2 == 0L) "Noon" else "Afternoon Cafe", id = it) }.shuffled(java.util.Random(5))
+        val rows = run("noon", txs = txs)
+        val payments = rows.filter { it.kind == SearchKind.TRANSACTION }
+        assertEquals(listOf(4_000L, 3_998L, 3_996L, 3_994L, 3_992L), payments.map { (it.target as SearchTarget.Payment).transactionId })
+        val shops = rows.filter { it.kind == SearchKind.MERCHANT }
+        assertEquals(listOf("Noon" to "Payments: 2000", "Afternoon Cafe" to "Payments: 2000"), shops.map { it.title to it.subtitle })
+    }
 }

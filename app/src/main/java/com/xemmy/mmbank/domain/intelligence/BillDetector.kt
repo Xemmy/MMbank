@@ -7,6 +7,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.parser.TextNormalizer
 import com.xemmy.mmbank.util.Digits
+import com.xemmy.mmbank.util.Remembered
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -44,10 +45,13 @@ object BillDetector {
     private val CARRIER_BILLING = Regex("google|apple|itunes|play store|app store|netflix|osn|shahid", RegexOption.IGNORE_CASE)
 
     /** Canonical provider key ("etisalat", "du", "dewa"...) or null when [merchant] is not a known biller. */
-    fun providerKey(merchant: String?): String? {
-        val name = merchant?.trim().orEmpty()
-        if (name.isEmpty() || CARRIER_BILLING.containsMatchIn(name)) return null
-        return PROVIDERS.firstOrNull { it.pattern.containsMatchIn(name) }?.key
+    fun providerKey(merchant: String?): String? =
+        if (merchant.isNullOrBlank()) null else providers.of(merchant).ifEmpty { null }
+
+    /** The provider behind a name, "" for none. */
+    private val providers = Remembered { merchant ->
+        val name = merchant.trim()
+        if (CARRIER_BILLING.containsMatchIn(name)) "" else PROVIDERS.firstOrNull { it.pattern.containsMatchIn(name) }?.key.orEmpty()
     }
 
     fun isBiller(merchant: String?): Boolean = providerKey(merchant) != null
@@ -126,10 +130,14 @@ object BillDetector {
      * Recurring bills: a provider (and line, when the SMS names one) paid in at least
      * 3 of the last 4 calendar months, or 2 consecutive months when the SMS says "bill".
      */
-    fun detect(transactions: List<Transaction>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<DetectedBill> {
+    fun detect(
+        transactions: List<Transaction>,
+        today: LocalDate,
+        zone: ZoneId = ZoneId.systemDefault(),
+        /** Payments recorded twice (bank SMS + provider receipt): each counts once, under the receipt's line number. */
+        duplicates: List<BillDuplicateFinder.Duplicate> = BillDuplicateFinder.pairs(transactions),
+    ): List<DetectedBill> {
         val window = (0L..3L).map { YearMonth.from(today).minusMonths(it) }.toSet()
-        // A payment recorded twice (bank SMS + provider receipt) counts once, under the receipt's line number.
-        val duplicates = BillDuplicateFinder.pairs(transactions)
         val dropped = duplicates.map { it.remove.id }.toSet()
         val refFor = duplicates.associate { it.keep.id to it.ref }
         return transactions

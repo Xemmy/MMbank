@@ -25,7 +25,10 @@ import com.xemmy.mmbank.domain.model.Transaction
 import java.math.BigDecimal
 import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
+import com.xemmy.mmbank.domain.people.RowPerson
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 interface TransactionRepository {
     fun observeTransactions(): Flow<List<Transaction>>
@@ -133,8 +136,25 @@ interface TransactionRepository {
      * evaluated (or deleted) by a job that runs independent of Demo mode.
      */
     suspend fun getAllReal(): List<Transaction>
+
+    /** One row of the current view as it changes; null once it is gone. Reads that row, not the whole ledger. */
+    fun observeTransaction(id: Long): Flow<Transaction?> =
+        observeTransactions().map { rows -> rows.firstOrNull { it.id == id } }.distinctUntilChanged()
+
+    /**
+     * Emits now and after every change to the ledger, without reading it: for work that only needs to
+     * know that something changed (redrawing the widgets).
+     */
+    fun observeChanges(): Flow<Unit> = observeTransactions().map { }
+
+    /** Who each row of the current view is for, newest first. */
+    fun observePeople(): Flow<List<RowPerson>> =
+        observeTransactions().map { rows -> rows.map { RowPerson(it.id, it.person, it.kind) } }
+
     /** Real, non-demo rows still missing a dynamic category (plain Uncategorized or a pending AI suggestion). */
     fun observeUncategorized(): Flow<List<Transaction>>
+    /** How many rows [observeUncategorized] lists. */
+    fun observeUncategorizedCount(): Flow<Int> = observeUncategorized().map { it.size }.distinctUntilChanged()
     /** Assigns (or clears, with null) a dynamic [Category] on a transaction; clears any pending suggestion. */
     suspend fun setCategory(transactionId: Long, categoryId: Long?)
     /** Multi-select edit: assigns (or clears, when null) a dynamic category on every id in [ids] at once. Returns affected count. */

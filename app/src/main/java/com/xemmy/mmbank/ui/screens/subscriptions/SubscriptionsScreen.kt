@@ -73,6 +73,7 @@ import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.join
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -83,10 +84,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -124,6 +127,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     /** "Never" merchants, brand key to the name the bank writes. */
     val neverNames: StateFlow<Map<String, String>> = actions.neverKeys
         .map { keys -> if (keys.isEmpty()) emptyMap() else SubscriptionLinks.readableNames(keys, container.transactionRepository.getAllReal()) }
+        .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     init {
@@ -159,12 +163,14 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     fun openExplain() {
         viewModelScope.launch {
             runCatching {
-                _verdicts.value = SubscriptionRadarEngine.explain(
-                    container.transactionRepository.getAllReal(),
-                    never = container.preferences.neverSubscriptionKeys,
-                    nowMillis = System.currentTimeMillis(),
-                    say = container.say,
-                )
+                _verdicts.value = offMain {
+                    SubscriptionRadarEngine.explain(
+                        container.transactionRepository.getAllReal(),
+                        never = container.preferences.neverSubscriptionKeys,
+                        nowMillis = System.currentTimeMillis(),
+                        say = container.say,
+                    )
+                }
             }.onFailure { container.recordError("SubscriptionsViewModel.openExplain", it) }
         }
     }
@@ -180,8 +186,10 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     fun openPicker() {
         viewModelScope.launch {
             runCatching {
-                val all = container.transactionRepository.getAllReal()
-                _pickable.value = SubscriptionLinks.pickable(all, container.subscriptionRepository.links(), limit = Int.MAX_VALUE)
+                _pickable.value = offMain {
+                    val all = container.transactionRepository.getAllReal()
+                    SubscriptionLinks.pickable(all, container.subscriptionRepository.links(), limit = Int.MAX_VALUE)
+                }
             }.onFailure { container.recordError("SubscriptionsViewModel.openPicker", it) }
         }
     }

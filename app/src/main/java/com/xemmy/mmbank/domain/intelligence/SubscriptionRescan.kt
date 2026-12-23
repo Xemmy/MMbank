@@ -66,12 +66,13 @@ object SubscriptionRescan {
      */
     fun wouldComeBack(row: Subscription, links: List<SubscriptionLink>, ledger: List<Transaction>): Boolean {
         val ownIds = links.filter { it.subscriptionId == row.id }.map { it.transactionId }.toSet()
+        val key = keyOf(row.merchant)
         return ledger.any { tx ->
             tx.id in ownIds || (
                 tx.direction == TransactionDirection.DEBIT && tx.kind == TransactionKind.SPEND && !tx.excludeFromStats &&
-                    keyOf(tx.merchant) == keyOf(row.merchant) &&
                     tx.currencyCode.equals(row.currencyCode, ignoreCase = true) &&
-                    within(tx.amount, row.averageAmount)
+                    within(tx.amount, row.averageAmount) &&
+                    keyOf(tx.merchant) == key
                 )
         }
     }
@@ -280,11 +281,12 @@ object SubscriptionRescan {
             row.id to maxOf(newest, row.lastSeenMillis)
         }
         return unlinked.mapNotNull { tx ->
+            // The name last: reading it is the slow part, and almost every charge is older than the row's latest.
             val fits = userOwned.filter { row ->
-                keyOf(tx.merchant) in brands.getValue(row.id) &&
+                tx.timestampMillis > floor.getValue(row.id) &&
                     row.currencyCode.equals(tx.currencyCode, ignoreCase = true) &&
                     within(tx.amount, row.averageAmount) &&
-                    tx.timestampMillis > floor.getValue(row.id)
+                    keyOf(tx.merchant) in brands.getValue(row.id)
             }
             fits.onlyFit()?.let { SubscriptionLink(tx.id, it.id) }
         }

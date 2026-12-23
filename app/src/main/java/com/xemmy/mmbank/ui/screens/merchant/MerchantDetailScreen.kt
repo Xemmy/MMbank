@@ -61,6 +61,8 @@ import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.LoadingState
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 
 data class MerchantDetailUiState(
     val merchant: String = "",
@@ -118,7 +120,8 @@ class MerchantDetailViewModel(
                 ?.let { id -> accounts.firstOrNull { it.id == id } },
             loaded = true,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MerchantDetailUiState(merchant = merchantName))
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MerchantDetailUiState(merchant = merchantName))
 
     /** Confirms [category] for this merchant and backfills every still-uncategorized transaction from it. */
     fun recategorize(category: Category) {

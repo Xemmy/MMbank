@@ -100,7 +100,7 @@ fun TransactionEditorScreen(
     onSplitWithPayLater: (Long) -> Unit = {},
     viewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state by viewModel.detailContext.collectAsStateWithLifecycle()
     val isEdit = transactionId != null && transactionId > 0
     // For an edit, wait for the saved row; a row deleted meanwhile just closes the page.
     val loaded by produceState<LoadState>(LoadState.Loading, transactionId) {
@@ -135,7 +135,7 @@ private fun EditorBody(
     existingLabelIds: Set<Long>,
     bill: com.xemmy.mmbank.domain.model.Bill?,
     defaultAccountId: Long?,
-    state: TransactionsUiState,
+    state: DetailSheetContext,
     viewModel: TransactionsViewModel,
     onClose: () -> Unit,
     onSplitWithPayLater: (Long) -> Unit,
@@ -170,7 +170,7 @@ private fun EditorBody(
     val transferMode = form.transferMode(isEdit)
     val valid = form.valid(accounts, isEdit, zone)
     val dirty = form != initial
-    val persons = if (existing != null) PersonLists.withCurrent(state.assignablePersons, existing.person) else state.assignablePersons
+    val persons = if (existing != null) PersonLists.withCurrent(state.people, existing.person) else state.people
 
     val suggestedCategory = remember(form.merchant, state.categories) {
         val enumGuess = MerchantCategorizer.categorize(form.merchant.takeIf { it.isNotBlank() })

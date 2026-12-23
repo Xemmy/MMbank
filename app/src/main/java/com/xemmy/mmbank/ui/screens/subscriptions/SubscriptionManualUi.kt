@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +53,7 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
 import com.xemmy.mmbank.ui.util.cadenceLabel
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
@@ -78,7 +80,15 @@ internal class ChargeSearch {
     var from by mutableStateOf<LocalDate?>(null)
     var to by mutableStateOf<LocalDate?>(null)
 
-    fun matches(tx: Transaction): Boolean = ChargeFilter.matches(tx, query, from, to)
+    /** The first [limit] of [rows] it finds, looked for off the drawing thread; null until the first answer. */
+    @Composable
+    fun found(rows: List<Transaction>, limit: Int): List<Transaction>? {
+        val found by produceState<List<Transaction>?>(null, rows, query, from, to) {
+            val asked = ChargeFilter.Search(query, from, to)
+            value = offMain { rows.asSequence().filter(asked::matches).take(limit).toList() }
+        }
+        return found
+    }
 }
 
 @Composable
@@ -313,7 +323,7 @@ fun AddSubscriptionChooser(onDismiss: () -> Unit, onFromTransaction: () -> Unit,
 fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit, onPick: (Transaction) -> Unit) {
     val hidden = LocalHideBalances.current
     val search = remember { ChargeSearch() }
-    val shown = transactions.filter(search::matches).take(100)
+    val shown = search.found(transactions, limit = 100)
     MMAlertDialog(
         onDismissRequest = onDismiss,
         scrolls = false,
@@ -321,7 +331,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ChargeSearchBar(search)
-                if (shown.isEmpty()) {
+                if (shown?.isEmpty() == true) {
                     Text(
                         stringResource(R.string.subscription_picker_none),
                         style = MaterialTheme.typography.bodySmall,
@@ -329,7 +339,7 @@ fun TransactionPickDialog(transactions: List<Transaction>, onDismiss: () -> Unit
                     )
                 }
                 LazyColumn {
-                    items(shown, key = { it.id }) { tx ->
+                    items(shown.orEmpty(), key = { it.id }) { tx ->
                         Column(Modifier.fillMaxWidth().clickable { onPick(tx) }.padding(vertical = 8.dp)) {
                             Text(chargeLabel(tx), style = MaterialTheme.typography.bodyMedium)
                             Text(

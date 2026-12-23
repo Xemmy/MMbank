@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.domain.parser
 
+import com.xemmy.mmbank.util.Remembered
+
 /**
  * Turns the noisy merchant string a bank prints into something two spellings of
  * the same shop can be compared by.
@@ -80,7 +82,11 @@ object MerchantNormalizer {
      * treat an empty key as "no key", never as a value that can match -- two
      * unkeyable merchants are not the same merchant.
      */
-    fun key(raw: String?): String {
+    fun key(raw: String?): String = if (raw == null) "" else keys.of(raw)
+
+    private val keys = Remembered(compute = ::workOutKey)
+
+    private fun workOutKey(raw: String): String {
         val tokens = meaningfulTokens(raw).map { it.uppercase() }
         if (tokens.isEmpty()) return ""
         val cleaned = tokens.joinToString(" ").lowercase()

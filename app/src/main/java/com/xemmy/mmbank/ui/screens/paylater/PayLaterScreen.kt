@@ -115,8 +115,7 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun loadAccounts(): List<Account> = container.accountRepository.observeActive().first()
 
-    suspend fun loadTransaction(id: Long): Transaction? =
-        container.transactionRepository.observeTransactions().first().firstOrNull { it.id == id }
+    suspend fun loadTransaction(id: Long): Transaction? = container.transactionRepository.observeTransaction(id).first()
 }
 
 /**

@@ -2257,6 +2257,16 @@
     <string name="import_result_ignored">تم تخطيها كما طلبت</string>
     <string name="import_result_unread">لم تُقرأ كعملية دفع</string>
     <string name="import_unread_hint">ما زال النص في المربع أعلاه. إضافة قاعدة لهذه الصيغة (الإعدادات ← قواعد قراءة الرسائل) تسمح بمرورها لاحقًا.</string>
+    <string name="import_progress">قراءة الرسالة %1$s من %2$s</string>
+    <string name="import_progress_leave">يمكنك مغادرة هذه الصفحة. يستمر الاستيراد ويخبرك عند انتهائه.</string>
+    <plurals name="counted_import_finished">
+        <item quantity="zero">انتهى الاستيراد: لم تُضف أي دفعة</item>
+        <item quantity="one">انتهى الاستيراد: أُضيفت دفعة واحدة</item>
+        <item quantity="two">انتهى الاستيراد: أُضيفت دفعتان</item>
+        <item quantity="few">انتهى الاستيراد: أُضيفت %1$s دفعات</item>
+        <item quantity="many">انتهى الاستيراد: أُضيفت %1$s دفعة</item>
+        <item quantity="other">انتهى الاستيراد: أُضيفت %1$s دفعة</item>
+    </plurals>
     <string name="import_ignore_about">الصق رسالة لا تريد تسجيلها أبدًا، مثل عرض ترويجي. ستُتخطى الرسائل المشابهة لها مهما اختلفت أرقامها.</string>
     <string name="import_ignore_empty">لا رسائل يتم تجاهلها بعد.</string>
     <string name="import_keyword_about">أو تخطَّ أي رسالة تحتوي على كلمة أو عبارة.</string>

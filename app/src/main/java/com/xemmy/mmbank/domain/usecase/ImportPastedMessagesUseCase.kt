@@ -56,14 +56,17 @@ class ImportPastedMessagesUseCase(
         val total: Int get() = imported + skippedDuplicates + ignored + unparsed
     }
 
-    suspend operator fun invoke(blob: String, now: Long): Summary {
+    /** [onProgress] hears how many messages are done, out of how many, before each one. */
+    suspend operator fun invoke(blob: String, now: Long, onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): Summary {
         var summary = Summary()
         // Messages repeated inside one paste are the same message, so the
         // first one is imported and the rest report as duplicates -- which is
         // exactly what re-running the whole paste does too.
         val seen = mutableSetOf<String>()
 
-        for (text in PastedMessageSplitter.split(blob)) {
+        val messages = PastedMessageSplitter.split(blob)
+        for ((index, text) in messages.withIndex()) {
+            onProgress(index, messages.size)
             summary = if (!seen.add(CaptureText.key(text)) || transactionRepository.findIdByRawMessage(text) != null) {
                 summary.copy(skippedDuplicates = summary.skippedDuplicates + 1)
             } else {
@@ -78,10 +81,14 @@ class ImportPastedMessagesUseCase(
      * Unlike a paste they carry the phone's own sender and arrival time, so dedup uses the time window.
      * Same rules as a live capture, no AI forwarding.
      */
-    suspend fun importInbox(messages: List<com.xemmy.mmbank.domain.parser.InboxSms>): Summary {
+    suspend fun importInbox(
+        messages: List<com.xemmy.mmbank.domain.parser.InboxSms>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): Summary {
         var summary = Summary()
         val seen = mutableSetOf<String>()
-        for (m in messages) {
+        for ((index, m) in messages.withIndex()) {
+            onProgress(index, messages.size)
             summary = if (!seen.add(CaptureText.key(m.body)) || transactionRepository.findIdByRawMessage(m.body) != null) {
                 summary.copy(skippedDuplicates = summary.skippedDuplicates + 1)
             } else {

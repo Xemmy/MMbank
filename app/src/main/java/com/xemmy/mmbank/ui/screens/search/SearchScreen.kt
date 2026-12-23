@@ -71,22 +71,31 @@ class SearchViewModel(container: AppContainer) : ViewModel() {
 
     val query = MutableStateFlow("")
 
-    private data class Data(val transactions: List<Transaction>, val accounts: List<Account>, val rules: List<ParsingRule>)
+    private data class Data(
+        val transactions: List<Transaction>,
+        val accounts: List<Account>,
+        val rules: List<ParsingRule>,
+        val hidden: Boolean,
+        val recent: List<SearchResult>,
+    )
 
     private val data = combine(
         container.transactionRepository.observeTransactions(),
         container.accountRepository.observeActive(),
         container.parsingRuleRepository.observeAll(),
-    ) { transactions, accounts, rules -> Data(transactions, accounts, rules) }
+        container.hideBalances,
+    ) { transactions, accounts, rules, hidden ->
+        Data(transactions, accounts, rules, hidden, GlobalSearch.recent(transactions, hideAmounts = hidden, say = container.say))
+    }
 
-    val uiState: StateFlow<SearchUiState> = combine(query.debounce(150), data, container.hideBalances) { q, d, hidden ->
+    val uiState: StateFlow<SearchUiState> = combine(query.debounce(150), data) { q, d ->
         SearchUiState(
             query = q,
             results = GlobalSearch.search(
                 q, d.transactions, d.accounts, d.rules, SearchDestinations.all(container.say),
-                hideAmounts = hidden, say = container.say,
+                hideAmounts = d.hidden, say = container.say,
             ),
-            recent = GlobalSearch.recent(d.transactions, hideAmounts = hidden, say = container.say),
+            recent = d.recent,
             often = SearchDestinations.often(container.say),
         )
     }.flowOn(Dispatchers.Default)

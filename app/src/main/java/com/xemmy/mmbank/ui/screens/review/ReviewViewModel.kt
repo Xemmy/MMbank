@@ -10,11 +10,13 @@ import com.xemmy.mmbank.domain.paylater.PayLaterAttribution
 import com.xemmy.mmbank.domain.parser.CategorySuggestion
 import com.xemmy.mmbank.domain.parser.CategorySuggestionEngine
 import java.math.BigDecimal
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -101,6 +103,7 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
             defaultCurrency = container.preferences.defaultCurrency,
         )
     }
+        .flowOn(Dispatchers.Default)
         .catch { e ->
             container.recordError("ReviewViewModel", e)
             emit(ReviewUiState())

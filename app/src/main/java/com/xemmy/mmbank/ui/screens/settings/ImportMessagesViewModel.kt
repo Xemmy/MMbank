@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,10 +11,14 @@ import com.xemmy.mmbank.domain.model.IgnoredKeyword
 import com.xemmy.mmbank.domain.model.IgnoredMessagePattern
 import com.xemmy.mmbank.domain.parser.PastedMessageSplitter
 import com.xemmy.mmbank.domain.usecase.ImportPastedMessagesUseCase
+import com.xemmy.mmbank.domain.usecase.MessageImports
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Backs both halves of the "Import & ignore messages" screen: pasting a
@@ -33,9 +38,8 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
     var busy by mutableStateOf(false)
         private set
 
-    /** Result of the last import, shown until the next one replaces it. */
-    var lastSummary by mutableStateOf<ImportPastedMessagesUseCase.Summary?>(null)
-        private set
+    /** The import that is running, or how the last one went. It carries on if this page is left. */
+    val importing: StateFlow<MessageImports.State> = container.messageImports.state
 
     var statusMessage by mutableStateOf<String?>(null)
         private set
@@ -83,52 +87,49 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
     }
 
     /** How many messages the current paste would import, so the button can say so. */
-    val pendingCount: Int get() = PastedMessageSplitter.split(importInput).size
+    val pendingCount: Int by derivedStateOf { PastedMessageSplitter.split(importInput).size }
 
     fun import() {
-        if (busy || importInput.isBlank()) return
-        viewModelScope.launch {
-            busy = true
-            runCatching {
-                container.importPastedMessages(importInput, System.currentTimeMillis())
-            }.onSuccess { summary ->
-                lastSummary = summary
-                statusMessage = null
-                // Only clear the box on a clean run: if some messages didn't
-                // parse, the text is the only copy the user still has of them.
-                if (summary.unparsed == 0) importInput = ""
-            }.onFailure {
-                container.recordError("ImportMessagesViewModel.import", it)
-                statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)
-            }
-            busy = false
+        val pasted = importInput
+        if (busy || pasted.isBlank()) return
+        val started = container.messageImports.start("ImportMessagesViewModel.import") { onProgress ->
+            container.importPastedMessages(pasted, System.currentTimeMillis(), onProgress)
+        }
+        if (!started) return
+        statusMessage = null
+        whenDone { summary ->
+            // Only clear the box on a clean run: if some messages didn't
+            // parse, the text is the only copy the user still has of them.
+            if (summary.unparsed == 0 && importInput == pasted) importInput = ""
         }
     }
 
     /** Reads the inbox on IO (READ_SMS must be granted), imports what looks financial, then rescans subscriptions. */
     fun importInbox(context: android.content.Context) {
         if (busy) return
-        viewModelScope.launch {
-            busy = true
-            statusMessage = container.say("vm_reading_your_messages", "Reading your messages…")
-            runCatching {
-                val now = System.currentTimeMillis()
-                val picked = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    com.xemmy.mmbank.domain.parser.InboxSmsSelector.select(readInbox(context, now), now)
-                }
-                val summary = container.importPastedMessages.importInbox(picked)
-                if (summary.imported > 0) {
-                    container.subscriptionRepository.rescan(container.transactionRepository.getAllReal())
-                }
-                summary
-            }.onSuccess { summary ->
-                lastSummary = summary
-                statusMessage = if (summary.total == 0) container.say("vm_no_bank_messages_found_in_the_last_90_da", "No bank messages found in the last 90 days") else null
-            }.onFailure {
-                container.recordError("ImportMessagesViewModel.importInbox", it)
-                statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)
+        val app = context.applicationContext
+        val started = container.messageImports.start("ImportMessagesViewModel.importInbox") { onProgress ->
+            val now = System.currentTimeMillis()
+            val picked = withContext(Dispatchers.IO) {
+                com.xemmy.mmbank.domain.parser.InboxSmsSelector.select(readInbox(app, now), now)
             }
-            busy = false
+            val summary = container.importPastedMessages.importInbox(picked, onProgress)
+            if (summary.imported > 0) {
+                container.subscriptionRepository.rescan(container.transactionRepository.getAllReal())
+            }
+            summary
+        }
+        if (!started) return
+        statusMessage = null
+        whenDone { summary ->
+            if (summary.total == 0) statusMessage = container.say("vm_no_bank_messages_found_in_the_last_90_da", "No bank messages found in the last 90 days")
+        }
+    }
+
+    private fun whenDone(then: (ImportPastedMessagesUseCase.Summary) -> Unit) {
+        viewModelScope.launch {
+            val end = importing.first { it !is MessageImports.State.Running }
+            if (end is MessageImports.State.Done) then(end.summary)
         }
     }
 

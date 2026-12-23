@@ -51,6 +51,13 @@ data class LedgerEntryRow(
     val historyOnly: Boolean = false,
 )
 
+/** Who one row is for, without its message text: the People page counts these over the whole ledger. */
+data class RowPersonRow(
+    val id: Long,
+    val person: String?,
+    val kind: com.xemmy.mmbank.domain.model.TransactionKind,
+)
+
 /** When an account's balance was last corrected by hand: its newest "Balance adjustment" row. */
 data class LastAdjustmentRow(
     val accountId: Long,
@@ -65,6 +72,10 @@ data class IdentifiedLedgerEntryRow(
     val currencyCode: String,
     val direction: TransactionDirection,
 )
+
+/** Still waiting for a category, in the `:demo` partition. Moves between accounts and corrections need none. */
+private const val UNCATEGORIZED = "isDemo = :demo AND (needsCategoryApproval = 1 OR categoryId IS NULL) " +
+    "AND kind NOT IN ('TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT')"
 
 @Dao
 interface TransactionDao {
@@ -208,6 +219,10 @@ interface TransactionDao {
     /** [demo] selects the active partition: real rows (false) or demo rows (true). */
     @Query("SELECT * FROM transactions WHERE isDemo = :demo ORDER BY timestamp DESC")
     fun observeAll(demo: Boolean): Flow<List<TransactionEntity>>
+
+    /** The person on every row of the active partition, newest first. */
+    @Query("SELECT id, person, kind FROM transactions WHERE isDemo = :demo ORDER BY timestamp DESC")
+    fun observePeople(demo: Boolean): Flow<List<RowPersonRow>>
 
     @Query("SELECT * FROM transactions WHERE isDemo = :demo ORDER BY timestamp DESC LIMIT :limit")
     fun observeRecent(demo: Boolean, limit: Int): Flow<List<TransactionEntity>>
@@ -437,13 +452,12 @@ interface TransactionDao {
      * either a row with no `categoryId` at all, or one carrying a pending AI
      * suggestion. Backs the Uncategorized queue screen.
      */
-    @Query(
-        "SELECT * FROM transactions WHERE isDemo = :demo AND " +
-            "(needsCategoryApproval = 1 OR categoryId IS NULL) AND " +
-            "kind NOT IN ('TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT') " +
-            "ORDER BY timestamp DESC"
-    )
+    @Query("SELECT * FROM transactions WHERE $UNCATEGORIZED ORDER BY timestamp DESC")
     fun observeUncategorized(demo: Boolean): Flow<List<TransactionEntity>>
+
+    /** How many rows [observeUncategorized] lists, without reading them. */
+    @Query("SELECT COUNT(*) FROM transactions WHERE $UNCATEGORIZED")
+    fun observeUncategorizedCount(demo: Boolean): Flow<Int>
 
     /**
      * Total real net spend in [currencyCode] within [ [startMillis], [endMillis] )
@@ -575,6 +589,10 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getById(id: Long): TransactionEntity?
+
+    /** One row of the active partition as it changes; null once it is gone. */
+    @Query("SELECT * FROM transactions WHERE id = :id AND isDemo = :demo")
+    fun observeById(id: Long, demo: Boolean): Flow<TransactionEntity?>
 
     /** The rows behind [ids], read before a bulk edit or delete so the account change log can say what moved. */
     @Query("SELECT * FROM transactions WHERE id IN (:ids)")

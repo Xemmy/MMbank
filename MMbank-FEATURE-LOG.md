@@ -6505,3 +6505,38 @@ Tests:
 
 Not covered by CI:
 - The keyboard itself: Android decides how much room it takes.
+
+CI: runs 51389306757 (push) and 51389321007 (pull request) green; dev APK published.
+
+## 0.194.0 — Quick with years of history
+
+Every page and the most common actions were timed with 6,000 payments, noting what kept the drawing thread busy. The figures are from the test computer; a phone is slower, so compare them with each other.
+
+**What was slow**
+
+| | Before | Now |
+|---|---|---|
+| Opening Subscriptions, longest freeze | 1,222 ms | 58 ms |
+| "Why isn't it detected?", longest freeze | 1,194 ms | 51 ms |
+| Renaming a shop, longest freeze | 1,211 ms | 7 ms |
+| Search, two letters, until the answer | 635 ms | 208 ms (150 of it is the wait for the next letter) |
+| Importing 100 messages | 2,971 ms | 1,762 ms |
+
+**What changed**
+- The published app is no longer a "debuggable" build, so Android can compile it ahead of time and use Compose's start-up profiles; a profile for the app's own code is packed too. It keeps the same signature, so it installs over the previous version. It is 9 MB smaller, and `adb run-as` can no longer read its private files.
+- The subscription radar rules out hopeless starts before walking the charges, and reads messages for "subscription" only where the answer depends on it. It finds exactly the same subscriptions.
+- Work that goes over the whole ledger runs in the background on every page. Activity's search box and chips answer at once, and the rows follow.
+- Opening a payment, or its edit page, reads that payment instead of the whole ledger. The widgets and the People page no longer load every payment to notice a change or count names.
+- Search words only the results it shows.
+
+**Importing messages**
+- Shows how far it is ("Reading message 12 of 60"), and carries on if you leave the page; a short message says how many payments were added. Before, leaving stopped it half-way without a word.
+- A long paste scrolls inside its box, so the Import button stays in reach.
+
+Tests:
+- `SubscriptionRadarSpeedTest` (the same chains as the plain rules on 500 random ledgers, for every start and rhythm; a shop with 4,000 payments), `BackgroundWorkTest` (fails when a page state is built from the whole ledger on the drawing thread), `MessageImportsTest`, `RememberedTest`; new cases in `GlobalSearchTest`, `ChargeFilterTest` and `BillDetectorTest`.
+- In the scratch harness: letters typed without a pause all stay in Activity's search box; an import whose page was left finished all 60 messages. The Pay Later, du, restore and turning checks still pass, and 2,100 random actions ran with no crash.
+
+Not covered by CI:
+- How much faster the non-debuggable build is on a phone. Android compiles it over time, mostly while charging.
+- Installing it over the previous version was checked by signature only, not on a device.

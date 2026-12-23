@@ -11,6 +11,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.domain.repository.PayLaterRepository.PayResult
 import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.offMain
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -67,7 +68,7 @@ class PaidFlow(private val container: AppContainer, private val scope: Coroutine
         val bill = bills.firstOrNull { it.id == billId } ?: return@run
         _question.value = PaidQuestion.ForBill(
             bill = bill,
-            candidates = PaymentFinder.forBill(bill, bills, container.transactionRepository.getAllReal(), System.currentTimeMillis()),
+            candidates = offMain { PaymentFinder.forBill(bill, bills, container.transactionRepository.getAllReal(), System.currentTimeMillis()) },
             accounts = accounts(),
         )
     }
@@ -84,7 +85,9 @@ class PaidFlow(private val container: AppContainer, private val scope: Coroutine
         }
         _question.value = PaidQuestion.ForInstallment(
             row = row,
-            candidates = PaymentFinder.forInstallment(row.plan, row.installment, plans, installments, ledger, System.currentTimeMillis()),
+            candidates = offMain {
+                PaymentFinder.forInstallment(row.plan, row.installment, plans, installments, ledger, System.currentTimeMillis())
+            },
             accounts = accounts(),
         )
     }

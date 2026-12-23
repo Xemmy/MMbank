@@ -2098,6 +2098,12 @@
     <string name="import_result_ignored">Skipped, as you asked</string>
     <string name="import_result_unread">Not read as a payment</string>
     <string name="import_unread_hint">The text is still in the box above. A rule for that format (Settings → Parsing rules) lets it through next time.</string>
+    <string name="import_progress">Reading message %1$s of %2$s</string>
+    <string name="import_progress_leave">You can leave this page. The import carries on and says when it is done.</string>
+    <plurals name="counted_import_finished">
+        <item quantity="one">Import finished: %1$s payment added</item>
+        <item quantity="other">Import finished: %1$s payments added</item>
+    </plurals>
     <string name="import_ignore_about">Paste a message you never want recorded, such as an offer. Messages like it are skipped from then on, whatever numbers they carry.</string>
     <string name="import_ignore_empty">Nothing is being ignored yet.</string>
     <string name="import_keyword_about">Or skip any message that contains a word or phrase.</string>

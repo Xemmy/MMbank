@@ -141,6 +141,7 @@ class CashbackViewModel(private val container: AppContainer) : ViewModel() {
                     recent = earned.sortedByDescending { it.timestampMillis }.take(10),
                 )
             }
+            .flowOn(Dispatchers.Default)
             .catch { e ->
                 container.recordError("CashbackViewModel", e)
                 emit(RealCashbackUiState())

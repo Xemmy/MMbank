@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.data.repository
 
+import androidx.room.invalidationTrackerFlow
 import com.xemmy.mmbank.domain.account.BalanceNeutralFiling
 import com.xemmy.mmbank.domain.intelligence.MerchantAliases
 import androidx.room.withTransaction
@@ -42,13 +43,18 @@ import com.xemmy.mmbank.domain.repository.CategoryRepository
 import com.xemmy.mmbank.domain.repository.MerchantAccountRepository
 import com.xemmy.mmbank.domain.repository.TransactionRepository
 import com.xemmy.mmbank.domain.usecase.TransferMatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import com.xemmy.mmbank.domain.account.LedgerFx
+import com.xemmy.mmbank.domain.people.RowPerson
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 class TransactionRepositoryImpl(
     private val database: AppDatabase,
@@ -93,13 +99,32 @@ class TransactionRepositoryImpl(
     onBalanceKept: (List<BalanceNeutralFiling.Kept>, Map<Long, String>) -> Unit = { _, _ -> },
 ) : TransactionRepository, LedgerRepository {
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     /** Writes the account change log for edits that can move a balance; see [AccountChangeRecorder]. */
     private val changeLog = AccountChangeRecorder(database, onBalanceKept = onBalanceKept)
 
+    // Every whole-ledger read below converts its rows on a background thread: with years of history
+    // that alone is long enough to make a screen stutter.
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeTransactions(): Flow<List<Transaction>> =
         demoMode.flatMapLatest { demo -> dao.observeAll(demo) }
             .map { list -> list.map(TransactionEntity::toDomain) }
+            .flowOn(Dispatchers.Default)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeTransaction(id: Long): Flow<Transaction?> =
+        demoMode.flatMapLatest { demo -> dao.observeById(id, demo) }
+            .map { it?.toDomain() }
+            .distinctUntilChanged()
+
+    override fun observeChanges(): Flow<Unit> =
+        combine(demoMode, database.invalidationTrackerFlow("transactions")) { _, _ -> }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observePeople(): Flow<List<RowPerson>> =
+        demoMode.flatMapLatest { demo -> dao.observePeople(demo) }
+            .map { rows -> rows.map { RowPerson(it.id, it.person, it.kind) } }
+            .flowOn(Dispatchers.Default)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeRecent(limit: Int): Flow<List<Transaction>> =
@@ -124,6 +149,7 @@ class TransactionRepositoryImpl(
                 val fxFlow = ledgerFx ?: return@let entries
                 combine(entries, fxFlow) { list, fx -> fx.apply(list) }
             }
+            .flowOn(Dispatchers.Default)
 
     /**
      * Sliding-Window Deduplication Engine.
@@ -686,12 +712,20 @@ class TransactionRepositoryImpl(
     override suspend fun bulkSetPerson(ids: List<Long>, person: String?): Int =
         dao.bulkSetPerson(ids, person?.trim()?.takeIf { it.isNotBlank() })
 
-    override suspend fun getAllReal(): List<Transaction> = dao.getAll().map(TransactionEntity::toDomain)
+    override suspend fun getAllReal(): List<Transaction> {
+        val rows = dao.getAll()
+        return withContext(Dispatchers.Default) { rows.map(TransactionEntity::toDomain) }
+    }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeUncategorized(): Flow<List<Transaction>> =
         demoMode.flatMapLatest { demo -> dao.observeUncategorized(demo) }
             .map { list -> list.map(TransactionEntity::toDomain) }
+            .flowOn(Dispatchers.Default)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun observeUncategorizedCount(): Flow<Int> =
+        demoMode.flatMapLatest { demo -> dao.observeUncategorizedCount(demo) }.distinctUntilChanged()
 
     override suspend fun setCategory(transactionId: Long, categoryId: Long?) =
         dao.setCategory(transactionId, categoryId)

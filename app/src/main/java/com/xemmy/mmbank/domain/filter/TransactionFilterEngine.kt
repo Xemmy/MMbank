@@ -2,7 +2,6 @@ package com.xemmy.mmbank.domain.filter
 
 import com.xemmy.mmbank.domain.advice.DataHealth
 import com.xemmy.mmbank.domain.model.Account
-import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
@@ -109,11 +108,12 @@ data class ActivityFilters(
 
 /** Inclusive calendar-day window a date filter resolves to. */
 data class DateWindow(val start: LocalDate, val end: LocalDate) {
-    fun contains(timestampMillis: Long, zone: ZoneId): Boolean {
-        val startMillis = start.atStartOfDay(zone).toInstant().toEpochMilli()
-        val endExclusiveMillis = end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        return timestampMillis in startMillis until endExclusiveMillis
-    }
+
+    /** The window in time, first to last millisecond: worked out once, then compared with every row. */
+    fun millis(zone: ZoneId): LongRange =
+        start.atStartOfDay(zone).toInstant().toEpochMilli() until end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
+    fun contains(timestampMillis: Long, zone: ZoneId): Boolean = timestampMillis in millis(zone)
 }
 
 /**
@@ -136,8 +136,9 @@ object TransactionFilterEngine {
         /** Label ids a transaction carries; only consulted while [ActivityFilters.labelIds] is set. */
         labelsOf: (Long) -> Set<Long> = { emptySet() },
     ): List<Transaction> {
-        val window = resolveDateWindow(filters.dateRange, activeAccount(filters.account, accounts), today)
-        return transactions.filter { matches(it, filters, window, bankNameOf, zone, labelsOf) }
+        val window = resolveDateWindow(filters.dateRange, activeAccount(filters.account, accounts), today)?.millis(zone)
+        val query = filters.query.trim()
+        return transactions.filter { matches(it, filters, window, query, bankNameOf, labelsOf) }
     }
 
     /** The single selected account, if the filter names one that still exists. */
@@ -211,12 +212,12 @@ object TransactionFilterEngine {
     private fun matches(
         tx: Transaction,
         f: ActivityFilters,
-        window: DateWindow?,
+        window: LongRange?,
+        query: String,
         bankNameOf: (String?) -> String?,
-        zone: ZoneId,
         labelsOf: (Long) -> Set<Long>,
     ): Boolean {
-        if (window != null && !window.contains(tx.timestampMillis, zone)) return false
+        if (window != null && tx.timestampMillis !in window) return false
         if (f.direction != null && tx.direction != f.direction) return false
         when (val a = f.account) {
             AccountFilter.Any -> Unit
@@ -241,8 +242,7 @@ object TransactionFilterEngine {
             AnalyticsStatusFilter.EXCLUDED_ONLY -> if (!tx.excludeFromStats) return false
             null -> Unit
         }
-        val q = f.query.trim()
-        if (q.isNotEmpty()) {
+        if (query.isNotEmpty()) {
             val haystack = listOfNotNull(
                 tx.merchant,
                 tx.rawMessage,
@@ -253,7 +253,7 @@ object TransactionFilterEngine {
                 tx.spendingCategory.label,
                 tx.note,
             )
-            if (haystack.none { it.contains(q, ignoreCase = true) }) return false
+            if (haystack.none { it.contains(query, ignoreCase = true) }) return false
         }
         return true
     }

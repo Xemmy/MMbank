@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,7 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.usecase.ImportPastedMessagesUseCase
+import com.xemmy.mmbank.domain.usecase.MessageImports
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
+import com.xemmy.mmbank.ui.designsystem.progressFraction
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
 
@@ -77,6 +80,8 @@ fun ImportMessagesSettingsScreen(
 
 @Composable
 private fun ImportTab(viewModel: ImportMessagesViewModel) {
+    val importing by viewModel.importing.collectAsStateWithLifecycle()
+    val running = importing is MessageImports.State.Running
     Text(
         stringResource(R.string.import_paste_about),
         style = MaterialTheme.typography.bodySmall,
@@ -88,17 +93,15 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         label = { Text(stringResource(R.string.import_messages_paste_messages)) },
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 160.dp),
+            // A long paste scrolls inside the box, so the buttons under it stay in reach.
+            .heightIn(min = 160.dp, max = 280.dp),
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(
-            onClick = viewModel::import,
-            enabled = !viewModel.busy && viewModel.importInput.isNotBlank(),
-        ) {
-            val count = viewModel.pendingCount
-            Text(if (count > 0) pluralStringResource(R.plurals.import_messages, count.toInt(), count.toInt()) else stringResource(R.string.import_plain))
-        }
-        if (viewModel.busy) CircularProgressIndicator(Modifier.size(20.dp))
+    Button(
+        onClick = viewModel::import,
+        enabled = !viewModel.busy && !running && viewModel.importInput.isNotBlank(),
+    ) {
+        val count = viewModel.pendingCount
+        Text(if (count > 0) pluralStringResource(R.plurals.import_messages, count.toInt(), count.toInt()) else stringResource(R.string.import_plain))
     }
     val context = androidx.compose.ui.platform.LocalContext.current
     val permission = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -116,9 +119,41 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
             ) == android.content.pm.PackageManager.PERMISSION_GRANTED
             if (granted) viewModel.importInbox(context) else permission.launch(android.Manifest.permission.READ_SMS)
         },
-        enabled = !viewModel.busy,
+        enabled = !viewModel.busy && !running,
     ) { Text(stringResource(com.xemmy.mmbank.R.string.import_inbox_button)) }
-    viewModel.lastSummary?.let { ImportSummaryCard(it) }
+    when (val state = importing) {
+        is MessageImports.State.Running -> ImportProgressCard(state)
+        is MessageImports.State.Done -> if (state.summary.total > 0) ImportSummaryCard(state.summary)
+        is MessageImports.State.Failed -> Text(
+            stringResource(R.string.vm_import_failed, state.reason.orEmpty()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MMTheme.colors.danger,
+        )
+        MessageImports.State.None -> Unit
+    }
+}
+
+/** How far a running import is; it can take a while, and carries on if the page is left. */
+@Composable
+private fun ImportProgressCard(state: MessageImports.State.Running) {
+    MMCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+            Text(
+                if (state.total == 0) {
+                    stringResource(R.string.vm_reading_your_messages)
+                } else {
+                    stringResource(R.string.import_progress, (state.done + 1).toString(), state.total.toString())
+                },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            MMProgressBar(progressFraction(state.done.toDouble(), state.total.toDouble()), tone = null)
+            Text(
+                stringResource(R.string.import_progress_leave),
+                style = MaterialTheme.typography.bodySmall,
+                color = MMTheme.colors.textSecondary,
+            )
+        }
+    }
 }
 
 @Composable

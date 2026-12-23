@@ -26,8 +26,12 @@ import com.xemmy.mmbank.domain.people.PersonBackfill
 import com.xemmy.mmbank.domain.people.PersonCounts
 import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.util.offMain
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 
@@ -198,20 +202,33 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            container.transactionRepository.observeTransactions()
-                .catch { emit(emptyList()) }
-                .collect { txs ->
-                    val names = txs.map { it.person }
-                    transactionPersons = names.mapNotNull { it?.trim() }
-                        .filter { it.isNotEmpty() }
-                        .distinctBy { PersonCounts.key(it) }
-                    personCounts = PersonCounts.countByName(names)
-                    noPersonIds = PersonBackfill.idsWithoutPerson(txs)
+            container.transactionRepository.observePeople()
+                .map { rows ->
+                    val names = rows.map { it.person }
+                    PeopleOnRows(
+                        names = names.mapNotNull { it?.trim() }.filter { it.isNotEmpty() }.distinctBy { PersonCounts.key(it) },
+                        counts = PersonCounts.countByName(names),
+                        withoutPerson = PersonBackfill.idsWithoutPerson(rows),
+                    )
+                }
+                .flowOn(Dispatchers.Default)
+                .catch { emit(PeopleOnRows()) }
+                .collect { people ->
+                    transactionPersons = people.names
+                    personCounts = people.counts
+                    noPersonIds = people.withoutPerson
                     personCountsLoaded = true
                     recomputeUnlisted()
                 }
         }
     }
+
+    /** Who the saved payments are for. */
+    private class PeopleOnRows(
+        val names: List<String> = emptyList(),
+        val counts: Map<String, Int> = emptyMap(),
+        val withoutPerson: List<Long> = emptyList(),
+    )
 
     fun transactionCountForPerson(name: String): Int = PersonCounts.countFor(personCounts, name)
 
@@ -540,17 +557,17 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         }
         viewModelScope.launch {
             retentionPreview = runCatching {
-                val rows = container.transactionRepository.getAllReal()
-                val plan = TransactionRetentionPlanner.plan(
-                    rows, months, System.currentTimeMillis(), protectedIds = container.retentionProtectedIds(),
-                )
-                val now = System.currentTimeMillis()
-                val last = container.preferences.lastBackupAt
-                RetentionPreview.describe(
-                    RetentionPreview.summarize(plan, rows),
-                    RetentionPreview.BackupContext(RetentionBackupGate.status(last, now), last, now),
-                    container.say,
-                )
+                offMain {
+                    val rows = container.transactionRepository.getAllReal()
+                    val now = System.currentTimeMillis()
+                    val plan = TransactionRetentionPlanner.plan(rows, months, now, protectedIds = container.retentionProtectedIds())
+                    val last = container.preferences.lastBackupAt
+                    RetentionPreview.describe(
+                        RetentionPreview.summarize(plan, rows),
+                        RetentionPreview.BackupContext(RetentionBackupGate.status(last, now), last, now),
+                        container.say,
+                    )
+                }
             }.getOrNull()
         }
     }

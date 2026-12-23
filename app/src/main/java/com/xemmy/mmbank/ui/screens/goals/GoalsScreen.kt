@@ -100,6 +100,8 @@ import com.xemmy.mmbank.ui.util.rememberCurrentDate
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 
 data class GoalsUiState(
     val goals: List<SavingsGoal> = emptyList(),
@@ -154,7 +156,8 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
             forecastByGoalId = forecastByGoalId,
             loaded = true,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalsUiState())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GoalsUiState())
 
     /** Saves the goal form: a new goal, or the changes to [existing] (what is saved so far stays). */
     fun saveGoal(existing: SavingsGoal?, title: String, targetAmount: BigDecimal, icon: String, targetDate: LocalDate?) {

@@ -103,4 +103,24 @@ class ChargeFilterTest {
         assertEquals(LocalDate.of(2026, 1, 15) to today, ChargeFilter.Preset.LAST_3_MONTHS.range(today))
         assertEquals(LocalDate.of(2026, 1, 1) to today, ChargeFilter.Preset.THIS_YEAR.range(today))
     }
+
+    @Test fun `the chosen days are whole days, first and last included`() {
+        val from = LocalDate.of(2026, 3, 10)
+        val to = LocalDate.of(2026, 3, 12)
+        val search = ChargeFilter.Search(from = from, to = to, zone = utc)
+        fun at(day: LocalDate, hour: Int, minute: Int) =
+            tx().copy(timestampMillis = day.atTime(hour, minute).atZone(utc).toInstant().toEpochMilli())
+        assertTrue(search.matches(at(from, 0, 0)))
+        assertTrue(search.matches(at(to, 23, 59)))
+        assertFalse(search.matches(at(from.minusDays(1), 23, 59)))
+        assertFalse(search.matches(at(to.plusDays(1), 0, 0)))
+    }
+
+    @Test fun `one search answers for many payments like asking for each`() {
+        val rows = listOf(tx(1, "39.99"), tx(2, "40.00", "Spotify"), tx(3, "12.00", null, raw = "Paid at netflix"))
+        for (query in listOf("", "NETFLIX", "40", "39.99", "nothing")) {
+            val search = ChargeFilter.Search(query, zone = utc)
+            assertEquals(query, rows.filter { m(it, query) }, rows.filter(search::matches))
+        }
+    }
 }

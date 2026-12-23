@@ -1,7 +1,9 @@
 package com.xemmy.mmbank.domain.people
 
-import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionKind
+
+/** Who one payment is for: all the People page needs of a row. */
+data class RowPerson(val id: Long, val person: String?, val kind: TransactionKind)
 
 /**
  * "212 transactions have no person" -- which rows a one-tap fill would give a
@@ -13,8 +15,8 @@ import com.xemmy.mmbank.domain.model.TransactionKind
  */
 object PersonBackfill {
 
-    fun idsWithoutPerson(transactions: List<Transaction>): List<Long> =
-        transactions
+    fun idsWithoutPerson(rows: List<RowPerson>): List<Long> =
+        rows
             .filter { it.person.isNullOrBlank() && it.kind != TransactionKind.ADJUSTMENT }
             .map { it.id }
 

@@ -87,10 +87,15 @@ import com.xemmy.mmbank.ui.screens.paid.PaidDialogHost
 import com.xemmy.mmbank.ui.screens.paid.PaidFlow
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
 import com.xemmy.mmbank.ui.util.dueLabel
+import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 
 data class BillsUiState(
     val bills: List<Bill> = emptyList(),
@@ -99,10 +104,14 @@ data class BillsUiState(
     val suggestions: List<BillDetector.DetectedBill> = emptyList(),
     /** Bill payments recorded twice (bank SMS + provider receipt) before they were merged at capture. */
     val duplicateCount: Int = 0,
-    /** Real transactions, for each bill's payment history. */
-    val ledger: List<com.xemmy.mmbank.domain.model.Transaction> = emptyList(),
     /** False until the bills were read once, so an empty list is not mistaken for "no bills". */
     val loaded: Boolean = false,
+)
+
+/** What a bill was paid so far, newest first, and the earlier payments its line could still take. */
+data class BillPayments(
+    val counted: List<com.xemmy.mmbank.domain.model.Transaction>,
+    val toAdd: List<com.xemmy.mmbank.domain.model.Transaction>,
 )
 
 class BillsViewModel(private val container: AppContainer) : ViewModel() {
@@ -111,15 +120,15 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     private val notBills = MutableStateFlow(container.preferences.notBillIds)
     private val duplicates = MutableStateFlow<List<com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.Duplicate>>(emptyList())
 
-    private val ledgerFlow = MutableStateFlow<List<com.xemmy.mmbank.domain.model.Transaction>>(emptyList())
+    /** Real transactions, for each bill's payment history. */
+    private val ledger = MutableStateFlow<List<com.xemmy.mmbank.domain.model.Transaction>>(emptyList())
 
-    val uiState: StateFlow<BillsUiState> = combine(container.billRepository.observeAll(), detected, notBills, duplicates, ledgerFlow) { bills, found, hidden, dups, ledger ->
+    val uiState: StateFlow<BillsUiState> = combine(container.billRepository.observeAll(), detected, notBills, duplicates) { bills, found, hidden, dups ->
         BillsUiState(
             bills = bills,
             currency = container.preferences.defaultCurrency,
             suggestions = found.filter { d -> d.id !in hidden && bills.none { BillDetector.tracks(it, d) } },
             duplicateCount = dups.size,
-            ledger = ledger,
             loaded = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BillsUiState())
@@ -134,13 +143,21 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     private fun refreshDetection() {
         viewModelScope.launch {
             runCatching {
-                val ledger = container.transactionRepository.getAllReal()
-                ledgerFlow.value = ledger
-                detected.value = BillDetector.detect(ledger, java.time.LocalDate.now())
-                duplicates.value = com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.pairs(ledger)
+                val rows = container.transactionRepository.getAllReal()
+                ledger.value = rows
+                offMain {
+                    val twice = com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.pairs(rows)
+                    detected.value = BillDetector.detect(rows, java.time.LocalDate.now(), duplicates = twice)
+                    duplicates.value = twice
+                }
             }.onFailure { container.recordError("BillsViewModel.detect", it) }
         }
     }
+
+    /** The payments of [bill], followed while its history is open. */
+    fun paymentsOf(bill: Bill): Flow<BillPayments> = ledger
+        .map { rows -> BillPayments(BillHistory.paymentsFor(bill, rows), BillHistory.candidates(bill, rows, System.currentTimeMillis())) }
+        .flowOn(Dispatchers.Default)
 
     /** Deletes the second copy of each doubly recorded bill payment, keeping its line number on the row that stays. */
     fun mergeDuplicates() {
@@ -323,13 +340,16 @@ fun BillsScreen(
     historyFor?.let { shown ->
         // Re-read the bill so the dialog follows saves made while it is open.
         val live = state.bills.firstOrNull { it.id == shown.id } ?: shown
-        BillHistoryDialog(
-            bill = live,
-            payments = BillHistory.paymentsFor(live, state.ledger),
-            candidates = BillHistory.candidates(live, state.ledger, System.currentTimeMillis()),
-            onAttach = { viewModel.attachPayment(live, it) },
-            onDismiss = { historyFor = null },
-        )
+        val payments by remember(live) { viewModel.paymentsOf(live) }.collectAsStateWithLifecycle(null)
+        payments?.let { found ->
+            BillHistoryDialog(
+                bill = live,
+                payments = found.counted,
+                candidates = found.toAdd,
+                onAttach = { viewModel.attachPayment(live, it) },
+                onDismiss = { historyFor = null },
+            )
+        }
     }
 
     if (addOpen || editing != null) {

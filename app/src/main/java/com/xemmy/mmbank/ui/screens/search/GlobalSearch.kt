@@ -106,7 +106,9 @@ object GlobalSearch {
         .take(RECENT_LIMIT)
         .map { paymentResult(it, 0, zone, hideAmounts, say) }
 
-    private fun normalize(text: String): String = text.trim().lowercase().replace(Regex("\\s+"), " ")
+    private val SPACES = Regex("\\s+")
+
+    private fun normalize(text: String): String = text.trim().lowercase().replace(SPACES, " ")
 
     /** 0 = no match; otherwise higher is better. */
     internal fun score(text: String, query: String, words: List<String>): Int {
@@ -132,18 +134,18 @@ object GlobalSearch {
             .groupBy { MerchantNormalizer.key(it.merchant).ifEmpty { it.merchant!!.trim().lowercase() } }
             .values
             .mapNotNull { rows ->
-                val latest = rows.maxByOrNull { it.timestampMillis }!!
-                val name = latest.merchant!!.trim()
+                val name = rows.maxByOrNull { it.timestampMillis }!!.merchant!!.trim()
                 val s = score(name, q, words)
-                if (s == 0) {
-                    null
-                } else {
-                    SearchResult(
-                        SearchKind.MERCHANT, name,
-                        say("search_payments", "Payments: %1\$s", rows.size.toString()),
-                        SearchTarget.Merchant(name), s,
-                    )
-                }
+                if (s == 0) null else Triple(name, rows.size, s)
+            }
+            .sortedByDescending { (_, _, s) -> s }
+            .take(PER_KIND_LIMIT)
+            .map { (name, payments, s) ->
+                SearchResult(
+                    SearchKind.MERCHANT, name,
+                    say("search_payments", "Payments: %1\$s", payments.toString()),
+                    SearchTarget.Merchant(name), s,
+                )
             }
 
     private fun transactionResults(
@@ -156,19 +158,20 @@ object GlobalSearch {
     ): List<SearchResult> {
         // "1,250" and Arabic digits ("١٢٠٫٥") are amounts too.
         val queryAmount = if (words.size == 1) parseMoneyInput(q)?.takeIf { it.signum() > 0 } else null
+        // A shop's name comes back hundreds of times: score each spelling once.
+        val nameScores = HashMap<String, Int>()
         return transactions
-            .sortedByDescending { it.timestampMillis }
             .mapNotNull { tx ->
-                val merchantScore = score(tx.merchant.orEmpty(), q, words)
+                val merchantScore = nameScores.getOrPut(tx.merchant.orEmpty()) { score(tx.merchant.orEmpty(), q, words) }
                 // A typed number matches an amount exactly ("120.5" finds AED 120.50), never as a loose substring.
                 val amountScore = if (queryAmount != null && tx.amount.compareTo(queryAmount) == 0) 70 else 0
                 val s = maxOf(merchantScore, amountScore)
-                if (s == 0) {
-                    null
-                } else {
-                    paymentResult(tx, s, zone, hideAmounts, say)
-                }
+                if (s == 0) null else tx to s
             }
+            // Only the rows that will be shown are worded: with years of history a short word matches thousands.
+            .sortedWith(compareByDescending<Pair<Transaction, Int>> { it.second }.thenByDescending { it.first.timestampMillis })
+            .take(PER_KIND_LIMIT)
+            .map { (tx, s) -> paymentResult(tx, s, zone, hideAmounts, say) }
     }
 
     private fun paymentResult(tx: Transaction, score: Int, zone: ZoneId, hideAmounts: Boolean, say: Say): SearchResult {

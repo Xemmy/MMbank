@@ -9,6 +9,7 @@ import com.xemmy.mmbank.util.BidiText
 import com.xemmy.mmbank.util.readsRightToLeft
 import com.xemmy.mmbank.util.sentence
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Words one sentence for a plain (non-composable) helper: the string resource named [key] in the
@@ -31,11 +32,14 @@ interface Say {
                 String.format(Locale.US, english, *args)
         }
 
+        /** Finding a string by its name is slow, and its id stays the same while the app runs. */
+        private val ids = ConcurrentHashMap<String, Int>()
+
         /** Reads string resources from [context], falling back to the English template. */
         fun of(context: Context): Say = object : Say {
             override fun invoke(key: String, english: String, vararg args: Any?): String {
                 val res = context.resources
-                val id = res.getIdentifier(key, "string", context.packageName)
+                val id = ids.getOrPut(key) { res.getIdentifier(key, "string", context.packageName) }
                 return if (id == 0) String.format(Locale.US, english, *args) else res.sentence(id, *args)
             }
 

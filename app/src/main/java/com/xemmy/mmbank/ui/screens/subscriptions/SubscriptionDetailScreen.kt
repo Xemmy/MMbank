@@ -108,7 +108,7 @@ class SubscriptionDetailViewModel(savedState: SavedStateHandle, container: AppCo
         container.subscriptionRepository.observe(id),
         container.subscriptionRepository.observeLinks(),
         // Only a signal that a payment changed: subscriptions always read the real ledger, whatever Demo says.
-        container.transactionRepository.observeTransactions(),
+        container.transactionRepository.observeChanges(),
     ) { row, links, _ -> row to links }
         .mapLatest { (row, links) ->
             if (row == null) return@mapLatest SubscriptionDetailState(loaded = true)
@@ -431,7 +431,7 @@ private fun AddChargeCard(
     onAdd: (Transaction) -> Unit,
     onClose: () -> Unit,
 ) {
-    val shown = candidates.asSequence().filter(search::matches).take(MAX_CANDIDATES).toList()
+    val shown = search.found(candidates, limit = MAX_CANDIDATES)
     MMCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -443,8 +443,8 @@ private fun AddChargeCard(
             TextButton(onClick = onClose) { Text(stringResource(R.string.subscription_manual_ui_done)) }
         }
         ChargeSearchBar(search)
-        if (shown.isEmpty()) Detail(stringResource(R.string.subscription_detail_nothing_to_add, row.currencyCode))
-        shown.forEachIndexed { index, tx ->
+        if (shown?.isEmpty() == true) Detail(stringResource(R.string.subscription_detail_nothing_to_add, row.currencyCode))
+        shown?.forEachIndexed { index, tx ->
             if (index > 0) HorizontalDivider(color = MMTheme.colors.borderSubtle)
             ChargeRow(
                 tx = tx,

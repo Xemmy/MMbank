@@ -61,9 +61,11 @@ import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -127,7 +129,8 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
             transactionCounts = transactionCounts,
             uncountedByCurrency = built.uncountedByCurrency,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesUiState())
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesUiState())
 
     /** Creates a brand-new category from the FAB's [CategoryEditorDialog]. */
     fun create(

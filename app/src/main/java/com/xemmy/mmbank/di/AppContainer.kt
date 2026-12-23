@@ -105,6 +105,7 @@ import com.xemmy.mmbank.domain.usecase.BulkUpdateTransactionsUseCase
 import com.xemmy.mmbank.domain.usecase.ImportPastedMessagesUseCase
 import com.xemmy.mmbank.domain.usecase.IngestCapturedMessageUseCase
 import com.xemmy.mmbank.domain.usecase.LearnAiCategoryUseCase
+import com.xemmy.mmbank.domain.usecase.MessageImports
 import com.xemmy.mmbank.util.BudgetNotificationHelper
 import com.xemmy.mmbank.util.CategoryBudgetNotificationHelper
 import com.xemmy.mmbank.util.UnusualChargeNotificationHelper
@@ -390,7 +391,7 @@ class AppContainer(context: Context) {
     fun startWidgetRefresh() {
         applicationScope.launch {
             kotlinx.coroutines.flow.combine(
-                transactionRepository.observeTransactions(),
+                transactionRepository.observeChanges(),
                 hideBalances,
                 colorPalette,
                 appLock.locked,
@@ -842,6 +843,21 @@ class AppContainer(context: Context) {
     /** Backs the Settings "Import & ignore messages" screen's paste box. */
     val importPastedMessages: ImportPastedMessagesUseCase by lazy {
         ImportPastedMessagesUseCase(ingestCapturedMessage, transactionRepository)
+    }
+
+    /** The one import that may be running, whether or not its page is still open. */
+    val messageImports: MessageImports by lazy {
+        MessageImports(applicationScope, ::recordError) { end ->
+            val notice = when (end) {
+                is MessageImports.State.Done -> {
+                    val added = end.summary.imported
+                    counted("import_finished", added, "Import finished: %1\$s payment added", "Import finished: %1\$s payments added", added.toString())
+                }
+                is MessageImports.State.Failed -> say("vm_import_failed", "Import failed: %1\$s", end.reason)
+                else -> null
+            }
+            notice?.let { ledgerNotices.tryEmit(it) }
+        }
     }
 
     /**
@@ -1339,12 +1355,14 @@ class AppContainer(context: Context) {
     /**
      * Capture-time rescans, one at a time. CONFLATED: a burst of captures (a pasted backlog of
      * fifty messages) leaves at most one rescan waiting behind the running one, and that one
-     * reads the ledger when it starts, so it sees every row the burst added.
+     * reads the ledger when it starts, so it sees every row the burst added. Each waits a moment
+     * first, so an import doesn't re-check the whole ledger after every second message.
      */
     private val subscriptionRescanRequests = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
         .also { requests ->
             applicationScope.launch {
                 for (request in requests) {
+                    kotlinx.coroutines.delay(RESCAN_SETTLE_MILLIS)
                     runCatching {
                         subscriptionRepository.rescan(transactionRepository.getAllReal())
                     }.onFailure { recordError("AppContainer.refreshSubscriptionForMerchant", it) }
@@ -1877,3 +1895,6 @@ class AppContainer(context: Context) {
 
 /** See [AppContainer.reclassifyLedgerOnce]. */
 private const val LEDGER_KIND_BACKFILL_VERSION = 1
+
+/** How long a burst of captured payments gets to finish before the subscriptions are checked again. */
+private const val RESCAN_SETTLE_MILLIS = 400L

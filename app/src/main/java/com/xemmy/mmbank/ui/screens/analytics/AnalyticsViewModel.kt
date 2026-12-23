@@ -19,10 +19,12 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
 /** The Analytics screen's own date filter — distinct from the Dashboard's and the Activity tab's. */
@@ -77,7 +79,8 @@ class AnalyticsViewModel(private val container: AppContainer) : ViewModel() {
         container.hideBalances,
     ) { transactions, rates, sel, categories, hidden ->
         computeAnalyticsState(container, transactions, rates, sel.range, sel.selectedDate, categories, hidden, sel.monthlyBudget)
-    }.recoverAndRetry("AnalyticsViewModel", container) { AnalyticsUiState() }
+    }.flowOn(Dispatchers.Default)
+        .recoverAndRetry("AnalyticsViewModel", container) { AnalyticsUiState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
 
     fun setDateRange(range: AnalyticsDateRange) {

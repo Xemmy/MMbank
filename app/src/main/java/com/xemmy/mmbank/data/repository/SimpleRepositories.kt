@@ -63,6 +63,7 @@ import com.xemmy.mmbank.domain.repository.SplitGroupRepository
 import com.xemmy.mmbank.domain.repository.RescanCounts
 import com.xemmy.mmbank.domain.repository.SubscriptionRepository
 import java.math.BigDecimal
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.withLock
@@ -71,6 +72,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 class AccountRepositoryImpl(
     private val dao: AccountDao,
@@ -296,8 +298,11 @@ class SubscriptionRepositoryImpl(
     override fun observePossible(): Flow<List<Subscription>> =
         dao.observePossible().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction> =
-        SubscriptionRescan.chargesBehind(row, links(), ledger, fxTolerance = fxTolerance())
+    override suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction> {
+        val links = links()
+        val fxTolerance = fxTolerance()
+        return withContext(Dispatchers.Default) { SubscriptionRescan.chargesBehind(row, links, ledger, fxTolerance = fxTolerance) }
+    }
 
     private suspend fun fxTolerance(): (Transaction) -> Double {
         val byAccount = fxTolerances()
@@ -363,14 +368,20 @@ class SubscriptionRepositoryImpl(
     override suspend fun unlink(transactionId: Long): Unit = writeLock.withLock { dao.deleteLink(transactionId) }
 
     override suspend fun rescan(transactions: List<Transaction>): RescanCounts = writeLock.withLock {
-        val plan = SubscriptionRescan.plan(
-            stored = dao.getAll().map { it.toDomain() },
-            links = links(),
-            ledger = transactions,
-            nowMillis = System.currentTimeMillis(),
-            never = neverKeys(),
-            fxTolerance = fxTolerance(),
-        )
+        val stored = dao.getAll().map { it.toDomain() }
+        val links = links()
+        val fxTolerance = fxTolerance()
+        // Goes over the whole ledger: never on the caller's thread, which is often the one that draws.
+        val plan = withContext(Dispatchers.Default) {
+            SubscriptionRescan.plan(
+                stored = stored,
+                links = links,
+                ledger = transactions,
+                nowMillis = System.currentTimeMillis(),
+                never = neverKeys(),
+                fxTolerance = fxTolerance,
+            )
+        }
         plan.newLinks.forEach { dao.upsertLink(it.toEntity()) }
         plan.upserts.forEach { dao.upsert(it.toEntity()) }
         if (plan.deleteIds.isNotEmpty()) {

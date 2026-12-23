@@ -1,10 +1,6 @@
 package com.xemmy.mmbank.domain.people
 
-import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
-import com.xemmy.mmbank.domain.model.TransactionSource
-import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,10 +8,7 @@ import org.junit.Test
 
 class PersonBackfillTest {
 
-    private fun tx(id: Long, person: String?, kind: TransactionKind = TransactionKind.SPEND) = Transaction(
-        id = id, amount = BigDecimal.TEN, currencyCode = "AED", direction = TransactionDirection.DEBIT,
-        source = TransactionSource.SMS, timestampMillis = id, person = person, kind = kind,
-    )
+    private fun tx(id: Long, person: String?, kind: TransactionKind = TransactionKind.SPEND) = RowPerson(id, person, kind)
 
     @Test
     fun `rows with a missing or blank person are selected`() {

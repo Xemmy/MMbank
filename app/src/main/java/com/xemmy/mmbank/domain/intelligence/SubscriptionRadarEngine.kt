@@ -80,8 +80,11 @@ object SubscriptionRadarEngine {
     /** Parallel (identical twin) charges in one cycle must land within this many days of each other. */
     private const val PARALLEL_SPAN_DAYS = 3L
 
-    /** Weekly / bi-weekly gaps must sit this close to 7 / 14 days. */
+    /** Weekly / bi-weekly gaps must sit this close to 7 / 14 days... */
     private const val SHORT_CADENCE_TOLERANCE_DAYS = 1L
+
+    /** ...and take this many charges to be believed. */
+    private const val MIN_SHORT_CADENCE_CHARGES = 4
 
     /** An unhinted 2-charge "possible" must repeat within this many days of the same day of the month. */
     private const val POSSIBLE_DAY_OF_MONTH_TOLERANCE = 2
@@ -239,7 +242,7 @@ object SubscriptionRadarEngine {
         val cadence = SubscriptionCadence.entries
             .filter { it.months != null }
             .firstOrNull { abs(gapDays - it.nominalDays) <= toleranceDays(it) } ?: return null
-        val hinted = cluster.any { it.rawMessage?.let(SUBSCRIPTION_HINT::containsMatchIn) == true }
+        val hinted = isHinted(cluster)
         // Without subscription wording, two charges must also land on nearly the same day of the month.
         if (!hinted) {
             val d0 = Instant.ofEpochMilli(cluster[0].timestampMillis).atZone(zone).dayOfMonth
@@ -360,7 +363,7 @@ object SubscriptionRadarEngine {
     }
 
     private fun neededFor(cluster: List<Transaction>): Int =
-        if (cluster.any { it.rawMessage?.let(SUBSCRIPTION_HINT::containsMatchIn) == true }) MIN_OCCURRENCES_WITH_HINT else MIN_OCCURRENCES
+        if (isHinted(cluster)) MIN_OCCURRENCES_WITH_HINT else MIN_OCCURRENCES
 
     private fun gapDays(sorted: List<Transaction>): List<Long> =
         sorted.zipWithNext { a, b -> (b.timestampMillis - a.timestampMillis) / DAY_MILLIS }
@@ -385,7 +388,7 @@ object SubscriptionRadarEngine {
         MerchantNormalizer.key(merchant).ifEmpty { merchant.trim().lowercase() }
 
     /** A run of charges that fit one cadence: [misses] counts skipped cycles inside it. */
-    private data class Chain(val cadence: SubscriptionCadence, val charges: List<Transaction>, val misses: Int)
+    internal data class Chain(val cadence: SubscriptionCadence, val charges: List<Transaction>, val misses: Int)
 
     private fun detectFound(
         sorted: List<Transaction>,
@@ -432,9 +435,19 @@ object SubscriptionRadarEngine {
         else -> a.charges.first().timestampMillis > b.charges.first().timestampMillis
     }
 
-    private fun chainFrom(sorted: List<Transaction>, start: Int, cadence: SubscriptionCadence): Chain? {
+    /** The chain that starts at charge number [start] and follows [cadence], when it is regular enough to count. */
+    internal fun chainFrom(sorted: List<Transaction>, start: Int, cadence: SubscriptionCadence): Chain? {
         val nominal = cadence.nominalDays
         val tolerance = toleranceDays(cadence)
+        val short = cadence == SubscriptionCadence.WEEKLY || cadence == SubscriptionCadence.BIWEEKLY
+        val chargesSinceStart = sorted.size - start
+        // Every gap in a chain is at least this long, so the time left bounds its length. This turns
+        // down a shop with hundreds of charges without walking all of them from every start.
+        val shortestGapMillis = (nominal - tolerance) * DAY_MILLIS
+        val longest = (sorted.last().timestampMillis - sorted[start].timestampMillis) / shortestGapMillis + 1
+        if (longest < (if (short) MIN_SHORT_CADENCE_CHARGES else MIN_OCCURRENCES_WITH_HINT)) return null
+        if (longest.toDouble() / chargesSinceStart < MIN_CHAIN_SHARE) return null
+
         val chain = mutableListOf(sorted[start])
         var misses = 0
         for (i in start + 1 until sorted.size) {
@@ -448,26 +461,29 @@ object SubscriptionRadarEngine {
                 else -> break
             }
         }
-        val hinted = chain.any { it.rawMessage?.let(SUBSCRIPTION_HINT::containsMatchIn) == true }
-        val required = if (hinted) MIN_OCCURRENCES_WITH_HINT else MIN_OCCURRENCES
-        if (chain.size < required) return null
+        if (chain.size < MIN_OCCURRENCES_WITH_HINT) return null
         // At most one skipped cycle per three gaps: more than that is a different cadence.
         if (misses * 3 > chain.size - 1) return null
         // The chain must account for most of what this merchant charged since
         // it began, or this is frequent shopping that merely contains a rhythm.
-        val chargesSinceStart = sorted.size - start
         if (chain.size.toDouble() / chargesSinceStart < MIN_CHAIN_SHARE) return null
         // Weekly and every-2-weeks rhythms are where taxis and takeaways hide: demand 4 charges and near-exact gaps.
-        if (cadence == SubscriptionCadence.WEEKLY || cadence == SubscriptionCadence.BIWEEKLY) {
-            if (chain.size < 4) return null
+        if (short) {
+            if (chain.size < MIN_SHORT_CADENCE_CHARGES) return null
             val exact = chain.zipWithNext { a, b ->
                 val g = (b.timestampMillis - a.timestampMillis) / DAY_MILLIS
                 minOf(abs(g - nominal), abs(g - 2 * nominal))
             }.all { it <= SHORT_CADENCE_TOLERANCE_DAYS }
             if (!exact) return null
         }
+        // Reading the messages is the slow part, and only a chain this short needs their wording.
+        if (chain.size < MIN_OCCURRENCES && !isHinted(chain)) return null
         return Chain(cadence, chain, misses)
     }
+
+    /** True when a message behind [charges] says "subscription", "renewal"... */
+    private fun isHinted(charges: List<Transaction>): Boolean =
+        charges.any { it.rawMessage?.let(SUBSCRIPTION_HINT::containsMatchIn) == true }
 
     /**
      * Rescues the case a flat variance check silently drops: a subscription

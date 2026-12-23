@@ -6,11 +6,13 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.categorize.CategoryCoverage
 import com.xemmy.mmbank.domain.categorize.MerchantType
 import com.xemmy.mmbank.domain.categorize.MerchantTypeRules
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
 /** One line of the "shop-type rules" card: the type, the user's category and, for an offer, how often it was corrected. */
@@ -46,6 +48,7 @@ class CoverageViewModel(private val container: AppContainer) : ViewModel() {
             .map { (type, id) -> TypeRuleRow(type, id, names.getValue(id)) }
         CoverageUiState(CategoryCoverage.report(rows), prefs.defaultCurrency, loaded = true, offers = offers, rules = rules)
     }
+        .flowOn(Dispatchers.Default)
         .catch { e ->
             container.recordError("CoverageViewModel", e)
             emit(CoverageUiState(loaded = true))

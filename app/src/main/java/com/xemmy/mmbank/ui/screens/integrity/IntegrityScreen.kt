@@ -62,6 +62,8 @@ import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.rememberDateText
 import java.math.BigDecimal
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 
 data class IntegrityUiState(
     val report: IntegrityChecker.Report = IntegrityChecker.Report(emptyList(), emptyMap()),
@@ -94,7 +96,8 @@ class IntegrityViewModel(private val container: AppContainer) : ViewModel() {
             loaded = true,
             mutedCount = IntegrityChecker.liveMutes(muted, accounts).size,
         )
-    }.recoverAndRetry("IntegrityViewModel", container) { IntegrityUiState(loaded = true) }
+    }.flowOn(Dispatchers.Default)
+        .recoverAndRetry("IntegrityViewModel", container) { IntegrityUiState(loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), IntegrityUiState())
 
     val hideBalances: StateFlow<Boolean> = container.hideBalances
