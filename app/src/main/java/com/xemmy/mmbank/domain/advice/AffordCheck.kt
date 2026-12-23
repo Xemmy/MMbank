@@ -2,6 +2,7 @@ package com.xemmy.mmbank.domain.advice
 
 import com.xemmy.mmbank.domain.parser.AmountPatterns
 import com.xemmy.mmbank.domain.parser.CurrencyNormalizer
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.Digits
 
 /**
@@ -87,9 +88,8 @@ object AffordCheck {
     }
 
     /** Reply when the price is in a currency with no exchange rate: never judged at face value. */
-    fun noRateWording(currencyCode: String, baseCurrency: String): String =
-        "I have no exchange rate for $currencyCode yet, so I can't compare that with your money. " +
-            "Ask again with the price in ${baseCurrency.uppercase()}."
+    fun noRateWording(currencyCode: String, baseCurrency: String, say: Say = Say.English): String =
+        say("afford_no_rate", "I have no exchange rate for %1\$s yet, so I can't compare that with your money. Ask again with the price in %2\$s.", currencyCode, baseCurrency.uppercase())
 
     fun evaluate(amount: Double, s: AdviceSnapshot): Verdict {
         val committed = s.dueBeforePayday ?: 0.0
@@ -114,22 +114,20 @@ object AffordCheck {
     }
 
     /** One short paragraph, with the numbers used. [money] formats base-currency amounts. */
-    fun wording(v: Verdict, money: (Double) -> String): String {
-        val due = if (v.paydayKnown) {
-            "${money(v.committed)} due before payday"
-        } else {
-            "no payday set, so nothing reserved for what is due"
-        }
-        val months = v.monthsOfNeedsLeft?.let { " That leaves about ${String.format(java.util.Locale.US, "%.1f", it)} months of essentials in cash." } ?: ""
+    fun wording(v: Verdict, money: (Double) -> String, say: Say = Say.English): String {
+        val due = if (v.paydayKnown) say("afford_due", "%1\$s due before payday", money(v.committed)) else say("afford_no_payday", "no payday set, so nothing reserved for what is due")
+        val months = v.monthsOfNeedsLeft?.let {
+            " " + say("afford_months", "That leaves about %1\$s months of essentials in cash.", String.format(java.util.Locale.US, "%.1f", it))
+        }.orEmpty()
         return when (v.kind) {
             Kind.COMFORTABLE ->
-                "Yes, ${money(v.amount)} fits. You hold ${money(v.cash)} and $due; after both you would still have ${money(v.spare)}.$months"
+                say("afford_yes", "Yes, %1\$s fits. You hold %2\$s and %3\$s; after both you would still have %4\$s.", money(v.amount), money(v.cash), due, money(v.spare)) + months
             Kind.TIGHT ->
-                "Possible, but tight. You hold ${money(v.cash)} and $due; after ${money(v.amount)} only ${money(v.spare)} would remain, less than a typical month of needs.$months"
+                say("afford_tight", "Possible, but tight. You hold %1\$s and %2\$s; after %3\$s only %4\$s would remain, less than a typical month of needs.", money(v.cash), due, money(v.amount), money(v.spare)) + months
             Kind.SHORT_BEFORE_PAYDAY ->
-                "Not yet. You hold ${money(v.cash)}, but with $due, ${money(v.amount)} would leave you ${money(-v.spare)} short before payday."
+                say("afford_short", "Not yet. You hold %1\$s, but with %2\$s, %3\$s would leave you %4\$s short before payday.", money(v.cash), due, money(v.amount), money(-v.spare))
             Kind.NO_CASH ->
-                "Not from what you hold: ${money(v.amount)} is more than the ${money(v.cash)} in your cash and savings."
+                say("afford_no", "Not from what you hold: %1\$s is more than the %2\$s in your cash and savings.", money(v.amount), money(v.cash))
         }
     }
 }

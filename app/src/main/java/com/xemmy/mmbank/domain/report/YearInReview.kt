@@ -61,6 +61,8 @@ object YearInReviewBuilder {
         toBase: (Transaction) -> Double?,
         today: LocalDate = LocalDate.now(),
         zone: ZoneId = ZoneId.systemDefault(),
+        /** What spending without a category is called. */
+        uncategorized: String = UNCATEGORIZED,
     ): YearInReview? {
         val inYear = transactions.filter { yearOf(it, zone) == year }
         val spent = LedgerMath.netSpend(inYear, value = toBase)
@@ -120,7 +122,7 @@ object YearInReviewBuilder {
                     ?.let { key -> key to (MerchantNormalizer.displayName(tx.merchant) ?: tx.merchant!!.trim()) }
             },
             topCategories = rank(inYear, toBase) { tx ->
-                val name = tx.categoryId?.let(categoryNames::get) ?: UNCATEGORIZED
+                val name = tx.categoryId?.let(categoryNames::get) ?: uncategorized
                 name.lowercase() to name
             },
             transactionCount = inYear.size,

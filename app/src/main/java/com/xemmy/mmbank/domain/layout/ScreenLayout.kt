@@ -1,9 +1,14 @@
 package com.xemmy.mmbank.domain.layout
 
 import com.xemmy.mmbank.domain.ReorderList
+import com.xemmy.mmbank.ui.util.Say
 
 /** One movable box on a screen. Non-removable sections can be reordered but never hidden. */
-data class SectionSpec(val id: String, val label: String, val removable: Boolean = true)
+data class SectionSpec(val id: String, val label: String, val removable: Boolean = true) {
+    val textKey: String get() = "section_" + id.lowercase()
+
+    fun name(say: Say = Say.English): String = say(textKey, label)
+}
 
 /** The user's chosen order of a screen's sections and which of them are hidden. */
 data class ScreenLayout(val order: List<String>, val hidden: Set<String> = emptySet()) {

@@ -2,6 +2,7 @@ package com.xemmy.mmbank.domain.account
 
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.ui.util.Say
 
 /**
  * "Does this account already exist?" -- the check behind quick add and the
@@ -34,10 +35,17 @@ object AccountUpsertResolver {
 
     enum class Strength { STRONG, WEAK }
 
-    enum class MatchedOn(val label: String) {
-        IBAN("IBAN"),
-        NUMBER("account or card number"),
-        NAME("name, bank and currency"),
+    enum class MatchedOn {
+        IBAN,
+        NUMBER,
+        NAME,
+        ;
+
+        fun label(say: Say = Say.English): String = when (this) {
+            IBAN -> say("matched_on_iban", "IBAN")
+            NUMBER -> say("matched_on_number", "account or card number")
+            NAME -> say("matched_on_name", "name, bank and currency")
+        }
     }
 
     sealed interface Result {

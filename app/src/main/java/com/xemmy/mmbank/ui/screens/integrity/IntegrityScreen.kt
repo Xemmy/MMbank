@@ -43,9 +43,9 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.accounts.AccountDialog
 import com.xemmy.mmbank.ui.screens.accounts.buildBalanceAdjustment
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.util.DateText
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.recoverAndRetry
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -172,6 +172,8 @@ fun IntegrityScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    val say = rememberSay()
+    val dates = rememberDateText()
     val names = state.accounts.associate { it.id to it.name }
     val reconciled = state.report.reconciliations.values.count { it.status == IntegrityChecker.Status.MATCHES }
     var editing by remember { mutableStateOf<Account?>(null) }
@@ -186,8 +188,8 @@ fun IntegrityScreen(
             issue = issue,
             accountName = issue.accountId?.let(names::get),
             money = { v, c -> moneyLabel(v, c, hidden) },
-            // IntegrityWording is English only, so its dates are too.
-            date = { DateText.English.date(it) },
+            date = { dates.date(it) },
+            say = say,
         )
         IssueCard(
             severity = issue.severity,

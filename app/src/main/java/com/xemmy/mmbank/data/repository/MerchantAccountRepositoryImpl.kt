@@ -5,6 +5,7 @@ import com.xemmy.mmbank.data.local.AppDatabase
 import com.xemmy.mmbank.data.local.entity.MerchantAccountMappingEntity
 import com.xemmy.mmbank.data.local.entity.TransactionEntity
 import com.xemmy.mmbank.data.local.entity.toDomain
+import com.xemmy.mmbank.domain.account.BalanceNeutralFiling
 import com.xemmy.mmbank.domain.model.MerchantAccountMapping
 import com.xemmy.mmbank.domain.parser.AccountMatcher
 import com.xemmy.mmbank.domain.parser.MerchantAccountLearner
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.map
 class MerchantAccountRepositoryImpl(
     private val database: AppDatabase,
     /** Told when backfilled history left a corrected balance where it was; see [AccountChangeRecorder]. */
-    onBalanceKept: (String) -> Unit = {},
+    onBalanceKept: (List<BalanceNeutralFiling.Kept>, Map<Long, String>) -> Unit = { _, _ -> },
     /**
      * Demo mode on. Assigning a demo row to a demo account must not store a merchant rule: it
      * would replace the user's real rule for that merchant and move REAL unassigned rows onto a

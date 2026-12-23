@@ -1,14 +1,23 @@
 package com.xemmy.mmbank.domain.account
 
+import com.xemmy.mmbank.ui.util.Say
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 /** The windows of the Accounts wealth line: 7D, 1M, 1Y and everything the ledger can speak for. */
-enum class WealthRange(val label: String) {
-    WEEK("7D"),
-    MONTH("1M"),
-    YEAR("1Y"),
-    MAX("Max"),
+enum class WealthRange {
+    WEEK,
+    MONTH,
+    YEAR,
+    MAX,
+    ;
+
+    fun label(say: Say = Say.English): String = when (this) {
+        WEEK -> say("wealth_range_week", "7D")
+        MONTH -> say("wealth_range_month", "1M")
+        YEAR -> say("wealth_range_year", "1Y")
+        MAX -> say("wealth_range_max", "Max")
+    }
 }
 
 object WealthDays {

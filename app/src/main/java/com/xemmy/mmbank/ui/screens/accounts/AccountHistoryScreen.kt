@@ -1,6 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
-import com.xemmy.mmbank.ui.util.DateText
+import com.xemmy.mmbank.domain.account.AccountChangeWording
 import com.xemmy.mmbank.ui.util.Say
 
 import com.xemmy.mmbank.ui.util.joinText
@@ -242,6 +242,8 @@ private fun SummaryCard(accountName: String, result: AccountTimeline.Result, hid
 /** Says what the list below is narrowed to: when the books and the bank's balance parted ways. */
 @Composable
 private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summary?, hidden: Boolean) {
+    val say = rememberSay()
+    val dates = rememberDateText()
     MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MetaLabel(stringResource(R.string.accounts_what_changed))
@@ -254,8 +256,8 @@ private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summar
                         summary = summary,
                         hidden = hidden,
                         money = { v, c -> moneyLabel(v, c, hidden) },
-                        // DriftWindow words this in English only, so its dates are too.
-                        date = { DateText.English.dateTime(it) },
+                        date = { dates.dateTime(it) },
+                        say = say,
                     )
                 },
                 style = MaterialTheme.typography.bodyMedium,
@@ -287,7 +289,7 @@ private fun FilterRow(selected: AccountTimeline.Filter, onSelect: (AccountTimeli
 
 @Composable
 private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hidden: Boolean) {
-    val line = item.line
+    val line = AccountChangeWording.line(item.change, item.count, rememberSay())
     MMCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

@@ -176,6 +176,7 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                         today = today,
                         zone = zone,
                         formatMoney = { moneyLabel(it, base) },
+                        say = container.say,
                     )
                 }
                 ChatMessage(
@@ -189,7 +190,7 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                 val code = decision.currencyCode ?: base
                 val inBase = CurrencyMath.toBase(decision.amount, code, base, ratesFromBase)
                 val text = if (inBase == null) {
-                    AffordCheck.noRateWording(code, base)
+                    AffordCheck.noRateWording(code, base, container.say)
                 } else {
                     val snapshot = container.buildAdviceSnapshot(container.adviceProfile.value)
                     val verdict = AffordCheck.evaluate(inBase, snapshot)
@@ -198,7 +199,7 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                     } else {
                         container.say("copilot_converted", "%1\$s is about %2\$s.", moneyLabel(decision.amount, code), moneyLabel(inBase, base)) + " "
                     }
-                    converted + AffordCheck.wording(verdict) { moneyLabel(it, base) }
+                    converted + AffordCheck.wording(verdict, { moneyLabel(it, base) }, container.say)
                 }
                 ChatMessage(
                     fromUser = false,
@@ -222,7 +223,7 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                 ChatMessage(fromUser = false, text = text)
             }
             CopilotDecision.Help ->
-                ChatMessage(fromUser = false, text = CopilotResponder.helpText(aiConfigured), isHelp = true)
+                ChatMessage(fromUser = false, text = CopilotResponder.helpText(aiConfigured, container.say), isHelp = true)
         }
     }
 

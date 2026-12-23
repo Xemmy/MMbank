@@ -17,6 +17,7 @@ import com.xemmy.mmbank.data.local.dao.SplitGroupDao
 import com.xemmy.mmbank.data.local.dao.SubscriptionDao
 import com.xemmy.mmbank.data.local.dao.TransactionDao
 import androidx.room.withTransaction
+import com.xemmy.mmbank.domain.account.BalanceNeutralFiling
 import com.xemmy.mmbank.domain.repository.PayLaterRepository.PayResult
 import com.xemmy.mmbank.data.local.AppDatabase
 import com.xemmy.mmbank.data.local.entity.AccountEntity
@@ -554,7 +555,7 @@ class PayLaterRepositoryImpl(
     /** Person a recorded payment takes when its split has none to follow (Settings > Default person). */
     private val defaultPersonProvider: () -> String? = { null },
     /** Told when filing an old payment left a corrected balance where it was; see [AccountChangeRecorder]. */
-    onBalanceKept: (String) -> Unit = {},
+    onBalanceKept: (List<BalanceNeutralFiling.Kept>, Map<Long, String>) -> Unit = { _, _ -> },
 ) : com.xemmy.mmbank.domain.repository.PayLaterRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)

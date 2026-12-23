@@ -4,7 +4,6 @@ import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
 
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -19,9 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -377,13 +374,13 @@ private fun PlanCard(title: String, plan: DebtPayoffSimulator.Plan, money: (BigD
             Spacer(Modifier.height(4.dp))
             val headline = when (plan.outcome) {
                 DebtPayoffSimulator.Outcome.PAID_OFF ->
-                    stringResource(R.string.accounts_debt_free_in_interest, DebtCandidates.durationLabel(plan.months), money(plan.totalInterest))
+                    stringResource(R.string.accounts_debt_free_in_interest, DebtCandidates.durationLabel(plan.months, rememberSay()), money(plan.totalInterest))
                 DebtPayoffSimulator.Outcome.BUDGET_BELOW_MINIMUMS ->
                     stringResource(R.string.accounts_the_budget_doesn_t_cover_the_minimum_pay)
                 DebtPayoffSimulator.Outcome.NEVER_PAYS_OFF ->
                     stringResource(R.string.accounts_the_budget_doesn_t_cover_the_interest_so)
                 DebtPayoffSimulator.Outcome.HIT_CAP ->
-                    stringResource(R.string.accounts_not_paid_off_within_try_a_bigger_budget, DebtCandidates.durationLabel(plan.months))
+                    stringResource(R.string.accounts_not_paid_off_within_try_a_bigger_budget, DebtCandidates.durationLabel(plan.months, rememberSay()))
             }
             Text(headline, style = MaterialTheme.typography.bodyMedium)
             if (plan.outcome == DebtPayoffSimulator.Outcome.PAID_OFF) {

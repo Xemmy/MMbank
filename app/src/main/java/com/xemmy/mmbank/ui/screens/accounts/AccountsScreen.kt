@@ -312,7 +312,7 @@ fun AccountsScreen(
             is AccountUpsertResolver.Result.Existing -> DuplicateAccountDialog(
                 title = stringResource(R.string.accounts_you_already_have, result.account.name),
                 lines = listOf(
-                    stringResource(R.string.accounts_matched_on, result.matchedOn.label),
+                    stringResource(R.string.accounts_matched_on, result.matchedOn.label(rememberSay())),
                     if (isNew) stringResource(R.string.accounts_updating_fills_in_its_missing_details_it) else stringResource(R.string.accounts_saving_would_leave_two_accounts_with_the),
                 ),
                 actions = listOfNotNull(if (isNew) updateIt(result.account, result.matchedOn) else null, saveAnyway),
@@ -320,7 +320,7 @@ fun AccountsScreen(
             )
             is AccountUpsertResolver.Result.Ambiguous -> DuplicateAccountDialog(
                 title = stringResource(R.string.accounts_which_one_is_it),
-                lines = listOf(stringResource(R.string.accounts_several_accounts_match_the, result.matchedOn.label)),
+                lines = listOf(stringResource(R.string.accounts_several_accounts_match_the, result.matchedOn.label(rememberSay()))),
                 actions = (if (isNew) result.accounts.map { updateIt(it, result.matchedOn) } else emptyList()) + saveAnyway,
                 onCancel = { duplicate = null },
             )
@@ -382,7 +382,7 @@ private fun AccountCard(
                             listOfNotNull(
                                 // The name often says the bank already, and the amount says the currency.
                                 a.bankName?.takeIf { it.isNotBlank() && !a.name.contains(it, ignoreCase = true) },
-                                accountTypeLabel(a.type),
+                                accountTypeLabel(a.type, rememberSay()),
                                 a.accountNumber?.takeIf { it.isNotBlank() }?.let { "••" + it.takeLast(4) },
                             ),
                         ),
@@ -668,7 +668,7 @@ private fun ArchivedAccountRow(row: AccountWithBalance, hidden: Boolean, onResto
     ) {
         Column(Modifier.weight(1f)) {
             Text(row.account.name, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
-            MetaLabel(joinText(listOf(accountTypeLabel(row.account.type), moneyLabel(row.balance, row.account.currencyCode, hidden))))
+            MetaLabel(joinText(listOf(accountTypeLabel(row.account.type, rememberSay()), moneyLabel(row.balance, row.account.currencyCode, hidden))))
         }
         TextButton(onClick = onRestore) { Text(stringResource(R.string.subscriptions_restore)) }
     }
@@ -835,7 +835,7 @@ private fun AdjustBalanceDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     BalanceChangeReason.orderedFor(account.type).forEach { option ->
-                        MMFilterChip(label = option.label, selected = reason == option, onClick = { reason = option })
+                        MMFilterChip(label = option.label(rememberSay()), selected = reason == option, onClick = { reason = option })
                     }
                 }
                 OutlinedTextField(
@@ -931,7 +931,7 @@ private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewM
             wealth.change?.let { change ->
                 val sign = if (change > 0.005) "+" else if (change < -0.005) "\u2212" else ""
                 Text(
-                    stringResource(R.string.accounts_over, sign + com.xemmy.mmbank.ui.designsystem.moneyLabel(kotlin.math.abs(change), wealth.currency, hidden), wealth.range.label),
+                    stringResource(R.string.accounts_over, sign + com.xemmy.mmbank.ui.designsystem.moneyLabel(kotlin.math.abs(change), wealth.currency, hidden), wealth.range.label(rememberSay())),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -941,13 +941,13 @@ private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewM
             ) {
                 com.xemmy.mmbank.ui.designsystem.Sparkline(
                     values = wealth.values,
-                    title = stringResource(R.string.accounts_net_worth_over, wealth.range.label),
+                    title = stringResource(R.string.accounts_net_worth_over, wealth.range.label(rememberSay())),
                     valueLabel = { com.xemmy.mmbank.ui.designsystem.moneyLabel(it, wealth.currency, hidden) },
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 com.xemmy.mmbank.domain.account.WealthRange.entries.forEach { r ->
-                    com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = r.label, selected = wealth.range == r, onClick = { viewModel.setRange(r) })
+                    com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = r.label(rememberSay()), selected = wealth.range == r, onClick = { viewModel.setRange(r) })
                 }
             }
         }

@@ -113,7 +113,7 @@ fun DataHealthScreen(
                     Confidence.LOW -> MMTone.DANGER
                 }
                 MMCard(tone = tone) {
-                    Text(DataHealthText.level(report.level), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                    Text(DataHealthText.level(report.level, rememberSay()), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                     Text(
                         if (report.problems == 0) {
                             stringResource(R.string.data_health_all_pass)
@@ -146,7 +146,7 @@ fun DataHealthScreen(
 @Composable
 private fun HealthRow(item: HealthItem, onOpen: (String) -> Unit) {
     val colors = MMTheme.colors
-    val line = DataHealthText.item(item)
+    val line = DataHealthText.item(item, rememberSay())
     MMCard(tone = if (item.ok) null else MMTone.WARNING) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MMSpacing.xs)) {

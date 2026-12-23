@@ -1,8 +1,8 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.join
 import com.xemmy.mmbank.util.Digits
-
 import com.xemmy.mmbank.domain.account.AccountMerge
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
 import com.xemmy.mmbank.domain.model.Account
@@ -169,7 +169,8 @@ internal object QuickAddPlanner {
 
     /** The lines of the "already exists" prompt; [money] renders an amount (masked when balances are hidden). */
     fun summary(plan: QuickAddPlan.Update, say: Say = Say.English, money: (BigDecimal) -> String): List<String> = buildList {
-        add(say("accounts_matched_on", "Matched on %1\$s.", plan.matchedOn.label))
+        val separator = if (say.rightToLeft) "، " else ", "
+        add(say("accounts_matched_on", "Matched on %1\$s.", plan.matchedOn.label(say)))
         if (plan.archived) add(say("accounts_quick_archived", "It is archived; updating it brings it back."))
         if (plan.enteredBalance != null) {
             add(
@@ -185,9 +186,9 @@ internal object QuickAddPlanner {
                 },
             )
         }
-        if (plan.merge.filled.isNotEmpty()) add(say("accounts_quick_adds", "Adds: %1\$s.", plan.merge.filled.joinToString(", ")))
+        if (plan.merge.filled.isNotEmpty()) add(say("accounts_quick_adds", "Adds: %1\$s.", say.join(plan.merge.filled.map { AccountMerge.fieldName(it, say) }, separator)))
         if (plan.merge.conflicts.isNotEmpty()) {
-            add(say("accounts_quick_kept", "Kept as they were (different from what you typed): %1\$s.", plan.merge.conflicts.joinToString(", ") { it.field }))
+            add(say("accounts_quick_kept", "Kept as they were (different from what you typed): %1\$s.", say.join(plan.merge.conflicts.map { AccountMerge.fieldName(it.field, say) }, separator)))
         }
     }
 }

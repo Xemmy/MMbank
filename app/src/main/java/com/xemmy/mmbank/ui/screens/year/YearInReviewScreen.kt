@@ -85,6 +85,7 @@ class YearInReviewViewModel(private val container: AppContainer) : ViewModel() {
                 transactions = transactions,
                 categoryNames = categories.associate { it.id to it.name },
                 currency = base,
+                uncategorized = container.say("transaction_detail_uncategorized", "Uncategorized"),
                 toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
             ),
             loaded = true,

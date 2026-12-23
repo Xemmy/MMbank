@@ -7,11 +7,12 @@ import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.dates
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -40,11 +41,12 @@ object CopilotAnswerEngine {
         today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
         formatMoney: (Double) -> String = { defaultMoney(currencyCode, it) },
+        say: Say = Say.English,
     ): CopilotAnswer {
         query.unknownName?.let {
-            return CopilotAnswer("I found no category or merchant called \"$it\" in your transactions, so there is nothing to add up.")
+            return CopilotAnswer(say("copilot_a_unknown_name", "I found no category or merchant called \"%1\$s\" in your transactions, so there is nothing to add up.", it))
         }
-        val ctx = Ctx(query, transactions, categories, toBase, today, zone, formatMoney)
+        val ctx = Ctx(query, transactions, categories, toBase, today, zone, formatMoney, say)
         val answer = when (query.intent) {
             CopilotIntent.SPEND -> ctx.spend()
             CopilotIntent.INCOME -> ctx.income()
@@ -115,6 +117,7 @@ object CopilotAnswerEngine {
         val today: LocalDate,
         val zone: ZoneId,
         val money: (Double) -> String,
+        val say: Say,
     ) {
         private val missing = sortedMapOf<String, Int>()
         private val counted: MutableSet<Transaction> =
@@ -147,15 +150,19 @@ object CopilotAnswerEngine {
             }
         }
 
-        val range: String get() = query.rangeLabel
+        val range: String = CopilotRangeText.of(query.rangeLabel, say)
 
-        /** " on Dining" / " at Careem" / "" -- slotted after the verb. */
-        val about: String
+        /** "on Dining this month" / "at Careem this month" / "this month" -- slotted after the verb. */
+        val scopeText: String
             get() = when (val s = query.subject) {
-                null -> ""
-                is CopilotSubject.CategorySubject -> " on ${s.label}"
-                is CopilotSubject.MerchantSubject -> " at ${s.label}"
+                null -> range
+                is CopilotSubject.CategorySubject -> say("copilot_a_scope_on", "on %1\$s %2\$s", s.label, range)
+                is CopilotSubject.MerchantSubject -> say("copilot_a_scope_at", "at %1\$s %2\$s", s.label, range)
             }
+
+        val uncategorized: String get() = say("transaction_detail_uncategorized", "Uncategorized")
+
+        fun list(parts: List<String>): String = parts.reduce { a, b -> say("list_comma", "%1\$s, %2\$s", a, b) }
 
         fun drill(window: DateWindow = query.window, extraQuery: String? = null): ActivityDrillDown {
             val s = query.subject
@@ -181,12 +188,14 @@ object CopilotAnswerEngine {
             val total = spendOf(rows)
             val text = if (purchases == 0 && total == 0.0) {
                 when (query.subject) {
-                    null -> "You haven't spent anything $range."
-                    is CopilotSubject.CategorySubject -> "Nothing spent$about $range."
-                    is CopilotSubject.MerchantSubject -> "No purchases$about $range."
+                    null -> say("copilot_a_no_spend_at_all", "You haven't spent anything %1\$s.", range)
+                    is CopilotSubject.CategorySubject -> say("copilot_a_nothing_spent", "Nothing spent %1\$s.", scopeText)
+                    is CopilotSubject.MerchantSubject -> say("copilot_a_no_purchases", "No purchases %1\$s.", scopeText)
                 }
+            } else if (purchases == 1) {
+                say("copilot_a_spent_one", "You spent %1\$s %2\$s (1 purchase).", money(total), scopeText)
             } else {
-                "You spent ${money(total)}$about $range (${plural(purchases, "purchase")})."
+                say("copilot_a_spent_many", "You spent %1\$s %2\$s (%3\$s purchases).", money(total), scopeText, purchases.toString())
             }
             return CopilotAnswer(text, drill())
         }
@@ -194,11 +203,13 @@ object CopilotAnswerEngine {
         fun income(): CopilotAnswer {
             val rows = scope().filter { LedgerMath.isIncome(it) }
             val total = LedgerMath.income(rows) { value(it) }
-            val from = (query.subject as? CopilotSubject.MerchantSubject)?.let { " from ${it.label}" }.orEmpty()
+            val from = (query.subject as? CopilotSubject.MerchantSubject)?.let { say("copilot_a_scope_from", "from %1\$s %2\$s", it.label, range) } ?: range
             val text = if (rows.isEmpty()) {
-                "No money received$from $range."
+                say("copilot_a_no_income", "No money received %1\$s.", from)
+            } else if (rows.size == 1) {
+                say("copilot_a_received_one", "You received %1\$s %2\$s (1 payment in).", money(total), from)
             } else {
-                "You received ${money(total)}$from $range (${plural(rows.size, "payment")} in)."
+                say("copilot_a_received_many", "You received %1\$s %2\$s (%3\$s payments in).", money(total), from, rows.size.toString())
             }
             return CopilotAnswer(text, drill())
         }
@@ -211,10 +222,10 @@ object CopilotAnswerEngine {
                 .filterValues { it > 0.0 }
                 .toList()
                 .sortedByDescending { it.second }
-            if (totals.isEmpty()) return CopilotAnswer("No spending $range yet.")
+            if (totals.isEmpty()) return CopilotAnswer(say("copilot_a_no_spending_yet", "No spending %1\$s yet.", range))
             val grand = totals.sumOf { it.second }
-            val lines = totals.take(TOP_N).joinToString(", ") { (id, amount) ->
-                "${id?.let { byId.getValue(it).name } ?: UNCATEGORIZED} ${money(amount)} (${percent(amount / grand * 100)})"
+            val lines = totals.take(TOP_N).map { (id, amount) ->
+                say("copilot_a_item", "%1\$s %2\$s (%3\$s)", id?.let { byId.getValue(it).name } ?: uncategorized, money(amount), percent(amount / grand * 100))
             }
             val topId = totals.first().first
             // A null top is the "Uncategorized" line: rows with no category (or one that no longer exists).
@@ -227,7 +238,7 @@ object CopilotAnswerEngine {
                 to = query.window.end,
                 query = (query.subject as? CopilotSubject.MerchantSubject)?.phrase.orEmpty(),
             )
-            return CopilotAnswer("Your top categories$about ${range}: $lines.", drill)
+            return CopilotAnswer(say("copilot_a_top_categories", "Your top categories %1\$s: %2\$s.", scopeText, list(lines)), drill)
         }
 
         fun topMerchants(): CopilotAnswer {
@@ -237,26 +248,31 @@ object CopilotAnswerEngine {
                 .filterValues { it > 0.0 }
                 .toList()
                 .sortedByDescending { it.second }
-            if (totals.isEmpty()) return CopilotAnswer("No purchases with a merchant $range yet.")
-            val lines = totals.take(TOP_N).joinToString(", ") { (key, amount) ->
+            if (totals.isEmpty()) return CopilotAnswer(say("copilot_a_no_merchants", "No purchases with a merchant %1\$s yet.", range))
+            val lines = totals.take(TOP_N).map { (key, amount) ->
                 val txs = groups.getValue(key)
                 val name = txs.groupingBy { it.merchant!!.trim() }.eachCount().maxBy { it.value }.key
-                "$name ${money(amount)} (${txs.count { LedgerMath.isSpend(it) }}×)"
+                say("copilot_a_item", "%1\$s %2\$s (%3\$s)", name, money(amount), "${txs.count { LedgerMath.isSpend(it) }}×")
             }
             val top = totals.first().first
-            val where = if (query.subject is CopilotSubject.CategorySubject) about else ""
-            return CopilotAnswer("Where your money went$where ${range}: $lines.", drill(extraQuery = top))
+            val where = if (query.subject is CopilotSubject.CategorySubject) scopeText else range
+            return CopilotAnswer(say("copilot_a_top_merchants", "Where your money went %1\$s: %2\$s.", where, list(lines)), drill(extraQuery = top))
         }
 
         fun biggestExpense(): CopilotAnswer {
             val best = scope().filter { LedgerMath.isSpend(it) }
                 .mapNotNull { tx -> value(tx)?.let { tx to it } }
                 .maxByOrNull { it.second }
-                ?: return CopilotAnswer("No purchases$about $range.")
+                ?: return CopilotAnswer(say("copilot_a_no_purchases", "No purchases %1\$s.", scopeText))
             val (tx, amount) = best
             val day = Instant.ofEpochMilli(tx.timestampMillis).atZone(zone).toLocalDate()
-            val where = tx.merchant?.trim()?.takeIf { it.isNotEmpty() }?.let { " at $it" }.orEmpty()
-            val text = "Your biggest expense$about $range was ${money(amount)}$where on ${dayLabel(day, today)}."
+            val shop = tx.merchant?.trim()?.takeIf { it.isNotEmpty() }
+            val on = say.dates().short(day, today)
+            val text = if (shop != null) {
+                say("copilot_a_biggest_at", "Your biggest expense %1\$s was %2\$s at %3\$s on %4\$s.", scopeText, money(amount), shop, on)
+            } else {
+                say("copilot_a_biggest", "Your biggest expense %1\$s was %2\$s on %3\$s.", scopeText, money(amount), on)
+            }
             return CopilotAnswer(
                 text,
                 ActivityDrillDown(from = day, to = day, query = tx.merchant?.trim().orEmpty()),
@@ -264,20 +280,23 @@ object CopilotAnswerEngine {
         }
 
         fun compare(): CopilotAnswer {
-            val (prevWindow, prevLabel) = previousWindow(query.window, today, query.rangeLabel)
+            val (prevWindow, prevName) = previousWindow(query.window, today, query.rangeLabel)
+            val prevLabel = CopilotRangeText.of(prevName, say)
             val current = spendOf(scope())
             val previous = spendOf(scope(prevWindow))
             val text = when {
-                current <= 0.0 && previous <= 0.0 -> "No spending$about $range or $prevLabel."
-                previous <= 0.0 -> "You spent ${money(current)}$about $range, and nothing $prevLabel."
+                current <= 0.0 && previous <= 0.0 -> say("copilot_a_compare_none", "No spending %1\$s or %2\$s.", scopeText, prevLabel)
+                previous <= 0.0 -> say("copilot_a_compare_new", "You spent %1\$s %2\$s, and nothing %3\$s.", money(current), scopeText, prevLabel)
                 else -> {
                     val change = (current - previous) / previous * 100
-                    val how = when {
-                        kotlin.math.abs(change) < 1.0 -> "about the same as"
-                        change > 0 -> "${percent(change)} more than"
-                        else -> "${percent(-change)} less than"
+                    when {
+                        kotlin.math.abs(change) < 1.0 ->
+                            say("copilot_a_compare_same", "You spent %1\$s %2\$s, about the same as the %3\$s %4\$s.", money(current), scopeText, money(previous), prevLabel)
+                        change > 0 ->
+                            say("copilot_a_compare_more", "You spent %1\$s %2\$s, %3\$s more than the %4\$s %5\$s.", money(current), scopeText, percent(change), money(previous), prevLabel)
+                        else ->
+                            say("copilot_a_compare_less", "You spent %1\$s %2\$s, %3\$s less than the %4\$s %5\$s.", money(current), scopeText, percent(-change), money(previous), prevLabel)
                     }
-                    "You spent ${money(current)}$about $range, $how the ${money(previous)} $prevLabel."
                 }
             }
             return CopilotAnswer(text, drill())
@@ -289,20 +308,23 @@ object CopilotAnswerEngine {
             val spent = spendOf(rows)
             val lead = range.replaceFirstChar { it.titlecase(Locale.ENGLISH) }
             val text = when {
-                income <= 0.0 -> "No money received $range, so there's no savings rate yet; you spent ${money(spent)}."
+                income <= 0.0 -> say("copilot_a_rate_no_income", "No money received %1\$s, so there's no savings rate yet; you spent %2\$s.", range, money(spent))
                 spent <= income -> {
                     val kept = income - spent
-                    "$lead, you received ${money(income)} and spent ${money(spent)}: " +
-                        "you kept ${percent(kept / income * 100)} (${money(kept)})."
+                    say("copilot_a_rate_kept", "%1\$s, you received %2\$s and spent %3\$s: you kept %4\$s (%5\$s).", lead, money(income), money(spent), percent(kept / income * 100), money(kept))
                 }
-                else -> "$lead, you spent ${money(spent)}, ${money(spent - income)} more than the ${money(income)} you received."
+                else -> say("copilot_a_rate_over", "%1\$s, you spent %2\$s, %3\$s more than the %4\$s you received.", lead, money(spent), money(spent - income), money(income))
             }
             return CopilotAnswer(text, drill())
         }
 
         fun count(): CopilotAnswer {
             val n = scope().count { LedgerMath.isSpend(it) }
-            val text = if (n == 0) "No purchases$about $range." else "You made ${plural(n, "purchase")}$about $range."
+            val text = when (n) {
+                0 -> say("copilot_a_no_purchases", "No purchases %1\$s.", scopeText)
+                1 -> say("copilot_a_count_one", "You made 1 purchase %1\$s.", scopeText)
+                else -> say("copilot_a_count_many", "You made %1\$s purchases %2\$s.", n.toString(), scopeText)
+            }
             return CopilotAnswer(text, drill())
         }
 
@@ -315,18 +337,24 @@ object CopilotAnswerEngine {
             val start = if (firstDay != null && firstDay.isAfter(query.window.start)) firstDay else query.window.start
             val days = if (end.isBefore(start)) 0L else ChronoUnit.DAYS.between(start, end) + 1
             val total = spendOf(scope())
-            if (days <= 0L || total <= 0.0) return CopilotAnswer("Nothing spent$about $range yet.", drill())
+            if (days <= 0L || total <= 0.0) return CopilotAnswer(say("copilot_a_nothing_spent_yet", "Nothing spent %1\$s yet.", scopeText), drill())
             val avg = total / days
             return CopilotAnswer(
-                "You spent ${money(avg)} a day on average$about $range (${money(total)} over ${plural(days.toInt(), "day")}).",
+                if (days == 1L) {
+                    say("copilot_a_average_one", "You spent %1\$s a day on average %2\$s (%3\$s over 1 day).", money(avg), scopeText, money(total))
+                } else {
+                    say("copilot_a_average_many", "You spent %1\$s a day on average %2\$s (%3\$s over %4\$s days).", money(avg), scopeText, money(total), days.toString())
+                },
                 drill(),
             )
         }
 
         fun unconvertedNote(): String? {
             if (missing.isEmpty()) return null
-            val parts = missing.entries.joinToString(" and ") { (code, n) -> plural(n, "$code transaction") }
-            return "Not counted: $parts (no exchange rate yet)."
+            val parts = missing.entries.map { (code, n) ->
+                if (n == 1) say("copilot_a_missing_one", "1 %1\$s transaction", code) else say("copilot_a_missing_many", "%1\$s %2\$s transactions", n.toString(), code)
+            }.reduce { a, b -> say("list_and", "%1\$s and %2\$s", a, b) }
+            return say("copilot_a_not_counted", "Not counted: %1\$s (no exchange rate yet).", parts)
         }
     }
 
@@ -340,16 +368,8 @@ object CopilotAnswerEngine {
 
     private fun percent(value: Double): String = String.format(Locale.US, "%.0f%%", value)
 
-    private fun plural(n: Int, noun: String): String = if (n == 1) "1 $noun" else "$n ${noun}s"
-
     private fun monthName(day: LocalDate, today: LocalDate): String {
         val name = day.month.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
         return if (day.year == today.year) name else "$name ${day.year}"
     }
-
-    private val DAY_SAME_YEAR = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
-    private val DAY_OTHER_YEAR = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
-
-    private fun dayLabel(day: LocalDate, today: LocalDate): String =
-        (if (day.year == today.year) DAY_SAME_YEAR else DAY_OTHER_YEAR).format(day)
 }

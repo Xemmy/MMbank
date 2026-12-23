@@ -42,6 +42,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.time.Instant
@@ -306,11 +307,13 @@ private fun CardLine(summary: CardSummary, hidden: Boolean) {
 @Composable
 private fun RoutingCard(routing: CategoryRouting, text: String, suggested: BigDecimal?, hidden: Boolean, onChange: (String) -> Unit) {
     val category = routing.category
+    val say = rememberSay()
+    val label = say("cashback_cat_" + category.key, category.label)
     MMCard(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(category.label, style = MaterialTheme.typography.bodyMedium)
-                Text(category.examples, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
+                Text(label, style = MaterialTheme.typography.bodyMedium)
+                Text(say("cashback_cat_" + category.key + "_about", category.examples), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
             }
             OutlinedTextField(
                 value = text,
@@ -324,7 +327,7 @@ private fun RoutingCard(routing: CategoryRouting, text: String, suggested: BigDe
                 textStyle = MaterialTheme.typography.bodyMedium,
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.width(112.dp).semantics { contentDescription = category.label },
+                modifier = Modifier.width(112.dp).semantics { contentDescription = label },
             )
         }
         val card = routing.card

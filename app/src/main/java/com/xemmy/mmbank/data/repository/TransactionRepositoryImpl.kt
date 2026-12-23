@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.data.repository
 
+import com.xemmy.mmbank.domain.account.BalanceNeutralFiling
 import com.xemmy.mmbank.domain.intelligence.MerchantAliases
 import androidx.room.withTransaction
 import com.xemmy.mmbank.data.local.AppDatabase
@@ -89,7 +90,7 @@ class TransactionRepositoryImpl(
      */
     private val ledgerFx: Flow<LedgerFx>? = null,
     /** Told when filing old rows left a corrected balance where it was; see [AccountChangeRecorder]. */
-    onBalanceKept: (String) -> Unit = {},
+    onBalanceKept: (List<BalanceNeutralFiling.Kept>, Map<Long, String>) -> Unit = { _, _ -> },
 ) : TransactionRepository, LedgerRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)

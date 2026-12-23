@@ -180,7 +180,7 @@ internal fun QuickAddAccountSheet(
         )
         is QuickAddPlan.Choose -> DuplicateAccountDialog(
             title = stringResource(R.string.accounts_which_one_is_it),
-            lines = listOf(stringResource(R.string.accounts_several_accounts_match_the_you_typed, p.matchedOn.label)),
+            lines = listOf(stringResource(R.string.accounts_several_accounts_match_the_you_typed, p.matchedOn.label(rememberSay()))),
             actions = p.accounts.map { account ->
                 DuplicateAction(stringResource(R.string.accounts_update, account.name), primary = true) {
                     val entered = if (input.balance.isBlank()) null else parseMoneyInput(input.balance)

@@ -6,6 +6,7 @@ import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.ReportedBalanceKind
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.ui.util.Say
 import java.math.BigDecimal
 
 /**
@@ -124,16 +125,16 @@ object DriftWindow {
         hidden: Boolean,
         money: (BigDecimal, String) -> String,
         date: (Long) -> String,
+        say: Say = Say.English,
     ): String {
         val sign = if (hidden) "" else if (window.drift.signum() < 0) "−" else "+"
         val amount = sign + money(window.drift.abs(), window.currencyCode)
-        val whenText = if (window.fromMillis == null) {
-            "was there from the first bank balance (${date(window.toMillis)})"
+        val tx = if (summary.transactionCount == 1) say("drift_tx_one", "1 transaction") else say("drift_tx_many", "%1\$s transactions", summary.transactionCount.toString())
+        val ch = if (summary.changeCount == 1) say("drift_change_one", "1 change") else say("drift_change_many", "%1\$s changes", summary.changeCount.toString())
+        return if (window.fromMillis == null) {
+            say("drift_since_first_one", "A difference of %1\$s was there from the first bank balance (%2\$s): %3\$s in that time, %4\$s made since.", amount, date(window.toMillis), tx, ch)
         } else {
-            "appeared between ${date(window.fromMillis)} and ${date(window.toMillis)}"
+            say("drift_between", "A difference of %1\$s appeared between %2\$s and %3\$s: %4\$s in that time, %5\$s made since.", amount, date(window.fromMillis), date(window.toMillis), tx, ch)
         }
-        val tx = if (summary.transactionCount == 1) "1 transaction" else "${summary.transactionCount} transactions"
-        val ch = if (summary.changeCount == 1) "1 change" else "${summary.changeCount} changes"
-        return "A difference of $amount $whenText: $tx in that time, $ch made since."
     }
 }

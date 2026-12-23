@@ -242,6 +242,17 @@ class BalanceNeutralFilingTest {
     }
 
     @Test
+    fun `a stored summary is worded again in the app language, other text is not`() {
+        val other = object : com.xemmy.mmbank.ui.util.Say {
+            override fun invoke(key: String, english: String, vararg args: Any?) = "$key ${args.joinToString()}".trim()
+        }
+        assertEquals("filing_summary_many 12", BalanceNeutralFiling.summaryIn(BalanceNeutralFiling.summary(12), other))
+        assertEquals("filing_summary_one", BalanceNeutralFiling.summaryIn(BalanceNeutralFiling.summary(1), other))
+        assertEquals("12 coffees", BalanceNeutralFiling.summaryIn("12 coffees", other))
+        assertEquals(null, BalanceNeutralFiling.summaryIn(null, other))
+    }
+
+    @Test
     fun `the notice names the one account whose balance was kept`() {
         val kept = listOf(BalanceNeutralFiling.Kept(1, BigDecimal.ZERO, BigDecimal.TEN, rowCount = 12))
         assertEquals(

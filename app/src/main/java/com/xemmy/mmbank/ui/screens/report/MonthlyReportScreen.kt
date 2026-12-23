@@ -331,7 +331,7 @@ fun MonthlyReportScreen(
                         SectionCard(stringResource(R.string.monthly_report_where_it_went)) {
                             report.topCategories.forEach { line ->
                                 AmountRow(
-                                    joinText(listOf(line.name, shareLabel((line.shareOfSpend * 100).roundToInt(), line.amount.toDouble()))),
+                                    joinText(listOf(if (line.name == "Uncategorized") stringResource(R.string.transaction_detail_uncategorized) else line.name, shareLabel((line.shareOfSpend * 100).roundToInt(), line.amount.toDouble()))),
                                     line.amount,
                                     report.currency,
                                 )

@@ -31,13 +31,11 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
+import com.xemmy.mmbank.ui.screens.accounts.accountTypeLabel
 import com.xemmy.mmbank.ui.screens.dashboard.AccountRow
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
-
-/** "CREDIT_CARD" -> "Credit card". */
-private fun Account.typeLabel(): String =
-    type.name.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
 
 /**
  * Account settings modal (an [AlertDialog], not a `ModalBottomSheet` -- see
@@ -138,7 +136,7 @@ private fun ManageAccountRow(
                     )
                 }
                 Text(
-                    row.account.typeLabel(),
+                    accountTypeLabel(row.account.type, rememberSay()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

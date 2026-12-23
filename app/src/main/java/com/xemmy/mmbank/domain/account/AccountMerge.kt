@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.account
 
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.ui.util.Say
 
 /**
  * Folds a freshly typed or pasted [Account] into one that already exists
@@ -83,7 +84,7 @@ object AccountMerge {
         val have = endingsOf(merged.cardEndings)
         val added = extraEndings.filter { new -> have.none { sameNumber(it, new) } }.distinct()
         if (added.isNotEmpty()) {
-            filled += "card ending ${added.joinToString(", ") { "••$it" }}"
+            filled += "$CARD_ENDING${added.joinToString(", ") { "••$it" }}"
             merged = merged.copy(cardEndings = (have + added).joinToString(", "))
         }
         // A number that now lives in the card endings is another card, not a conflict.
@@ -93,6 +94,26 @@ object AccountMerge {
         }
 
         return Result(merged, filled, conflicts)
+    }
+
+    private const val CARD_ENDING = "card ending "
+
+    /** The name of a field in [Result.filled] or [Conflict.field], in the app language. */
+    fun fieldName(field: String, say: Say = Say.English): String = when (field) {
+        "bank name" -> say("merge_field_bank_name", "bank name")
+        "account title" -> say("merge_field_account_title", "account title")
+        "account number" -> say("merge_field_account_number", "account number")
+        "IBAN" -> say("merge_field_iban", "IBAN")
+        "SWIFT" -> say("merge_field_swift", "SWIFT")
+        "notes" -> say("merge_field_notes", "notes")
+        "type" -> say("merge_field_type", "type")
+        "currency" -> say("merge_field_currency", "currency")
+        else ->
+            if (field.startsWith(CARD_ENDING)) {
+                say("merge_field_card_ending", "card ending %1\$s", field.removePrefix(CARD_ENDING))
+            } else {
+                field
+            }
     }
 
     private const val MIN_DIGITS = AccountNumberMatcher.MIN_DIGITS

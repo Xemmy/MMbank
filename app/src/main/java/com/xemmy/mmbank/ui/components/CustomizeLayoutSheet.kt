@@ -28,6 +28,7 @@ import com.xemmy.mmbank.domain.layout.ScreenLayout
 import com.xemmy.mmbank.domain.layout.SectionSpec
 import com.xemmy.mmbank.ui.designsystem.ReorderHandle
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
 /**
@@ -73,7 +74,7 @@ fun CustomizeLayoutSheet(
                         ) {
                             ReorderHandle(onMove = { onMove(id, it) }, onDragStateChange = { lifted = it })
                             Column(Modifier.weight(1f).alpha(if (shown) 1f else 0.5f)) {
-                                Text(spec.label, style = MaterialTheme.typography.titleMedium)
+                                Text(spec.name(rememberSay()), style = MaterialTheme.typography.titleMedium)
                                 if (!spec.removable) {
                                     Text(
                                         stringResource(R.string.layout_always_shown),

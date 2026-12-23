@@ -7,7 +7,6 @@ import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.ui.util.sourceLabelRes
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.cardDueWhen
@@ -500,7 +499,7 @@ private fun CaptureHealthBanner(
             CaptureHealthEvaluator.State.DISCONNECTED -> stringResource(R.string.home_capture_may_have_stopped)
             else -> stringResource(R.string.home_unusually_quiet)
         },
-        body = health.message,
+        body = health.message(rememberSay()),
         modifier = Modifier.fillMaxWidth(),
         actions = {
             if (health.state != CaptureHealthEvaluator.State.NO_ACCESS) {
@@ -532,10 +531,10 @@ private fun OnboardingCard(
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(if (step.done) "✓" else "○", style = MaterialTheme.typography.bodyMedium)
                     Column(Modifier.weight(1f)) {
-                        Text(step.title, style = MaterialTheme.typography.bodyMedium)
+                        Text(OnboardingChecklist.title(step.id, rememberSay()), style = MaterialTheme.typography.bodyMedium)
                         if (!step.done && step.id == checklist.next?.id) {
                             Text(
-                                step.detail,
+                                OnboardingChecklist.detail(step.id, rememberSay()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

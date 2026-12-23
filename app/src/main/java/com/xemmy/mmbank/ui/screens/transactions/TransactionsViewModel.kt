@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.xemmy.mmbank.ui.screens.review.shopTypeLabel
 import java.time.LocalDate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -590,7 +591,9 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         if (SpendKindResolver.isUncategorizedBucket(category)) return null
         val type = MerchantDirectoryMatcher.match(tx.merchant, tx.rawMessage)
             ?.takeIf { it.confidence != DirectoryConfidence.LOW }?.type
-        return MerchantTypeRules.detailOffer(type, category.id, category.name, container.preferences.merchantTypeRules)
+        return MerchantTypeRules.detailOffer(type, category.id, category.name, container.preferences.merchantTypeRules, container.say) {
+            shopTypeLabel(it, container.say)
+        }
     }
 
     /** The detail sheet's "Matched to …" line: the Pay Later payment this row settled, or the plan it was split into. */
@@ -599,6 +602,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             tx.id,
             container.payLaterRepository.observePlans().first(),
             container.payLaterRepository.observeInstallments().first(),
+            container.say,
         )
     }.getOrNull()
 

@@ -2,6 +2,7 @@ package com.xemmy.mmbank.domain.intelligence.copilot
 
 import com.xemmy.mmbank.domain.advice.AffordCheck
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.util.Say
 import java.time.LocalDate
 
 /** How the Copilot should handle one question. */
@@ -46,12 +47,8 @@ object CopilotResponder {
         )
     }
 
-    fun helpText(aiConfigured: Boolean): String = buildString {
-        append("I didn't catch that. On this phone I can answer things like: ")
-        append("how much you spent (on a category, at a merchant), what you received, ")
-        append("your top categories or merchants, your biggest expense, how a period compares with the one before, ")
-        append("your savings rate, how many purchases, your daily average, or whether you can afford an amount (\"can I afford 5000?\"), ")
-        append("for today, this or last week, month or year, a month like \"October\", or \"the last 30 days\".")
-        if (!aiConfigured) append(" Set up AI in Settings > Local AI parsing for open-ended questions.")
+    fun helpText(aiConfigured: Boolean, say: Say = Say.English): String {
+        val help = say("copilot_help", "I didn't catch that. On this phone I can answer things like: how much you spent (on a category, at a merchant), what you received, your top categories or merchants, your biggest expense, how a period compares with the one before, your savings rate, how many purchases, your daily average, or whether you can afford an amount (\"can I afford 5000?\"), for today, this or last week, month or year, a month like \"October\", or \"the last 30 days\".")
+        return if (aiConfigured) help else help + " " + say("copilot_help_ai", "Set up AI in Settings > Local AI parsing for open-ended questions.")
     }
 }

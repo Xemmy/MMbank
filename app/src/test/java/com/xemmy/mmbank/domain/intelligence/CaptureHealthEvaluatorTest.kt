@@ -119,8 +119,8 @@ class CaptureHealthEvaluatorTest {
     @Test
     fun `battery hint only when not exempt`() {
         val quiet = daily(sinceLast = 5 * day)
-        assertTrue(eval(inputs(captured = quiet, battery = false)).message.contains("battery"))
-        assertFalse(eval(inputs(captured = quiet, battery = true)).message.contains("battery"))
+        assertTrue(eval(inputs(captured = quiet, battery = false)).message().contains("battery"))
+        assertFalse(eval(inputs(captured = quiet, battery = true)).message().contains("battery"))
     }
 
     @Test

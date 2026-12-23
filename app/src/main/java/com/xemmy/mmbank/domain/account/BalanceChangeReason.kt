@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.account
 
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.ui.util.Say
 
 /**
  * Why the user corrected a balance by hand. Stored (by [name]) on the change
@@ -17,13 +18,16 @@ enum class BalanceChangeReason(val label: String) {
     OTHER("Other"),
     ;
 
+    /** Its name in the app's language. */
+    fun label(say: Say): String = say("balance_reason_" + name.lowercase(), label)
+
     companion object {
         /** Null for blank or unknown names (e.g. an entry written before reasons existed). */
         fun parse(name: String?): BalanceChangeReason? = entries.firstOrNull { it.name == name }
 
         /** What to show for a stored reason: its label, or the raw text if it isn't one of ours. */
-        fun labelFor(stored: String?): String? =
-            parse(stored)?.label ?: stored?.trim()?.takeIf { it.isNotEmpty() }
+        fun labelFor(stored: String?, say: Say = Say.English): String? =
+            parse(stored)?.label(say) ?: stored?.trim()?.takeIf { it.isNotEmpty() }
 
         /** The reason recorded when a balance is set through quick add, where no dialog asks for one. */
         fun forQuickAdd(type: AccountType): BalanceChangeReason = when (type) {

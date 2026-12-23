@@ -549,6 +549,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 RetentionPreview.describe(
                     RetentionPreview.summarize(plan, rows),
                     RetentionPreview.BackupContext(RetentionBackupGate.status(last, now), last, now),
+                    container.say,
                 )
             }.getOrNull()
         }

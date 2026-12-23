@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.advice
 
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.adviceWording
 import com.xemmy.mmbank.R
@@ -142,7 +143,7 @@ fun MonthlyCloseScreen(
                 )
             }
             items(state.steps, key = { it.kind.name }) { step ->
-                val line = DataHealthText.step(step)
+                val line = DataHealthText.step(step, rememberSay())
                 MMCard(tone = if (step.done) null else MMTone.WARNING) {
                     Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.xs)) {
                         Text(

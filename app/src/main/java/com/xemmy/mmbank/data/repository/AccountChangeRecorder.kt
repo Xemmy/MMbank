@@ -23,8 +23,8 @@ import com.xemmy.mmbank.domain.model.Transaction
 internal class AccountChangeRecorder(
     private val database: AppDatabase,
     private val clock: () -> Long = System::currentTimeMillis,
-    /** Told, in plain words, when a filing left a balance where it was (see [keepBalances]). */
-    private val onBalanceKept: (String) -> Unit = {},
+    /** Told when a filing left a balance where it was (see [keepBalances]), with the accounts' names. */
+    private val onBalanceKept: (List<BalanceNeutralFiling.Kept>, Map<Long, String>) -> Unit = { _, _ -> },
 ) {
 
     suspend fun record(changes: List<AccountChange>) {
@@ -72,7 +72,7 @@ internal class AccountChangeRecorder(
         shifted.forEach { accountDao.setOpeningBalance(it.accountId, it.newOpeningBalance) }
         record(shifted.map { AccountChangeDiff.historyFiled(accounts.getValue(it.accountId), it, now) })
 
-        BalanceNeutralFiling.notice(kept) { accounts[it]?.name }?.let(onBalanceKept)
+        if (kept.isNotEmpty()) onBalanceKept(kept, accounts.mapValues { it.value.name })
     }
 
     suspend fun recordDeletes(rows: List<Transaction>, source: AccountChangeSource = AccountChangeSource.USER) {

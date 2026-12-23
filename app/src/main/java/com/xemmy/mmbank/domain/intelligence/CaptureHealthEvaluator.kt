@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.ui.util.Say
+
 /**
  * Notices when capture has stopped. MMbank fails silently: an OEM battery
  * manager revokes or kills the notification listener, and transactions just
@@ -44,8 +46,21 @@ object CaptureHealthEvaluator {
         val quietDays: Int? = null,
         /** False when healthy or snoozed. */
         val showBanner: Boolean,
-        val message: String,
-    )
+        /** Battery optimisation is on, which often is what stops capture. */
+        val batteryHint: Boolean = false,
+    ) {
+        fun message(say: Say = Say.English): String {
+            val text = when (state) {
+                State.NO_ACCESS -> say("capture_no_access", "MMbank can't see bank notifications or SMS. Turn on notification access or the SMS permission.")
+                State.DISCONNECTED ->
+                    say("capture_disconnected", "Notification capture seems to have stopped. Android may have disconnected MMbank: open notification access and switch MMbank off and on again.")
+                State.QUIET ->
+                    say("capture_quiet", "No bank messages captured for %1\$s days, longer than usual. If you've been spending, capture may have stopped.", (quietDays ?: 0).toString())
+                State.HEALTHY -> say("capture_working", "Capture is working.")
+            }
+            return if (!batteryHint) text else text + " " + say("capture_battery_hint", "Exempting MMbank from battery optimisation helps keep it running.")
+        }
+    }
 
     const val MIN_CAPTURES = 5
     const val HISTORY_DAYS = 90L
@@ -62,19 +77,15 @@ object CaptureHealthEvaluator {
             return Health(
                 State.NO_ACCESS,
                 showBanner = true,
-                message = "MMbank can't see bank notifications or SMS. " +
-                    "Turn on notification access or the SMS permission.",
             )
         }
         val snoozed = i.now < i.snoozedUntil
-        val batteryHint = if (i.batteryExempt) "" else " Exempting MMbank from battery optimisation helps keep it running."
 
         if (i.notificationAccess && listenerLooksDown(i)) {
             return Health(
                 State.DISCONNECTED,
                 showBanner = !snoozed,
-                message = "Notification capture seems to have stopped. Android may have disconnected MMbank: " +
-                    "open notification access and switch MMbank off and on again.$batteryHint",
+                batteryHint = !i.batteryExempt,
             )
         }
 
@@ -83,11 +94,10 @@ object CaptureHealthEvaluator {
                 State.QUIET,
                 quietDays = days,
                 showBanner = !snoozed,
-                message = "No bank messages captured for $days days, longer than usual. " +
-                    "If you've been spending, capture may have stopped.$batteryHint",
+                batteryHint = !i.batteryExempt,
             )
         }
-        return Health(State.HEALTHY, showBanner = false, message = "Capture is working.")
+        return Health(State.HEALTHY, showBanner = false)
     }
 
     private fun listenerLooksDown(i: Inputs): Boolean {

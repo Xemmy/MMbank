@@ -6388,3 +6388,22 @@ Tests:
 Not covered by CI:
 - The "discard changes?" question and the delete question in the rule editor, by hand on a phone.
 - Tab names at Android's largest text size on a real narrow phone.
+
+CI: runs 51320483851 (push) and 51320492564 (pull request) green; dev APK published.
+
+## 0.192.0 — Text worded outside the screens, in both languages (Part L11, second half)
+
+**What changed: Arabic**
+- The Copilot answers in Arabic: spending, income, top categories and shops, comparisons, savings rate, averages and "can I afford". It still understands questions written in English only, and its help text says so.
+- Data health, Monthly close, the integrity check, account history and the balance notices.
+- Home's first steps and the "Capture is off" banner, the names in Customize Home and Insights, and the net worth ranges.
+- "Why isn't it detected?" on Subscriptions, the matching of a new account with an existing one, account types everywhere, debt plan lengths, the retention preview, the Rewards spending kinds, the export choices and quick add's messages.
+- The hint on the Copilot page names the AI settings page as Settings does.
+- English wording is unchanged, apart from a comma instead of a dash in one first-run step.
+
+Tests:
+- `CopilotRangeTextTest` (every period the parser and the comparison can name is worded), `BalanceNeutralFilingTest` (a stored summary is worded again), and the existing English tests of each helper. `StringResourcesTest` now checks every `say(…)` in the whole app, and the names built from section, balance-reason, payment-kind, Rewards and never-a-subscription lists.
+- In the scratch harness: 13 pages looked at in Arabic, and the Copilot asked twelve questions in an Arabic app.
+
+Not covered by CI:
+- How the Arabic reads to a native reader, above all the longer Copilot answers.

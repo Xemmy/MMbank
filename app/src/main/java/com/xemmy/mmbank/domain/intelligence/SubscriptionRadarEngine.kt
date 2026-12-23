@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
+import com.xemmy.mmbank.ui.util.Say
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
@@ -126,9 +127,9 @@ object SubscriptionRadarEngine {
     }
 
     /** Why a merchant can never be a subscription (user's choice or built-in list), else null. */
-    private fun blockedReason(key: String, merchant: String?, never: Set<String>): String? = when {
-        key in never -> "You marked this as not a subscription"
-        else -> NeverSubscription.reasonFor(merchant)
+    private fun blockedReason(key: String, merchant: String?, never: Set<String>, say: Say = Say.English): String? = when {
+        key in never -> say("verdict_marked_not", "You marked this as not a subscription")
+        else -> NeverSubscription.reasonFor(merchant, say)
     }
 
     private fun groups(transactions: List<Transaction>): Map<Pair<String, String>, List<Transaction>> =
@@ -281,11 +282,12 @@ object SubscriptionRadarEngine {
         zone: ZoneId = ZoneId.systemDefault(),
         never: Set<String> = emptySet(),
         nowMillis: Long? = null,
+        say: Say = Say.English,
     ): List<Verdict> {
         val verdicts = mutableListOf<Verdict>()
         for ((key, group) in groups(transactions)) {
             val sorted = group.sortedBy { it.timestampMillis }
-            val blocked = blockedReason(key.first, sorted.last().merchant, never)
+            val blocked = blockedReason(key.first, sorted.last().merchant, never, say)
             if (blocked != null) {
                 if (sorted.size >= 2) {
                     verdicts += Verdict(
@@ -312,7 +314,7 @@ object SubscriptionRadarEngine {
                     currencyCode = sorted.last().currencyCode.uppercase(),
                     amount = (averageOf(sorted) ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP),
                     charges = sorted.size,
-                    outcome = Outcome.Rejected(Reason.PRICE_VARIES, "amounts differ by up to ${maxDeviation.toInt()}%"),
+                    outcome = Outcome.Rejected(Reason.PRICE_VARIES, say("verdict_amounts", "amounts differ by up to %1\$s", "${maxDeviation.toInt()}%")),
                 )
             }
             for (cluster in clusters) {
@@ -323,20 +325,20 @@ object SubscriptionRadarEngine {
                     nowMillis != null && series.isNotEmpty() && series.all { hasStopped(it.subscription, nowMillis, zone) } ->
                         Outcome.Rejected(
                             Reason.STOPPED,
-                            "no charge for ${(nowMillis - series.maxOf { it.subscription.lastSeenMillis }) / DAY_MILLIS} days",
+                            say("verdict_stopped_days", "no charge for %1\$s days", ((nowMillis - series.maxOf { it.subscription.lastSeenMillis }) / DAY_MILLIS).toString()),
                         )
                     active.any { f -> cluster.any { tx -> f.charges.any { it === tx } } } -> Outcome.Detected
                     possible.firstOrNull { f -> cluster.any { tx -> f.charges.any { it === tx } } } != null ->
                         Outcome.Possible(possible.first { f -> cluster.any { tx -> f.charges.any { it === tx } } }.subscription.confidence)
                     groupRegular && clusters.size > 1 && maxDeviation > AMOUNT_VARIANCE_THRESHOLD * 100 ->
-                        Outcome.Rejected(Reason.PRICE_VARIES, "amounts differ by up to ${maxDeviation.toInt()}%")
+                        Outcome.Rejected(Reason.PRICE_VARIES, say("verdict_amounts", "amounts differ by up to %1\$s", "${maxDeviation.toInt()}%"))
                     cluster.size < neededFor(cluster) ->
-                        Outcome.Rejected(Reason.TOO_FEW, "${cluster.size} of ${neededFor(cluster)} charges needed")
+                        Outcome.Rejected(Reason.TOO_FEW, say("verdict_needed", "%1\$s of %2\$s charges needed", cluster.size.toString(), neededFor(cluster).toString()))
                     !gapsFitACadence(cluster) ->
-                        Outcome.Rejected(Reason.IRREGULAR_GAPS, "gaps of ${gapDays(cluster).joinToString(", ")} days")
+                        Outcome.Rejected(Reason.IRREGULAR_GAPS, say("verdict_gaps", "gaps of %1\$s days", gapDays(cluster).joinToString(", ")))
                     sorted.size > cluster.size ->
-                        Outcome.Rejected(Reason.MIXED_WITH_OTHER_PURCHASES, "${sorted.size - cluster.size} other purchases at this merchant")
-                    else -> Outcome.Rejected(Reason.IRREGULAR_GAPS, "gaps of ${gapDays(cluster).joinToString(", ")} days")
+                        Outcome.Rejected(Reason.MIXED_WITH_OTHER_PURCHASES, say("verdict_others", "%1\$s other purchases at this merchant", (sorted.size - cluster.size).toString()))
+                    else -> Outcome.Rejected(Reason.IRREGULAR_GAPS, say("verdict_gaps", "gaps of %1\$s days", gapDays(cluster).joinToString(", ")))
                 }
                 verdicts += Verdict(
                     merchant = cluster.last().merchant!!.trim(),

@@ -174,7 +174,7 @@ class AccountTimelineTest {
         val item = r.items.single() as AccountTimeline.ChangeItem
         assertEquals(3, item.count)
         assertEquals(BigDecimal("-300"), item.delta)
-        assertEquals("3 transactions moved in from No account", item.line.headline)
+        assertEquals("3 transactions moved in from No account", AccountChangeWording.line(item.change, item.count).headline)
     }
 
     @Test
@@ -205,7 +205,7 @@ class AccountTimelineTest {
         val item = r.items.single() as AccountTimeline.ChangeItem
         assertEquals(2, item.count)
         assertEquals(BigDecimal("30"), item.delta)
-        assertEquals("2 transactions deleted", item.line.headline)
+        assertEquals("2 transactions deleted", AccountChangeWording.line(item.change, item.count).headline)
     }
 
     @Test

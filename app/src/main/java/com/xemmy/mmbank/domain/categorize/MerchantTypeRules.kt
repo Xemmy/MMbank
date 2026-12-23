@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.domain.categorize
 
+import com.xemmy.mmbank.ui.util.Say
+
 /**
  * "Always file this kind of shop under this category", plus the counting that offers one.
  *
@@ -26,10 +28,17 @@ object MerchantTypeRules {
      * ([type]) and that sits in a real category. Null when the shop's type is unknown, the row has
      * no usable category, or [rulesStored] already files that type there.
      */
-    fun detailOffer(type: MerchantType?, categoryId: Long?, categoryName: String?, rulesStored: String): DetailOffer? {
+    fun detailOffer(
+        type: MerchantType?,
+        categoryId: Long?,
+        categoryName: String?,
+        rulesStored: String,
+        say: Say = Say.English,
+        nameOf: (MerchantType) -> String = ::typeLabel,
+    ): DetailOffer? {
         if (type == null || categoryId == null || categoryName.isNullOrBlank()) return null
         if (parseRules(rulesStored)[type] == categoryId) return null
-        return DetailOffer(type, categoryId, "Always file ${typeLabel(type).lowercase()} shops under $categoryName")
+        return DetailOffer(type, categoryId, say("type_rule_always", "Always file %1\$s shops under %2\$s", nameOf(type).lowercase(), categoryName))
     }
 
     /** "Fast food", "Taxi ride": the type's name as a phrase. */

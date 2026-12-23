@@ -7,6 +7,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.MerchantCategorizer
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.Digits
 import java.math.BigDecimal
 
@@ -40,14 +41,15 @@ object QuickAdd {
         accounts: List<Account>,
         nowMillis: Long,
         fallbackAccountId: Long? = null,
+        say: Say = Say.English,
     ): Result {
         val amount = parseAmount(amountText)
-            ?: return Result.Invalid("Enter an amount, like 12.50")
-        if (amount.signum() <= 0) return Result.Invalid("The amount must be more than zero")
-        if (amount.scale() > 2) return Result.Invalid("Use at most 2 decimals")
-        if (amount > BigDecimal(MAX_AMOUNT)) return Result.Invalid("That amount is too large")
+            ?: return Result.Invalid(say("quickadd_need_amount", "Enter an amount, like 12.50"))
+        if (amount.signum() <= 0) return Result.Invalid(say("quickadd_zero", "The amount must be more than zero"))
+        if (amount.scale() > 2) return Result.Invalid(say("quickadd_decimals", "Use at most 2 decimals"))
+        if (amount > BigDecimal(MAX_AMOUNT)) return Result.Invalid(say("quickadd_too_large", "That amount is too large"))
 
-        val code = currency.trim().uppercase().ifEmpty { return Result.Invalid("No currency is set") }
+        val code = currency.trim().uppercase().ifEmpty { return Result.Invalid(say("quickadd_no_currency", "No currency is set")) }
         val merchant = merchantText.trim().take(MAX_MERCHANT_CHARS).takeIf { it.isNotBlank() }
         val cash = accounts.filter { it.type == AccountType.CASH && !it.archived }
         val account = cash.firstOrNull { it.currencyCode.equals(code, ignoreCase = true) } ?: cash.firstOrNull()

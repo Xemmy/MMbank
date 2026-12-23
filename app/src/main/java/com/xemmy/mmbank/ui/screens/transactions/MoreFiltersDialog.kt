@@ -211,7 +211,10 @@ internal fun MoreFiltersDialog(
                             FilterBarChip(
                                 selected = f.analyticsStatus == status,
                                 onClick = { onAnalyticsStatus(status) },
-                                label = status.label,
+                                label = when (status) {
+                                    AnalyticsStatusFilter.INCLUDED_ONLY -> stringResource(R.string.filter_included_only)
+                                    AnalyticsStatusFilter.EXCLUDED_ONLY -> stringResource(R.string.filter_excluded_only)
+                                },
                             )
                         }
                     }

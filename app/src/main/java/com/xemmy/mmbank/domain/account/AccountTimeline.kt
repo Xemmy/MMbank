@@ -80,7 +80,6 @@ object AccountTimeline {
         val count: Int,
         /** Total balance effect when it was made; null when none can be stated. */
         val delta: BigDecimal?,
-        val line: AccountChangeWording.Line,
     ) : Item {
         override val timestampMillis: Long get() = change.timestampMillis
         override val key: String get() = "c${change.id}"
@@ -175,7 +174,6 @@ object AccountTimeline {
                 change = head,
                 count = run.size,
                 delta = if (deltas.isEmpty()) null else deltas.fold(BigDecimal.ZERO) { acc, d -> acc + d },
-                line = AccountChangeWording.line(head, run.size),
             )
             i = j
         }

@@ -2,6 +2,7 @@ package com.xemmy.mmbank.domain.advice
 
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.ui.util.Say
 
 /** One check on the Data-health page. */
 enum class HealthKind {
@@ -98,82 +99,118 @@ object DataHealthText {
 
     data class Line(val title: String, val body: String)
 
-    private fun rows(n: Int) = if (n == 1) "1 transaction" else "$n transactions"
-    private fun pairs(n: Int) = if (n == 1) "1 payment" else "$n payments"
-
-    fun item(item: HealthItem): Line = when (item.kind) {
-        HealthKind.CAPTURE -> if (item.ok) {
-            Line("Bank messages are arriving", "Notification access, SMS and battery settings look right.")
-        } else {
-            Line("Bank messages may have stopped arriving", "Check notification access, SMS permission and battery settings, or new spending will be missed.")
-        }
-        HealthKind.NO_ACCOUNT -> if (item.ok) {
-            Line("Every transaction has an account", "All balances include everything captured.")
-        } else {
-            Line("${rows(item.count)} in no account", "Money in no account is in no balance. Pick the account each one came from.")
-        }
-        HealthKind.TO_REVIEW -> if (item.ok) {
-            Line("Nothing waiting for a category", "Every spending row is filed.")
-        } else {
-            Line("${rows(item.count)} to review", "Rows with no category, or a suggestion waiting for your yes, skew needs, wants and budgets.")
-        }
-        HealthKind.CAPTURE_DUPLICATES -> if (item.ok) {
-            Line("No payments recorded twice", "Each payment was saved once.")
-        } else {
-            Line("${pairs(item.count)} may be recorded twice", "The same payment arrived by SMS and by notification. Merge each pair on Activity.")
-        }
-        HealthKind.BILL_DUPLICATES -> if (item.ok) {
-            Line("No doubled bill payments", "Bank deductions and provider receipts are merged.")
-        } else {
-            Line("${pairs(item.count)} to bills recorded twice", "The bank's message and the provider's receipt were saved separately. Merge them on Bills.")
-        }
-        HealthKind.INTEGRITY -> if (item.ok) {
-            Line("Balances match your bank", "The integrity check found nothing to fix.")
-        } else {
-            Line(if (item.count == 1) "1 balance issue" else "${item.count} balance issues", "Your books differ from what the bank last reported, or a transfer is missing its other half.")
-        }
-        HealthKind.UNCONVERTED -> if (item.ok) {
-            Line("Every amount converts to your currency", "Exchange rates are available for every currency you use.")
-        } else {
-            Line("${rows(item.count)} with no exchange rate", "They are left out of totals until a rate is available. Refresh rates in Currency & preferences.")
-        }
-        HealthKind.BACKUP -> when {
-            item.ok -> Line("Backed up ${days(item.count)}", "Your history is safe in an encrypted backup.")
-            item.count < 0 -> Line("Never backed up", "An encrypted backup protects your history if the phone is lost or reset.")
-            else -> Line("Last backup ${days(item.count)}", "Back up again; a backup older than ${DataConfidence.STALE_BACKUP_DAYS} days misses a month of history.")
+    fun item(item: HealthItem, say: Say = Say.English): Line {
+        val one = item.count == 1
+        val n = item.count.toString()
+        return when (item.kind) {
+            HealthKind.CAPTURE -> if (item.ok) {
+                Line(say("dhealth_capture_ok", "Bank messages are arriving"), say("dhealth_capture_ok_body", "Notification access, SMS and battery settings look right."))
+            } else {
+                Line(say("dhealth_capture", "Bank messages may have stopped arriving"), say("dhealth_capture_body", "Check notification access, SMS permission and battery settings, or new spending will be missed."))
+            }
+            HealthKind.NO_ACCOUNT -> if (item.ok) {
+                Line(say("dhealth_account_ok", "Every transaction has an account"), say("dhealth_account_ok_body", "All balances include everything captured."))
+            } else {
+                Line(
+                    if (one) say("dhealth_account_one", "1 transaction in no account") else say("dhealth_account_many", "%1\$s transactions in no account", n),
+                    say("dhealth_account_body", "Money in no account is in no balance. Pick the account each one came from."),
+                )
+            }
+            HealthKind.TO_REVIEW -> if (item.ok) {
+                Line(say("dhealth_review_ok", "Nothing waiting for a category"), say("dhealth_review_ok_body", "Every spending row is filed."))
+            } else {
+                Line(
+                    if (one) say("dhealth_review_one", "1 transaction to review") else say("dhealth_review_many", "%1\$s transactions to review", n),
+                    say("dhealth_review_body", "Rows with no category, or a suggestion waiting for your yes, skew needs, wants and budgets."),
+                )
+            }
+            HealthKind.CAPTURE_DUPLICATES -> if (item.ok) {
+                Line(say("dhealth_twice_ok", "No payments recorded twice"), say("dhealth_twice_ok_body", "Each payment was saved once."))
+            } else {
+                Line(
+                    if (one) say("dhealth_twice_one", "1 payment may be recorded twice") else say("dhealth_twice_many", "%1\$s payments may be recorded twice", n),
+                    say("dhealth_twice_body", "The same payment arrived by SMS and by notification. Merge each pair on Activity."),
+                )
+            }
+            HealthKind.BILL_DUPLICATES -> if (item.ok) {
+                Line(say("dhealth_bills_ok", "No doubled bill payments"), say("dhealth_bills_ok_body", "Bank deductions and provider receipts are merged."))
+            } else {
+                Line(
+                    if (one) say("dhealth_bills_one", "1 payment to bills recorded twice") else say("dhealth_bills_many", "%1\$s payments to bills recorded twice", n),
+                    say("dhealth_bills_body", "The bank's message and the provider's receipt were saved separately. Merge them on Bills."),
+                )
+            }
+            HealthKind.INTEGRITY -> if (item.ok) {
+                Line(say("dhealth_balance_ok", "Balances match your bank"), say("dhealth_balance_ok_body", "The integrity check found nothing to fix."))
+            } else {
+                Line(
+                    if (one) say("dhealth_balance_one", "1 balance issue") else say("dhealth_balance_many", "%1\$s balance issues", n),
+                    say("dhealth_balance_body", "Your books differ from what the bank last reported, or a transfer is missing its other half."),
+                )
+            }
+            HealthKind.UNCONVERTED -> if (item.ok) {
+                Line(say("dhealth_rates_ok", "Every amount converts to your currency"), say("dhealth_rates_ok_body", "Exchange rates are available for every currency you use."))
+            } else {
+                Line(
+                    if (one) say("dhealth_rates_one", "1 transaction with no exchange rate") else say("dhealth_rates_many", "%1\$s transactions with no exchange rate", n),
+                    say("dhealth_rates_body", "They are left out of totals until a rate is available. Refresh rates in Currency & preferences."),
+                )
+            }
+            HealthKind.BACKUP -> when {
+                item.ok -> Line(
+                    when (item.count) {
+                        0 -> say("dhealth_backed_up_today", "Backed up today")
+                        1 -> say("dhealth_backed_up_yesterday", "Backed up yesterday")
+                        else -> say("dhealth_backed_up_days", "Backed up %1\$s days ago", n)
+                    },
+                    say("dhealth_backed_up_body", "Your history is safe in an encrypted backup."),
+                )
+                item.count < 0 -> Line(say("dhealth_never_backed_up", "Never backed up"), say("dhealth_never_backed_up_body", "An encrypted backup protects your history if the phone is lost or reset."))
+                else -> Line(
+                    when (item.count) {
+                        0 -> say("dhealth_last_backup_today", "Last backup today")
+                        1 -> say("dhealth_last_backup_yesterday", "Last backup yesterday")
+                        else -> say("dhealth_last_backup_days", "Last backup %1\$s days ago", n)
+                    },
+                    say("dhealth_last_backup_body", "Back up again; a backup older than %1\$s days misses a month of history.", DataConfidence.STALE_BACKUP_DAYS.toString()),
+                )
+            }
         }
     }
 
-    fun level(level: Confidence): String = when (level) {
-        Confidence.HIGH -> "Your data looks solid"
-        Confidence.MEDIUM -> "A few things to fix"
-        Confidence.LOW -> "Too thin for confident advice yet"
+    fun level(level: Confidence, say: Say = Say.English): String = when (level) {
+        Confidence.HIGH -> say("dhealth_level_high", "Your data looks solid")
+        Confidence.MEDIUM -> say("dhealth_level_medium", "A few things to fix")
+        Confidence.LOW -> say("dhealth_level_low", "Too thin for confident advice yet")
     }
 
-    fun step(step: MonthlyClose.Step): Line = when (step.kind) {
-        MonthlyClose.StepKind.REVIEW -> Line(
-            "Review the month's transactions",
-            if (step.done) "Every row is filed." else if (step.count == 1) "1 transaction still needs a category." else "${step.count} transactions still need a category.",
-        )
-        MonthlyClose.StepKind.RECONCILE -> Line(
-            "Check your balances",
-            if (step.done) "Every account matches what the bank reported." else
-                if (step.count == 1) "1 account needs a look." else "${step.count} accounts need a look.",
-        )
-        MonthlyClose.StepKind.RECURRING -> Line(
-            "Confirm bills and subscriptions",
-            if (step.done) "Everything due this month is paid or confirmed." else
-                "${step.count} still unpaid or not seen this month: mark it paid, match the charge, or dismiss it.",
-        )
-        MonthlyClose.StepKind.REPORT -> Line(
-            "Read the monthly report",
-            if (step.done) "Done." else "Where the money went, against the month before.",
-        )
-    }
-
-    private fun days(d: Int): String = when (d) {
-        0 -> "today"
-        1 -> "yesterday"
-        else -> "$d days ago"
+    fun step(step: MonthlyClose.Step, say: Say = Say.English): Line {
+        val n = step.count.toString()
+        return when (step.kind) {
+            MonthlyClose.StepKind.REVIEW -> Line(
+                say("mclose_review", "Review the month's transactions"),
+                when {
+                    step.done -> say("mclose_review_done", "Every row is filed.")
+                    step.count == 1 -> say("mclose_review_one", "1 transaction still needs a category.")
+                    else -> say("mclose_review_many", "%1\$s transactions still need a category.", n)
+                },
+            )
+            MonthlyClose.StepKind.RECONCILE -> Line(
+                say("mclose_balances", "Check your balances"),
+                when {
+                    step.done -> say("mclose_balances_done", "Every account matches what the bank reported.")
+                    step.count == 1 -> say("mclose_balances_one", "1 account needs a look.")
+                    else -> say("mclose_balances_many", "%1\$s accounts need a look.", n)
+                },
+            )
+            MonthlyClose.StepKind.RECURRING -> Line(
+                say("mclose_recurring", "Confirm bills and subscriptions"),
+                if (step.done) say("mclose_recurring_done", "Everything due this month is paid or confirmed.") else say("mclose_recurring_left", "%1\$s still unpaid or not seen this month: mark it paid, match the charge, or dismiss it.", n),
+            )
+            MonthlyClose.StepKind.REPORT -> Line(
+                say("mclose_report", "Read the monthly report"),
+                if (step.done) say("mclose_report_done", "Done.") else say("mclose_report_left", "Where the money went, against the month before."),
+            )
+        }
     }
 }

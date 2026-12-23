@@ -1281,7 +1281,7 @@ internal fun computeDashboardStats(
         ?.let { (tx, amount) ->
             val merchant = tx.merchant?.trim()?.takeIf(String::isNotEmpty)
                 ?: tx.sender?.trim()?.takeIf(String::isNotEmpty)
-                ?: "Uncategorized"
+                ?: say("transaction_detail_uncategorized", "Uncategorized")
             merchant to amount
         }
 

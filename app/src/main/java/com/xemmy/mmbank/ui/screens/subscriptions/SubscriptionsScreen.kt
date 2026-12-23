@@ -163,6 +163,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
                     container.transactionRepository.getAllReal(),
                     never = container.preferences.neverSubscriptionKeys,
                     nowMillis = System.currentTimeMillis(),
+                    say = container.say,
                 )
             }.onFailure { container.recordError("SubscriptionsViewModel.openExplain", it) }
         }

@@ -901,7 +901,10 @@ private fun ExportDialog(
                         Column(Modifier.padding(start = 4.dp)) {
                             Text(option.label, style = MaterialTheme.typography.bodyLarge)
                             Text(
-                                option.hint,
+                                when (option) {
+                                    com.xemmy.mmbank.domain.export.ExportFormat.CSV -> stringResource(R.string.export_csv_about)
+                                    com.xemmy.mmbank.domain.export.ExportFormat.JSON -> stringResource(R.string.export_json_about)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

@@ -29,6 +29,7 @@ import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
@@ -93,7 +94,7 @@ internal fun AddFromSuggestionDialog(
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(AccountType.CHECKING, AccountType.SAVINGS, AccountType.CREDIT_CARD).forEach { entry ->
-                        MMFilterChip(selected = type == entry, onClick = { type = entry }, label = typeLabel(entry))
+                        MMFilterChip(selected = type == entry, onClick = { type = entry }, label = accountTypeLabel(entry, rememberSay()))
                     }
                 }
                 OutlinedTextField(
@@ -167,12 +168,4 @@ internal fun LinkToExistingDialog(
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
-}
-
-@Composable
-private fun typeLabel(type: AccountType): String = when (type) {
-    AccountType.CHECKING -> stringResource(R.string.accounts_type_current)
-    AccountType.SAVINGS -> stringResource(R.string.accounts_type_savings)
-    AccountType.CREDIT_CARD -> stringResource(R.string.accounts_type_credit_card)
-    else -> type.name.lowercase().replaceFirstChar { it.uppercase() }
 }

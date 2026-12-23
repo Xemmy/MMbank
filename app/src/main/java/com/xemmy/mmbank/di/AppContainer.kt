@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.di
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.util.adviceWording
 import android.content.Context
 import androidx.room.withTransaction
@@ -608,6 +609,10 @@ class AppContainer(context: Context) {
      */
     val ledgerNotices = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
 
+    private fun noteBalanceKept(kept: List<com.xemmy.mmbank.domain.account.BalanceNeutralFiling.Kept>, names: Map<Long, String>) {
+        com.xemmy.mmbank.domain.account.BalanceNeutralFiling.notice(kept, say) { names[it] }?.let { ledgerNotices.tryEmit(it) }
+    }
+
     /** One instance behind both [transactionRepository] and [ledgerRepository]: they share transfer linking. */
     private val transactionRepositoryImpl: TransactionRepositoryImpl by lazy {
         TransactionRepositoryImpl(
@@ -620,7 +625,7 @@ class AppContainer(context: Context) {
             categoryRepository = categoryRepository,
             typeRuleProvider = { com.xemmy.mmbank.domain.categorize.MerchantTypeRules.parseRules(preferences.merchantTypeRules) },
             merchantAccountRepository = merchantAccountRepository,
-            onBalanceKept = { ledgerNotices.tryEmit(it) },
+            onBalanceKept = ::noteBalanceKept,
             onTransactionRecorded = { transaction ->
                 checkDailyBudgetPacing(transaction)
                 checkCategoryBudget(transaction)
@@ -666,7 +671,7 @@ class AppContainer(context: Context) {
     val merchantAccountRepository: MerchantAccountRepository by lazy {
         MerchantAccountRepositoryImpl(
             database,
-            onBalanceKept = { ledgerNotices.tryEmit(it) },
+            onBalanceKept = ::noteBalanceKept,
             isDemoMode = { demoModeEnabled.value },
         )
     }
@@ -713,7 +718,7 @@ class AppContainer(context: Context) {
             transactionDao = database.transactionDao(),
             accountDao = database.accountDao(),
             transactions = transactionRepository,
-            onBalanceKept = { ledgerNotices.tryEmit(it) },
+            onBalanceKept = ::noteBalanceKept,
             defaultPersonProvider = { preferences.defaultPerson },
         )
     }

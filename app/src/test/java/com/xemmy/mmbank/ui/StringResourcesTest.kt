@@ -197,7 +197,7 @@ class StringResourcesTest {
             "src/main/java/com/xemmy/mmbank/ui/screens/plan/PlanStatus.kt",
             "app/src/main/java/com/xemmy/mmbank/ui/screens/plan/PlanStatus.kt",
         ).map(::File).first { it.exists() }.readText()
-        val keys = Regex("""say\("([a-z0-9_]+)",""").findAll(src).map { "plan_status_" + it.groupValues[1] }.toSet()
+        val keys = Regex("""say\(\s*"([a-z0-9_]+)",""").findAll(src).map { "plan_status_" + it.groupValues[1] }.toSet()
         assertTrue("Plan status keys not found in the source", keys.size >= 15)
         assertTrue("Missing English plan status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
         assertTrue("Missing Arabic plan status strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
@@ -220,7 +220,7 @@ class StringResourcesTest {
                 "src/main/java/com/xemmy/mmbank/$f",
                 "app/src/main/java/com/xemmy/mmbank/$f",
             ).map(::File).first { it.exists() }.readText()
-            Regex("""container\.say\("([a-z0-9_]+)",""").findAll(src).map { it.groupValues[1] }.toList()
+            Regex("""container\.say\(\s*"([a-z0-9_]+)",""").findAll(src).map { it.groupValues[1] }.toList()
         }.toSet()
         assertTrue("Status keys not found in the source", keys.size > 50)
         assertTrue("Missing English status strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
@@ -233,17 +233,16 @@ class StringResourcesTest {
         return root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
     }
 
-    private fun sharedUiSources(): List<File> = listOf("util", "designsystem").flatMap { dir ->
-        listOf("src/main/java/com/xemmy/mmbank/ui/$dir", "app/src/main/java/com/xemmy/mmbank/ui/$dir")
-            .map(::File).first { it.isDirectory }.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
-    }
+    /** The whole app: text is also worded in `domain/` (advice, account history, Copilot) and `di/`. */
+    private fun mainSources(): List<File> = listOf("src/main/java/com/xemmy/mmbank", "app/src/main/java/com/xemmy/mmbank")
+        .map(::File).first { it.isDirectory }.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     /** `say("key", "English", …)` from ui/util/Say.kt: the key must exist in both languages. */
     @Test fun everyScreenSaySentenceHasAStringResource() {
-        val keys = (screenSources() + sharedUiSources())
+        val keys = mainSources()
             .filterNot { it.path.replace('\\', '/').endsWith("plan/PlanStatus.kt") } // its keys carry a plan_status_ prefix, checked above
             .filterNot { it.name == "Say.kt" } // its own documentation
-            .flatMap { f -> Regex("""(?<![.\w])say\("([a-z0-9_]+)",""").findAll(f.readText()).map { it.groupValues[1] }.toList() }
+            .flatMap { f -> Regex("""(?<![.\w])say\(\s*"([a-z0-9_]+)",""").findAll(f.readText()).map { it.groupValues[1] }.toList() }
             .toSet()
         assertTrue("Screen say() keys not found in the source", keys.size >= 20)
         assertTrue("Missing English say strings: ${keys - load("values").keys}", load("values").keys.containsAll(keys))
@@ -268,7 +267,12 @@ class StringResourcesTest {
             com.xemmy.mmbank.domain.model.BackgroundStyle.entries.map { "background_${it.name.lowercase()}" },
         ).flatten().flatMap { listOf(it, "${it}_about") } +
             com.xemmy.mmbank.domain.advice.Pillar.entries.map { "health_pillar_${it.name.lowercase()}" } +
-            com.xemmy.mmbank.domain.advice.IndicatorId.entries.map { "health_${it.name.lowercase()}" }
+            com.xemmy.mmbank.domain.advice.IndicatorId.entries.map { "health_${it.name.lowercase()}" } +
+            com.xemmy.mmbank.domain.account.BalanceChangeReason.entries.map { "balance_reason_${it.name.lowercase()}" } +
+            com.xemmy.mmbank.domain.model.TransactionKind.entries.map { "kind_${it.name.lowercase()}" } +
+            (com.xemmy.mmbank.domain.layout.HomeSections.specs + com.xemmy.mmbank.domain.layout.InsightsSections.specs).map { it.textKey } +
+            com.xemmy.mmbank.domain.cashback.CashbackCatalog.categories.flatMap { listOf("cashback_cat_${it.key}", "cashback_cat_${it.key}_about") } +
+            com.xemmy.mmbank.domain.intelligence.NeverSubscription.REASON_KEYS
         val en = load("values")
         val ar = load("values-ar")
         assertEquals("Missing", emptyList<String>(), needed.filter { en[it].isNullOrBlank() })

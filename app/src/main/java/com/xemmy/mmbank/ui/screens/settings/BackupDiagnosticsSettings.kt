@@ -323,7 +323,7 @@ private fun DiagnosticsSection() {
                     )
                     senders.take(8).forEach { stat ->
                         Text(
-                            CaptureSenderStats.describe(stat),
+                            CaptureSenderStats.describe(stat, rememberSay()),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (stat.unmatched > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                         )

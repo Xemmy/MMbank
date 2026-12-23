@@ -3,6 +3,7 @@ package com.xemmy.mmbank.domain.account
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.ui.util.Say
 import java.math.BigDecimal
 
 /**
@@ -102,21 +103,27 @@ object BalanceNeutralFiling {
         }
     }
 
-    /** "12 older transactions filed, balance kept" -- the history line and the on-screen notice share it. */
-    fun summary(rowCount: Int): String =
-        if (rowCount == 1) "1 older transaction filed, balance kept" else "$rowCount older transactions filed, balance kept"
+    /** "12 older transactions filed, balance kept": the change log stores it in English ([summaryIn] reads it back). */
+    fun summary(rowCount: Int, say: Say = Say.English): String =
+        if (rowCount == 1) say("filing_summary_one", "1 older transaction filed, balance kept") else say("filing_summary_many", "%1\$s older transactions filed, balance kept", rowCount.toString())
+
+    /** A stored [summary] in the app's language; any other text as it is, null for none. */
+    fun summaryIn(stored: String?, say: Say): String? {
+        val count = stored?.substringBefore(' ')?.toIntOrNull() ?: return stored
+        return if (stored == summary(count)) summary(count, say) else stored
+    }
 
     /** The notice shown after a filing; null when nothing was kept. */
-    fun notice(kept: List<Kept>, nameOf: (Long) -> String?): String? {
+    fun notice(kept: List<Kept>, say: Say = Say.English, nameOf: (Long) -> String?): String? {
         val held = kept.filter { it.rowCount > 0 }
         if (held.isEmpty()) return null
         val total = held.sumOf { it.rowCount }
-        val where = held.singleOrNull()?.let { nameOf(it.accountId) }
-        val rows = if (total == 1) "1 older transaction" else "$total older transactions"
-        return if (where != null) {
-            "Filed $rows. ${where}'s balance was kept."
-        } else {
-            "Filed $rows. Balances were kept."
+        val name = held.singleOrNull()?.let { nameOf(it.accountId) }
+        return when {
+            name != null && total == 1 -> say("filing_notice_one_in", "Filed 1 older transaction. %1\$s's balance was kept.", name)
+            name != null -> say("filing_notice_many_in", "Filed %1\$s older transactions. %2\$s's balance was kept.", total.toString(), name)
+            total == 1 -> say("filing_notice_one", "Filed 1 older transaction. Balances were kept.")
+            else -> say("filing_notice_many", "Filed %1\$s older transactions. Balances were kept.", total.toString())
         }
     }
 }

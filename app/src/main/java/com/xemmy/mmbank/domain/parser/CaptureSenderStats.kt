@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.domain.parser
 
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.join
+
 /**
  * Per-sender capture quality, read back out of the capture log (backlog B.3
  * #17): "ADCB: 212 saved, 3 unmatched" turns a vague "capture feels flaky"
@@ -56,14 +59,14 @@ object CaptureSenderStats {
     }
 
     /** One readable line: "ADCB — 212 saved · 3 unmatched". Zero counts are left out. */
-    fun describe(stat: SenderStat): String {
+    fun describe(stat: SenderStat, say: Say = Say.English): String {
         val parts = buildList {
-            if (stat.saved > 0) add("${stat.saved} saved")
-            if (stat.duplicate > 0) add("${stat.duplicate} duplicate")
-            if (stat.ignored > 0) add("${stat.ignored} ignored")
-            if (stat.unmatched > 0) add("${stat.unmatched} unmatched")
-            if (stat.errors > 0) add("${stat.errors} failed")
+            if (stat.saved > 0) add(say("sender_saved", "%1\$s saved", stat.saved.toString()))
+            if (stat.duplicate > 0) add(say("sender_duplicate", "%1\$s duplicate", stat.duplicate.toString()))
+            if (stat.ignored > 0) add(say("sender_ignored", "%1\$s ignored", stat.ignored.toString()))
+            if (stat.unmatched > 0) add(say("sender_unmatched", "%1\$s unmatched", stat.unmatched.toString()))
+            if (stat.errors > 0) add(say("sender_errors", "%1\$s failed", stat.errors.toString()))
         }
-        return "${stat.sender} — ${parts.joinToString(" · ")}"
+        return say("sender_line", "%1\$s — %2\$s", stat.sender, say.join(parts))
     }
 }
