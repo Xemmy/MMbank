@@ -2,9 +2,9 @@ package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.Digits
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -86,7 +86,6 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.theme.MMShapes
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
-import com.xemmy.mmbank.ui.util.asDate
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.math.BigDecimal
 import java.math.RoundingMode

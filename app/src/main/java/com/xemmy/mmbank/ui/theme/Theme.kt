@@ -8,6 +8,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.xemmy.mmbank.domain.model.ColorPalette
 import com.xemmy.mmbank.domain.model.MotionLevel
 import com.xemmy.mmbank.ui.util.rememberSystemReduceMotion
@@ -89,6 +91,10 @@ fun MMbankTheme(
 ) {
     val mmColors = mmColors(palette, darkTheme)
     val colorScheme = mmColors.toColorScheme()
+    val layoutDirection = LocalLayoutDirection.current
+    val typography = remember(layoutDirection) {
+        if (layoutDirection == LayoutDirection.Rtl) ObsidianTypography.forRightToLeft() else ObsidianTypography
+    }
     val systemReduceMotion = rememberSystemReduceMotion()
     val motionSpec = remember(motion, systemReduceMotion) {
         MotionSpec.of(MotionLevel.effective(motion, systemReduceMotion))
@@ -96,7 +102,7 @@ fun MMbankTheme(
     CompositionLocalProvider(LocalMMColors provides mmColors, LocalMotion provides motionSpec) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = ObsidianTypography,
+            typography = typography,
             shapes = MMShapes,
         ) {
             // The app root Scaffold (MainActivity) uses a transparent

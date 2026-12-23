@@ -87,6 +87,23 @@ class GroupBalancesTest {
     }
 
     @Test
+    fun `my balance keeps currencies apart and leaves settled ones out`() {
+        fun inCurrency(id: Long, amount: String, code: String) = expense(id, amount, paidBy = null).copy(currencyCode = code)
+        val expenses = listOf(inCurrency(1, "100.00", "USD"), inCurrency(2, "60.00", "aed"), inCurrency(3, "30.00", "EUR"))
+        val splits = mapOf(
+            1L to listOf(split(1, null, "50.00"), split(1, 2L, "50.00")),
+            2L to listOf(split(2, null, "20.00"), split(2, 2L, "40.00")),
+            // An expense I paid for myself alone: nobody owes anything.
+            3L to listOf(split(3, null, "30.00")),
+        )
+        val mine = GroupBalances.mine(expenses, splits, defaultCurrency = "AED")
+        assertEquals(listOf("AED", "USD"), mine.keys.toList())
+        assertEquals(0, mine.getValue("AED").compareTo(BigDecimal("40.00")))
+        assertEquals(0, mine.getValue("USD").compareTo(BigDecimal("50.00")))
+        assertEquals(emptyMap<String, BigDecimal>(), GroupBalances.mine(emptyList(), emptyMap(), "AED"))
+    }
+
+    @Test
     fun `no expenses means no balances`() {
         assertEquals(emptyMap<Long?, BigDecimal>(), GroupBalances.compute(emptyList(), emptyMap()))
     }

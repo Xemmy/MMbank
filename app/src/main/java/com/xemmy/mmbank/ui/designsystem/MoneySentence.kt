@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -13,10 +14,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.aedGlyphContent
 import com.xemmy.mmbank.ui.util.appendMoney
+import com.xemmy.mmbank.util.BidiText
 
 /** One piece of a sentence that mixes words and amounts, so amounts can draw the Dirham symbol. */
 sealed interface MoneySegment {
@@ -30,6 +33,22 @@ fun text(s: String): MoneySegment = MoneySegment.Text(s)
 
 fun money(amount: Double, currency: String, tone: MoneyTone? = null): MoneySegment =
     MoneySegment.Money(amount, currency, tone)
+
+/** Where the n-th amount sits in a worded sentence; [withMoney] turns it back into money. */
+fun moneySlot(n: Int): String = "${BidiText.SLOT}$n${BidiText.SLOT}"
+
+/**
+ * A whole worded sentence (so a translation can move the amounts) split back into words and
+ * [amounts], each found where [moneySlot] marked it.
+ */
+fun withMoney(sentence: String, vararg amounts: MoneySegment): List<MoneySegment> =
+    sentence.split(BidiText.SLOT).mapIndexedNotNull { i, piece ->
+        when {
+            i % 2 == 1 -> piece.toIntOrNull()?.let { amounts.getOrNull(it) } ?: text(piece)
+            piece.isEmpty() -> null
+            else -> text(piece)
+        }
+    }
 
 /** The string AmountText-style rendering takes for one money segment: "−46.12 AED", or the mask. */
 fun moneySegmentDisplay(m: MoneySegment.Money, hidden: Boolean): String {
@@ -64,7 +83,12 @@ fun MoneySentenceText(
         MoneyTone.NEUTRAL -> inkNeutral
         null -> color
     }
-    val built = remember(segments, hidden, color, inkIn, inkOut, inkNeutral) {
+    // In a right-to-left sentence each amount is its own left-to-right piece, or its sign ends up
+    // on the wrong side of the digits. The invisible letter in front keeps the Dirham symbol there:
+    // Compose draws a symbol that starts such a piece at the piece's other end.
+    val rightToLeft = BidiText.readsRightToLeft(segments.filterIsInstance<MoneySegment.Text>().joinToString("") { it.text })
+        ?: (LocalLayoutDirection.current == LayoutDirection.Rtl)
+    val built = remember(segments, hidden, color, inkIn, inkOut, inkNeutral, rightToLeft) {
         val inline = mutableMapOf<String, androidx.compose.foundation.text.InlineTextContent>()
         val text = buildAnnotatedString {
             segments.forEachIndexed { i, seg ->
@@ -74,7 +98,9 @@ fun MoneySentenceText(
                         val c = colorOf(seg)
                         val id = "aed_$i"
                         inline[id] = aedGlyphContent(c)
+                        if (rightToLeft) append("${BidiText.ISOLATE_LTR}${BidiText.MARK_LTR}")
                         withStyle(SpanStyle(color = c)) { appendMoney(moneySegmentDisplay(seg, hidden), c, id) }
+                        if (rightToLeft) append(BidiText.POP)
                     }
                 }
             }

@@ -40,7 +40,7 @@ object BudgetNotificationHelper {
         ensureChannel(context)
 
         val merchant = transaction.merchant ?: context.getString(R.string.alert_daily_this_purchase)
-        val text = context.getString(
+        val text = context.sentence(
             R.string.alert_daily_over_text, merchant,
             overspend.overspendAmount.asMoney(transaction.currencyCode),
             overspend.dailyAllowance.asMoney(transaction.currencyCode),

@@ -42,7 +42,7 @@ class WhatChangedWording(
         is WhatChangedDigest.UnusualCharge ->
             t(
                 WhatChangedText.UNUSUAL, moneyIn(item.amount, item.currencyCode), item.merchant,
-                String.format(Locale.US, "%.1f", item.ratio),
+                String.format(Locale.US, "%.1f×", item.ratio),
             )
         is WhatChangedDigest.PaymentDue -> {
             val key = if (item.isCard) WhatChangedText.DUE_CARD else WhatChangedText.DUE_OTHER

@@ -1,7 +1,5 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +19,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * "Rename all [count] transactions named [from] to [ new name ]" with an

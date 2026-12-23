@@ -5,33 +5,33 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * dayPillLabel feeds the Activity feed's floating sticky-header pills
- * (Phase 5 spec 5.3): "TODAY"/"YESTERDAY" call out the two most recent days,
- * everything older just shows the date.
+ * dayPillLabel heads each day of the Activity feed: "Today"/"Yesterday" call out the two most
+ * recent days, everything older just shows the date, with its year once that isn't this year.
  */
 class DayPillLabelTest {
 
     private val today = LocalDate.of(2026, 7, 10)
 
     @Test
-    fun `today reads TODAY with the date`() {
-        assertEquals("TODAY · 10 JUL", dayPillLabel(today, today))
+    fun `today reads Today with the date`() {
+        assertEquals("Today · 10 Jul", dayPillLabel(today, today))
     }
 
     @Test
-    fun `yesterday reads YESTERDAY with the date`() {
-        assertEquals("YESTERDAY · 9 JUL", dayPillLabel(today.minusDays(1), today))
+    fun `yesterday reads Yesterday with the date`() {
+        assertEquals("Yesterday · 9 Jul", dayPillLabel(today.minusDays(1), today))
     }
 
     @Test
     fun `older days show only the date`() {
-        assertEquals("3 JUL", dayPillLabel(today.minusDays(7), today))
+        assertEquals("3 Jul", dayPillLabel(today.minusDays(7), today))
     }
 
     @Test
-    fun `year boundary does not affect the label`() {
+    fun `a day of another year carries its year`() {
         val newYearToday = LocalDate.of(2026, 1, 1)
-        assertEquals("YESTERDAY · 31 DEC", dayPillLabel(LocalDate.of(2025, 12, 31), newYearToday))
+        assertEquals("Yesterday · 31 Dec 2025", dayPillLabel(LocalDate.of(2025, 12, 31), newYearToday))
+        assertEquals("3 Jul 2025", dayPillLabel(LocalDate.of(2025, 7, 3), today))
     }
 
     @Test

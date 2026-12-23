@@ -2,8 +2,6 @@ package com.xemmy.mmbank.ui.screens.insights
 
 import com.xemmy.mmbank.R
 
-import androidx.compose.ui.res.stringResource
-
 import androidx.annotation.StringRes
 
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +20,10 @@ import com.xemmy.mmbank.domain.report.BucketFlow
 import com.xemmy.mmbank.ui.designsystem.BarEntry
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.screens.dashboard.DashboardDateRange
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.xemmy.mmbank.ui.util.DateText
+import com.xemmy.mmbank.ui.util.stringResource
+import java.time.LocalDate
+import java.time.YearMonth
 
 /** How a detail page draws its numbers. */
 enum class DetailChart(@StringRes val label: Int) {
@@ -63,22 +63,25 @@ internal fun DetailPeriodBar(viewModel: PeriodDetailViewModel) {
     }
 }
 
-private val DAY_LABEL = DateTimeFormatter.ofPattern("d", Locale.US)
-private val MONTH_LABEL = DateTimeFormatter.ofPattern("MMM", Locale.US)
-private val DAY_NAME = DateTimeFormatter.ofPattern("d MMM", Locale.US)
-private val MONTH_NAME = DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)
-
 /** Short axis label for a bucket: the day number for a one-day bucket, else the month. */
-internal fun bucketLabel(window: DateWindow): String =
-    if (window.start == window.end) window.start.format(DAY_LABEL) else window.start.format(MONTH_LABEL)
+internal fun bucketLabel(window: DateWindow, dates: DateText = DateText.English): String =
+    if (window.start == window.end) window.start.dayOfMonth.toString() else dates.monthNameShort(window.start.month)
 
 /** The same bucket in full, for the line under the chart: "12 Dec" or "Dec 2026". */
-internal fun bucketName(window: DateWindow): String =
-    if (window.start == window.end) window.start.format(DAY_NAME) else window.start.format(MONTH_NAME)
+internal fun bucketName(
+    window: DateWindow,
+    dates: DateText = DateText.English,
+    today: LocalDate = LocalDate.now(),
+): String =
+    if (window.start == window.end) dates.short(window.start, today) else dates.monthShort(YearMonth.from(window.start))
 
 /** One bar per bucket, drawing [value] (never below zero). */
-internal fun List<BucketFlow>.toBars(value: (BucketFlow) -> Double): List<BarEntry> =
-    map { BarEntry(bucketLabel(it.window), value(it).coerceAtLeast(0.0), bucketName(it.window)) }
+internal fun List<BucketFlow>.toBars(
+    dates: DateText = DateText.English,
+    today: LocalDate = LocalDate.now(),
+    value: (BucketFlow) -> Double,
+): List<BarEntry> =
+    map { BarEntry(bucketLabel(it.window, dates), value(it).coerceAtLeast(0.0), bucketName(it.window, dates, today)) }
 
 internal fun List<BucketFlow>.runningNet(): List<Double> {
     var sum = 0.0

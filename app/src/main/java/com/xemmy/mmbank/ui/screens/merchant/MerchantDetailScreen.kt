@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.merchant
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,8 @@ import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
-import com.xemmy.mmbank.ui.util.asDate
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -207,22 +207,22 @@ fun MerchantDetailScreen(
             MMCard(Modifier.fillMaxWidth()) {
                 Column {
                     Row {
-                        StatColumn("Total spent", moneyLabel(profile.totalSpent, profile.currencyCode, hidden), Modifier.weight(1f))
-                        StatColumn("Transactions", profile.transactionCount.toString(), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_total_spent), moneyLabel(profile.totalSpent, profile.currencyCode, hidden), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_payments), profile.transactionCount.toString(), Modifier.weight(1f))
                     }
                     Spacer(Modifier.height(12.dp))
                     Row {
-                        StatColumn("Average", moneyLabel(profile.averageAmount, profile.currencyCode, hidden), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_average), moneyLabel(profile.averageAmount, profile.currencyCode, hidden), Modifier.weight(1f))
                         StatColumn(
-                            "Range",
+                            stringResource(R.string.merchant_range),
                             "${moneyLabel(profile.minAmount, profile.currencyCode, hidden)} – ${moneyLabel(profile.maxAmount, profile.currencyCode, hidden)}",
                             Modifier.weight(1f),
                         )
                     }
                     Spacer(Modifier.height(12.dp))
                     Row {
-                        StatColumn("First seen", profile.firstSeenMillis.asDate(), Modifier.weight(1f))
-                        StatColumn("Last seen", profile.lastSeenMillis.asDate(), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_first_seen), rememberDateText().date(profile.firstSeenMillis), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_last_seen), rememberDateText().date(profile.lastSeenMillis), Modifier.weight(1f))
                     }
                     if (state.isSubscription) {
                         Spacer(Modifier.height(12.dp))
@@ -235,7 +235,7 @@ fun MerchantDetailScreen(
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                "Flagged as a recurring subscription",
+                                stringResource(R.string.merchant_is_subscription),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

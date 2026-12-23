@@ -35,9 +35,9 @@ object UnusualChargeNotificationHelper {
         }
         ensureChannel(context)
 
-        val ratio = String.format(Locale.US, "%.1f", anomaly.ratio)
-        val title = context.getString(R.string.alert_unusual_title, anomaly.merchant)
-        val text = context.getString(
+        val ratio = String.format(Locale.US, "%.1f×", anomaly.ratio)
+        val title = context.sentence(R.string.alert_unusual_title, anomaly.merchant)
+        val text = context.sentence(
             R.string.alert_unusual_text, anomaly.amount.asMoney(anomaly.currencyCode), ratio,
             anomaly.usual.asMoney(anomaly.currencyCode),
         )

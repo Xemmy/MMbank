@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.year
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -36,8 +35,10 @@ import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.moneyLabelWhole
 import com.xemmy.mmbank.ui.designsystem.progressFraction
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -146,9 +147,12 @@ fun YearInReviewScreen(
                 MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Fact("Transactions", review.transactionCount.toString())
-                        review.busiestMonth?.let { Fact("Busiest month", it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)) }
-                        review.quietestMonth?.let { Fact("Quietest month", it.getDisplayName(TextStyle.FULL, Locale.ENGLISH)) }
-                        review.biggestExpense?.let { Fact("Biggest expense", "${it.merchant} · ${money(it.amount)} · ${it.date}") }
+                        val dates = rememberDateText()
+                        review.busiestMonth?.let { Fact("Busiest month", dates.monthName(it)) }
+                        review.quietestMonth?.let { Fact("Quietest month", dates.monthName(it)) }
+                        review.biggestExpense?.let {
+                            Fact("Biggest expense", joinText(listOf(it.merchant, money(it.amount), dates.short(it.date))))
+                        }
                         Fact("Days with no spending", review.noSpendDays.toString())
                     }
                 }
@@ -157,11 +161,12 @@ fun YearInReviewScreen(
                 MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.year_in_review_spending_by_month), style = MaterialTheme.typography.titleSmall)
+                        val dates = rememberDateText()
                         val peak = (review.monthlySpend.maxOrNull() ?: 0.0).coerceAtLeast(1.0)
                         review.monthlySpend.forEachIndexed { index, value ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    java.time.Month.of(index + 1).getDisplayName(TextStyle.SHORT, Locale.ENGLISH),
+                                    dates.monthNameShort(java.time.Month.of(index + 1)),
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.padding(end = 8.dp),
                                 )

@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import com.xemmy.mmbank.util.BidiText
+import com.xemmy.mmbank.util.readsRightToLeft
+import com.xemmy.mmbank.util.sentence
+import java.util.Locale
 
 /**
  * Words one sentence for a plain (non-composable) helper: the string resource named [key] in the
@@ -17,11 +21,14 @@ import androidx.compose.ui.platform.LocalContext
 interface Say {
     operator fun invoke(key: String, english: String, vararg args: Any?): String
 
+    /** Whether the app language reads right to left. */
+    val rightToLeft: Boolean get() = false
+
     companion object {
         /** The English template, formatted like Android formats a string resource. */
         val English: Say = object : Say {
             override fun invoke(key: String, english: String, vararg args: Any?): String =
-                String.format(java.util.Locale.US, english, *args)
+                String.format(Locale.US, english, *args)
         }
 
         /** Reads string resources from [context], falling back to the English template. */
@@ -29,11 +36,16 @@ interface Say {
             override fun invoke(key: String, english: String, vararg args: Any?): String {
                 val res = context.resources
                 val id = res.getIdentifier(key, "string", context.packageName)
-                return if (id == 0) String.format(java.util.Locale.US, english, *args) else res.getString(id, *args)
+                return if (id == 0) String.format(Locale.US, english, *args) else res.sentence(id, *args)
             }
+
+            override val rightToLeft: Boolean get() = context.resources.readsRightToLeft
         }
     }
 }
+
+/** [joinText] for a plain helper: several facts in one line, each keeping its own order. */
+fun Say.join(parts: List<String>, separator: String = " · "): String = BidiText.join(parts, rightToLeft, separator)
 
 /** A [Say] for the current composition, refreshed when the configuration (language) changes. */
 @Composable

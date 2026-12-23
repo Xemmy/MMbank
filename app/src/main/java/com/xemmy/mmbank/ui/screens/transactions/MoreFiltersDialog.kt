@@ -6,7 +6,6 @@ import com.xemmy.mmbank.ui.util.rememberSay
 
 import com.xemmy.mmbank.ui.util.kindLabel
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +38,7 @@ import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.glassSurface
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /**

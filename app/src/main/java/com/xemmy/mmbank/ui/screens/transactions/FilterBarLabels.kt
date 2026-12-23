@@ -1,16 +1,21 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
-import com.xemmy.mmbank.ui.util.Say
-
 import com.xemmy.mmbank.domain.filter.DateRangeFilter
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.dates
+import java.time.LocalDate
 
 /**
  * Pure label text for the single-row filter bar's Time and Type chips, kept
- * free of Compose so it's JVM-testable. [chipDateFormat] (TransactionsScreen.kt)
- * formats the custom-range endpoints.
+ * free of Compose so it's JVM-testable.
  */
-internal fun dateRangeChipLabel(range: DateRangeFilter, statementCycleDay: Int?, say: Say = Say.English): String = when (range) {
+internal fun dateRangeChipLabel(
+    range: DateRangeFilter,
+    statementCycleDay: Int?,
+    say: Say = Say.English,
+    today: LocalDate = LocalDate.now(),
+): String = when (range) {
     DateRangeFilter.All -> say("activity_range_all_time", "All time")
     DateRangeFilter.Today -> say("activity_range_today", "Today")
     DateRangeFilter.Past7Days -> say("activity_range_past_7_days", "Past 7 days")
@@ -22,7 +27,7 @@ internal fun dateRangeChipLabel(range: DateRangeFilter, statementCycleDay: Int?,
         } else {
             say("activity_range_statement", "Statement")
         }
-    is DateRangeFilter.Custom -> "${range.start.format(chipDateFormat)} – ${range.end.format(chipDateFormat)}"
+    is DateRangeFilter.Custom -> say.dates().range(range.start, range.end, today)
 }
 
 internal fun directionChipLabel(direction: TransactionDirection?, say: Say = Say.English): String = when (direction) {

@@ -60,21 +60,6 @@ class PeriodWindowTest {
     }
 
     @Test
-    fun `labels`() {
-        assertEquals("This week", PeriodWindow.of(PeriodUnit.WEEK, today).label(today))
-        assertEquals("Last week", PeriodWindow.of(PeriodUnit.WEEK, today).previous().label(today))
-        assertEquals("This month", PeriodWindow.of(PeriodUnit.MONTH, today).label(today))
-        assertEquals("Last month", PeriodWindow.of(PeriodUnit.MONTH, today).previous().label(today))
-        assertEquals("Jan 2026", PeriodWindow.of(PeriodUnit.MONTH, today).previous().previous().label(today))
-        assertEquals("This year", PeriodWindow.of(PeriodUnit.YEAR, today).label(today))
-        assertEquals("Last year", PeriodWindow.of(PeriodUnit.YEAR, today).previous().label(today))
-        assertEquals("2024", PeriodWindow.of(PeriodUnit.YEAR, today).previous().previous().label(today))
-        assertEquals("All time", PeriodWindow.of(PeriodUnit.ALL, today).label(today))
-        assertEquals("2 Mar 2026 – 9 Mar 2026", PeriodWindow.custom(LocalDate.of(2026, 3, 2), LocalDate.of(2026, 3, 9)).label(today))
-        assertEquals("2 Mar – 8 Mar", PeriodWindow.of(PeriodUnit.WEEK, today).previous().previous().label(today))
-    }
-
-    @Test
     fun `last N months spans whole months ending this month`() {
         val r = PeriodWindow.lastMonths(3, today).range()!!
         assertEquals(LocalDate.of(2026, 1, 1), r.start)

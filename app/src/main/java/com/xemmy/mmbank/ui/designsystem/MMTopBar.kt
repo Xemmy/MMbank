@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -23,6 +22,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.style.TextOverflow
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Screen header. Tab roots (no [onBack]) get a large title that collapses on

@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import android.Manifest
 import android.content.Context
@@ -106,6 +105,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.CaptureAccess
 import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
 import com.xemmy.mmbank.ui.screens.budgets.CategoriesTabContent
@@ -267,16 +267,16 @@ private fun BackupSection(viewModel: SettingsViewModel) {
             viewModel.chooseAutoBackupFolder(uri.toString())
         }
     }
-    Text(androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.auto_backup_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(com.xemmy.mmbank.R.string.auto_backup_title), style = MaterialTheme.typography.titleSmall)
     Text(
-        androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.auto_backup_description),
+        stringResource(com.xemmy.mmbank.R.string.auto_backup_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         MMOutlinedButton(onClick = { folderLauncher.launch(null) }) {
             Text(
-                androidx.compose.ui.res.stringResource(
+                stringResource(
                     if (viewModel.autoBackupFolder.isBlank()) com.xemmy.mmbank.R.string.auto_backup_choose_folder
                     else com.xemmy.mmbank.R.string.auto_backup_change_folder,
                 ),

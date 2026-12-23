@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -17,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Amount entry: decimal keypad, Next on the keyboard, live input filtering and

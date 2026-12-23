@@ -85,7 +85,7 @@ class GlobalSearchTest {
     fun `transaction rows show the signed amount and date`() {
         val row = run("noon", txs = listOf(tx("Noon", "12.50", TransactionDirection.CREDIT)))
             .single { it.kind == SearchKind.TRANSACTION }
-        assertTrue(row.subtitle, row.subtitle.startsWith("+12.50 AED · 2023-11-14"))
+        assertTrue(row.subtitle, row.subtitle.startsWith("+12.50 AED · 14 Nov 2023"))
     }
 
     @Test
@@ -156,6 +156,6 @@ class GlobalSearchTest {
         assertFalse(row.subtitle, row.subtitle.contains("12.5"))
         assertFalse(row.subtitle, row.subtitle.contains("AED"))
         assertTrue(row.subtitle, row.subtitle.startsWith("-••••••"))
-        assertTrue(row.subtitle, row.subtitle.endsWith("2023-11-14"))
+        assertTrue(row.subtitle, row.subtitle.endsWith("14 Nov 2023"))
     }
 }

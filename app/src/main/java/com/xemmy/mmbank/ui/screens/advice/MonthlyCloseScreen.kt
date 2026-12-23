@@ -1,7 +1,8 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.adviceWording
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,8 @@ fun MonthlyCloseScreen(
     val celebration = LocalCelebration.current
     LaunchedEffect(viewModel) { viewModel.closedNow.collect { celebration.celebrate() } }
     val wording = androidx.compose.ui.platform.LocalContext.current.adviceWording { "" }
-    MMScaffold(title = "Close ${monthLabel(state.month)}", onBack = onBack) { padding ->
+    val monthName = rememberDateText().month(state.month)
+    MMScaffold(title = stringResource(R.string.monthly_close_title, monthName), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(MMSpacing.gutter),
@@ -134,8 +136,8 @@ fun MonthlyCloseScreen(
             }
             item(key = "intro") {
                 Text(
-                    if (state.closed) "${monthLabel(state.month)} is closed. Its numbers are ready to trust."
-                    else "Work through each step; the month closes once all four are done.",
+                    if (state.closed) stringResource(R.string.monthly_close_is_closed, monthName)
+                    else stringResource(R.string.monthly_close_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )

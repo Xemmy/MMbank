@@ -2,10 +2,11 @@ package com.xemmy.mmbank.ui.screens.insights
 
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.util.rememberSay
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -102,10 +103,8 @@ import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -590,8 +589,7 @@ private fun GoalCard(state: DashboardUiState, onSaveGoal: (Double, Double) -> Un
                     remaining <= 0.0 -> stringResource(R.string.insights_goal_reached)
                     pace > 0.0 -> {
                         val months = ceil(remaining / pace).toInt()
-                        val eta = LocalDate.now().plusMonths(months.toLong())
-                            .format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.US))
+                        val eta = rememberDateText().monthShort(YearMonth.now().plusMonths(months.toLong()))
                         val paceLabel = if (goal.monthlySaving > 0.0) stringResource(R.string.insights_planned) else stringResource(R.string.insights_recent_average)
                         val paceMoney = moneyLabel(pace, currency, hidden)
                         if (months == 1) {
@@ -709,7 +707,7 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
                         deltaSegments(
                             sinceStart,
                             currency,
-                            stringResource(R.string.insights_since, trend.months[firstKnownIndex].month.getDisplayName(TextStyle.SHORT, Locale.US)),
+                            stringResource(R.string.insights_since, rememberDateText().monthShort(trend.months[firstKnownIndex])),
                         ),
                     )
                 }

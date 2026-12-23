@@ -1,9 +1,9 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.adviceWording
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

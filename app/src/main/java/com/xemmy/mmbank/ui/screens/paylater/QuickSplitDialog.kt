@@ -1,9 +1,11 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -38,9 +40,7 @@ import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.PayLaterSplit
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
-import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -67,7 +67,6 @@ class QuickSplitViewModel(private val container: AppContainer) : ViewModel() {
 }
 
 private val PRESET_COUNTS = listOf(2, 3, 4, 6, 12)
-private val DUE_FORMAT = DateTimeFormatter.ofPattern("d MMM")
 
 /**
  * "Split with Tabby ×X" without the full editor: pick X, say whether this charge is one payment or
@@ -141,9 +140,13 @@ fun QuickSplitDialog(
                     val each = split.installments.getOrNull(1)?.amount ?: split.installments.first().amount
                     val next = split.installments.firstOrNull { !it.isPaid }
                     Text(
-                        "Total ${moneyLabel(split.plan.totalAmount, split.plan.currencyCode, hidden)} · " +
-                            "$count × ${moneyLabel(each, split.plan.currencyCode, hidden)}" +
-                            (next?.let { " · next due " + Instant.ofEpochMilli(it.dueDateMillis).atZone(zone).toLocalDate().format(DUE_FORMAT) } ?: ""),
+                        joinText(
+                            listOfNotNull(
+                                stringResource(R.string.quick_split_total, moneyLabel(split.plan.totalAmount, split.plan.currencyCode, hidden)),
+                                "$count × ${moneyLabel(each, split.plan.currencyCode, hidden)}",
+                                next?.let { stringResource(R.string.quick_split_next_due, rememberDateText().short(it.dueDateMillis)) },
+                            ),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(top = 4.dp),
                     )

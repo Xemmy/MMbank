@@ -1,8 +1,6 @@
 package com.xemmy.mmbank.ui.screens.labels
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +29,8 @@ import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** Every label with how many transactions use it: add, rename, merge into another, delete. */
 @Composable

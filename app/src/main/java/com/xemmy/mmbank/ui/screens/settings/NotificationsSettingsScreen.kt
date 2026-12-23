@@ -3,10 +3,10 @@ package com.xemmy.mmbank.ui.screens.settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Every phone-notification switch in one place: the on-device alerts that used

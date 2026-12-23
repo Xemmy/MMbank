@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +45,9 @@ import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -198,7 +200,7 @@ fun PayLaterScreen(
             groups.forEach { (date, rows) ->
                 item(key = "d_${showHistory}_$date") {
                     Text(
-                        date.format(PAY_LATER_DATE_LABEL),
+                        rememberDateText().weekdayDate(date),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -302,7 +304,7 @@ internal fun PayDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "${row.label} · ${moneyLabel(row.installment.amount, row.plan.currencyCode, hidden)}",
+                    joinText(listOf(row.label, moneyLabel(row.installment.amount, row.plan.currencyCode, hidden))),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 AccountPickField("Pay from", accounts, accountId, allowNone = false, onPick = { accountId = it })

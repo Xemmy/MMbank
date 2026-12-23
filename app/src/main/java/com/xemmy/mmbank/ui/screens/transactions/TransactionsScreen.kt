@@ -1,8 +1,11 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.messageText
 
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 
 import com.xemmy.mmbank.ui.util.sourceLabelRes
@@ -10,8 +13,6 @@ import com.xemmy.mmbank.ui.util.sourceLabelRes
 import com.xemmy.mmbank.ui.util.kindLabel
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -121,7 +122,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import androidx.lifecycle.ViewModel
@@ -174,7 +175,6 @@ import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MIN_LENGTH
 import com.xemmy.mmbank.ui.util.CurrencyMath
-import com.xemmy.mmbank.ui.util.asDateTime
 import com.xemmy.mmbank.ui.util.dayPillLabel
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.toLocalDate
@@ -714,9 +714,9 @@ private fun DayPill(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                dayPillLabel(day, today),
+                dayPillLabel(day, today, rememberSay()),
                 color = colors.textSecondary,
-                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.18.em),
+                style = MaterialTheme.typography.labelSmall,
             )
             if (total != null && total.netSign != 0) {
                 Text(
@@ -1244,8 +1244,6 @@ internal fun glassFieldColors() = OutlinedTextFieldDefaults.colors(
 @Composable
 internal fun sourceLabel(source: TransactionSource): String = stringResource(sourceLabelRes(source))
 
-internal val chipDateFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM")
-
 /** Twin-calendar picker for an arbitrary inclusive Start→End window. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1456,7 +1454,7 @@ private fun TransactionCard(
                     // existing card-wide dimming and trailing icon (additive, not
                     // a replacement for either).
                     Text(
-                        tx.merchant ?: bankName ?: tx.sender ?: tx.source.name,
+                        tx.merchant ?: bankName ?: tx.sender ?: sourceLabel(tx.source),
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontWeight = FontWeight.SemiBold,
                             textDecoration = if (tx.excludeFromStats) TextDecoration.LineThrough else TextDecoration.None,
@@ -1466,19 +1464,15 @@ private fun TransactionCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     // Bank + account line, tappable to rename the bank/sender.
-                    val bankLine = buildString {
-                        append(bankName ?: tx.sender ?: tx.source.name)
-                        tx.accountNumberSuffix?.takeIf { it.isNotBlank() }?.let {
-                            append(" · ••")
-                            append(it)
-                        }
-                        // Say what it is whenever it isn't a plain spend/receive,
-                        // so a card payment or refund reads as one at a glance.
-                        if (tx.kind != TransactionKind.defaultFor(tx.direction)) {
-                            append(" · ")
-                            append(kindLabel(tx.kind))
-                        }
-                    }
+                    val bankLine = joinText(
+                        listOfNotNull(
+                            bankName ?: tx.sender ?: sourceLabel(tx.source),
+                            tx.accountNumberSuffix?.takeIf { it.isNotBlank() }?.let { "••$it" },
+                            // Say what it is whenever it isn't a plain spend/receive,
+                            // so a card payment or refund reads as one at a glance.
+                            if (tx.kind != TransactionKind.defaultFor(tx.direction)) kindLabel(tx.kind) else null,
+                        ),
+                    )
                     Text(
                         bankLine,
                         style = MaterialTheme.typography.bodySmall,
@@ -1526,7 +1520,8 @@ private fun TransactionCard(
                 )
             }
             Text(
-                listOfNotNull(tx.timestampMillis.asDateTime(), tx.matchedRuleName).joinToString(" · "),
+                // The day is in the heading above, so the row only adds the time.
+                joinText(listOfNotNull(rememberDateText().time(tx.timestampMillis), tx.matchedRuleName)),
                 style = MaterialTheme.typography.bodySmall,
                 color = metaTextColor,
                 maxLines = 1,
@@ -1536,7 +1531,7 @@ private fun TransactionCard(
             val labelLine = listOf(
                 com.xemmy.mmbank.domain.label.LabelRules.rowSummary(labelNames),
                 tx.note?.trim().orEmpty(),
-            ).filter { it.isNotEmpty() }.joinToString(" · ")
+            ).filter { it.isNotEmpty() }.let { joinText(it) }
             if (labelLine.isNotEmpty()) {
                 Text(
                     labelLine,

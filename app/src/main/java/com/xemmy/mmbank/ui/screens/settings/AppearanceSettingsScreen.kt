@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.settings
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -50,6 +49,7 @@ import com.xemmy.mmbank.ui.theme.MMShapes
 import com.xemmy.mmbank.ui.theme.ambientBackground
 import com.xemmy.mmbank.ui.theme.description
 import com.xemmy.mmbank.ui.theme.displayName
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Appearance settings: pick the ambient background style drawn behind the

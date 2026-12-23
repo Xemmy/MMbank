@@ -18,6 +18,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
@@ -91,6 +92,9 @@ internal fun aedGlyphContent(color: Color): InlineTextContent = InlineTextConten
 /**
  * [fitWidth] shrinks the text (down to 11sp, from [style]'s size) instead of
  * truncating when the container is narrow, e.g. a 1/3-width stat tile.
+ *
+ * An amount is always written left to right, in an Arabic screen too: sign, symbol, digits. The
+ * drawn Dirham symbol has no direction of its own, so the order has to be set here.
  */
 @Composable
 fun AmountText(
@@ -102,12 +106,13 @@ fun AmountText(
 ) {
     val text = remember(display, color) { buildAnnotatedString { appendMoney(display, color) } }
     val inline = remember(color) { mapOf(AED_GLYPH_ID to aedGlyphContent(color)) }
+    val leftToRight = style.copy(textDirection = TextDirection.Ltr)
 
     if (fitWidth && style.fontSize.isSp) {
         BasicText(
             text,
             modifier = modifier,
-            style = style.copy(color = color),
+            style = leftToRight.copy(color = color),
             inlineContent = inline,
             maxLines = 1,
             softWrap = false,
@@ -118,7 +123,7 @@ fun AmountText(
     Text(
         text,
         inlineContent = inline,
-        style = style,
+        style = leftToRight,
         color = color,
         maxLines = 1,
         // In a narrow container a numeral too wide to fit after the inline AED

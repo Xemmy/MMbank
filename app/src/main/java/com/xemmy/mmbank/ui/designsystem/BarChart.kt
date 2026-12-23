@@ -19,7 +19,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -31,6 +30,7 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** One bar: a short [label] under it, its [value], and the [name] its readout uses ("12 Dec" for "12"). */
 data class BarEntry(val label: String, val value: Double, val name: String = label)

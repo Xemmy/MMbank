@@ -5,7 +5,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import android.view.WindowManager
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -158,6 +157,7 @@ import com.xemmy.mmbank.ui.screens.insights.CashFlowDetailScreen
 import com.xemmy.mmbank.ui.screens.transactions.TransactionEditorScreen
 import com.xemmy.mmbank.ui.screens.insights.SpendingDetailScreen
 import android.os.Build
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import androidx.activity.SystemBarStyle

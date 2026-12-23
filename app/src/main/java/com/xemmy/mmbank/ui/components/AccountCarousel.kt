@@ -1,9 +1,7 @@
 package com.xemmy.mmbank.ui.components
 
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.foundation.LocalIndication
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
@@ -43,6 +41,8 @@ import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.motion.CountUpText
 import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 
 private val ALL_ACCOUNTS_GRADIENT = listOf(Color(0xFF3A3D46), Color(0xFF1C1E24))
 private val CARD_SHAPE = RoundedCornerShape(20.dp)

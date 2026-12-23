@@ -1,7 +1,5 @@
 package com.xemmy.mmbank.ui.screens.insights
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +39,12 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.designsystem.shareLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.colorFromHexOrNull
-import java.util.Locale
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.periodLabel
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlin.math.roundToInt
 
 /** Where the period's spending went: a donut / bars / line and every category, tappable. */
@@ -73,7 +76,7 @@ fun SpendingDetailScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.insights_spent_in, period.label(viewModel.today).lowercase(Locale.US)), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.insights_spent_in, periodLabel(period, viewModel.today, rememberSay())), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     MoneySentenceText(listOf(money(b.spendTotal, currency)), hidden = hidden, style = MaterialTheme.typography.headlineMedium, color = MMTheme.colors.textPrimary)
                 }
             }
@@ -94,7 +97,7 @@ fun SpendingDetailScreen(
                                     centerCaption = stringResource(R.string.chart_centre_spent),
                                 )
                                 DetailChart.BARS -> BarChart(
-                                    entries = b.buckets.toBars { it.spend },
+                                    entries = b.buckets.toBars(rememberDateText(), viewModel.today) { it.spend },
                                     title = stringResource(
                                         R.string.insights_money_out_per,
                                         stringResource(if (b.buckets.firstOrNull()?.window?.let { it.start == it.end } == true) R.string.insights_unit_day else R.string.insights_unit_month),
@@ -160,7 +163,12 @@ internal fun CategoryRow(share: CategoryShare, currency: String, hidden: Boolean
     MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
         ListRow(
             title = share.category.name,
-            subtitle = pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()) + " · " + shareLabel(share.share.roundToInt(), share.amount),
+            subtitle = joinText(
+                listOf(
+                    pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()),
+                    shareLabel(share.share.roundToInt(), share.amount),
+                ),
+            ),
             leading = { Text(share.category.icon) },
             trailing = { MoneySentenceText(listOf(money(share.amount, currency)), hidden = hidden, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary) },
         )

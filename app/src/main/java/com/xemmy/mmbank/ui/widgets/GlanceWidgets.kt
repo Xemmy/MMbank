@@ -44,6 +44,7 @@ import com.xemmy.mmbank.domain.widget.WidgetState
 import com.xemmy.mmbank.ui.MainActivity
 import com.xemmy.mmbank.ui.theme.mmColors
 import com.xemmy.mmbank.ui.util.asMoney
+import com.xemmy.mmbank.util.sentence
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -141,7 +142,7 @@ class BudgetsWidgetReceiver : GlanceAppWidgetReceiver() {
 
 @Composable
 internal fun wstr(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
-    LocalContext.current.getString(id, *args)
+    LocalContext.current.sentence(id, *args)
 
 @Composable
 private fun WidgetFrame(title: String, content: @Composable () -> Unit) {

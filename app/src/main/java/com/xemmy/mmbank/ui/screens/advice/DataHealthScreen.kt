@@ -1,8 +1,9 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.adviceWording
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,8 +43,6 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,9 +81,6 @@ class DataHealthViewModel(private val container: AppContainer) : ViewModel() {
         .recoverAndRetry("DataHealthViewModel", container) { DataHealthUiState(loaded = true) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DataHealthUiState())
 }
-
-internal fun monthLabel(month: YearMonth): String =
-    month.month.getDisplayName(TextStyle.FULL, Locale.US) + " " + month.year
 
 /** Every check that decides whether the numbers can be trusted, in one place, each with its fix. */
 @Composable
@@ -127,7 +123,7 @@ fun DataHealthScreen(
             state.monthToClose?.let { month ->
                 item(key = "close") {
                     MMCard(onClick = { AdviceRoutes.routeFor(AdviceAction.MONTHLY_CLOSE)?.let(onOpen) }) {
-                        Text("Close ${monthLabel(month)}", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                        Text(stringResource(R.string.monthly_close_title, rememberDateText().month(month)), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                         Text(
                             "Review, check balances, confirm bills and subscriptions, read the report.",
                             style = MaterialTheme.typography.bodyMedium,

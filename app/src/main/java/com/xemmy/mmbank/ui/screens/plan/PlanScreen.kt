@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.plan
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** Plan tab root: one card per planning tool, the upcoming summary first, then two headed sections. */
 @Composable

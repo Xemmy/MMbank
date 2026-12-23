@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.settings
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import android.Manifest
 import android.content.pm.PackageManager
@@ -26,6 +25,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.DisposableEffect
 import android.content.Intent
 import android.provider.Settings
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.NotificationPermission
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier

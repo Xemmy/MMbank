@@ -158,7 +158,6 @@ import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MIN_LENGTH
 import com.xemmy.mmbank.ui.util.CurrencyMath
-import com.xemmy.mmbank.ui.util.asDateTime
 import com.xemmy.mmbank.ui.util.asMoney
 import com.xemmy.mmbank.ui.util.dayPillLabel
 import com.xemmy.mmbank.ui.util.recoverAndRetry

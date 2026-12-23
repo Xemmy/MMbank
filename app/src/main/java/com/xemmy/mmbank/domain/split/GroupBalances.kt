@@ -52,4 +52,14 @@ object GroupBalances {
             .toSortedMap(compareBy<String>({ it != base }, { it }))
             .mapValues { (_, inCurrency) -> compute(inCurrency, splitsByExpenseId) }
     }
+
+    /** What "me" is owed (positive) or owes (negative) in each currency; settled currencies are left out. */
+    fun mine(
+        expenses: List<GroupExpense>,
+        splitsByExpenseId: Map<Long, List<ExpenseSplit>>,
+        defaultCurrency: String,
+    ): Map<String, BigDecimal> =
+        byCurrency(expenses, splitsByExpenseId, defaultCurrency)
+            .mapValues { (_, balances) -> balances[null] ?: BigDecimal.ZERO }
+            .filterValues { it.signum() != 0 }
 }

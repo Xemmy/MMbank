@@ -7,6 +7,9 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.dates
+import com.xemmy.mmbank.ui.util.join
 import java.time.Instant
 import java.time.ZoneId
 
@@ -64,6 +67,7 @@ object GlobalSearch {
         destinations: List<SearchDestination>,
         zone: ZoneId = ZoneId.systemDefault(),
         hideAmounts: Boolean = false,
+        say: Say = Say.English,
     ): List<SearchResult> {
         val q = normalize(query)
         if (q.length < MIN_QUERY_CHARS) return emptyList()
@@ -72,8 +76,8 @@ object GlobalSearch {
         val all = buildList {
             addAll(destinationResults(q, words, destinations))
             addAll(merchantResults(q, words, transactions))
-            addAll(transactionResults(q, words, transactions, zone, hideAmounts))
-            addAll(accountResults(q, words, accounts))
+            addAll(transactionResults(q, words, transactions, zone, hideAmounts, say))
+            addAll(accountResults(q, words, accounts, say))
             addAll(ruleResults(q, words, rules))
         }
         return all
@@ -129,7 +133,9 @@ object GlobalSearch {
         transactions: List<Transaction>,
         zone: ZoneId,
         hideAmounts: Boolean,
+        say: Say,
     ): List<SearchResult> {
+        val dates = say.dates()
         // "1,250" and Arabic digits ("١٢٠٫٥") are amounts too.
         val queryAmount = if (words.size == 1) parseMoneyInput(q)?.takeIf { it.signum() > 0 } else null
         return transactions
@@ -149,7 +155,7 @@ object GlobalSearch {
                     SearchResult(
                         SearchKind.TRANSACTION,
                         tx.merchant?.takeIf { it.isNotBlank() } ?: "(no merchant)",
-                        "$amount · $date",
+                        say.join(listOf(amount, dates.date(date))),
                         when {
                             tx.id > 0 -> SearchTarget.Payment(tx.id)
                             !tx.merchant.isNullOrBlank() -> SearchTarget.Merchant(tx.merchant.trim())
@@ -161,7 +167,7 @@ object GlobalSearch {
             }
     }
 
-    private fun accountResults(q: String, words: List<String>, accounts: List<Account>): List<SearchResult> =
+    private fun accountResults(q: String, words: List<String>, accounts: List<Account>, say: Say): List<SearchResult> =
         accounts.mapNotNull { a ->
             val s = maxOf(
                 score(a.name, q, words),
@@ -172,7 +178,7 @@ object GlobalSearch {
             if (s == 0) {
                 null
             } else {
-                val detail = listOfNotNull(a.bankName?.takeIf { it.isNotBlank() }, a.currencyCode).joinToString(" · ")
+                val detail = say.join(listOfNotNull(a.bankName?.takeIf { it.isNotBlank() }, a.currencyCode))
                 SearchResult(SearchKind.ACCOUNT, a.name, detail, SearchTarget.Route("accounts"), s)
             }
         }

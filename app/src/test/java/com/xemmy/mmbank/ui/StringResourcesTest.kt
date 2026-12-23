@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui
 
+import com.xemmy.mmbank.util.BidiText
+import com.xemmy.mmbank.util.drawnOrder
+import com.xemmy.mmbank.util.highestLevel
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
@@ -22,8 +25,22 @@ class StringResourcesTest {
         }
     }
 
-    private fun placeholders(text: String): List<String> =
-        Regex("""%(\d+\$)?[sd]""").findAll(text).map { it.value.replace(Regex("""^%\d+\$"""), "%") }.sorted().toList()
+    /** Which arguments a text prints; `%d` and `%s` count as the same. */
+    private fun placeholders(text: String): List<Int> =
+        PLACEHOLDER.findAll(text).mapIndexed { i, m -> m.groupValues[1].toIntOrNull() ?: (i + 1) }.sorted().toList()
+
+    /** Every text of `values-ar`, plural forms included, as it is written in the file. */
+    private fun arabicTexts(): List<Pair<String, String>> {
+        val file = listOf("src/main/res/values-ar/strings.xml", "app/src/main/res/values-ar/strings.xml")
+            .map(::File).first { it.exists() }
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
+        val items = doc.getElementsByTagName("item")
+        return load("values-ar").toList() + (0 until items.length).map {
+            val n = items.item(it)
+            val name = n.parentNode.attributes.getNamedItem("name").nodeValue
+            "$name/${n.attributes.getNamedItem("quantity").nodeValue}" to n.textContent
+        }
+    }
 
     @Test fun everyEnglishStringHasAnArabicOne() {
         val missing = load("values").keys - load("values-ar").keys
@@ -41,6 +58,69 @@ class StringResourcesTest {
         for ((key, text) in en) {
             assertEquals("Placeholders differ for $key", placeholders(text), placeholders(ar.getValue(key)))
         }
+    }
+
+    /** Amounts and shop names keep their own order in every Arabic sentence, however it is worded. */
+    @Test fun everyArabicSentenceKeepsItsValuesInOrder() {
+        val worded = arabicTexts().map { (key, text) -> key to text.replace("\\'", "'").replace("\\\"", "\"").replace("\\n", " ") }
+            .filter { (_, text) -> PLACEHOLDER.containsMatchIn(text) }
+        assertTrue("Arabic sentences with values not found", worded.size > 300)
+        val amount = "−340.00 AED"
+        val broken = worded.filter { (_, text) ->
+            val percents = Regex("""%(\d+)\$[ds]%%""").findAll(text).map { it.groupValues[1].toInt() }.toList()
+            val line = BidiText.sentence(text, Array(9) { if (it + 1 in percents) "12" else amount }, screenRightToLeft = true)
+            val rightToLeft = BidiText.readsRightToLeft(text) ?: true
+            val drawn = drawnOrder(line, rightToLeft)
+            drawn.split("12%").size - 1 != percents.size ||
+                drawn.split(amount).size - 1 != placeholders(text).size - percents.size ||
+                highestLevel(line, rightToLeft) > 2
+        }
+        assertTrue("Values change order in: ${broken.map { it.first }}", broken.isEmpty())
+    }
+
+    /** The marks that keep a value in order are added by BidiText, once the value is known. */
+    @Test fun noStringCarriesInvisibleMarks() {
+        val marked = (load("values").toList() + arabicTexts()).filter { (_, text) ->
+            Regex("""[\u200E\u200F\u2066-\u2069]|\\u(?:200[EeFf]|206[6-9])""").containsMatchIn(text)
+        }
+        assertTrue("Take the invisible marks out of: ${marked.map { it.first }}", marked.isEmpty())
+    }
+
+    /**
+     * Values go into a sentence through the app's own `stringResource`, `Context.sentence` or `say`,
+     * never Android's or Compose's: those scramble an English shop or an amount in an Arabic sentence.
+     */
+    @Test fun everyScreenPutsValuesIntoSentencesSafely() {
+        val root = listOf("src/main/java/com/xemmy/mmbank", "app/src/main/java/com/xemmy/mmbank").map(::File).first { it.isDirectory }
+        val unsafe = root.walkTopDown().filter { it.extension == "kt" && it.name !in setOf("StringResources.kt", "Sentences.kt") }.filter { f ->
+            val src = f.readText()
+            Regex("""androidx\.compose\.ui\.res\.(?:stringResource|pluralStringResource)""").containsMatchIn(src) ||
+                "getQuantityString(" in src || formatsWithGetString(src)
+        }.map { it.name }.toList()
+        assertTrue("Use the app's stringResource / sentence in: $unsafe", unsafe.isEmpty())
+    }
+
+    /** Whether some `getString(R.string.…, value)` puts a value into a string resource. */
+    private fun formatsWithGetString(src: String): Boolean = Regex("""getString\((?=\s*(?:id\b|R\.string|if))""").findAll(src).any { call ->
+        var depth = 1
+        var i = call.range.last + 1
+        while (i < src.length && depth > 0) {
+            when (src[i]) {
+                '(' -> depth++
+                ')' -> depth--
+                ',' -> if (depth == 1 && src.substring(i + 1).trimStart().firstOrNull() != ')') return@any true
+            }
+            i++
+        }
+        false
+    }
+
+    @Test fun aValueInGetStringIsSeen() {
+        assertTrue(formatsWithGetString("context.getString(R.string.x, name)"))
+        assertTrue(formatsWithGetString("res.getString(if (a(b, c)) R.string.x else R.string.y, name)"))
+        assertTrue(!formatsWithGetString("getString(R.string.x)"))
+        assertTrue(!formatsWithGetString("getString(\n if (a(b, c)) R.string.x else R.string.y,\n)"))
+        assertTrue(!formatsWithGetString("prefs.getString(KEY_NAME, null)"))
     }
 
     @Test fun noStringIsBlank() {
@@ -150,10 +230,16 @@ class StringResourcesTest {
         return root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
     }
 
+    private fun sharedUiSources(): List<File> = listOf("util", "designsystem").flatMap { dir ->
+        listOf("src/main/java/com/xemmy/mmbank/ui/$dir", "app/src/main/java/com/xemmy/mmbank/ui/$dir")
+            .map(::File).first { it.isDirectory }.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+    }
+
     /** `say("key", "English", …)` from ui/util/Say.kt: the key must exist in both languages. */
     @Test fun everyScreenSaySentenceHasAStringResource() {
-        val keys = screenSources()
+        val keys = (screenSources() + sharedUiSources())
             .filterNot { it.path.replace('\\', '/').endsWith("plan/PlanStatus.kt") } // its keys carry a plan_status_ prefix, checked above
+            .filterNot { it.name == "Say.kt" } // its own documentation
             .flatMap { f -> Regex("""(?<![.\w])say\("([a-z0-9_]+)",""").findAll(f.readText()).map { it.groupValues[1] }.toList() }
             .toSet()
         assertTrue("Screen say() keys not found in the source", keys.size >= 20)
@@ -185,7 +271,9 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 223
+        const val MAX_SCREEN_LITERALS = 195
+
+        private val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[sd]""")
 
         private val UI_LITERAL = Regex(
             """(?:\bText\(\s*|\b(?:title|label|subtitle|text|placeholder|message|supportingText|actionLabel|confirmLabel|description)\s*=\s*|\bDetailRow\(\s*)"((?:[^"\\\n]|\\.)*)""""

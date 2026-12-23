@@ -29,7 +29,8 @@ class FilterBarLabelsTest {
     @Test
     fun `date range chip label - custom range formats both endpoints`() {
         val range = DateRangeFilter.Custom(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 21))
-        assertEquals("1 Jul – 21 Jul", dateRangeChipLabel(range, statementCycleDay = null))
+        assertEquals("1 Jul – 21 Jul", dateRangeChipLabel(range, statementCycleDay = null, today = LocalDate.of(2026, 12, 23)))
+        assertEquals("1 Jul – 21 Jul 2026", dateRangeChipLabel(range, statementCycleDay = null, today = LocalDate.of(2027, 1, 2)))
     }
 
     @Test

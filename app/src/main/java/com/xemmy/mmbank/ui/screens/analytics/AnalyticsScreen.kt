@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.analytics
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,11 +45,12 @@ import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.PacingGauge
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
 
 /**
  * Interactive spending analytics: a Daily/Weekly/Monthly/Custom date filter
@@ -94,7 +94,7 @@ fun AnalyticsScreen(
                     Spacer(Modifier.height(10.dp))
                     if (state.dailySpend.isEmpty()) {
                         Text(
-                            "No days in range.",
+                            stringResource(R.string.analytics_no_days),
                             style = MaterialTheme.typography.bodySmall,
                             color = MMTheme.colors.textSecondary,
                         )
@@ -116,11 +116,8 @@ fun AnalyticsScreen(
 
         item(key = "list_header") {
             Text(
-                if (state.selectedDate != null) {
-                    "Transactions on ${state.selectedDate!!.format(DateTimeFormatter.ofPattern("MMM d, yyyy"))}"
-                } else {
-                    "All transactions in range"
-                },
+                state.selectedDate?.let { stringResource(R.string.analytics_payments_on, rememberDateText().date(it)) }
+                    ?: stringResource(R.string.analytics_all_payments),
                 style = MaterialTheme.typography.titleSmall,
             )
         }
@@ -128,7 +125,7 @@ fun AnalyticsScreen(
         if (state.transactions.isEmpty()) {
             item {
                 Text(
-                    "No spend to show here.",
+                    stringResource(R.string.analytics_no_spending),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )

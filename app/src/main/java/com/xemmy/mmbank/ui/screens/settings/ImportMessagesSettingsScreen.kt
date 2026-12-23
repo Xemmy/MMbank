@@ -1,13 +1,11 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.pluralStringResource
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMTabs
 import com.xemmy.mmbank.ui.util.messageText
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,6 +37,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.usecase.ImportPastedMessagesUseCase
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Two halves of the same idea — deciding, by example, what the app does with a
@@ -105,7 +105,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
     ) { granted -> if (granted) viewModel.importInbox(context) }
     Text(
-        androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.import_inbox_description),
+        stringResource(com.xemmy.mmbank.R.string.import_inbox_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -117,7 +117,7 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
             if (granted) viewModel.importInbox(context) else permission.launch(android.Manifest.permission.READ_SMS)
         },
         enabled = !viewModel.busy,
-    ) { Text(androidx.compose.ui.res.stringResource(com.xemmy.mmbank.R.string.import_inbox_button)) }
+    ) { Text(stringResource(com.xemmy.mmbank.R.string.import_inbox_button)) }
     viewModel.lastSummary?.let { ImportSummaryCard(it) }
 }
 

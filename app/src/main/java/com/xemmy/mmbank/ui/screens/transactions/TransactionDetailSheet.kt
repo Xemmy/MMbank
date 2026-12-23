@@ -1,11 +1,11 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.messageText
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -53,7 +53,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.categorize.MerchantTypeRules
@@ -68,7 +67,9 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.glassSurface
 import com.xemmy.mmbank.ui.util.AmountText
-import com.xemmy.mmbank.ui.util.asDateTime
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rowEndAlign
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Read-only detail overlay for a tapped transaction. Built as an [AlertDialog]
@@ -197,7 +198,7 @@ fun TransactionDetailSheet(
                     Text(
                         stringResource(
                             R.string.activity_anomaly_usual,
-                            String.format(java.util.Locale.US, "%.1f", a.ratio),
+                            String.format(java.util.Locale.US, "%.1f×", a.ratio),
                             a.merchant,
                             moneyLabel(a.usual, a.currencyCode, hidden),
                         ),
@@ -313,13 +314,17 @@ fun TransactionDetailSheet(
                 }
                 DetailRow(
                     stringResource(R.string.activity_type),
-                    kindLabel(transaction.kind) +
-                        if (transaction.linkedTransactionId != null) " · " + stringResource(R.string.activity_linked) else "",
+                    joinText(
+                        listOfNotNull(
+                            kindLabel(transaction.kind),
+                            stringResource(R.string.activity_linked).takeIf { transaction.linkedTransactionId != null },
+                        ),
+                    ),
                 )
                 if (onKindChange != null) {
                     KindPicker(transaction, onKindChange)
                 }
-                DetailRow(stringResource(R.string.activity_date_time), transaction.timestampMillis.asDateTime())
+                DetailRow(stringResource(R.string.activity_date_time), rememberDateText().dateTime(transaction.timestampMillis))
                 (bankName ?: transaction.sender)?.let { DetailRow(stringResource(R.string.activity_sender), it) }
                 DetailRow(stringResource(R.string.activity_source), sourceLabel(transaction.source))
 
@@ -443,7 +448,7 @@ private fun EditableDetailRow(
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (onClick != null) MMTheme.colors.accent else MMTheme.colors.textPrimary,
                 modifier = Modifier.weight(1f),
-                textAlign = TextAlign.End,
+                textAlign = rowEndAlign(),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -488,7 +493,7 @@ private fun DetailRow(label: String, value: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MMTheme.colors.textPrimary,
             modifier = Modifier.weight(1f),
-            textAlign = TextAlign.End,
+            textAlign = rowEndAlign(),
         )
     }
 }

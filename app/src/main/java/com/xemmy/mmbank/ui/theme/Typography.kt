@@ -3,7 +3,18 @@ package com.xemmy.mmbank.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.sp
+
+/** Screen titles; the other headings are this one at another size. */
+private val titleStyle = TextStyle(
+    fontFamily = AppFonts.spaceGrotesk,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = ObsidianTokens.titleFontSize,
+    letterSpacing = ObsidianTokens.displayTracking,
+    lineHeight = 28.sp,
+)
 
 /**
  * Obsidian Ledger type scale (spec 5.1): Space Grotesk for display/titles,
@@ -11,27 +22,10 @@ import androidx.compose.ui.unit.sp
  * entirely — see [com.xemmy.mmbank.ui.util.AmountText] and [MetaLabel].
  */
 val ObsidianTypography = Typography(
-    headlineSmall = TextStyle(
-        fontFamily = AppFonts.spaceGrotesk,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = ObsidianTokens.titleFontSize,
-        letterSpacing = ObsidianTokens.displayTracking,
-        lineHeight = 28.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = AppFonts.spaceGrotesk,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = ObsidianTokens.titleFontSize,
-        letterSpacing = ObsidianTokens.displayTracking,
-        lineHeight = 28.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = AppFonts.spaceGrotesk,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 17.sp,
-        letterSpacing = ObsidianTokens.displayTracking,
-        lineHeight = 24.sp,
-    ),
+    headlineMedium = titleStyle.copy(fontSize = 28.sp, lineHeight = 36.sp),
+    headlineSmall = titleStyle,
+    titleLarge = titleStyle,
+    titleMedium = titleStyle.copy(fontSize = 17.sp, lineHeight = 24.sp),
     titleSmall = TextStyle(
         fontFamily = AppFonts.spaceGrotesk,
         fontWeight = FontWeight.Medium,
@@ -77,3 +71,29 @@ val ObsidianTypography = Typography(
         lineHeight = 16.sp,
     ),
 )
+
+/**
+ * The same scale for a right-to-left screen. Each paragraph follows its own first letter, so an
+ * English shop name or date in an Arabic screen keeps its order, while the text still starts at
+ * the right edge. (Without this every paragraph is forced right to left: "Dec 2026, 10:05 23".)
+ */
+fun Typography.forRightToLeft(): Typography {
+    fun TextStyle.rtl() = copy(textAlign = TextAlign.Right, textDirection = TextDirection.Content)
+    return copy(
+        displayLarge = displayLarge.rtl(),
+        displayMedium = displayMedium.rtl(),
+        displaySmall = displaySmall.rtl(),
+        headlineLarge = headlineLarge.rtl(),
+        headlineMedium = headlineMedium.rtl(),
+        headlineSmall = headlineSmall.rtl(),
+        titleLarge = titleLarge.rtl(),
+        titleMedium = titleMedium.rtl(),
+        titleSmall = titleSmall.rtl(),
+        bodyLarge = bodyLarge.rtl(),
+        bodyMedium = bodyMedium.rtl(),
+        bodySmall = bodySmall.rtl(),
+        labelLarge = labelLarge.rtl(),
+        labelMedium = labelMedium.rtl(),
+        labelSmall = labelSmall.rtl(),
+    )
+}

@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.auth
 
 import androidx.compose.foundation.background
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import com.xemmy.mmbank.domain.auth.PinHasher
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * A numeric keypad for the app PIN: dots for what's typed, 0-9, delete and

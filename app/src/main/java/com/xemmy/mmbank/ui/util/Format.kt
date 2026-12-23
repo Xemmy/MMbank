@@ -2,13 +2,10 @@ package com.xemmy.mmbank.ui.util
 
 import java.math.BigDecimal
 import com.xemmy.mmbank.domain.parser.MessageAmountMask
-import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
 import java.util.Currency
-import java.util.Date
 import java.util.Locale
 
 /**
@@ -126,29 +123,20 @@ fun splitLeadingSign(numeral: String): Pair<String, String> {
 /** Crypto quantities keep full precision instead of 2-decimal money formatting. */
 fun BigDecimal.asQuantity(): String = stripTrailingZeros().toPlainString()
 
-private val dateTimeFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
-
-fun Long.asDateTime(): String = dateTimeFormat.format(Date(this))
-
-private val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.US)
-
-fun Long.asDate(): String = dateFormat.format(Date(this))
-
 /** Calendar day a timestamp falls on, in [zone] — the Activity feed's day-pill grouping key. */
 fun Long.toLocalDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
 
 /**
- * Floating day-pill label for the Activity feed (Phase 5 spec 5.3), e.g.
- * "TODAY · 10 JUL" or "3 JUL" for older days.
+ * A day's heading in a list of payments: "Today · 10 Jul", "Yesterday · 9 Jul", then the date
+ * ("3 Jul"), with the year for days outside this year ("3 Jul 2025").
  */
-fun dayPillLabel(day: LocalDate, today: LocalDate = LocalDate.now()): String {
-    val monthAbbrev = day.month.getDisplayName(TextStyle.SHORT, Locale.US).uppercase(Locale.US)
-    val datePart = "${day.dayOfMonth} $monthAbbrev"
+fun dayPillLabel(day: LocalDate, today: LocalDate = LocalDate.now(), say: Say = Say.English): String {
+    val date = say.dates().short(day, today)
     return when (day) {
-        today -> "TODAY · $datePart"
-        today.minusDays(1) -> "YESTERDAY · $datePart"
-        else -> datePart
+        today -> say("day_today", "Today · %1\$s", date)
+        today.minusDays(1) -> say("day_yesterday", "Yesterday · %1\$s", date)
+        else -> date
     }
 }
 

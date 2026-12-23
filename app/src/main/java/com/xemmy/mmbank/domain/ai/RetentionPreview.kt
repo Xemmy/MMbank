@@ -33,7 +33,7 @@ object RetentionPreview {
         val noun = if (summary.count == 1) "transaction" else "transactions"
         val years = summary.countByYear.keys
         val span = if (years.size == 1) "from ${years.first()}" else "from ${years.first()}–${years.last()}"
-        val head = "This would delete ${"%,d".format(summary.count)} $noun $span."
+        val head = "This would delete ${"%,d".format(java.util.Locale.US, summary.count)} $noun $span."
         return if (backup == null) {
             "$head Back up first if you want to keep them."
         } else {

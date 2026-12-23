@@ -1,8 +1,8 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.Digits
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

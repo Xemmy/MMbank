@@ -1,14 +1,12 @@
 package com.xemmy.mmbank.ui.screens.splits
 
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
-import com.xemmy.mmbank.domain.model.TransactionKind
-import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
+import com.xemmy.mmbank.ui.designsystem.money
+import com.xemmy.mmbank.ui.designsystem.withMoney
 import com.xemmy.mmbank.ui.theme.MMTheme
 import java.math.BigDecimal
 
@@ -22,20 +20,18 @@ fun balanceDirection(balance: BigDecimal): BalanceDirection = when {
 }
 
 /**
- * One-line balance sentence: "<prefix><amount>" tinted by direction, or
- * [settledText] when nothing is owed. The amount renders through MoneyText so
- * it honours hide-balances and the Dirham glyph.
+ * One-line balance sentence tinted by direction: [owed] or [owes] with the amount in its `moneySlot`,
+ * or [settled] when nothing is owed. The amount honours hide-balances and draws the Dirham symbol.
  */
 @Composable
 fun BalanceSentence(
     balance: BigDecimal,
     currency: String,
-    owedPrefix: String,
-    owesPrefix: String,
-    settledText: String,
+    owed: String,
+    owes: String,
+    settled: String,
     style: TextStyle,
     modifier: Modifier = Modifier,
-    fontWeight: FontWeight? = null,
 ) {
     val colors = MMTheme.colors
     val direction = balanceDirection(balance)
@@ -45,20 +41,11 @@ fun BalanceSentence(
         BalanceDirection.SETTLED -> colors.textSecondary
     }
     if (direction == BalanceDirection.SETTLED) {
-        Text(settledText, style = style, fontWeight = fontWeight, color = color, modifier = modifier)
-        return
-    }
-    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (direction == BalanceDirection.OWED) owedPrefix else owesPrefix,
-            style = style,
-            fontWeight = fontWeight,
-            color = color,
-        )
-        MoneyText(
-            amount = balance.abs().toDouble(),
-            currencyCode = currency,
-            kind = TransactionKind.TRANSFER,
+        Text(settled, style = style, color = color, modifier = modifier)
+    } else {
+        MoneySentenceText(
+            withMoney(if (direction == BalanceDirection.OWED) owed else owes, money(balance.abs().toDouble(), currency)),
+            modifier = modifier,
             style = style,
             color = color,
         )

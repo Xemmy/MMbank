@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.screens.transactions
 
 import androidx.compose.runtime.Composable
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +18,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.map
 
 /** What the host shows over the screen: the sheet, or one of the dialogs it opens. */

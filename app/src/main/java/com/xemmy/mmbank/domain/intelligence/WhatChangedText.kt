@@ -10,7 +10,7 @@ enum class WhatChangedText(val english: String) {
     CAPTURE_QUIET("No bank messages captured for %1\$s days. Capture may have stopped."),
     CAP_OVER("%1\$s is over its cap: %2\$s of %3\$s."),
     CAP_AT("%1\$s is at %2\$s of its %3\$s cap."),
-    UNUSUAL("Unusual: %1\$s at %2\$s, %3\$s× your usual."),
+    UNUSUAL("Unusual: %1\$s at %2\$s, %3\$s your usual."),
     DUE_CARD("%1\$s payment of %2\$s %3\$s."),
     DUE_OTHER("%1\$s (%2\$s) %3\$s."),
     NEW_SUB("New subscription: %1\$s, %2\$s."),

@@ -1,7 +1,5 @@
 package com.xemmy.mmbank.ui.screens.integrity
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,8 +47,10 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.accounts.AccountDialog
 import com.xemmy.mmbank.ui.screens.accounts.buildBalanceAdjustment
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.util.asDate
+import com.xemmy.mmbank.ui.util.DateText
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.recoverAndRetry
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -209,7 +209,8 @@ fun IntegrityScreen(
                     issue = issue,
                     accountName = issue.accountId?.let(names::get),
                     money = { v, c -> moneyLabel(v, c, hidden) },
-                    date = { it.asDate() },
+                    // IntegrityWording is English only, so its dates are too.
+                    date = { DateText.English.date(it) },
                 )
                 IssueCard(
                     severity = issue.severity,

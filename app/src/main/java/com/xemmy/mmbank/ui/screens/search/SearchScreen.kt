@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.search
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +42,7 @@ import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.screens.transactions.TransactionDetailHost
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,7 +73,7 @@ class SearchViewModel(container: AppContainer) : ViewModel() {
         SearchUiState(
             query = q,
             results = GlobalSearch.search(
-                q, d.transactions, d.accounts, d.rules, SearchDestinations.all, hideAmounts = hidden,
+                q, d.transactions, d.accounts, d.rules, SearchDestinations.all, hideAmounts = hidden, say = container.say,
             ),
         )
     }.flowOn(Dispatchers.Default)

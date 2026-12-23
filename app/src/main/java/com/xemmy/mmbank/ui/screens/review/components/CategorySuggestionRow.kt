@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.parser.CategorySuggestion
 import com.xemmy.mmbank.ui.designsystem.MMAssistChip
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Top AI-recommended category chips (up to 3, from [com.xemmy.mmbank.domain.parser.CategorySuggestionEngine])

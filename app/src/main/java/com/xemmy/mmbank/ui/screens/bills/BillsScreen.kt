@@ -1,11 +1,15 @@
 package com.xemmy.mmbank.ui.screens.bills
 
+import androidx.compose.ui.platform.LocalContext
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.recurrenceLabelRes
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,6 +62,7 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.util.cardDueWhen
 import java.math.BigDecimal
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -352,13 +357,6 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
     val today = com.xemmy.mmbank.ui.util.rememberCurrentDate()
     val now = remember(today) { System.currentTimeMillis() }
     val days = BillReminders.daysUntil(bill, now)
-    val whenText = when {
-        days < 0L -> "overdue by ${-days}d"
-        days == 0L -> "due today"
-        days == 1L -> "due tomorrow"
-        else -> "due in ${days}d"
-    }
-    val repeats = bill.recurrence?.let { it.name.lowercase().replaceFirstChar(Char::uppercase) } ?: "One-off"
 
     MMCard(
         Modifier.fillMaxWidth(),
@@ -392,15 +390,22 @@ private fun BillRow(bill: Bill, onOpen: () -> Unit, onMarkPaid: () -> Unit, onLo
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                "$repeats · $whenText" + (if (bill.providerKey != null) " · usual amount" else ""),
+                joinText(
+                    listOfNotNull(
+                        stringResource(recurrenceLabelRes(bill.recurrence)),
+                        LocalContext.current.cardDueWhen(days),
+                        stringResource(R.string.bills_usual_amount).takeIf { bill.providerKey != null },
+                    ),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MMTheme.colors.textSecondary,
             )
             bill.lastPaidMillis?.let { paid ->
                 Text(
-                    "Last paid " + java.time.Instant.ofEpochMilli(paid).atZone(java.time.ZoneId.systemDefault())
-                        .toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")) +
-                        if (bill.providerKey != null) ". Tap for history." else "",
+                    stringResource(
+                        if (bill.providerKey != null) R.string.bills_last_paid_tap else R.string.bills_last_paid,
+                        rememberDateText().date(paid),
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -421,9 +426,8 @@ private fun BillHistoryDialog(
     onAttach: (com.xemmy.mmbank.domain.model.Transaction) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy")
-    fun day(t: com.xemmy.mmbank.domain.model.Transaction) =
-        java.time.Instant.ofEpochMilli(t.timestampMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(fmt)
+    val dates = rememberDateText()
+    fun day(t: com.xemmy.mmbank.domain.model.Transaction) = dates.date(t.timestampMillis)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(bill.name) },

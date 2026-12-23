@@ -1,9 +1,8 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.messageText
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,10 +34,10 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.ledger.CaptureDuplicateFinder
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.recoverAndRetry
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -89,11 +88,6 @@ class CaptureDuplicatesViewModel(private val container: AppContainer) : ViewMode
         dismissed.value = next
     }
 }
-
-private val TIME_FORMAT = DateTimeFormatter.ofPattern("d MMM, HH:mm")
-
-private fun time(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(TIME_FORMAT)
 
 /** Shown in Activity only while at least one payment is recorded twice. */
 @Composable
@@ -168,8 +162,12 @@ private fun MatchRow(
     val hidden = LocalHideBalances.current
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Text(
-            moneyLabel(match.keep.amount, match.keep.currencyCode, hidden) +
-                if (match.tier == CaptureDuplicateFinder.Tier.POSSIBLE) " · possible" else "",
+            joinText(
+                listOfNotNull(
+                    moneyLabel(match.keep.amount, match.keep.currencyCode, hidden),
+                    stringResource(R.string.activity_possible).takeIf { match.tier == CaptureDuplicateFinder.Tier.POSSIBLE },
+                ),
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
         CopyLine(stringResource(R.string.activity_keeps), match.keep, bankName)
@@ -184,7 +182,12 @@ private fun MatchRow(
 @Composable
 private fun CopyLine(label: String, t: Transaction, bankName: (String?) -> String?) {
     Text(
-        "$label: ${bankName(t.sender) ?: "Unknown"} · ${time(t.timestampMillis)}",
+        "$label: " + joinText(
+            listOf(
+                bankName(t.sender) ?: stringResource(R.string.unknown_name),
+                rememberDateText().shortDateTime(t.timestampMillis),
+            ),
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,

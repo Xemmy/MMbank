@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.review
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +36,7 @@ import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * "Sort with the shop list": the payments waiting for a category, grouped by shop, each with the

@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,12 +20,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-
-internal val PAY_LATER_DATE_LABEL: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
 
 /** A labelled button showing [date]; tapping opens a date picker. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,7 +34,7 @@ internal fun DatePickField(label: String, date: LocalDate, onPick: (LocalDate) -
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         MMOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(date.format(PAY_LATER_DATE_LABEL))
+            Text(rememberDateText().weekdayDate(date))
         }
     }
     if (open) {

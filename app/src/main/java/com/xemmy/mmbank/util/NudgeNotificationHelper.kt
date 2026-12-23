@@ -27,7 +27,7 @@ object NudgeNotificationHelper {
 
     fun postSpendDay(context: Context, day: SpendAlert.Day, currencyCode: String) {
         val title = context.getString(R.string.alert_spend_day_title)
-        val text = context.getString(
+        val text = context.sentence(
             R.string.alert_spend_day_text,
             day.spentToday.asMoney(currencyCode), day.dailyAverage.asMoney(currencyCode),
         )
@@ -39,10 +39,10 @@ object NudgeNotificationHelper {
     }
 
     fun postPayday(context: Context, amount: Double?, currencyCode: String) {
-        val what = amount?.let { context.getString(R.string.alert_payday_move_amount, it.asMoney(currencyCode)) }
+        val what = amount?.let { context.sentence(R.string.alert_payday_move_amount, it.asMoney(currencyCode)) }
             ?: context.getString(R.string.alert_payday_move_savings)
         val title = context.getString(R.string.alert_payday_title)
-        val text = context.getString(R.string.alert_payday_text, what)
+        val text = context.sentence(R.string.alert_payday_text, what)
         ensureChannel(
             context, PAYDAY_CHANNEL, context.getString(R.string.channel_payday_name),
             context.getString(R.string.channel_payday_about),

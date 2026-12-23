@@ -35,6 +35,7 @@ import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.ui.screens.accounts.UnassignedTotal
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import com.xemmy.mmbank.ui.util.dates
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.sharedLatest
 import java.time.Instant
@@ -45,8 +46,6 @@ import com.xemmy.mmbank.domain.report.DayTotals
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -1063,18 +1062,19 @@ internal fun PeriodWindow.toDashboardRange(today: LocalDate): DashboardDateRange
     return DashboardDateRange.Custom(r.start, r.end)
 }
 
-private val PERIOD_LABEL_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
-
 /** Human label for a [DashboardDateRange], e.g. "Last 3 months" or a formatted custom span. */
-internal fun dashboardPeriodLabel(range: DashboardDateRange, say: Say = Say.English): String = when (range) {
+internal fun dashboardPeriodLabel(
+    range: DashboardDateRange,
+    say: Say = Say.English,
+    today: LocalDate = LocalDate.now(),
+): String = when (range) {
     DashboardDateRange.ThisMonth -> say("period_this_month", "This month")
     DashboardDateRange.Last3Months -> say("period_last_3_months", "Last 3 months")
     DashboardDateRange.Last6Months -> say("period_last_6_months", "Last 6 months")
     DashboardDateRange.Last12Months -> say("period_last_12_months", "Last 12 months")
     DashboardDateRange.YearToDate -> say("period_year_to_date", "Year to date")
     DashboardDateRange.AllTime -> say("period_all_time", "All time")
-    is DashboardDateRange.Custom ->
-        "${range.start.format(PERIOD_LABEL_DATE_FORMAT)} – ${range.end.format(PERIOD_LABEL_DATE_FORMAT)}"
+    is DashboardDateRange.Custom -> say.dates().range(range.start, range.end, today)
 }
 
 /**
@@ -1214,7 +1214,7 @@ internal fun computeDashboardStats(
             }
         }
         MonthlyFlow(
-            label = month.month.getDisplayName(TextStyle.SHORT, Locale.US),
+            label = say.dates().monthNameShort(month.month),
             income = income,
             spend = spend,
         )

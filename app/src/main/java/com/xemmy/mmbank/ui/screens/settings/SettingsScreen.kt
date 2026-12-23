@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +58,7 @@ import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.LedgerColors
 import com.xemmy.mmbank.ui.theme.displayName
+import com.xemmy.mmbank.ui.util.stringResource
 
 // ---------------------------------------------------------------------------
 // Root: grouped menu, modern app style — each row opens a focused subpage.

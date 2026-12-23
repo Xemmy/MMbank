@@ -6,6 +6,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.util.countedSentence
+import com.xemmy.mmbank.util.sentence
 
 /**
  * The words a chart's spoken summary is made of. [EN] is the reference (and what the pure summary
@@ -67,31 +69,31 @@ class ChartWords(
 }
 
 fun chartWordsFrom(res: Resources): ChartWords = ChartWords(
-    noData = { res.getString(R.string.chart_no_data, it) },
-    valuesHidden = { res.getString(R.string.chart_values_hidden, it) },
-    highest = { res.getString(R.string.chart_highest, it) },
-    total = { res.getString(R.string.chart_total, it) },
+    noData = { res.sentence(R.string.chart_no_data, it) },
+    valuesHidden = { res.sentence(R.string.chart_values_hidden, it) },
+    highest = { res.sentence(R.string.chart_highest, it) },
+    total = { res.sentence(R.string.chart_total, it) },
     trendUp = res.getString(R.string.chart_trend_up),
     trendDown = res.getString(R.string.chart_trend_down),
     trendFlat = res.getString(R.string.chart_trend_flat),
-    sparkRange = { t, trend, from, to, low, high -> res.getString(R.string.chart_spark_range, t, trend, from, to, low, high) },
-    heatNoActivity = { t, n -> res.getString(R.string.chart_heat_no_activity, t, res.getQuantityString(R.plurals.chart_cells, n, n)) },
+    sparkRange = { t, trend, from, to, low, high -> res.sentence(R.string.chart_spark_range, t, trend, from, to, low, high) },
+    heatNoActivity = { t, n -> res.sentence(R.string.chart_heat_no_activity, t, res.countedSentence(R.plurals.chart_cells, n, n)) },
     heatBusiest = { t, label, amount, quiet, n ->
-        res.getString(R.string.chart_heat_busiest, t, label, amount, res.getQuantityString(R.plurals.chart_heat_quiet, n, quiet, n))
+        res.sentence(R.string.chart_heat_busiest, t, label, amount, res.countedSentence(R.plurals.chart_heat_quiet, n, quiet, n))
     },
     noBudget = res.getString(R.string.chart_no_budget),
     onPace = res.getString(R.string.chart_on_pace),
     ahead = res.getString(R.string.chart_ahead),
     over = res.getString(R.string.chart_over_budget),
-    left = { res.getString(R.string.chart_left, it) },
-    overBy = { res.getString(R.string.chart_over_by, it) },
+    left = { res.sentence(R.string.chart_left, it) },
+    overBy = { res.sentence(R.string.chart_over_by, it) },
     pacingDetail = { t, status, spent, budget, pct, remaining ->
-        res.getString(R.string.chart_pacing_detail, t, status, spent, budget, pct, remaining)
+        res.sentence(R.string.chart_pacing_detail, t, status, spent, budget, pct, remaining)
     },
     usedUp = res.getString(R.string.chart_used_up),
-    spent = { res.getString(R.string.chart_spent, it) },
-    spentOf = { spent, budget -> res.getString(R.string.chart_spent_of, spent, budget) },
-    showInCentre = { res.getString(R.string.chart_show_in_centre, it) },
+    spent = { res.sentence(R.string.chart_spent, it) },
+    spentOf = { spent, budget -> res.sentence(R.string.chart_spent_of, spent, budget) },
+    showInCentre = { res.sentence(R.string.chart_show_in_centre, it) },
 )
 
 @Composable

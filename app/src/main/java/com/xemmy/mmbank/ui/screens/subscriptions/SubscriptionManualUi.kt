@@ -4,7 +4,6 @@ import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,17 +49,17 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.paylater.DatePickField
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-private val CHARGE_DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 internal fun cadenceName(cadence: SubscriptionCadence): String = when (cadence) {
     SubscriptionCadence.WEEKLY -> "Weekly"
@@ -115,17 +114,16 @@ internal fun ChargeSearchBar(search: ChargeSearch) {
         }
         if (search.custom) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DatePickField("From", search.from ?: LocalDate.now(), onPick = { search.from = it }, modifier = Modifier.weight(1f))
-                DatePickField("To", search.to ?: LocalDate.now(), onPick = { search.to = it }, modifier = Modifier.weight(1f))
+                DatePickField(stringResource(R.string.activity_from), search.from ?: LocalDate.now(), onPick = { search.from = it }, modifier = Modifier.weight(1f))
+                DatePickField(stringResource(R.string.activity_to), search.to ?: LocalDate.now(), onPick = { search.to = it }, modifier = Modifier.weight(1f))
             }
         }
     }
 }
 
-private fun chargeLabel(tx: Transaction): String {
-    val date = Instant.ofEpochMilli(tx.timestampMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-    return "${date.format(CHARGE_DATE)} · ${tx.merchant ?: "No merchant"}"
-}
+@Composable
+private fun chargeLabel(tx: Transaction): String =
+    joinText(listOf(rememberDateText().date(tx.timestampMillis), tx.merchant ?: stringResource(R.string.no_merchant)))
 
 /** Backs the editor's "Add to subscription" picker. */
 class SubscriptionLinkViewModel(private val container: AppContainer) : ViewModel() {
@@ -338,8 +336,12 @@ fun SubscriptionChargesDialog(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        "Next renewal ${Instant.ofEpochMilli(sub.nextDueDateMillis).atZone(ZoneId.systemDefault()).toLocalDate().format(CHARGE_DATE)}" +
-                            " · ${if (sub.isManual) "Yours" else "Detected"}",
+                        joinText(
+                            listOf(
+                                stringResource(R.string.subscriptions_next_renewal, rememberDateText().date(sub.nextDueDateMillis)),
+                                stringResource(if (sub.isManual) R.string.subscriptions_yours else R.string.subscriptions_detected),
+                            ),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

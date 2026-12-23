@@ -40,13 +40,13 @@ object BillNotificationHelper {
 
         val days = BillReminders.daysUntil(bill, nowMillis)
         val title = when {
-            days < 0L -> context.getString(R.string.alert_bill_overdue, bill.name, -days)
-            days == 0L -> context.getString(R.string.alert_bill_today, bill.name)
-            days == 1L -> context.getString(R.string.alert_bill_tomorrow, bill.name)
-            else -> context.getString(R.string.alert_bill_in_days, bill.name, days)
+            days < 0L -> context.sentence(R.string.alert_bill_overdue, bill.name, -days)
+            days == 0L -> context.sentence(R.string.alert_bill_today, bill.name)
+            days == 1L -> context.sentence(R.string.alert_bill_tomorrow, bill.name)
+            else -> context.sentence(R.string.alert_bill_in_days, bill.name, days)
         }
         val amount = bill.amount.asMoney(bill.currencyCode)
-        val text = context.getString(R.string.alert_title_amount, title, amount)
+        val text = context.sentence(R.string.alert_title_amount, title, amount)
 
         val id = NOTIFICATION_ID_BASE + bill.id.toInt()
         runCatching {
@@ -73,13 +73,13 @@ object BillNotificationHelper {
 
         val whenText = context.cardDueWhen(days)
         val amount = reminder.status.amountDue.asMoney(reminder.currencyCode)
-        val text = context.getString(R.string.alert_card_text, reminder.accountName, whenText, amount)
+        val text = context.sentence(R.string.alert_card_text, reminder.accountName, whenText, amount)
 
         val id = CARD_NOTIFICATION_ID_BASE + reminder.accountId.toInt()
         runCatching {
             val notification = AlertNotifications.build(
                 context, CHANNEL_ID, id, AlertKind.CARD_DUE,
-                title = context.getString(R.string.alert_card_title, reminder.accountName, whenText), text = text,
+                title = context.sentence(R.string.alert_card_title, reminder.accountName, whenText), text = text,
             )
             NotificationManagerCompat.from(context).notify(id, notification)
         }

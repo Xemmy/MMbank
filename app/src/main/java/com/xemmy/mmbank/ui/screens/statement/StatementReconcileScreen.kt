@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.statement
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,9 @@ import com.xemmy.mmbank.domain.ledger.StatementReconciler
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
-import java.time.Instant
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -130,7 +131,6 @@ fun StatementReconcileScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = state.accounts.firstOrNull { it.id == state.accountId }?.currencyCode.orEmpty()
-    val zone = ZoneId.systemDefault()
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -202,17 +202,24 @@ fun StatementReconcileScreen(
                     item(key = "missing_h") { SectionHeader("On the statement, not in MMbank (capture missed these)") }
                     result.missing.forEachIndexed { i, line ->
                         item(key = "missing_$i") {
-                            LineRow("${line.date} · ${line.description.ifBlank { "(no description)" }}", "${line.amount.toPlainString()} $currency")
+                            LineRow(
+                                joinText(listOf(rememberDateText().date(line.date), line.description.ifBlank { stringResource(R.string.no_description) })),
+                                "${line.amount.toPlainString()} $currency",
+                            )
                         }
                     }
                 }
                 if (result.extra.isNotEmpty()) {
                     item(key = "extra_h") { SectionHeader("In MMbank, not on the statement (duplicate, mis-parse or still pending)") }
                     result.extra.forEachIndexed { i, tx ->
-                        val date = Instant.ofEpochMilli(tx.timestampMillis).atZone(zone).toLocalDate()
                         item(key = "extra_$i") {
                             LineRow(
-                                "$date · ${tx.merchant?.takeIf { it.isNotBlank() } ?: "(no merchant)"}",
+                                joinText(
+                                    listOf(
+                                        rememberDateText().date(tx.timestampMillis),
+                                        tx.merchant?.takeIf { it.isNotBlank() } ?: stringResource(R.string.no_merchant),
+                                    ),
+                                ),
                                 "${StatementReconciler.signedAmount(tx).toPlainString()} ${tx.currencyCode}",
                             )
                         }

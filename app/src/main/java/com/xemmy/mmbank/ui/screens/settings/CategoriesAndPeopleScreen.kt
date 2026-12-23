@@ -1,8 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +57,8 @@ import com.xemmy.mmbank.ui.designsystem.MMTabs
 import com.xemmy.mmbank.ui.screens.budgets.CategoriesTabContent
 import com.xemmy.mmbank.ui.screens.budgets.CategoriesViewModel
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 
 // ---------------------------------------------------------------------------
 // Subpage: Categories & People — one organized home for both, tabbed so

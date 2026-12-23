@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,8 @@ import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /**
@@ -51,7 +52,7 @@ internal fun UnknownAccountSuggestionCard(
             )
             val sender = suggestion.senders.firstOrNull()
             Text(
-                stringResource(R.string.accounts_not_matched_to_any) + (sender?.let { " · $it" } ?: "") + " · ${suggestion.currencyCode}",
+                joinText(listOfNotNull(stringResource(R.string.accounts_not_matched_to_any), sender, suggestion.currencyCode)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )

@@ -1,10 +1,13 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.ui.util.DateText
 import com.xemmy.mmbank.ui.util.Say
 
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kindLabel
+import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +49,7 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
-import com.xemmy.mmbank.ui.util.asDateTime
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -246,7 +249,8 @@ private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summar
                         summary = summary,
                         hidden = hidden,
                         money = { v, c -> moneyLabel(v, c, hidden) },
-                        date = { it.asDateTime() },
+                        // DriftWindow words this in English only, so its dates are too.
+                        date = { DateText.English.dateTime(it) },
                     )
                 },
                 style = MaterialTheme.typography.bodyMedium,
@@ -290,7 +294,7 @@ private fun ChangeRow(item: AccountTimeline.ChangeItem, currencyCode: String, hi
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
                 }
                 Text(
-                    stringResource(R.string.accounts_by, item.timestampMillis.asDateTime(), line.by),
+                    stringResource(R.string.accounts_by, rememberDateText().dateTime(item.timestampMillis), line.by),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )
@@ -315,12 +319,12 @@ private fun TransactionRow(item: AccountTimeline.TransactionItem, currencyCode: 
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    tx.merchant?.takeIf { it.isNotBlank() } ?: tx.kind.label,
+                    tx.merchant?.takeIf { it.isNotBlank() } ?: kindLabel(tx.kind),
                     style = MaterialTheme.typography.titleSmall,
                     color = MMTheme.colors.textPrimary,
                 )
                 Text(
-                    "${tx.timestampMillis.asDateTime()} · ${tx.kind.label}",
+                    joinText(listOf(rememberDateText().dateTime(tx.timestampMillis), kindLabel(tx.kind))),
                     style = MaterialTheme.typography.bodySmall,
                     color = MMTheme.colors.textSecondary,
                 )

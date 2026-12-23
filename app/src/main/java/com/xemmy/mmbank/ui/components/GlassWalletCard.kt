@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.components
 
 import androidx.compose.foundation.background
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
@@ -41,6 +40,7 @@ import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.motion.CountUpText
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Gradient stops for a wallet card. With no [accent] (the account's chosen

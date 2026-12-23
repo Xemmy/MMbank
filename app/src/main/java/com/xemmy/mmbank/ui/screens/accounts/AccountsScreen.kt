@@ -1,10 +1,11 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -92,12 +93,11 @@ import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.RowAvatar
 import com.xemmy.mmbank.ui.theme.glassSurface
 import com.xemmy.mmbank.ui.theme.rowEdgeGlow
-import com.xemmy.mmbank.ui.util.asDate
 import com.xemmy.mmbank.ui.util.recoverAndRetry
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
 import com.xemmy.mmbank.domain.account.HistoryOnlyPlanner
@@ -416,16 +416,14 @@ private fun AccountCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 MetaLabel(
-                    buildString {
-                        a.bankName?.takeIf { it.isNotBlank() }?.let { append(it); append(" · ") }
-                        append(accountTypeLabel(a.type))
-                        append(" · ")
-                        append(a.currencyCode)
-                        a.accountNumber?.takeIf { it.isNotBlank() }?.let {
-                            append(" · ••")
-                            append(it.takeLast(4))
-                        }
-                    },
+                    joinText(
+                        listOfNotNull(
+                            a.bankName?.takeIf { it.isNotBlank() },
+                            accountTypeLabel(a.type),
+                            a.currencyCode,
+                            a.accountNumber?.takeIf { it.isNotBlank() }?.let { "••" + it.takeLast(4) },
+                        ),
+                    ),
                     modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
                 )
                 MoneyText(
@@ -457,11 +455,14 @@ private fun AccountCard(
                         LoanLine(stringResource(R.string.accounts_outstanding), moneyLabel(it, a.currencyCode, hidden))
                     }
                     a.nextInstallmentAmount?.let {
-                        val due = a.dueDayOfMonth?.let { d -> " · " + stringResource(R.string.accounts_due_day_n, d) }.orEmpty()
-                        LoanLine(stringResource(R.string.accounts_next_installment), moneyLabel(it, a.currencyCode, hidden) + (if (hidden) "" else due))
+                        val due = a.dueDayOfMonth?.takeIf { !hidden }?.let { d -> stringResource(R.string.accounts_due_day_n, d.toString()) }
+                        LoanLine(
+                            stringResource(R.string.accounts_next_installment),
+                            joinText(listOfNotNull(moneyLabel(it, a.currencyCode, hidden), due)),
+                        )
                     }
                     a.profitRatePa?.let { LoanLine(stringResource(R.string.accounts_profit_rate), String.format(java.util.Locale.US, "%.2f%% p.a.", it)) }
-                    a.maturityDateMillis?.let { LoanLine(stringResource(R.string.accounts_maturity), it.asDate()) }
+                    a.maturityDateMillis?.let { LoanLine(stringResource(R.string.accounts_maturity), rememberDateText().date(it)) }
                     a.earlySettlementFeeEstimate?.let {
                         LoanLine(
                             stringResource(R.string.accounts_est_early_settlement_fee),
@@ -551,12 +552,16 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
                 stringResource(R.string.accounts_owed_set_due_day, money(card.amountDue))
             else -> {
                 val days = card.daysUntilDue ?: 0L
-                (if (card.estimated) stringResource(R.string.accounts_all_owed, money(card.amountDue)) else money(card.amountDue)) + " · " +
-                    when {
-                        days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
-                        days == 0L -> stringResource(R.string.due_when_today)
-                        else -> stringResource(R.string.accounts_due_d, card.dueDate?.asShortDate() ?: "—", days)
-                    }
+                joinText(
+                    listOf(
+                        if (card.estimated) stringResource(R.string.accounts_all_owed, money(card.amountDue)) else money(card.amountDue),
+                        when {
+                            days < 0 -> stringResource(R.string.accounts_overdue_by_d, -days)
+                            days == 0L -> stringResource(R.string.due_when_today)
+                            else -> stringResource(R.string.accounts_due_d, card.dueDate?.let { rememberDateText().short(it) } ?: "—", days)
+                        },
+                    ),
+                )
             }
         }
         Text(
@@ -571,16 +576,13 @@ private fun CardStatusBlock(card: CreditCardStatusCalculator.CardStatus, currenc
     }
 }
 
-private fun LocalDate.asShortDate(): String =
-    "${dayOfMonth} ${month.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())}"
-
 /**
  * One line on an account card: does the app's balance agree with the one the
  * bank last printed? Silent when the bank has never reported one.
  */
 @Composable
 private fun BankCheckLine(rec: IntegrityChecker.Reconciliation, currency: String, hidden: Boolean) {
-    val asOf = rec.asOfMillis?.asDate()
+    val asOf = rec.asOfMillis?.let { rememberDateText().date(it) }
     when (rec.status) {
         IntegrityChecker.Status.MATCHES -> Text(
             stringResource(R.string.accounts_matches_your_bank, asOf.orEmpty()),
@@ -650,7 +652,7 @@ private fun ArchivedAccountRow(row: AccountWithBalance, hidden: Boolean, onResto
     ) {
         Column(Modifier.weight(1f)) {
             Text(row.account.name, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
-            MetaLabel(accountTypeLabel(row.account.type) + " · " + moneyLabel(row.balance, row.account.currencyCode, hidden))
+            MetaLabel(joinText(listOf(accountTypeLabel(row.account.type), moneyLabel(row.balance, row.account.currencyCode, hidden))))
         }
         TextButton(onClick = onRestore) { Text(stringResource(R.string.subscriptions_restore)) }
     }
@@ -752,7 +754,7 @@ private fun HistoryOnlyDialog(
 private fun historyOptionLabel(option: HistoryOnlyPlanner.Option): String {
     val which = when (option.scope) {
         HistoryOnlyPlanner.Scope.BEFORE_TRACKING ->
-            stringResource(R.string.accounts_history_before_tracking, option.beforeMillis?.asDate().orEmpty())
+            stringResource(R.string.accounts_history_before_tracking, option.beforeMillis?.let { rememberDateText().date(it) }.orEmpty())
         HistoryOnlyPlanner.Scope.OLDER_THAN_30_DAYS -> stringResource(R.string.accounts_history_older_than_30_days)
         HistoryOnlyPlanner.Scope.ALL -> stringResource(R.string.accounts_history_all_of_them)
     }
@@ -906,7 +908,7 @@ private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewM
             wealth.change?.let { change ->
                 val sign = if (change > 0.005) "+" else if (change < -0.005) "\u2212" else ""
                 Text(
-                    stringResource(R.string.accounts_over, sign, com.xemmy.mmbank.ui.designsystem.moneyLabel(kotlin.math.abs(change), wealth.currency, hidden), wealth.range.label),
+                    stringResource(R.string.accounts_over, sign + com.xemmy.mmbank.ui.designsystem.moneyLabel(kotlin.math.abs(change), wealth.currency, hidden), wealth.range.label),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )

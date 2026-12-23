@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.insights
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,7 +31,10 @@ import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
-import java.util.Locale
+import com.xemmy.mmbank.ui.util.periodLabel
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** Money in, money out and the net for the period, as bars or a running line. */
 @Composable
@@ -60,7 +62,7 @@ fun CashFlowDetailScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(R.string.insights_net_in, period.label(viewModel.today).lowercase(Locale.US)), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
+                    Text(stringResource(R.string.insights_net_in, periodLabel(period, viewModel.today, rememberSay())), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                     MoneySentenceText(
                         listOf(money(b.net, currency)),
                         hidden = hidden,
@@ -84,14 +86,14 @@ fun CashFlowDetailScreen(
                                 else -> {
                                     Text(stringResource(R.string.cash_flow_detail_money_in), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
-                                        entries = b.buckets.toBars { it.income },
+                                        entries = b.buckets.toBars(rememberDateText(), viewModel.today) { it.income },
                                         title = stringResource(R.string.insights_money_in_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Text(stringResource(R.string.cash_flow_detail_money_out), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
-                                        entries = b.buckets.toBars { it.spend },
+                                        entries = b.buckets.toBars(rememberDateText(), viewModel.today) { it.spend },
                                         title = stringResource(R.string.insights_money_out_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),

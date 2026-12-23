@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.di
 
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.adviceWording
 import android.content.Context
 import androidx.room.withTransaction
@@ -106,6 +107,7 @@ import com.xemmy.mmbank.domain.usecase.LearnAiCategoryUseCase
 import com.xemmy.mmbank.util.BudgetNotificationHelper
 import com.xemmy.mmbank.util.CategoryBudgetNotificationHelper
 import com.xemmy.mmbank.util.UnusualChargeNotificationHelper
+import com.xemmy.mmbank.util.countedSentence
 import java.math.BigDecimal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.debounce
@@ -145,27 +147,20 @@ class AppContainer(context: Context) {
 
     val preferences by lazy { AppPreferences(appContext) }
 
-    /** Plan card status sentences in the app language (`plan_status_<key>`), English when a key is missing. */
-    /** One status sentence in the app language: string `<key>`, the English template when it is missing. */
-    fun say(key: String, english: String, vararg args: Any?): String {
-        val res = appContext.resources
-        val id = res.getIdentifier(key, "string", appContext.packageName)
-        return if (id == 0) String.format(java.util.Locale.US, english, *args) else res.getString(id, *args)
-    }
+    /** Words one sentence in the app language for a view model or an alert, like `rememberSay()` on a screen. */
+    val say: Say = Say.of(appContext)
 
     /** A counted sentence in the app language: plural `counted_<key>`, English `one`/`other` when missing. */
     fun counted(key: String, count: Int, one: String, other: String, vararg args: Any): String {
         val res = appContext.resources
         val id = res.getIdentifier("counted_$key", "plurals", appContext.packageName)
         return if (id == 0) String.format(java.util.Locale.US, if (count == 1) one else other, *args)
-        else res.getQuantityString(id, count, *args)
+        else res.countedSentence(id, count, *args)
     }
 
-    fun planStatusSay(): com.xemmy.mmbank.ui.screens.plan.PlanSay = { key, english, args ->
-        val res = appContext.resources
-        val id = res.getIdentifier("plan_status_$key", "string", appContext.packageName)
-        if (id == 0) String.format(java.util.Locale.US, english, *args) else res.getString(id, *args)
-    }
+    /** Plan card status sentences in the app language (`plan_status_<key>`), English when a key is missing. */
+    fun planStatusSay(): com.xemmy.mmbank.ui.screens.plan.PlanSay = { key, english, args -> say("plan_status_$key", english, *args) }
+
     val credentialStore by lazy { SecureCredentialStore(appContext) }
 
     // Single reactive source of truth for the hide-balances toggle. The eye

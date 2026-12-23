@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.splits
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,11 +7,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -57,11 +54,14 @@ import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
-import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
-import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
+import com.xemmy.mmbank.ui.designsystem.money
+import com.xemmy.mmbank.ui.designsystem.moneySlot
+import com.xemmy.mmbank.ui.designsystem.withMoney
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -196,7 +196,7 @@ fun GroupDetailScreen(
     var editingExpense by remember { mutableStateOf<GroupExpense?>(null) }
 
     MMScaffold(
-        title = state.group?.let { "${it.icon} ${it.name}" } ?: "Group",
+        title = state.group?.let { "${it.icon} ${it.name}" } ?: stringResource(R.string.group_untitled),
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = { addExpenseOpen = true }) {
@@ -241,7 +241,7 @@ fun GroupDetailScreen(
             if (state.expenses.isEmpty()) {
                 item {
                     Text(
-                        "No expenses yet. Tap + to add the first one.",
+                        stringResource(R.string.group_no_expenses),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -288,8 +288,19 @@ fun GroupDetailScreen(
     }
 }
 
+@Composable
 private fun friendName(id: Long?, friends: List<Friend>): String =
-    if (id == null) "Me" else friends.find { it.id == id }?.name ?: "Unknown"
+    if (id == null) stringResource(R.string.group_me) else friends.find { it.id == id }?.name ?: stringResource(R.string.unknown_name)
+
+@Composable
+private fun splitTypeName(type: SplitType): String = stringResource(
+    when (type) {
+        SplitType.EXACT -> R.string.group_split_exact
+        SplitType.PERCENTAGE -> R.string.group_split_percentage
+        SplitType.ADJUSTMENT -> R.string.group_split_adjustment
+        SplitType.EQUAL, SplitType.SETTLEMENT -> R.string.group_split_equal
+    },
+)
 
 @Composable
 private fun BalancesCard(
@@ -300,7 +311,11 @@ private fun BalancesCard(
 ) {
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (showCurrency) "Balances ($currency)" else "Balances", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (showCurrency) stringResource(R.string.group_balances_in, currency) else stringResource(R.string.group_balances),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
             val participants = (listOf<Long?>(null) + friends.map { it.id }).distinct()
             participants.forEach { id ->
                 val balance = balances[id] ?: BigDecimal.ZERO
@@ -309,9 +324,9 @@ private fun BalancesCard(
                     BalanceSentence(
                         balance = balance,
                         currency = currency,
-                        owedPrefix = "is owed ",
-                        owesPrefix = "owes ",
-                        settledText = "settled up",
+                        owed = stringResource(if (id == null) R.string.splits_you_are_owed else R.string.group_is_owed, moneySlot(0)),
+                        owes = stringResource(if (id == null) R.string.splits_you_owe else R.string.group_owes, moneySlot(0)),
+                        settled = stringResource(R.string.splits_settled),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -332,20 +347,22 @@ private fun SettlementRow(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "${friendName(settlement.from, friends)} pays ${friendName(settlement.to, friends)} ",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                MoneyText(
-                    amount = settlement.amount.toDouble(),
-                    currencyCode = currency,
-                    kind = TransactionKind.TRANSFER,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MMTheme.colors.textPrimary,
-                )
-            }
+            MoneySentenceText(
+                withMoney(
+                    when {
+                        settlement.to == null -> stringResource(R.string.group_pays_you, friendName(settlement.from, friends), moneySlot(0))
+                        settlement.from == null -> stringResource(R.string.group_you_pay, friendName(settlement.to, friends), moneySlot(0))
+                        else -> stringResource(
+                            R.string.group_pays,
+                            friendName(settlement.from, friends),
+                            friendName(settlement.to, friends),
+                            moneySlot(0),
+                        )
+                    },
+                    money(settlement.amount.toDouble(), currency),
+                ),
+                modifier = Modifier.weight(1f),
+            )
             TextButton(onClick = onRecord) { Text(stringResource(R.string.group_detail_record)) }
         }
     }
@@ -366,20 +383,18 @@ private fun ExpenseRow(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(expense.description, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MoneyText(
-                        amount = expense.amount.toDouble(),
-                        currencyCode = currency,
-                        kind = TransactionKind.TRANSFER,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MMTheme.colors.textSecondary,
-                    )
-                    Text(
-                        " · paid by ${friendName(expense.paidByFriendId, friends)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MMTheme.colors.textSecondary,
-                    )
-                }
+                MoneySentenceText(
+                    withMoney(
+                        if (expense.paidByFriendId == null) {
+                            stringResource(R.string.group_paid_by_you, moneySlot(0))
+                        } else {
+                            stringResource(R.string.group_paid_by, moneySlot(0), friendName(expense.paidByFriendId, friends))
+                        },
+                        money(expense.amount.toDouble(), currency),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MMTheme.colors.textSecondary,
+                )
             }
             // A settlement's one split is implicit in how it was recorded (see
             // recordSettlement) rather than something the split-type picker
@@ -492,7 +507,7 @@ private fun ExpenseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing != null) "Edit expense" else "New expense") },
+        title = { Text(stringResource(if (existing != null) R.string.group_edit_expense else R.string.group_new_expense)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -510,7 +525,7 @@ private fun ExpenseDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PickerRow(
-                    label = "Paid by: ${friendName(paidBy, memberFriends)}",
+                    label = stringResource(R.string.group_paid_by_label, friendName(paidBy, memberFriends)),
                     expanded = paidByMenuOpen,
                     onOpen = { paidByMenuOpen = true },
                     onDismiss = { paidByMenuOpen = false },
@@ -523,14 +538,14 @@ private fun ExpenseDialog(
                     }
                 }
                 PickerRow(
-                    label = "Split: ${splitType.name.lowercase().replaceFirstChar(Char::uppercase)}",
+                    label = stringResource(R.string.group_split_label, splitTypeName(splitType)),
                     expanded = splitTypeMenuOpen,
                     onOpen = { splitTypeMenuOpen = true },
                     onDismiss = { splitTypeMenuOpen = false },
                 ) {
                     listOf(SplitType.EQUAL, SplitType.EXACT, SplitType.PERCENTAGE, SplitType.ADJUSTMENT).forEach { option ->
                         DropdownMenuItem(
-                            text = { Text(option.name.lowercase().replaceFirstChar(Char::uppercase)) },
+                            text = { Text(splitTypeName(option)) },
                             onClick = { splitType = option; splitTypeMenuOpen = false },
                         )
                     }
@@ -552,12 +567,13 @@ private fun ExpenseDialog(
                             value = fieldValues[id].orEmpty(),
                             onValueChange = { fieldValues = fieldValues + (id to it) },
                             label = {
+                                val name = friendName(id, memberFriends)
                                 Text(
-                                    friendName(id, memberFriends) + when (splitType) {
-                                        SplitType.PERCENTAGE -> " (%)"
-                                        SplitType.ADJUSTMENT -> " (+/-)"
-                                        else -> " ($currency)"
-                                    }
+                                    when (splitType) {
+                                        SplitType.PERCENTAGE -> stringResource(R.string.group_field_percent, name)
+                                        SplitType.ADJUSTMENT -> stringResource(R.string.group_field_adjustment, name)
+                                        else -> stringResource(R.string.group_field_amount, name, currency)
+                                    },
                                 )
                             },
                             singleLine = true,
@@ -571,7 +587,7 @@ private fun ExpenseDialog(
             TextButton(
                 enabled = description.isNotBlank() && amount != null && splits != null,
                 onClick = { onSave(existing?.id ?: 0L, description, amount!!, paidBy, splitType, splits!!) },
-            ) { Text(if (existing != null) "Save" else "Add") }
+            ) { Text(stringResource(if (existing != null) R.string.preferences_save else R.string.categories_and_people_add)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )

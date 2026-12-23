@@ -51,7 +51,7 @@ class DesignLintTest {
                 "ui/theme/ObsidianTokens.kt" to 3,
                 "ui/theme/RowComponents.kt" to 2,
                 "ui/theme/Theme.kt" to 5,
-                "ui/theme/Typography.kt" to 10,
+                "ui/theme/Typography.kt" to 7,
                 "ui/util/AmountText.kt" to 2,
             ),
         ),
@@ -125,6 +125,18 @@ class DesignLintTest {
             Regex("(?<![A-Za-z])OutlinedButton\\("),
             { !it.startsWith("ui/designsystem/") },
             emptyMap(),
+        ),
+        // Dates are written one way, in the app's language: rememberDateText() / say.dates().
+        // The ones left write file names and the exported HTML report, which stay English.
+        Rule(
+            "OWN_DATE_FORMAT",
+            Regex("ofPattern\\(|ofLocalizedDate\\(|ofLocalizedDateTime\\(|SimpleDateFormat\\("),
+            { it != "ui/util/DateText.kt" },
+            mapOf(
+                "ui/screens/report/MonthlyReportScreen.kt" to 1,
+                "ui/screens/settings/BackupDiagnosticsSettings.kt" to 2,
+                "ui/screens/transactions/TransactionsViewModel.kt" to 1,
+            ),
         ),
     )
 

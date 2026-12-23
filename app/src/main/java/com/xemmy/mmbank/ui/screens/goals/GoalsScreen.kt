@@ -3,9 +3,10 @@ package com.xemmy.mmbank.ui.screens.goals
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +60,11 @@ import com.xemmy.mmbank.ui.screens.dashboard.computeDashboardStats
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
+import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.designsystem.money
+import com.xemmy.mmbank.ui.designsystem.moneySlot
+import com.xemmy.mmbank.ui.designsystem.withMoney
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.motion.LocalCelebration
 import com.xemmy.mmbank.ui.motion.motionItem
@@ -72,9 +77,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -230,20 +234,11 @@ fun GoalsScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.goals_surplus_this_month), style = MaterialTheme.typography.titleSmall)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                MoneyText(
-                                    amount = state.monthSurplus,
-                                    currencyCode = state.currency,
-                                    kind = TransactionKind.TRANSFER,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MMTheme.colors.textSecondary,
-                                )
-                                Text(
-                                    " available to allocate",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MMTheme.colors.textSecondary,
-                                )
-                            }
+                            MoneySentenceText(
+                                withMoney(stringResource(R.string.goals_available, moneySlot(0)), money(state.monthSurplus, state.currency)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MMTheme.colors.textSecondary,
+                            )
                         }
                         TextButton(onClick = { allocateOpen = true }) { Text(stringResource(R.string.goals_allocate)) }
                     }
@@ -326,8 +321,10 @@ private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaste
                     Text(goal.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     goal.targetDateMillis?.let { millis ->
                         Text(
-                            "By " + Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
-                                .format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)),
+                            stringResource(
+                                R.string.goals_by,
+                                rememberDateText().monthShort(YearMonth.from(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()))),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -353,7 +350,7 @@ private fun GoalRow(goal: SavingsGoal, currency: String, forecast: GoalForecaste
                         style = MaterialTheme.typography.bodySmall,
                         color = MMTheme.colors.textPrimary,
                     )
-                    Text(" of ", style = MaterialTheme.typography.bodySmall)
+                    Text(" ${stringResource(R.string.insights_amount_of)} ", style = MaterialTheme.typography.bodySmall)
                     MoneyText(
                         amount = goal.targetAmount.toDouble(),
                         currencyCode = currency,
@@ -451,19 +448,10 @@ private fun AllocateSurplusDialog(
         title = { Text(stringResource(R.string.goals_auto_allocate_surplus)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "This month's remaining surplus: ",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    MoneyText(
-                        amount = surplus,
-                        currencyCode = currency,
-                        kind = TransactionKind.TRANSFER,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MMTheme.colors.textPrimary,
-                    )
-                }
+                MoneySentenceText(
+                    withMoney(stringResource(R.string.goals_surplus_left, moneySlot(0)), money(surplus, currency)),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Box {
                     MMCard(Modifier.fillMaxWidth(), onClick = { expanded = true }, contentPadding = PaddingValues(0.dp)) {
                         Row(
@@ -471,7 +459,7 @@ private fun AllocateSurplusDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                selected?.let { "${it.icon} ${it.title}" } ?: "Select a goal",
+                                selected?.let { "${it.icon} ${it.title}" } ?: stringResource(R.string.goals_select),
                                 modifier = Modifier.weight(1f),
                             )
                             Icon(Icons.Filled.ArrowDropDown, contentDescription = null)

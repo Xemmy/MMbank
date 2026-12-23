@@ -1,8 +1,8 @@
 package com.xemmy.mmbank.ui.screens.subscriptions
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement

@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.upcoming
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +34,12 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.navigation.Routes
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.dates
+import com.xemmy.mmbank.ui.util.join
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -136,7 +141,7 @@ fun UpcomingPaymentsScreen(
                                 Column(Modifier.weight(1f).padding(end = MMSpacing.md)) {
                                     Text(item.name, style = MaterialTheme.typography.bodyLarge)
                                     Text(
-                                        "${item.kind.label} · ${whenLabel(item)}",
+                                        joinText(listOf(item.kind.label, whenLabel(item, rememberSay()))),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -159,14 +164,14 @@ private fun routeFor(kind: UpcomingPayments.Kind): String = when (kind) {
     UpcomingPayments.Kind.LOAN -> Routes.ACCOUNTS
 }
 
-/** "Today", "Tomorrow", "in 5 days", "3 days overdue", with the date. */
-internal fun whenLabel(item: UpcomingPayments.Item): String {
+/** "today", "tomorrow", "in 5 days", "3 days overdue", with the date: "in 5 days · 17 Nov". */
+internal fun whenLabel(item: UpcomingPayments.Item, say: Say = Say.English, today: LocalDate = LocalDate.now()): String {
     val rel = when {
-        item.daysUntil == 0L -> "today"
-        item.daysUntil == 1L -> "tomorrow"
-        item.daysUntil > 1L -> "in ${item.daysUntil} days"
-        item.daysUntil == -1L -> "1 day overdue"
-        else -> "${-item.daysUntil} days overdue"
+        item.daysUntil == 0L -> say("upcoming_today", "today")
+        item.daysUntil == 1L -> say("upcoming_tomorrow", "tomorrow")
+        item.daysUntil > 1L -> say("upcoming_in_days", "in %1\$s days", item.daysUntil.toString())
+        item.daysUntil == -1L -> say("upcoming_one_day_overdue", "1 day overdue")
+        else -> say("upcoming_days_overdue", "%1\$s days overdue", (-item.daysUntil).toString())
     }
-    return "$rel (${item.dueDate})"
+    return say.join(listOf(rel, say.dates().short(item.dueDate, today)))
 }

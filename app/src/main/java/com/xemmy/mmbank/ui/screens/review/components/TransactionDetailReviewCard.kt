@@ -3,8 +3,8 @@ package com.xemmy.mmbank.ui.screens.review.components
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.util.AmountText
 import com.xemmy.mmbank.ui.util.messageText
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -44,8 +44,9 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.review.ConfidenceLevel
 import com.xemmy.mmbank.ui.theme.MMColors
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.util.asDateTime
 import com.xemmy.mmbank.ui.util.asQuantity
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** Alpha of the tinted background behind highlighted amount/merchant text in the raw message. */
 private const val HIGHLIGHT_ALPHA = 0.35f
@@ -125,24 +126,21 @@ fun TransactionDetailReviewCard(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        transaction.merchant ?: transaction.extractedMerchant ?: transaction.sender ?: "Unknown",
+                        transaction.merchant ?: transaction.extractedMerchant ?: transaction.sender
+                            ?: stringResource(R.string.unknown_name),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        transaction.timestampMillis.asDateTime(),
+                        rememberDateText().dateTime(transaction.timestampMillis),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    amountDisplay,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
+                AmountText(amountDisplay, color = MMTheme.colors.textPrimary)
             }
 
             Row(
@@ -154,7 +152,7 @@ fun TransactionDetailReviewCard(
             ) {
                 ConfidenceChip(confidenceLevel, transaction.aiConfidence)
                 Text(
-                    accountLabel ?: "Unassigned",
+                    accountLabel ?: stringResource(R.string.transactions_unassigned),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier

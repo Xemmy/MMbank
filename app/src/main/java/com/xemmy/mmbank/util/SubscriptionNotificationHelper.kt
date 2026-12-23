@@ -40,16 +40,16 @@ object SubscriptionNotificationHelper {
 
         val days = SubscriptionReminders.daysUntil(subscription, nowMillis)
         val title = when {
-            days < 0L -> context.getString(R.string.alert_sub_overdue, subscription.merchant, -days)
-            days == 0L -> context.getString(R.string.alert_sub_today, subscription.merchant)
-            days == 1L -> context.getString(R.string.alert_sub_tomorrow, subscription.merchant)
-            else -> context.getString(R.string.alert_sub_in_days, subscription.merchant, days)
+            days < 0L -> context.sentence(R.string.alert_sub_overdue, subscription.merchant, -days)
+            days == 0L -> context.sentence(R.string.alert_sub_today, subscription.merchant)
+            days == 1L -> context.sentence(R.string.alert_sub_tomorrow, subscription.merchant)
+            else -> context.sentence(R.string.alert_sub_in_days, subscription.merchant, days)
         }
         val amount = subscription.averageAmount.asMoney(subscription.currencyCode)
         val text = buildString {
-            append(context.getString(R.string.alert_title_amount, title, amount))
+            append(context.sentence(R.string.alert_title_amount, title, amount))
             subscription.previousAmount?.let { previous ->
-                append(context.getString(R.string.alert_sub_price_changed, previous.asMoney(subscription.currencyCode)))
+                append(context.sentence(R.string.alert_sub_price_changed, previous.asMoney(subscription.currencyCode)))
             }
         }
 

@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.animation.core.RepeatMode
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MMbankTheme
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** Empty list / no data: icon, title, optional body and a primary action. */
 @Composable

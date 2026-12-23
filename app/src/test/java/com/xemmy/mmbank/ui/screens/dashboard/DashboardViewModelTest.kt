@@ -677,10 +677,9 @@ class DashboardDateRangeTest {
         assertEquals("Last 12 months", dashboardPeriodLabel(DashboardDateRange.Last12Months))
         assertEquals("Year to date", dashboardPeriodLabel(DashboardDateRange.YearToDate))
         assertEquals("All time", dashboardPeriodLabel(DashboardDateRange.AllTime))
-        assertEquals(
-            "Jun 1, 2026 – Jun 10, 2026",
-            dashboardPeriodLabel(DashboardDateRange.Custom(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 10))),
-        )
+        val june = DashboardDateRange.Custom(LocalDate.of(2026, 6, 1), LocalDate.of(2026, 6, 10))
+        assertEquals("1 Jun – 10 Jun", dashboardPeriodLabel(june, today = LocalDate.of(2026, 12, 23)))
+        assertEquals("1 Jun – 10 Jun 2026", dashboardPeriodLabel(june, today = LocalDate.of(2027, 1, 2)))
     }
 }
 

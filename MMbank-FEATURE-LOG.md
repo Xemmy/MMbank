@@ -6201,3 +6201,26 @@ Not covered by CI:
 - Arabic still scrambles dates and amounts inside a line; that is older than this release and is next (0.185.2).
 
 CI: run 51262513880 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## 0.185.2 — Arabic in the right order, one way to write a date, currencies kept apart (Part M10b)
+
+**What changed**
+- **Arabic lines read in the right order.** Every paragraph was forced to the screen's direction and nothing kept an amount, a date or an English shop name together, so an Arabic screen showed "Dec 2026, 10:05 23" and "AED 340.00−", put the Dirham symbol after the digits and full stops at the wrong end. Now:
+  - each paragraph takes the direction of its own words (the right-to-left type scale, `Typography.forRightToLeft`), so an English bank message in an Arabic app still reads left to right;
+  - a value put into a sentence keeps its own order (`BidiText`), and does so only when it is written against the line's direction. That happens when the values are known: the app's own `stringResource` / `pluralStringResource` / `joinText` on screens, `Say` and `Say.join` in plain helpers, `Context.sentence` in alerts, widgets and view models. The hand-placed marks in the Arabic strings are gone; Android's line layout scrambles marks within marks;
+  - `AmountText` is always left to right, and an amount inside a sentence is one piece with its symbol on the left.
+- **One way to write a date.** "23 Dec 2026", "Dec 23", "23/12/2026" and "2026-12-23" are now one format on every screen: day first, the month by name, 24-hour time, the year left out only when it is this year's (`DateText`). It follows the app's language, not the phone's, and day headings in Activity name the year for older years. Periods are called by name ("This month", "Last month", "Mar 2026"; `periodLabel`).
+- **Digits are always 0-9**, also on phones set to Arabic, where some figures came out as ٠-٩ beside others that did not.
+- **The Splits list added different currencies together.** A group with dollar and dirham expenses showed one figure in the default currency. The list and the total at the top now show one line per currency (`GroupBalances.mine`), like the group page.
+- **Splits, a group, Goals' surplus and Rewards are worded as whole sentences** in both languages ("Priya pays you 530.00 AED"), so no amount touches the next word in Arabic.
+- The biggest figures (Pay Later's next payment, the year in review, Home's and Spending's totals) are in the app's own title font; that size was missing from the type scale and fell back to the phone's.
+
+Tests:
+- `BidiTextTest` and `DrawnOrder` (lays a line out the way Android does, including its fault with nested marks, and compares what is seen), `DateTextTest`, `PeriodTextTest`, `MoneySentenceTest`, `GroupBalancesTest` (two currencies stay apart, a settled one is left out), `TypographyTest`, `DayPillLabelTest`, `PeriodWindowTest`.
+- `StringResourcesTest`: every Arabic sentence with values is laid out with sample values and must keep them in order; no direction marks in strings.xml; screens import the app's `stringResource`, never Compose's. `MAX_SCREEN_LITERALS` 223 → 195.
+- `DesignLintTest`: a new ratchet for date formatters under `ui/`; the only ones left beside `DateText` name files and the exported HTML report.
+- In the scratch harness: all 55 routes drawn in Arabic, light and dark and looked at, and the changed screens on a small phone with large text.
+
+Not covered by CI:
+- Arabic on a real phone (the harness uses Android's own text engine, but not every phone maker's fonts), notifications and widgets in Arabic, and TalkBack reading the sentences.
+- Still in English in the Arabic app: the setup steps, Plan and Settings rows, the payment kinds in the editor, Review, Coverage and Subscriptions texts (tracker L11).

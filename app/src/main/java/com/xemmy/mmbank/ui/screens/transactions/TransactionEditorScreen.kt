@@ -1,11 +1,12 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.util.messageText
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
@@ -70,18 +71,14 @@ import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.coroutines.launch
-
-private val DATE_LABEL = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.US)
-private val TIME_LABEL = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
 /**
  * One full-screen page to add a transaction (`id` null / -1) or edit a saved one. Replaces the two
@@ -330,7 +327,14 @@ private fun EditorBody(
                     )
                     ListRow(
                         title = stringResource(R.string.transaction_detail_category),
-                        subtitle = effectiveCategory?.let { "${it.icon} ${it.name}" + if (form.categoryOverride == null) " · " + stringResource(R.string.activity_auto) else "" } ?: stringResource(R.string.transaction_detail_uncategorized),
+                        subtitle = effectiveCategory?.let {
+                            joinText(
+                                listOfNotNull(
+                                    "${it.icon} ${it.name}",
+                                    stringResource(R.string.activity_auto).takeIf { form.categoryOverride == null },
+                                ),
+                            )
+                        } ?: stringResource(R.string.transaction_detail_uncategorized),
                         onClick = { categorySheetOpen = true },
                     )
                 }
@@ -343,8 +347,8 @@ private fun EditorBody(
                         onPick = { form = form.copy(repeat = it) },
                     )
                 }
-                ListRow(title = stringResource(R.string.activity_date), subtitle = form.date.format(DATE_LABEL), onClick = { datePickerOpen = true })
-                ListRow(title = stringResource(R.string.activity_time), subtitle = form.time.format(TIME_LABEL), onClick = { timePickerOpen = true })
+                ListRow(title = stringResource(R.string.activity_date), subtitle = rememberDateText().weekdayDate(form.date), onClick = { datePickerOpen = true })
+                ListRow(title = stringResource(R.string.activity_time), subtitle = rememberDateText().time(form.time), onClick = { timePickerOpen = true })
                 PickerRow(
                     title = stringResource(R.string.transaction_detail_person),
                     value = form.person ?: stringResource(R.string.transactions_nobody),

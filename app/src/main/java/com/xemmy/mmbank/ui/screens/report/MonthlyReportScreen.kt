@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.report
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -61,6 +60,8 @@ import com.xemmy.mmbank.ui.designsystem.shareLabel
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.time.YearMonth
 import java.time.ZoneId
@@ -288,7 +289,7 @@ fun MonthlyReportScreen(
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_month))
                     }
                     Text(
-                        report?.monthLabel ?: state.month.toString(),
+                        rememberDateText().month(state.month),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MMTheme.colors.textPrimary,

@@ -2,8 +2,8 @@ package com.xemmy.mmbank.ui.util
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.domain.model.BillRecurrence
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 
@@ -36,4 +36,13 @@ fun sourceLabelRes(source: TransactionSource): Int = when (source) {
     TransactionSource.PUSH_NOTIFICATION -> R.string.source_push_notification
     TransactionSource.BINANCE_SYNC -> R.string.source_binance_sync
     TransactionSource.PASTED -> R.string.source_pasted
+}
+
+/** How often a bill comes back, e.g. "Monthly"; no recurrence is a one-off. */
+@StringRes
+fun recurrenceLabelRes(recurrence: BillRecurrence?): Int = when (recurrence) {
+    null -> R.string.recurrence_one_off
+    BillRecurrence.WEEKLY -> R.string.recurrence_weekly
+    BillRecurrence.MONTHLY -> R.string.recurrence_monthly
+    BillRecurrence.YEARLY -> R.string.recurrence_yearly
 }

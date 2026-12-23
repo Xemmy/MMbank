@@ -6,7 +6,7 @@ import com.xemmy.mmbank.domain.intelligence.WhatChangedText
 
 /** Localised sentences for the weekly digest (see [WhatChangedText]). */
 fun Context.digestText(key: WhatChangedText, args: List<Any>): String =
-    getString(
+    sentence(
         when (key) {
             WhatChangedText.NO_SPEND -> R.string.digest_no_spend
             WhatChangedText.SPENT -> R.string.digest_spent

@@ -3,7 +3,6 @@ package com.xemmy.mmbank.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +42,7 @@ import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /** Hoisted state for [CategoryEditorFields] -- shared by [CategoryEditorDialog] and [CategoryPickerBottomSheet]'s create form. */

@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.splits
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -44,6 +44,8 @@ import com.xemmy.mmbank.domain.model.SplitGroup
 import com.xemmy.mmbank.domain.split.GroupBalances
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -52,15 +54,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.moneySlot
 
 data class SplitsUiState(
     val groups: List<SplitGroup> = emptyList(),
     val friends: List<Friend> = emptyList(),
     val currency: String = "USD",
-    /** groupId -> "me"'s net balance within that group (positive = the group owes me). */
-    val myBalanceByGroup: Map<Long, BigDecimal> = emptyMap(),
-    /** Sum of "me"'s balance across every group: positive = net owed to me, negative = net I owe. */
-    val netOverall: BigDecimal = BigDecimal.ZERO,
+    /** groupId -> currency -> "me"'s net balance (positive = the group owes me); settled ones are absent. */
+    val myBalanceByGroup: Map<Long, Map<String, BigDecimal>> = emptyMap(),
+    /** The same across every group, each currency on its own. */
+    val netOverall: Map<String, BigDecimal> = emptyMap(),
 )
 
 class SplitsViewModel(private val container: AppContainer) : ViewModel() {
@@ -72,16 +75,17 @@ class SplitsViewModel(private val container: AppContainer) : ViewModel() {
         container.splitGroupRepository.observeAllSplits(),
     ) { groups, friends, expenses, splits ->
         val splitsByExpenseId = splits.groupBy { it.expenseId }
+        val currency = container.preferences.defaultCurrency
+        val byGroup = expenses.groupBy { it.groupId }
         val myBalanceByGroup = groups.associate { group ->
-            val groupExpenses = expenses.filter { it.groupId == group.id }
-            group.id to (GroupBalances.compute(groupExpenses, splitsByExpenseId)[null] ?: BigDecimal.ZERO)
+            group.id to GroupBalances.mine(byGroup[group.id].orEmpty(), splitsByExpenseId, currency)
         }
         SplitsUiState(
             groups = groups,
             friends = friends,
-            currency = container.preferences.defaultCurrency,
+            currency = currency,
             myBalanceByGroup = myBalanceByGroup,
-            netOverall = myBalanceByGroup.values.fold(BigDecimal.ZERO) { acc, v -> acc + v },
+            netOverall = GroupBalances.mine(groups.flatMap { byGroup[it.id].orEmpty() }, splitsByExpenseId, currency),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SplitsUiState())
 
@@ -130,7 +134,7 @@ fun SplitsScreen(
     var addGroupOpen by remember { mutableStateOf(false) }
 
     MMScaffold(
-        title = "Splits & groups",
+        title = stringResource(R.string.splits_title),
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = { addGroupOpen = true }) {
@@ -144,8 +148,7 @@ fun SplitsScreen(
             if (state.groups.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        "No groups yet. Tap + to start one for a trip, roommates, " +
-                            "or anything else you split with someone.",
+                        stringResource(R.string.splits_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp),
@@ -159,7 +162,7 @@ fun SplitsScreen(
                     items(state.groups, key = { it.id }) { group ->
                         GroupRow(
                             group = group,
-                            balance = state.myBalanceByGroup[group.id] ?: BigDecimal.ZERO,
+                            balances = state.myBalanceByGroup[group.id].orEmpty(),
                             currency = state.currency,
                             onClick = { onOpenGroup(group.id) },
                         )
@@ -183,22 +186,34 @@ fun SplitsScreen(
 }
 
 @Composable
-private fun NetBalanceHeader(netOverall: BigDecimal, currency: String) {
+private fun NetBalanceHeader(netOverall: Map<String, BigDecimal>, currency: String) {
     MMCard(Modifier.fillMaxWidth().padding(16.dp)) {
+        MyBalances(
+            netOverall,
+            currency,
+            settled = stringResource(R.string.splits_all_settled),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
+}
+
+/** What "me" is owed or owes, one line per currency: 100 USD and 50 AED are never added up. */
+@Composable
+private fun MyBalances(balances: Map<String, BigDecimal>, defaultCurrency: String, settled: String, style: TextStyle) {
+    balances.ifEmpty { mapOf(defaultCurrency to BigDecimal.ZERO) }.forEach { (currency, balance) ->
         BalanceSentence(
-            balance = netOverall,
+            balance = balance,
             currency = currency,
-            owedPrefix = "You are owed ",
-            owesPrefix = "You owe ",
-            settledText = "All settled up",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            owed = stringResource(R.string.splits_you_are_owed, moneySlot(0)),
+            owes = stringResource(R.string.splits_you_owe, moneySlot(0)),
+            settled = settled,
+            style = style,
         )
     }
 }
 
 @Composable
-private fun GroupRow(group: SplitGroup, balance: BigDecimal, currency: String, onClick: () -> Unit) {
+private fun GroupRow(group: SplitGroup, balances: Map<String, BigDecimal>, currency: String, onClick: () -> Unit) {
     MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
         Row(
             Modifier.fillMaxWidth(),
@@ -209,19 +224,20 @@ private fun GroupRow(group: SplitGroup, balance: BigDecimal, currency: String, o
             Column(Modifier.weight(1f)) {
                 Text(group.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(
-                    "${group.memberFriendIds.size + 1} people",
+                    (group.memberFriendIds.size + 1).let { pluralStringResource(R.plurals.splits_people, it, it.toString()) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            BalanceSentence(
-                balance = balance,
-                currency = currency,
-                owedPrefix = "You're owed ",
-                owesPrefix = "You owe ",
-                settledText = "Settled up",
-                style = MaterialTheme.typography.bodySmall,
-            )
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                MyBalances(
+                    balances,
+                    currency,
+                    settled = stringResource(R.string.splits_settled),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }

@@ -1,9 +1,12 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.xemmy.mmbank.ui.util.sourceLabelRes
+import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.cardDueWhen
 import com.xemmy.mmbank.util.digestText
 import com.xemmy.mmbank.R
@@ -94,12 +97,9 @@ import com.xemmy.mmbank.ui.motion.revealItem
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.AmountText
-import com.xemmy.mmbank.ui.util.asDateTime
 import com.xemmy.mmbank.ui.util.asQuantity
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
@@ -353,7 +353,7 @@ fun DashboardScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Text(
-                                            com.xemmy.mmbank.ui.util.dayPillLabel(day, today),
+                                            com.xemmy.mmbank.ui.util.dayPillLabel(day, today, rememberSay()),
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MMTheme.colors.textSecondary,
                                             modifier = Modifier.weight(1f),
@@ -444,7 +444,7 @@ private fun CardsDueCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "${card.accountName} · ${context.cardDueWhen(days)}",
+                    joinText(listOf(card.accountName, context.cardDueWhen(days))),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (days < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
                     modifier = Modifier.weight(1f),
@@ -771,8 +771,7 @@ private fun FinancialHealthCard(
             Spacer(Modifier.height(MMSpacing.md))
             HorizontalDivider(color = colors.borderSubtle)
             Spacer(Modifier.height(10.dp))
-            val paydayLabel = Instant.ofEpochMilli(cashFlow.nextPaydayMillis).atZone(ZoneId.systemDefault())
-                .toLocalDate().format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
+            val paydayLabel = rememberDateText().short(cashFlow.nextPaydayMillis)
             Text(
                 stringResource(R.string.home_safe_to_spend_until_payday_d_day, paydayLabel, cashFlow.daysUntilPayday, moneyLabel(cashFlow.safeToSpend.toDouble(), currency, hidden), moneyLabel(cashFlow.dailyAllowance.toDouble(), currency, hidden)),
                 style = MaterialTheme.typography.bodySmall,
@@ -804,7 +803,7 @@ private fun CryptoCard(state: DashboardUiState) {
     val summary = buildList {
         if (state.cryptoWallets.isNotEmpty()) add(stringResource(R.string.home_wallets, state.cryptoWallets.size))
         if (state.cryptoBalances.isNotEmpty()) add(stringResource(R.string.home_spot_assets, state.cryptoBalances.size))
-    }.joinToString(" · ")
+    }.let { joinText(it) }
 
     MMCard(Modifier.fillMaxWidth(), onClick = { expanded = !expanded }) {
         Row(
@@ -895,13 +894,11 @@ fun RecentTransactionRow(
     /** Opens the payment's detail sheet; null leaves the row plain. */
     onClick: (() -> Unit)? = null,
 ) {
-    val title = tx.merchant ?: bankName ?: tx.sender ?: tx.source.name
-    val subtitle = listOfNotNull(
-        tx.person,
-        bankName?.takeIf { it != title },
-        tx.source.name.lowercase().replace('_', ' '),
-        tx.timestampMillis.asDateTime(),
-    ).joinToString(" · ")
+    val title = tx.merchant ?: bankName ?: tx.sender ?: stringResource(sourceLabelRes(tx.source))
+    // The day is in the heading above the row, so it only adds the time.
+    val subtitle = joinText(
+        listOfNotNull(rememberDateText().time(tx.timestampMillis), bankName?.takeIf { it != title }, tx.person),
+    )
     // Same audit-friendly muting as the Activity feed: excluded rows stay
     // listed but render dimmed with a slashed-eye marker.
     Row(

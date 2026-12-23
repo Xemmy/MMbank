@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,9 @@ import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -113,13 +115,17 @@ fun PayLaterDetailScreen(
                     Row(Modifier.padding(16.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Payment ${installment.number} of ${plan.installmentCount}",
+                                stringResource(R.string.pay_later_payment_n_of, installment.number.toString(), plan.installmentCount.toString()),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                moneyLabel(installment.amount, plan.currencyCode, hidden) +
-                                    (row?.let { " · ${it.dueDate.format(PAY_LATER_DATE_LABEL)}" } ?: ""),
+                                joinText(
+                                    listOfNotNull(
+                                        moneyLabel(installment.amount, plan.currencyCode, hidden),
+                                        row?.let { rememberDateText().weekdayDate(it.dueDate) },
+                                    ),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MMTheme.colors.textSecondary,
                             )

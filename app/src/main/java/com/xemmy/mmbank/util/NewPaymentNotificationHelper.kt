@@ -34,9 +34,9 @@ object NewPaymentNotificationHelper {
             ensureChannel(context)
             val merchant = tx.merchant?.trim().orEmpty()
             val title = if (hideAmount) {
-                context.getString(R.string.alert_new_payment_title_hidden, merchant)
+                context.sentence(R.string.alert_new_payment_title_hidden, merchant)
             } else {
-                context.getString(R.string.alert_new_payment_title, tx.amount.asMoney(tx.currencyCode), merchant)
+                context.sentence(R.string.alert_new_payment_title, tx.amount.asMoney(tx.currencyCode), merchant)
             }
             val text = context.getString(
                 if (choices.isEmpty()) R.string.alert_new_payment_text_open else R.string.alert_new_payment_text,

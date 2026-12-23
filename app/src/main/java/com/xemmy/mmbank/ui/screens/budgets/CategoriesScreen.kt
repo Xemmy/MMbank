@@ -1,7 +1,5 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +63,8 @@ import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth

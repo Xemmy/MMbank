@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.ui.util.rememberSay
 
-import androidx.compose.ui.res.stringResource
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +34,7 @@ import com.xemmy.mmbank.domain.filter.PersonFilter
 import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /**

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.advice
 
+import com.xemmy.mmbank.util.BidiText
 import java.util.Locale
 
 /** The words on one advice card. */
@@ -29,7 +30,7 @@ class AdviceWording(
         val lead = if (en.startsWith(" ")) " " else ""
         val template = lookup(key)?.trim() ?: en.trim()
         val values = args.map { it?.toString() ?: "" }.toTypedArray()
-        return lead + String.format(locale, template, *values)
+        return lead + BidiText.sentence(template, values)
     }
 
     fun render(advice: Advice): RenderedAdvice {

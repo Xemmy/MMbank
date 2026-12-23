@@ -2,7 +2,6 @@ package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.gestures.detectDragGestures
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -24,6 +23,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** How far the finger travels before the row moves one place. */
 private const val STEP_DP = 56f

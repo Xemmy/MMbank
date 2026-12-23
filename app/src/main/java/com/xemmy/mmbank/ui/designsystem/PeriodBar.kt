@@ -1,8 +1,9 @@
 package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.xemmy.mmbank.R
-import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -30,12 +31,16 @@ import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.filter.PeriodUnit
 import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.periodLabel
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 
 /**
- * The one period control: W · M · Y · Max, a ‹ label › stepper and "…" for Last 3/6/12 months and
- * a custom range. Stateless: the caller owns the [PeriodWindow].
+ * The one period control: Week · Month · Year · All time, a ‹ label › stepper and "…" for Last
+ * 3/6/12 months and a custom range. Stateless: the caller owns the [PeriodWindow].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PeriodBar(
     window: PeriodWindow,
@@ -49,11 +54,16 @@ fun PeriodBar(
 ) {
     var moreOpen by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf("W" to PeriodUnit.WEEK, "M" to PeriodUnit.MONTH, "Y" to PeriodUnit.YEAR, "Max" to PeriodUnit.ALL)
-                .forEach { (label, unit) ->
-                    MMFilterChip(label = label, selected = window.unit == unit, onClick = { onUnit(unit) })
-                }
+        // Wraps instead of running off a narrow phone or with large text.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            listOf(
+                R.string.quick_split_dialog_week to PeriodUnit.WEEK,
+                R.string.quick_split_dialog_month to PeriodUnit.MONTH,
+                R.string.period_year to PeriodUnit.YEAR,
+                R.string.period_all to PeriodUnit.ALL,
+            ).forEach { (label, unit) ->
+                MMFilterChip(label = stringResource(label), selected = window.unit == unit, onClick = { onUnit(unit) })
+            }
             MMIconFilterChip(
                 icon = Icons.Filled.MoreHoriz,
                 contentDescription = stringResource(R.string.cd_more_periods_and_options),
@@ -66,9 +76,10 @@ fun PeriodBar(
                 IconButton(onClick = { onWindow(window.previous()) }) {
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = stringResource(R.string.cd_previous_period))
                 }
-                val periodDesc = stringResource(R.string.cd_period_label, window.label(today))
+                val periodText = periodLabel(window, today, rememberSay())
+                val periodDesc = stringResource(R.string.cd_period_label, periodText)
                 Text(
-                    window.label(today),
+                    periodText,
                     style = MaterialTheme.typography.titleSmall,
                     color = MMTheme.colors.textPrimary,
                     modifier = Modifier
@@ -85,9 +96,13 @@ fun PeriodBar(
     if (moreOpen) {
         MMBottomSheet(onDismiss = { moreOpen = false }) {
             val weekStart = window.weekStart
-            listOf(3, 6, 12).forEach { n ->
+            listOf(
+                3 to R.string.period_last_3_months,
+                6 to R.string.period_last_6_months,
+                12 to R.string.period_last_12_months,
+            ).forEach { (n, title) ->
                 ListRow(
-                    title = "Last $n months",
+                    title = stringResource(title),
                     onClick = {
                         onWindow(PeriodWindow.lastMonths(n, today, weekStart))
                         moreOpen = false
@@ -95,7 +110,7 @@ fun PeriodBar(
                 )
             }
             ListRow(
-                title = "Custom range…",
+                title = stringResource(R.string.period_custom_range),
                 onClick = {
                     moreOpen = false
                     onPickCustom()
@@ -104,7 +119,7 @@ fun PeriodBar(
             if (sheetOptions != null) {
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Text(
-                    "Options",
+                    stringResource(R.string.period_options),
                     style = MaterialTheme.typography.labelLarge,
                     color = MMTheme.colors.textSecondary,
                     modifier = Modifier.padding(horizontal = 16.dp),

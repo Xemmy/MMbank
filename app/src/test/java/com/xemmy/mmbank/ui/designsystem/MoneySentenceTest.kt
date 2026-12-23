@@ -5,8 +5,6 @@ import com.xemmy.mmbank.ui.screens.dashboard.SmartInsight
 import com.xemmy.mmbank.ui.screens.insights.deltaSegments
 import com.xemmy.mmbank.ui.screens.insights.insightSegments
 import com.xemmy.mmbank.ui.screens.insights.joinSegments
-import com.xemmy.mmbank.ui.screens.insights.moneySlot
-import com.xemmy.mmbank.ui.screens.insights.withMoney
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.Say
 import org.junit.Assert.assertEquals
