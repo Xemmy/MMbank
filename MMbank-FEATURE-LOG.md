@@ -6176,3 +6176,5 @@ Tests:
 
 Not covered by CI:
 - Everything on a real device: the + on Accounts, Home's position after a cold start, an alert or widget tap after the app was killed, and the one-time loan pass on the user's own loans.
+
+CI: run 51253157127 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
