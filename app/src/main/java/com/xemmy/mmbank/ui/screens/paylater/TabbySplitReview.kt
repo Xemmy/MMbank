@@ -49,6 +49,7 @@ import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.forEachThenFail
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -60,7 +61,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /**
  * The "Tabby split found -> Review" prompt on Activity. Finds Tabby checkouts with no plan yet
@@ -99,34 +99,27 @@ class TabbySplitReviewViewModel(private val container: AppContainer) : ViewModel
         mode: TabbySplitPlan.Mode,
         markMissingPaid: Boolean,
         paidFromAccountId: Long?,
-        onDone: () -> Unit = {},
     ) {
-        viewModelScope.launch {
-            runCatching {
-                container.payLaterRepository.createFromSplitReview(
-                    TabbySplitPlan.build(candidate, count, mode, markMissingPaid, paidFromAccountId),
-                )
-            }.onFailure { container.recordError("TabbySplitReviewViewModel.create", it) }
-            onDone()
+        container.userAction("TabbySplitReviewViewModel.create") {
+            container.payLaterRepository.createFromSplitReview(
+                TabbySplitPlan.build(candidate, count, mode, markMissingPaid, paidFromAccountId),
+            )
         }
     }
 
     /** Every split found, each with its detected count (charges are already shared out between them). */
-    fun createAll(candidates: List<TabbySplitDetector.Candidate>, mode: TabbySplitPlan.Mode, onDone: () -> Unit = {}) {
-        viewModelScope.launch {
-            candidates.forEach { candidate ->
-                runCatching {
-                    // Re-read each time: the plan just created is the best guess for the next one's card.
-                    val existing = container.payLaterRepository.observePlans().first()
-                    container.payLaterRepository.createFromSplitReview(
-                        TabbySplitPlan.build(
-                            candidate, candidate.count, mode, markMissingPaid = true,
-                            paidFromAccountId = TabbySplitPlan.defaultPaidFrom(candidate, existing),
-                        ),
-                    )
-                }.onFailure { container.recordError("TabbySplitReviewViewModel.createAll", it) }
+    fun createAll(candidates: List<TabbySplitDetector.Candidate>, mode: TabbySplitPlan.Mode) {
+        container.userAction("TabbySplitReviewViewModel.createAll") {
+            candidates.forEachThenFail { candidate ->
+                // Re-read each time: the plan just created is the best guess for the next one's card.
+                val existing = container.payLaterRepository.observePlans().first()
+                container.payLaterRepository.createFromSplitReview(
+                    TabbySplitPlan.build(
+                        candidate, candidate.count, mode, markMissingPaid = true,
+                        paidFromAccountId = TabbySplitPlan.defaultPaidFrom(candidate, existing),
+                    ),
+                )
             }
-            onDone()
         }
     }
 

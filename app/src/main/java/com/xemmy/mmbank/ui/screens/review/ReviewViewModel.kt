@@ -9,6 +9,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.paylater.PayLaterAttribution
 import com.xemmy.mmbank.domain.parser.CategorySuggestion
 import com.xemmy.mmbank.domain.parser.CategorySuggestionEngine
+import com.xemmy.mmbank.util.forEachThenFail
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,7 +20,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /** Color bucket for the Review card's confidence chip: Green/Yellow/Red at 80/50. */
 enum class ConfidenceLevel { HIGH, MEDIUM, LOW }
@@ -121,21 +121,16 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
 
     /** One-tap chip pick from [CategorySuggestionRow]; creates + learns the category first when [suggestion] is still pending. */
     fun assignSuggestion(transaction: Transaction, suggestion: CategorySuggestion) {
-        viewModelScope.launch {
-            runCatching {
-                val created = suggestion.categoryId == null
-                val categoryId = suggestion.categoryId ?: createCategory(suggestion.name, suggestion.icon, suggestion.colorHex)
-                file(transaction, categoryId, learn = created)
-            }.onFailure { container.recordError("ReviewViewModel.assignSuggestion", it) }
+        container.userAction("ReviewViewModel.assignSuggestion") {
+            val created = suggestion.categoryId == null
+            val categoryId = suggestion.categoryId ?: createCategory(suggestion.name, suggestion.icon, suggestion.colorHex)
+            file(transaction, categoryId, learn = created)
         }
     }
 
     /** "More Categories…" bottom-sheet pick. */
     fun assignCategory(transaction: Transaction, category: Category) {
-        viewModelScope.launch {
-            runCatching { file(transaction, category.id, learn = false) }
-                .onFailure { container.recordError("ReviewViewModel.assignCategory", it) }
-        }
+        container.userAction("ReviewViewModel.assignCategory") { file(transaction, category.id, learn = false) }
     }
 
     /** "Create New Category" from the searchable category sheet. */
@@ -147,45 +142,38 @@ class ReviewViewModel(private val container: AppContainer) : ViewModel() {
         monthlyCap: BigDecimal?,
         parentCategoryId: Long?,
     ) {
-        viewModelScope.launch {
-            runCatching {
-                val categoryId = container.categoryRepository.save(
-                    Category(
-                        name = name,
-                        icon = icon,
-                        colorHex = colorHex,
-                        isCustom = true,
-                        monthlyCap = monthlyCap,
-                        parentCategoryId = parentCategoryId,
-                    )
+        container.userAction("ReviewViewModel.createAndAssignCategory") {
+            val categoryId = container.categoryRepository.save(
+                Category(
+                    name = name,
+                    icon = icon,
+                    colorHex = colorHex,
+                    isCustom = true,
+                    monthlyCap = monthlyCap,
+                    parentCategoryId = parentCategoryId,
                 )
-                file(transaction, categoryId, learn = false)
-            }.onFailure { container.recordError("ReviewViewModel.createAndAssignCategory", it) }
+            )
+            file(transaction, categoryId, learn = false)
         }
     }
 
     fun dismissSuggestion(transaction: Transaction) {
-        viewModelScope.launch {
-            runCatching { container.transactionRepository.dismissCategorySuggestion(transaction.id) }
-                .onFailure { container.recordError("ReviewViewModel.dismissSuggestion", it) }
-        }
+        container.userAction("ReviewViewModel.dismissSuggestion") { container.transactionRepository.dismissCategorySuggestion(transaction.id) }
     }
 
     /** [BatchApprovalBanner]'s "Approve X" action: accepts every still-pending high-confidence suggestion in one pass. */
     fun approveAllHighConfidence() {
-        viewModelScope.launch {
-            runCatching {
-                val approvable = highConfidenceApprovable(container.transactionRepository.observeUncategorized().first())
-                approvable.forEach { transaction ->
-                    val name = transaction.suggestedCategoryName ?: return@forEach
-                    val categoryId = createCategory(
-                        name,
-                        transaction.suggestedCategoryIcon ?: "🏷️",
-                        transaction.suggestedCategoryColorHex ?: "#9E9E9E",
-                    )
-                    file(transaction, categoryId, learn = true)
-                }
-            }.onFailure { container.recordError("ReviewViewModel.approveAllHighConfidence", it) }
+        container.userAction("ReviewViewModel.approveAllHighConfidence") {
+            val approvable = highConfidenceApprovable(container.transactionRepository.observeUncategorized().first())
+            approvable.forEachThenFail { transaction ->
+                val name = transaction.suggestedCategoryName ?: return@forEachThenFail
+                val categoryId = createCategory(
+                    name,
+                    transaction.suggestedCategoryIcon ?: "🏷️",
+                    transaction.suggestedCategoryColorHex ?: "#9E9E9E",
+                )
+                file(transaction, categoryId, learn = true)
+            }
         }
     }
 

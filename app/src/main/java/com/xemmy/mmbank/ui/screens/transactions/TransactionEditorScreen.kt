@@ -158,7 +158,7 @@ private fun EditorBody(
     ) { mutableStateOf(initial) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    var saving by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var discardOpen by rememberSaveable { mutableStateOf(false) }
     var datePickerOpen by rememberSaveable { mutableStateOf(false) }
     var timePickerOpen by rememberSaveable { mutableStateOf(false) }
@@ -185,13 +185,12 @@ private fun EditorBody(
     }
     BackHandler(enabled = true) { close() }
 
-    /** Runs [write] and leaves once it is done: closing first would end the ViewModel and could cancel it. */
-    fun leaveAfter(write: () -> kotlinx.coroutines.Job) {
+    /** Runs [write] and leaves once it worked. After a failure the page stays, with everything typed on it. */
+    fun leaveAfter(write: () -> kotlinx.coroutines.Deferred<Result<Unit>>) {
         if (saving) return
         saving = true
         scope.launch {
-            write().join()
-            onClose()
+            if (write().await().isSuccess) onClose() else saving = false
         }
     }
 
@@ -201,7 +200,7 @@ private fun EditorBody(
         val value = form.amountValue ?: return
         scope.launch {
             val draft = form.transferDraft(accounts, isEdit, zone)
-            val job = if (transferMode && draft != null) {
+            val write = if (transferMode && draft != null) {
                 viewModel.addTransfer(draft)
             } else if (existing != null) {
                 viewModel.updateTransaction(
@@ -218,7 +217,10 @@ private fun EditorBody(
                     form.note, form.labelIds,
                 )
             }
-            job.join()
+            if (write.await().isFailure) {
+                saving = false
+                return@launch
+            }
             // A repeat is a reminder only; it never writes ledger rows (captured payments would count twice).
             if (!isEdit && !transferMode) {
                 com.xemmy.mmbank.domain.bills.RepeatPlanner.billFor(
@@ -441,9 +443,10 @@ private fun EditorBody(
             onSelect = { form = form.copy(categoryOverride = it.id); categorySheetOpen = false },
             onCreateNew = { name, colorHex, icon, cap, parentId ->
                 scope.launch {
-                    val created = viewModel.createCategory(name, colorHex, icon, cap, parentId)
-                    form = form.copy(categoryOverride = created.id)
-                    categorySheetOpen = false
+                    viewModel.createCategoryFor(name, colorHex, icon, cap, parentId)?.let { created ->
+                        form = form.copy(categoryOverride = created.id)
+                        categorySheetOpen = false
+                    }
                 }
             },
             onDismiss = { categorySheetOpen = false },

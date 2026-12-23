@@ -67,7 +67,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class CategoriesUiState(
     /** Capped categories, closest to (or furthest past) their cap first -- rolled up to include child spend. */
@@ -144,21 +143,19 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
     ) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch {
-            runCatching {
-                container.categoryRepository.save(
-                    Category(
-                        name = clean,
-                        icon = icon.trim().ifBlank { "🏷️" },
-                        colorHex = colorHex.trim().ifBlank { "#9E9E9E" },
-                        isCustom = true,
-                        monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
-                        parentCategoryId = parentCategoryId,
-                        flow = flow,
-                        spendKind = spendKind,
-                    )
+        container.userAction("CategoriesViewModel.create") {
+            container.categoryRepository.save(
+                Category(
+                    name = clean,
+                    icon = icon.trim().ifBlank { "🏷️" },
+                    colorHex = colorHex.trim().ifBlank { "#9E9E9E" },
+                    isCustom = true,
+                    monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
+                    parentCategoryId = parentCategoryId,
+                    flow = flow,
+                    spendKind = spendKind,
                 )
-            }.onFailure { container.recordError("CategoriesViewModel.create", it) }
+            )
         }
     }
 
@@ -178,19 +175,17 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
     ) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch {
-            runCatching {
-                container.categoryRepository.save(
-                    category.copy(
-                        name = clean,
-                        icon = icon.trim().ifBlank { category.icon },
-                        colorHex = colorHex.trim().ifBlank { category.colorHex },
-                        monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
-                        parentCategoryId = parentCategoryId,
-                        spendKind = spendKind,
-                    )
+        container.userAction("CategoriesViewModel.save") {
+            container.categoryRepository.save(
+                category.copy(
+                    name = clean,
+                    icon = icon.trim().ifBlank { category.icon },
+                    colorHex = colorHex.trim().ifBlank { category.colorHex },
+                    monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
+                    parentCategoryId = parentCategoryId,
+                    spendKind = spendKind,
                 )
-            }.onFailure { container.recordError("CategoriesViewModel.save", it) }
+            )
         }
     }
 
@@ -202,24 +197,15 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
     fun moveAmong(allIds: List<Long>, siblingIds: List<Long>, categoryId: Long, direction: Int) {
         val next = com.xemmy.mmbank.domain.ReorderList.moveAmongSiblings(allIds, siblingIds, categoryId, direction)
         if (next == allIds) return
-        viewModelScope.launch {
-            runCatching { container.categoryRepository.setOrder(next) }
-                .onFailure { container.recordError("CategoriesViewModel.moveAmong", it) }
-        }
+        container.userAction("CategoriesViewModel.moveAmong") { container.categoryRepository.setOrder(next) }
     }
 
     fun setFlow(categoryId: Long, flow: com.xemmy.mmbank.domain.model.CategoryFlow) {
-        viewModelScope.launch {
-            runCatching { container.categoryRepository.setFlow(categoryId, flow) }
-                .onFailure { container.recordError("CategoriesViewModel.setFlow", it) }
-        }
+        container.userAction("CategoriesViewModel.setFlow") { container.categoryRepository.setFlow(categoryId, flow) }
     }
 
     fun merge(fromId: Long, intoId: Long) {
-        viewModelScope.launch {
-            runCatching { container.categoryRepository.merge(fromId, intoId) }
-                .onFailure { container.recordError("CategoriesViewModel.merge", it) }
-        }
+        container.userAction("CategoriesViewModel.merge") { container.categoryRepository.merge(fromId, intoId) }
     }
 
     /**
@@ -229,12 +215,10 @@ class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
      * be filed straight back onto the id that just went away.
      */
     fun delete(category: Category, reassignTo: Long?) {
-        viewModelScope.launch {
-            // Real and demo rows both move: the category is shared, so a delete made while Demo
-            // mode is on must not leave real rows pointing at a category that no longer exists.
-            runCatching {
-                container.categoryRepository.deleteReassigning(category.id, reassignTo)
-            }.onFailure { container.recordError("CategoriesViewModel.delete", it) }
+        // Real and demo rows both move: the category is shared, so a delete made while Demo
+        // mode is on must not leave real rows pointing at a category that no longer exists.
+        container.userAction("CategoriesViewModel.delete") {
+            container.categoryRepository.deleteReassigning(category.id, reassignTo)
         }
     }
 }

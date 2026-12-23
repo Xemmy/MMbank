@@ -29,7 +29,6 @@ import com.xemmy.mmbank.ui.util.rowEndAlign
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -107,7 +106,7 @@ fun AccountsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val rows = state.rows
-    val lastError by viewModel.lastError.collectAsStateWithLifecycle()
+    val loadError by viewModel.loadError.collectAsStateWithLifecycle()
     val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
     // null = closed; an Account with id 0 = "new"; an existing Account = "edit".
     var editing by remember { mutableStateOf<Account?>(null) }
@@ -176,13 +175,12 @@ fun AccountsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            lastError?.let { error ->
+            loadError?.let { error ->
                 item {
                     Text(
                         error,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.clickable { viewModel.lastError.value = null },
                     )
                 }
             }
@@ -199,7 +197,7 @@ fun AccountsScreen(
                             actionLabel = stringResource(R.string.cd_add_account),
                             onAction = { quickAdding = true },
                         )
-                        lastError == null -> LoadingState()
+                        loadError == null -> LoadingState()
                     }
                 }
             }

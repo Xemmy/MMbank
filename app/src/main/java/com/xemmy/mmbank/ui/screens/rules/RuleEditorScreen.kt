@@ -8,7 +8,6 @@ import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.theme.MMTheme
-import com.xemmy.mmbank.ui.screens.settings.rememberMessageSnackbar
 import com.xemmy.mmbank.ui.util.directionLabel
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.rememberSay
@@ -33,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -79,12 +77,6 @@ class RuleEditorViewModel(
     /** True from the tap on Save or Delete until it is done, so a second tap can't write twice. */
     var busy by mutableStateOf(false)
         private set
-
-    /** Why the last Save or Delete didn't happen, until it was shown. */
-    var message by mutableStateOf<String?>(null)
-        private set
-
-    fun messageShown() { message = null }
 
     /** The draft as opened; anything different is an unsaved change. */
     private var opened by mutableStateOf(RuleDraft())
@@ -139,13 +131,7 @@ class RuleEditorViewModel(
         if (busy) return
         busy = true
         viewModelScope.launch {
-            runCatching { block() }
-                .onSuccess { onDone() }
-                .onFailure {
-                    busy = false
-                    container.recordError("RuleEditor.$what", it)
-                    message = container.say("paid_failed", "That didn't work. Please try again.")
-                }
+            if (container.userAction("RuleEditor.$what", block).await().isSuccess) onDone() else busy = false
         }
     }
 }
@@ -170,7 +156,6 @@ fun RuleEditorScreen(
     MMScaffold(
         title = stringResource(if (viewModel.isEditing) R.string.rule_editor_edit_rule else R.string.rule_editor_new_rule),
         onBack = ::close,
-        snackbarHost = { SnackbarHost(rememberMessageSnackbar(viewModel.message, viewModel::messageShown)) },
     ) { padding ->
     if (!viewModel.loaded) return@MMScaffold
     Column(

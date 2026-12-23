@@ -92,6 +92,7 @@ import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
+import com.xemmy.mmbank.util.forEachThenFail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -163,22 +164,19 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     fun mergeDuplicates() {
         val pairs = duplicates.value
         viewModelScope.launch {
-            runCatching {
-                pairs.forEach { d ->
+            container.userAction("BillsViewModel.mergeDuplicates") {
+                pairs.forEachThenFail { d ->
                     container.transactionRepository.setBillRef(d.keep.id, d.ref)
                     container.transactionRepository.delete(d.remove.id)
                 }
-            }.onFailure { container.recordError("BillsViewModel.mergeDuplicates", it) }
+            }.await()
             refreshDetection()
         }
     }
 
     /** Tracks a detected provider as a monthly bill that its captured payments mark paid. */
     fun track(suggestion: BillDetector.DetectedBill) {
-        viewModelScope.launch {
-            runCatching { container.billRepository.save(BillDetector.toBill(suggestion, System.currentTimeMillis())) }
-                .onFailure { container.recordError("BillsViewModel.track", it) }
-        }
+        container.userAction("BillsViewModel.track") { container.billRepository.save(BillDetector.toBill(suggestion, System.currentTimeMillis())) }
     }
 
     fun notABill(suggestion: BillDetector.DetectedBill) {
@@ -189,45 +187,40 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Saves the bill form: a new bill, or the changes to [existing] (see [BillEdit.build]). */
     fun saveBill(existing: Bill?, name: String, amount: BigDecimal, due: LocalDate, recurrence: BillRecurrence?, keepPayee: Boolean) {
-        viewModelScope.launch {
-            runCatching {
-                // The row as it is now: a payment may have moved it on while the form was open.
-                val current = existing?.let { e -> container.billRepository.observeAll().first().firstOrNull { it.id == e.id } ?: return@launch }
-                BillEdit.build(
-                    existing = current,
-                    name = name,
-                    amount = amount,
-                    due = due,
-                    recurrence = recurrence,
-                    currency = container.preferences.defaultCurrency,
-                    nowMillis = System.currentTimeMillis(),
-                    keepPayee = keepPayee,
-                )?.let { container.billRepository.save(it) }
-            }.onFailure { container.recordError("BillsViewModel.saveBill", it) }
+        container.userAction("BillsViewModel.saveBill") {
+            // The row as it is now: a payment may have moved it on while the form was open.
+            val current = existing?.let { e -> container.billRepository.observeAll().first().firstOrNull { it.id == e.id } ?: return@userAction }
+            BillEdit.build(
+                existing = current,
+                name = name,
+                amount = amount,
+                due = due,
+                recurrence = recurrence,
+                currency = container.preferences.defaultCurrency,
+                nowMillis = System.currentTimeMillis(),
+                keepPayee = keepPayee,
+            )?.let { container.billRepository.save(it) }
         }
     }
 
     /** The "Paid" button: which payment was it, and Undo. */
-    val paid = PaidFlow(container, viewModelScope)
+    val paid = PaidFlow(container)
 
     /** Attaches an earlier number-less payment to [bill]'s line so it counts in the bill's history. Spending totals are unchanged. */
     fun attachPayment(bill: Bill, tx: com.xemmy.mmbank.domain.model.Transaction) {
         val ref = bill.accountRef ?: return
         viewModelScope.launch {
-            runCatching {
+            container.userAction("BillsViewModel.attachPayment") {
                 container.transactionRepository.setBillRef(tx.id, ref)
                 val latest = maxOf(bill.lastPaidMillis ?: 0L, tx.timestampMillis)
                 container.billRepository.save(bill.copy(lastPaidMillis = latest))
-            }.onFailure { container.recordError("BillsViewModel.attachPayment", it) }
+            }.await()
             refreshDetection()
         }
     }
 
     fun delete(billId: Long) {
-        viewModelScope.launch {
-            runCatching { container.billRepository.delete(billId) }
-                .onFailure { container.recordError("BillsViewModel.delete", it) }
-        }
+        container.userAction("BillsViewModel.delete") { container.billRepository.delete(billId) }
     }
 }
 

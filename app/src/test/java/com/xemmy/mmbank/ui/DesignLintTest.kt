@@ -165,6 +165,25 @@ class DesignLintTest {
                 "ui/screens/transactions/TransactionsViewModel.kt" to 1,
             ),
         ),
+        // An error that is only logged is for reading in the background. What the user asked for goes
+        // through container.userAction or container.pageWork, which also say that it failed.
+        Rule(
+            "ONLY_LOGGED",
+            Regex("recordError\\("),
+            { it.startsWith("ui/screens/") },
+            mapOf(
+                "ui/screens/bills/BillsScreen.kt" to 2,
+                "ui/screens/cashback/CashbackScreen.kt" to 2,
+                "ui/screens/paylater/QuickSplitDialog.kt" to 1,
+                "ui/screens/review/CoverageViewModel.kt" to 1,
+                "ui/screens/review/ReviewViewModel.kt" to 2,
+                "ui/screens/review/SortBacklogViewModel.kt" to 1,
+                "ui/screens/rules/RuleEditorScreen.kt" to 1,
+                "ui/screens/rules/RulesScreen.kt" to 2,
+                "ui/screens/statement/StatementReconcileScreen.kt" to 1,
+                "ui/screens/subscriptions/SubscriptionsScreen.kt" to 1,
+            ),
+        ),
     )
 
     private fun uiRoot(): File =
@@ -270,6 +289,28 @@ class DesignLintTest {
             }
         }
         return code.substring(open)
+    }
+
+    /**
+     * In a page's own scope a change stops halfway when the page is left, and one that fails is only logged:
+     * the user taps Save, nothing happens and nothing says why.
+     */
+    @Test
+    fun `a change the user asks for goes through userAction`() {
+        val launch = Regex("\\w*[sS]cope\\.launch\\s*(\\{)")
+        val write = Regex(
+            "(Repository|(?<![A-Za-z])repo(sitory)?)\\.(save|delete|update|set|add|create|record|mark|assign|bulk|merge|rename|" +
+                "archive|unarchive|replace|link|unlink|insert|approve|reject|upsert|apply|clear|reschedule|swap)\\w*\\(",
+        )
+        val loose = File(uiRoot(), "ui/screens").walkTopDown().filter { it.extension == "kt" }.flatMap { file ->
+            val code = file.readText()
+            launch.findAll(code).mapNotNull { m ->
+                val body = callAt(code, m.groups[1]!!.range.first)
+                "${file.name}:${code.substring(0, m.range.first).count { it == '\n' } + 1}"
+                    .takeIf { write.containsMatchIn(body) && "userAction(" !in body }
+            }
+        }.toList()
+        assertTrue("Use container.userAction (or pageWork): $loose", loose.isEmpty())
     }
 
     @Test

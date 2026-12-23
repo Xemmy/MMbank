@@ -80,7 +80,7 @@ class UpcomingPaymentsViewModel(container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UpcomingUiState())
 
     /** The "Paid" tick on bills and Pay Later payments: which payment was it, and Undo. */
-    val paid = PaidFlow(container, viewModelScope)
+    val paid = PaidFlow(container)
 }
 
 @Composable

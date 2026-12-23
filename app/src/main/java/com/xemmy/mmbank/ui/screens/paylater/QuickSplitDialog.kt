@@ -57,9 +57,10 @@ class QuickSplitViewModel(private val container: AppContainer) : ViewModel() {
 
     fun create(split: PayLaterSplit.Split, onDone: () -> Unit) {
         viewModelScope.launch {
-            runCatching { container.payLaterRepository.createPlan(split.plan, split.installments) }
-                .onFailure { container.recordError("QuickSplitViewModel.create", it) }
-            onDone()
+            val result = container.userAction("QuickSplitViewModel.create") {
+                container.payLaterRepository.createPlan(split.plan, split.installments)
+            }.await()
+            if (result.isSuccess) onDone()
         }
     }
 }

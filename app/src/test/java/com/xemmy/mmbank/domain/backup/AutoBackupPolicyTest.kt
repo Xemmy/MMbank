@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.backup
 
+import com.xemmy.mmbank.ui.util.Say
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,6 +42,16 @@ class AutoBackupPolicyTest {
     @Test fun keepIsAtLeastOne() {
         val names = listOf("mmbank-auto-20260101-1000.mmb", "mmbank-auto-20260108-1000.mmb")
         assertEquals(listOf("mmbank-auto-20260101-1000.mmb"), AutoBackupPolicy.toDelete(names, keep = 0))
+    }
+
+    @Test fun theLastAttemptIsWordedInTheAppsLanguage() {
+        val arabic = object : Say {
+            override fun invoke(key: String, english: String, vararg args: Any?): String = key + args.joinToString("") { ":$it" }
+        }
+        assertEquals("auto_backup_saved:a.mmb", AutoBackupPolicy.statusText(AutoBackupPolicy.SAVED + "a.mmb", arabic))
+        assertEquals("auto_backup_failed:No space", AutoBackupPolicy.statusText(AutoBackupPolicy.FAILED + "No space", arabic))
+        assertEquals("Saved a.mmb", AutoBackupPolicy.statusText("Saved a.mmb"))
+        assertEquals("", AutoBackupPolicy.statusText("", arabic))
     }
 
     @Test fun enablingNeedsFolderAndPassword() {

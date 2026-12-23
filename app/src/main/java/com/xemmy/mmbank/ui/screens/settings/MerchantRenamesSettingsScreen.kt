@@ -29,17 +29,13 @@ import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 class MerchantRenamesViewModel(private val container: AppContainer) : ViewModel() {
     val aliases: StateFlow<List<MerchantAlias>> = container.merchantAliasRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun delete(alias: MerchantAlias) {
-        viewModelScope.launch {
-            runCatching { container.merchantAliasRepository.delete(alias.fromKey) }
-                .onFailure { container.recordError("MerchantRenamesViewModel.delete", it) }
-        }
+        container.userAction("MerchantRenamesViewModel.delete") { container.merchantAliasRepository.delete(alias.fromKey) }
     }
 }
 

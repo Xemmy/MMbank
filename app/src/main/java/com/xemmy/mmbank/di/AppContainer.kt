@@ -108,7 +108,9 @@ import com.xemmy.mmbank.domain.usecase.LearnAiCategoryUseCase
 import com.xemmy.mmbank.domain.usecase.MessageImports
 import com.xemmy.mmbank.util.BudgetNotificationHelper
 import com.xemmy.mmbank.util.CategoryBudgetNotificationHelper
+import com.xemmy.mmbank.util.PageWork
 import com.xemmy.mmbank.util.UnusualChargeNotificationHelper
+import com.xemmy.mmbank.util.UserActions
 import com.xemmy.mmbank.util.countedSentence
 import java.math.BigDecimal
 import kotlinx.coroutines.CoroutineScope
@@ -130,6 +132,7 @@ import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Deferred
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
@@ -603,10 +606,9 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Short one-off messages about something the ledger did on the user's behalf
-     * (today: "Filed 12 older transactions. X's balance was kept."). Shown by
-     * MainActivity whichever screen is open; a missed one is harmless, the same
-     * fact is in the account's history.
+     * Short one-off messages shown by MainActivity whichever screen is open, over sheets and dialogs too:
+     * what the ledger did on the user's behalf ("Filed 12 older transactions. X's balance was kept."), an
+     * import that ended after its page was left, and a [userAction] that failed.
      */
     val ledgerNotices = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 8)
 
@@ -1628,6 +1630,29 @@ class AppContainer(context: Context) {
             WorkManager.getInstance(appContext).cancelUniqueWork(TransactionRetentionWorker.WORK_NAME)
         }.onFailure { recordError("AppContainer.cancelTransactionRetentionWork", it) }
     }
+
+    private val userActions: UserActions by lazy {
+        UserActions(applicationScope, ::recordError) {
+            ledgerNotices.tryEmit(say("action_failed", "That didn't work. Please try again."))
+        }
+    }
+
+    /**
+     * Every change a user asks for goes through here ([UserActions]): it is finished even if the page is
+     * left, and a failure is logged and said. `await()` it only to act on the outcome.
+     */
+    fun <T> userAction(what: String, block: suspend () -> T): Deferred<Result<T>> = userActions.run(what, block)
+
+    /** Restoring, exporting and Demo mode: one at a time, finished even if the page is left. */
+    val pageWork: PageWork by lazy { PageWork(applicationScope, ::recordError) { ledgerNotices.tryEmit(it) } }
+
+    /** What a page says when [pageWork] is still busy with something else. */
+    fun stillBusy(): String = say("work_still_busy", "Still busy with something else. Try again in a moment.")
+
+    /** Why a file couldn't be saved; the reason is the storage app's own ("No space left on device"). */
+    fun exportFailed(e: Throwable): String = e.message
+        ?.let { say("vm_export_failed", "Export failed: %1\$s", it) }
+        ?: say("action_failed", "That didn't work. Please try again.")
 
     /** Records a non-fatal exception (e.g. one caught instead of crashing a screen). */
     fun recordError(tag: String, throwable: Throwable) = Diagnostics.recordError(appContext, tag, throwable)

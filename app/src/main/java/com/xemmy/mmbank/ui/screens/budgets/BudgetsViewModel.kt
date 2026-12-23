@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class BudgetsUiState(
     val rows: List<BudgetListRow> = emptyList(),
@@ -67,10 +66,8 @@ class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Sets a category's monthly cap; null removes it. */
     fun setCap(category: Category, cap: BigDecimal?) {
-        viewModelScope.launch {
-            runCatching {
-                container.categoryRepository.save(category.copy(monthlyCap = cap?.takeIf { it.signum() > 0 }))
-            }.onFailure { container.recordError("BudgetsViewModel.setCap", it) }
+        container.userAction("BudgetsViewModel.setCap") {
+            container.categoryRepository.save(category.copy(monthlyCap = cap?.takeIf { it.signum() > 0 }))
         }
     }
 

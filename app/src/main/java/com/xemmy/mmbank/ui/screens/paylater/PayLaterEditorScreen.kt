@@ -81,7 +81,7 @@ fun PayLaterEditorScreen(
     var sourceIsInstallment by rememberSaveable { mutableStateOf(false) }
     var prefilled by rememberSaveable { mutableStateOf(false) }
     var cadenceOpen by remember { mutableStateOf(false) }
-    var saving by rememberSaveable { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(planId, transactionId) {
@@ -129,7 +129,7 @@ fun PayLaterEditorScreen(
 
     fun save() {
         if (!valid || saving) return
-        val job = if (isEdit) {
+        val write = if (isEdit) {
             val current = existing ?: return
             viewModel.updatePlan(
                 current.copy(
@@ -167,9 +167,8 @@ fun PayLaterEditorScreen(
         }
         saving = true
         scope.launch {
-            // Closing first would end the ViewModel and could cancel the write.
-            job.join()
-            onClose()
+            // After a failure the page stays, with everything typed on it.
+            if (write.await().isSuccess) onClose() else saving = false
         }
     }
 

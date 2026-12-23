@@ -112,24 +112,15 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LearnedRules())
 
     fun forgetKind(merchant: String) {
-        viewModelScope.launch {
-            runCatching { container.ledgerRepository.forgetMerchantKind(merchant) }
-                .onFailure { container.recordError("RulesViewModel.forgetKind", it) }
-        }
+        container.userAction("RulesViewModel.forgetKind") { container.ledgerRepository.forgetMerchantKind(merchant) }
     }
 
     fun forgetAccount(merchant: String) {
-        viewModelScope.launch {
-            runCatching { container.merchantAccountRepository.forget(merchant) }
-                .onFailure { container.recordError("RulesViewModel.forgetAccount", it) }
-        }
+        container.userAction("RulesViewModel.forgetAccount") { container.merchantAccountRepository.forget(merchant) }
     }
 
     fun toggleEnabled(rule: ParsingRule) {
-        viewModelScope.launch {
-            runCatching { container.parsingRuleRepository.save(rule.copy(enabled = !rule.enabled)) }
-                .onFailure { container.recordError("RulesViewModel.toggleEnabled", it) }
-        }
+        container.userAction("RulesViewModel.toggleEnabled") { container.parsingRuleRepository.save(rule.copy(enabled = !rule.enabled)) }
     }
 
     /** How many already-recorded transactions this candidate's pattern would also match. */
@@ -144,18 +135,12 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Turns a suggested candidate into an active rule -- the only path that ever enables AI-generated output. */
     fun approve(rule: ParsingRule) {
-        viewModelScope.launch {
-            runCatching { container.parsingRuleRepository.save(rule.copy(enabled = true)) }
-                .onFailure { container.recordError("RulesViewModel.approve", it) }
-        }
+        container.userAction("RulesViewModel.approve") { container.parsingRuleRepository.save(rule.copy(enabled = true)) }
     }
 
     /** Rejects a suggestion outright, removing it from the candidate queue. */
     fun discard(rule: ParsingRule) {
-        viewModelScope.launch {
-            runCatching { container.parsingRuleRepository.delete(rule.id) }
-                .onFailure { container.recordError("RulesViewModel.discard", it) }
-        }
+        container.userAction("RulesViewModel.discard") { container.parsingRuleRepository.delete(rule.id) }
     }
 }
 

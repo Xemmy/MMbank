@@ -749,26 +749,17 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Renames an account from [com.xemmy.mmbank.ui.components.ManageAccountsBottomSheet] -- purely cosmetic, doesn't touch its ledger rows. */
     fun renameAccount(account: Account, newName: String) {
-        viewModelScope.launch {
-            runCatching { container.accountRepository.save(account.copy(name = newName)) }
-                .onFailure { container.recordError("DashboardViewModel.renameAccount", it) }
-        }
+        container.userAction("DashboardViewModel.renameAccount") { container.accountRepository.save(account.copy(name = newName)) }
     }
 
     /** Flips whether [account]'s card shows in the carousel; independent of net worth (see [computeAccountsPresentation]). */
     fun toggleAccountVisibility(account: Account) {
-        viewModelScope.launch {
-            runCatching { container.accountRepository.save(account.copy(hiddenFromDashboard = !account.hiddenFromDashboard)) }
-                .onFailure { container.recordError("DashboardViewModel.toggleAccountVisibility", it) }
-        }
+        container.userAction("DashboardViewModel.toggleAccountVisibility") { container.accountRepository.save(account.copy(hiddenFromDashboard = !account.hiddenFromDashboard)) }
     }
 
     /** Flips "Count in net worth" for [account]: its balance stays everywhere, it just leaves the net-worth sums. */
     fun toggleAccountInNetWorth(account: Account) {
-        viewModelScope.launch {
-            runCatching { container.accountRepository.save(account.copy(excludeFromTotals = !account.excludeFromTotals)) }
-                .onFailure { container.recordError("DashboardViewModel.toggleAccountInNetWorth", it) }
-        }
+        container.userAction("DashboardViewModel.toggleAccountInNetWorth") { container.accountRepository.save(account.copy(excludeFromTotals = !account.excludeFromTotals)) }
     }
 
     /** Moves [account] one step up (-1) or down (+1) in the order shown in Manage accounts. */
@@ -776,10 +767,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         val ids = uiState.value.manageableAccounts.map { it.account.id }
         val next = com.xemmy.mmbank.domain.ReorderList.move(ids, account.id, direction)
         if (next == ids) return
-        viewModelScope.launch {
-            runCatching { container.accountRepository.setOrder(next) }
-                .onFailure { container.recordError("DashboardViewModel.moveAccount", it) }
-        }
+        container.userAction("DashboardViewModel.moveAccount") { container.accountRepository.setOrder(next) }
     }
 
     /** Changes the period stats/insights are computed over; the 6-month trend chart is unaffected. */

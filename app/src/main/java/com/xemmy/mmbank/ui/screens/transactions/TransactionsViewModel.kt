@@ -64,7 +64,7 @@ import com.xemmy.mmbank.domain.usecase.QuickLesson
 import com.xemmy.mmbank.domain.usecase.QuickValue
 import com.xemmy.mmbank.ui.util.toLocalDate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 /** Shown as the "rule" on hand-entered rows so they read clearly in the list. */
@@ -385,11 +385,7 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
     val labelLinks: StateFlow<List<com.xemmy.mmbank.domain.label.LabelLink>> = container.labelRepository.observeLinks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _exporting = MutableStateFlow(false)
     private val _exportStatus = MutableStateFlow<String?>(null)
-
-    /** True while an export is being built and written; the menu entries ignore taps meanwhile. */
-    val exporting: StateFlow<Boolean> = _exporting
 
     /** One-shot result line ("Exported 42 transactions") for the screen to show, then [clearExportStatus]. */
     val exportStatus: StateFlow<String?> = _exportStatus
@@ -418,7 +414,6 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         selectedOnly: Boolean,
         writeText: suspend (String) -> Unit,
     ) {
-        if (_exporting.value) return
         val state = uiState.value
         val source = if (selectedOnly) {
             state.transactions.filter { it.id in state.selectedTransactionIds }
@@ -430,69 +425,62 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             return
         }
         container.preferences.activityExportFormat = format.name
-        _exporting.value = true
-        viewModelScope.launch {
-            runCatching {
-                val accounts = container.accountRepository.observeActive().first() +
-                    container.accountRepository.observeArchived().first()
-                val accountNames = accounts.associate { it.id to it.name }
-                val categories = container.categoryRepository.observeAll().first()
-                val labelList = container.labelRepository.observeAll().first()
-                val links = container.labelRepository.observeLinks().first()
-                val rates = container.ratesRepository.observeRates().first()
-                val base = container.preferences.defaultCurrency
-                val ratesFromBase = rates
-                    .filter { it.baseCode.equals(base, ignoreCase = true) }
-                    .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
-                val labelNames = labelList.associate { it.id to it.name }
-                val tagsByTx = com.xemmy.mmbank.domain.label.LabelRules.byTransaction(links)
-                    .mapValues { (_, ids) -> ids.mapNotNull(labelNames::get).sorted() }
-                val summary = if (selectedOnly) {
-                    "Selected ${source.size} transaction${if (source.size == 1) "" else "s"}"
-                } else {
-                    com.xemmy.mmbank.domain.export.ActivityFilterSummary.describe(
-                        filters = state.filters,
-                        accountNames = accountNames,
-                        categoryNames = categories.associate { it.id to it.name },
-                        labelNames = labelNames,
-                    )
-                }
-                val text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                    val rows = com.xemmy.mmbank.domain.export.ExportRows.build(
-                        transactions = source,
-                        accountNames = accountNames,
-                        categories = categories,
-                        tagNamesByTransaction = tagsByTx,
-                        toBase = { amount, currency ->
-                            CurrencyMath.toBase(amount.toDouble(), currency, base, ratesFromBase)
-                                ?.takeIf { it.isFinite() }
-                                ?.let {
-                                    java.math.BigDecimal.valueOf(it)
-                                        .setScale(com.xemmy.mmbank.ui.util.fractionDigitsFor(base), java.math.RoundingMode.HALF_UP)
-                                }
-                        },
-                    )
-                    when (format) {
-                        com.xemmy.mmbank.domain.export.ExportFormat.CSV ->
-                            com.xemmy.mmbank.domain.export.TransactionCsvFormatter.format(rows)
-                        com.xemmy.mmbank.domain.export.ExportFormat.JSON ->
-                            com.xemmy.mmbank.domain.export.TransactionJsonFormatter.format(
-                                rows = rows,
-                                baseCurrency = base,
-                                filterSummary = summary,
-                                exportedAtMillis = System.currentTimeMillis(),
-                            )
-                    }
-                }
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeText(text) }
-            }.onSuccess {
-                _exportStatus.value = container.counted("exported_as", source.size, "Exported %1\$d transaction as %2\$s", "Exported %1\$d transactions as %2\$s", source.size, format.label)
-            }.onFailure {
-                container.recordError("TransactionsViewModel.exportTransactions", it)
-                _exportStatus.value = container.say("vm_export_failed", "Export failed: %1\$s", it.message)
+        val started = container.pageWork.start("TransactionsViewModel.exportTransactions", viewModelScope, { _exportStatus.value = it }, failed = container::exportFailed) {
+            val accounts = container.accountRepository.observeActive().first() +
+                container.accountRepository.observeArchived().first()
+            val accountNames = accounts.associate { it.id to it.name }
+            val categories = container.categoryRepository.observeAll().first()
+            val labelList = container.labelRepository.observeAll().first()
+            val links = container.labelRepository.observeLinks().first()
+            val rates = container.ratesRepository.observeRates().first()
+            val base = container.preferences.defaultCurrency
+            val ratesFromBase = rates
+                .filter { it.baseCode.equals(base, ignoreCase = true) }
+                .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
+            val labelNames = labelList.associate { it.id to it.name }
+            val tagsByTx = com.xemmy.mmbank.domain.label.LabelRules.byTransaction(links)
+                .mapValues { (_, ids) -> ids.mapNotNull(labelNames::get).sorted() }
+            val summary = if (selectedOnly) {
+                "Selected ${source.size} transaction${if (source.size == 1) "" else "s"}"
+            } else {
+                com.xemmy.mmbank.domain.export.ActivityFilterSummary.describe(
+                    filters = state.filters,
+                    accountNames = accountNames,
+                    categoryNames = categories.associate { it.id to it.name },
+                    labelNames = labelNames,
+                )
             }
-            _exporting.value = false
+            val text = withContext(Dispatchers.Default) {
+                val rows = com.xemmy.mmbank.domain.export.ExportRows.build(
+                    transactions = source,
+                    accountNames = accountNames,
+                    categories = categories,
+                    tagNamesByTransaction = tagsByTx,
+                    toBase = { amount, currency ->
+                        CurrencyMath.toBase(amount.toDouble(), currency, base, ratesFromBase)
+                            ?.takeIf { it.isFinite() }
+                            ?.let {
+                                java.math.BigDecimal.valueOf(it)
+                                    .setScale(com.xemmy.mmbank.ui.util.fractionDigitsFor(base), java.math.RoundingMode.HALF_UP)
+                            }
+                    },
+                )
+                when (format) {
+                    com.xemmy.mmbank.domain.export.ExportFormat.CSV ->
+                        com.xemmy.mmbank.domain.export.TransactionCsvFormatter.format(rows)
+                    com.xemmy.mmbank.domain.export.ExportFormat.JSON ->
+                        com.xemmy.mmbank.domain.export.TransactionJsonFormatter.format(
+                            rows = rows,
+                            baseCurrency = base,
+                            filterSummary = summary,
+                            exportedAtMillis = System.currentTimeMillis(),
+                        )
+                }
+            }
+            withContext(Dispatchers.IO) { writeText(text) }
+            container.counted("exported_as", source.size, "Exported %1\$d transaction as %2\$s", "Exported %1\$d transactions as %2\$s", source.size, format.label)
         }
+        if (!started) _exportStatus.value = container.stillBusy()
     }
 
     /** One saved bill by id, for "Log payment" prefill; null when it is gone. */
@@ -501,14 +489,12 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Saves the reminder a repeating transaction creates (see RepeatPlanner). */
     suspend fun createRepeatBill(bill: com.xemmy.mmbank.domain.model.Bill) {
-        runCatching { container.billRepository.save(bill) }
-            .onFailure { container.recordError("TransactionsViewModel.createRepeatBill", it) }
+        container.userAction("TransactionsViewModel.createRepeatBill") { container.billRepository.save(bill) }.await()
     }
 
     /** Advances (or removes) a bill whose payment was just logged from the transaction page. */
     suspend fun markBillPaid(id: Long, paidAtMillis: Long) {
-        runCatching { container.billRepository.markPaid(id, paidAtMillis) }
-            .onFailure { container.recordError("TransactionsViewModel.markBillPaid", it) }
+        container.userAction("TransactionsViewModel.markBillPaid") { container.billRepository.markPaid(id, paidAtMillis) }.await()
     }
 
     /** The label ids one saved transaction carries, read once for the editor. */
@@ -516,7 +502,8 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         container.labelRepository.observeLinks().first().filter { it.transactionId == transactionId }.map { it.labelId }.toSet()
 
     /** Creates (or finds) a label by name for the editor's "+ New label". */
-    suspend fun createLabel(name: String): com.xemmy.mmbank.domain.model.Label? = container.labelRepository.create(name)
+    suspend fun createLabel(name: String): com.xemmy.mmbank.domain.model.Label? =
+        container.userAction("TransactionsViewModel.createLabel") { container.labelRepository.create(name) }.await().getOrNull()
 
     /** One saved row by id, for the full-screen editor; null when it no longer exists. */
     suspend fun loadTransaction(id: Long): Transaction? = container.transactionRepository.observeTransaction(id).first()
@@ -718,13 +705,8 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         bulkMode.value = BulkModeState()
     }
 
-    /** Runs [block] in the view model's scope; callers that must outlive it (the full-screen editor) join the job. */
-    private fun safeWrite(what: String, block: suspend () -> Unit): kotlinx.coroutines.Job {
-        return viewModelScope.launch {
-            runCatching { block() }
-                .onFailure { container.recordError("TransactionsViewModel.$what", it) }
-        }
-    }
+    /** The full-screen editor awaits the outcome: it closes only once the write worked. */
+    private fun safeWrite(what: String, block: suspend () -> Unit) = container.userAction("TransactionsViewModel.$what", block)
 
     /**
      * Files one transaction under an account, and remembers that this merchant
@@ -985,8 +967,19 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         bulkMode.value = BulkModeState()
     }
 
-    /** Persists a brand-new dynamic category and returns it (id included) -- for the editor's "+ New" chip. */
-    suspend fun createCategory(
+    /** The editor's "+ New category": the saved category, or null when it could not be saved (already said). */
+    suspend fun createCategoryFor(
+        name: String,
+        colorHex: String,
+        icon: String,
+        monthlyCap: java.math.BigDecimal?,
+        parentCategoryId: Long?,
+    ): Category? = container.userAction("TransactionsViewModel.createCategory") {
+        createCategory(name, colorHex, icon, monthlyCap, parentCategoryId)
+    }.await().getOrNull()
+
+    /** Persists a brand-new dynamic category and returns it (id included). */
+    private suspend fun createCategory(
         name: String,
         colorHex: String,
         icon: String,

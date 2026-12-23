@@ -72,7 +72,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 
 data class GroupDetailUiState(
@@ -134,29 +133,24 @@ class GroupDetailViewModel(
         if (clean.isEmpty() || amount.signum() <= 0 || splits.isEmpty()) return
         // An edit keeps the stored expense's date and currency.
         val stored = if (expenseId == 0L) null else uiState.value.expenses.find { it.id == expenseId }
-        viewModelScope.launch {
-            runCatching {
-                val expense = GroupExpenseForm.expenseToSave(
-                    stored = stored,
-                    groupId = groupId,
-                    description = clean,
-                    amount = amount,
-                    paidByFriendId = paidByFriendId,
-                    splitType = splitType,
-                    defaultCurrency = container.preferences.defaultCurrency,
-                    now = System.currentTimeMillis(),
-                ).copy(id = expenseId)
-                val splitRows = splits.map { (id, owed) -> ExpenseSplit(expenseId = expenseId, friendId = id, owedAmount = owed) }
-                container.splitGroupRepository.saveExpense(expense, splitRows)
-            }.onFailure { container.recordError("GroupDetailViewModel.saveExpense", it) }
+        container.userAction("GroupDetailViewModel.saveExpense") {
+            val expense = GroupExpenseForm.expenseToSave(
+                stored = stored,
+                groupId = groupId,
+                description = clean,
+                amount = amount,
+                paidByFriendId = paidByFriendId,
+                splitType = splitType,
+                defaultCurrency = container.preferences.defaultCurrency,
+                now = System.currentTimeMillis(),
+            ).copy(id = expenseId)
+            val splitRows = splits.map { (id, owed) -> ExpenseSplit(expenseId = expenseId, friendId = id, owedAmount = owed) }
+            container.splitGroupRepository.saveExpense(expense, splitRows)
         }
     }
 
     fun deleteExpense(expenseId: Long) {
-        viewModelScope.launch {
-            runCatching { container.splitGroupRepository.deleteExpense(expenseId) }
-                .onFailure { container.recordError("GroupDetailViewModel.deleteExpense", it) }
-        }
+        container.userAction("GroupDetailViewModel.deleteExpense") { container.splitGroupRepository.deleteExpense(expenseId) }
     }
 
     private val recordOnce = com.xemmy.mmbank.util.WriteOnce<GroupExpenseForm.RecordKey>()
@@ -169,8 +163,8 @@ class GroupDetailViewModel(
         val key = GroupExpenseForm.RecordKey(item, uiState.value.expenses.size)
         if (!recordOnce.claim(key)) return
         val settlement = item.settlement
-        viewModelScope.launch {
-            runCatching {
+        container.userAction("GroupDetailViewModel.recordSettlement") {
+            try {
                 val expense = GroupExpense(
                     groupId = groupId,
                     description = "Settlement",
@@ -181,9 +175,9 @@ class GroupDetailViewModel(
                 )
                 val split = ExpenseSplit(expenseId = 0, friendId = settlement.to, owedAmount = settlement.amount)
                 container.splitGroupRepository.saveExpense(expense, listOf(split))
-            }.onFailure {
+            } catch (e: Throwable) {
                 recordOnce.release(key)
-                container.recordError("GroupDetailViewModel.recordSettlement", it)
+                throw e
             }
         }
     }

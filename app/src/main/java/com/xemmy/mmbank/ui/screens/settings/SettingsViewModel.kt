@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xemmy.mmbank.data.backup.NotABackupException
+import com.xemmy.mmbank.data.backup.WrongBackupPasswordException
 import com.xemmy.mmbank.domain.ai.RetentionBackupGate
 import com.xemmy.mmbank.domain.ai.RetentionPreview
 import com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner
@@ -33,6 +35,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 /** Obviously-fake sample used by the "Send test message" button -- never persisted, only logged. */
@@ -146,8 +149,42 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         statusMessage = null
     }
 
-    var busy by mutableStateOf(false)
-        private set
+    private var changing by mutableStateOf(false)
+    private var allDataBusy by mutableStateOf(container.pageWork.running.value)
+
+    /** Something started on a Settings page is still going, this visit or an earlier one. */
+    val busy: Boolean get() = changing || allDataBusy
+
+    /** One change at a time from this page. It is finished even if the page is left ([AppContainer.userAction]). */
+    private fun <T> change(what: String, write: suspend () -> T, onDone: (T) -> Unit) {
+        if (changing) return
+        changing = true
+        viewModelScope.launch {
+            container.userAction("SettingsViewModel.$what", write).await().onSuccess(onDone)
+            changing = false
+        }
+    }
+
+    /** Work on all of the data ([com.xemmy.mmbank.util.PageWork]); [work] returns what to say when it is done. */
+    private fun workOnAllData(what: String, saying: String, failed: (Throwable) -> String, work: suspend () -> String) {
+        val started = container.pageWork.start("SettingsViewModel.$what", viewModelScope, { statusMessage = it }, saying, failed, work)
+        if (!started) statusMessage = container.stillBusy()
+    }
+
+    /** What work on all of the data may have changed, except a field the user is typing in. */
+    private fun readAgain() {
+        demoModeEnabled = container.preferences.demoModeEnabled
+        persons = container.preferences.persons
+        inactivePersons = container.preferences.inactivePersons
+        if (defaultPerson == savedPerson) defaultPerson = container.preferences.defaultPerson.orEmpty()
+        savedPerson = container.preferences.defaultPerson.orEmpty()
+        if (defaultCurrency == savedCurrency) defaultCurrency = container.preferences.defaultCurrency
+        savedCurrency = container.preferences.defaultCurrency
+        if (monthlySpendBudgetInput == savedBudgetInput) monthlySpendBudgetInput = budgetFieldText()
+        savedBudgetInput = budgetFieldText()
+        recomputeUnlisted()
+        refreshRetentionPreview()
+    }
 
     var defaultPerson by mutableStateOf(container.preferences.defaultPerson.orEmpty())
 
@@ -202,6 +239,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
+            container.pageWork.running.collect { running ->
+                val ended = allDataBusy && !running
+                allDataBusy = running
+                if (ended) readAgain()
+            }
+        }
+        viewModelScope.launch {
             container.transactionRepository.observePeople()
                 .map { rows ->
                     val names = rows.map { it.person }
@@ -251,21 +295,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun fillMissingPerson(name: String) {
         val clean = name.trim()
         val ids = noPersonIds
-        if (busy || clean.isEmpty() || ids.isEmpty()) return
-        viewModelScope.launch {
-            busy = true
-            runCatching {
-                container.preferences.addPerson(clean)
-                // Chunked: one statement binds every id, and old SQLite builds cap that at 999.
-                ids.chunked(500).sumOf { container.transactionRepository.bulkSetPerson(it, clean) }
-            }.onSuccess { changed ->
-                persons = container.preferences.persons
-                statusMessage = container.counted("assigned_person", changed, "Assigned %1\$s to %2\$d transaction", "Assigned %1\$s to %2\$d transactions", clean, changed)
-            }.onFailure {
-                container.recordError("SettingsViewModel.fillMissingPerson", it)
-                statusMessage = container.say("vm_failed", "Failed: %1\$s", it.message)
-            }
-            busy = false
+        if (clean.isEmpty() || ids.isEmpty()) return
+        change("fillMissingPerson", {
+            container.preferences.addPerson(clean)
+            // Chunked: one statement binds every id, and old SQLite builds cap that at 999.
+            ids.chunked(500).sumOf { container.transactionRepository.bulkSetPerson(it, clean) }
+        }) { changed ->
+            persons = container.preferences.persons
+            statusMessage = container.counted("assigned_person", changed, "Assigned %1\$s to %2\$d transaction", "Assigned %1\$s to %2\$d transactions", clean, changed)
         }
     }
 
@@ -296,34 +333,27 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun renamePersonEverywhere(from: String, to: String) {
         val clean = to.trim()
-        if (busy || clean.isEmpty() || clean == from) return
-        viewModelScope.launch {
-            busy = true
-            runCatching {
-                container.transactionRepository.renamePerson(from, clean)
-                container.preferences.persons =
-                    container.preferences.persons.map { if (it == from) clean else it }
-                // The inactive mark follows the person to their new name.
-                val wasInactive = PersonLists.isInactive(from, container.preferences.inactivePersons)
-                container.preferences.inactivePersons =
-                    PersonLists.renamed(container.preferences.inactivePersons, from, clean)
-                container.preferences.addPerson(clean)
-                if (wasInactive) container.preferences.setPersonActive(clean, false)
-                inactivePersons = container.preferences.inactivePersons
-                if (container.preferences.defaultPerson == from) {
-                    container.preferences.defaultPerson = clean
-                    defaultPerson = clean
-                    savedPerson = clean
-                }
-                persons = container.preferences.persons
-                recomputeUnlisted()
-            }.onSuccess {
-                statusMessage = container.say("vm_renamed_to_everywhere", "Renamed %1\$s to %2\$s everywhere", from, clean)
-            }.onFailure {
-                container.recordError("SettingsViewModel.renamePerson", it)
-                statusMessage = container.say("vm_rename_failed", "Rename failed: %1\$s", it.message)
+        if (clean.isEmpty() || clean == from) return
+        change("renamePerson", {
+            container.transactionRepository.renamePerson(from, clean)
+            container.preferences.persons =
+                container.preferences.persons.map { if (it == from) clean else it }
+            // The inactive mark follows the person to their new name.
+            val wasInactive = PersonLists.isInactive(from, container.preferences.inactivePersons)
+            container.preferences.inactivePersons =
+                PersonLists.renamed(container.preferences.inactivePersons, from, clean)
+            container.preferences.addPerson(clean)
+            if (wasInactive) container.preferences.setPersonActive(clean, false)
+            if (container.preferences.defaultPerson == from) container.preferences.defaultPerson = clean
+        }) {
+            inactivePersons = container.preferences.inactivePersons
+            if (savedPerson == from) {
+                defaultPerson = clean
+                savedPerson = clean
             }
-            busy = false
+            persons = container.preferences.persons
+            recomputeUnlisted()
+            statusMessage = container.say("vm_renamed_to_everywhere", "Renamed %1\$s to %2\$s everywhere", from, clean)
         }
     }
 
@@ -334,31 +364,23 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      * transactions" case by passing a null [reassignTo].
      */
     fun deletePersonAndReassign(name: String, reassignTo: String?) {
-        if (busy) return
         val target = reassignTo?.trim()?.takeIf { it.isNotEmpty() }
-        viewModelScope.launch {
-            busy = true
-            runCatching {
-                container.transactionRepository.renamePerson(name, target)
-                container.preferences.persons = container.preferences.persons - name
-                if (container.preferences.defaultPerson == name) {
-                    container.preferences.defaultPerson = target
-                    defaultPerson = target.orEmpty()
-                    savedPerson = defaultPerson
-                }
-                persons = container.preferences.persons
-                recomputeUnlisted()
-            }.onSuccess {
-                statusMessage = if (target != null) {
-                    container.say("vm_moved_s_transactions_to", "Moved %1\$s's transactions to %2\$s", name, target)
-                } else {
-                    container.say("vm_removed_from_all_transactions", "Removed %1\$s from all transactions", name)
-                }
-            }.onFailure {
-                container.recordError("SettingsViewModel.deletePerson", it)
-                statusMessage = container.say("vm_failed", "Failed: %1\$s", it.message)
+        change("deletePerson", {
+            container.transactionRepository.renamePerson(name, target)
+            container.preferences.persons = container.preferences.persons - name
+            if (container.preferences.defaultPerson == name) container.preferences.defaultPerson = target
+        }) {
+            if (savedPerson == name) {
+                defaultPerson = target.orEmpty()
+                savedPerson = defaultPerson
             }
-            busy = false
+            persons = container.preferences.persons
+            recomputeUnlisted()
+            statusMessage = if (target != null) {
+                container.say("vm_moved_s_transactions_to", "Moved %1\$s's transactions to %2\$s", name, target)
+            } else {
+                container.say("vm_removed_from_all_transactions", "Removed %1\$s from all transactions", name)
+            }
         }
     }
 
@@ -468,7 +490,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** Sets (or changes) the app PIN; hashing runs off the main thread. */
     fun setAppPin(pin: String) {
         viewModelScope.launch {
-            container.setAppPin(pin)
+            if (container.userAction("SettingsViewModel.setAppPin") { container.setAppPin(pin) }.await().isFailure) return@launch
             hasAppPin = true
             statusMessage = container.say("vm_app_pin_set", "App PIN set.")
         }
@@ -736,23 +758,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun enableDemoMode() {
         if (busy) return
-        viewModelScope.launch {
-            busy = true
-            statusMessage = container.say("vm_loading_demo_data", "Loading demo data…")
-            runCatching { container.enableDemoMode() }
-                .onSuccess {
-                    demoModeEnabled = true
-                    persons = container.preferences.persons
-                    recomputeUnlisted()
-                    statusMessage = container.say("vm_demo_mode_on_your_real_data_is_hidden", "Demo mode on — your real data is hidden")
-                }
-                .onFailure {
-                    container.recordError("SettingsViewModel.enableDemoMode", it)
-                    statusMessage = container.say("vm_couldn_t_start_demo_mode", "Couldn't start demo mode: %1\$s", it.message)
-                }
-            busy = false
+        workOnAllData("enableDemoMode", container.say("vm_loading_demo_data", "Loading demo data…"), { tryAgain() }) {
+            container.enableDemoMode()
+            container.say("vm_demo_mode_on_your_real_data_is_hidden", "Demo mode on — your real data is hidden")
         }
     }
+
+    private fun tryAgain(): String = container.say("action_failed", "That didn't work. Please try again.")
 
     /**
      * Turns Demo mode OFF — deletes the sample data and restores the real
@@ -761,21 +773,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
      */
     fun disableDemoMode() {
         if (busy) return
-        viewModelScope.launch {
-            busy = true
-            statusMessage = container.say("vm_removing_demo_data", "Removing demo data…")
-            runCatching { container.disableDemoMode() }
-                .onSuccess {
-                    demoModeEnabled = false
-                    persons = container.preferences.persons
-                    recomputeUnlisted()
-                    statusMessage = container.say("vm_demo_mode_off_your_real_data_is_back", "Demo mode off — your real data is back")
-                }
-                .onFailure {
-                    container.recordError("SettingsViewModel.disableDemoMode", it)
-                    statusMessage = container.say("vm_couldn_t_exit_demo_mode", "Couldn't exit demo mode: %1\$s", it.message)
-                }
-            busy = false
+        workOnAllData("disableDemoMode", container.say("vm_removing_demo_data", "Removing demo data…"), { tryAgain() }) {
+            container.disableDemoMode()
+            container.say("vm_demo_mode_off_your_real_data_is_back", "Demo mode off — your real data is back")
         }
     }
 
@@ -798,7 +798,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun testBinanceConnection() {
         if (busy) return
         viewModelScope.launch {
-            busy = true
+            changing = true
             statusMessage = container.say("vm_contacting_binance", "Contacting Binance…")
             container.portfolioRepository.syncSpotBalances()
                 .onSuccess {
@@ -810,19 +810,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                     }
                 }
                 .onFailure { statusMessage = container.say("vm_binance_error", "Binance error: %1\$s", it.message) }
-            busy = false
+            changing = false
         }
     }
 
     fun refreshRates() {
         if (busy) return
         viewModelScope.launch {
-            busy = true
+            changing = true
             statusMessage = container.say("vm_fetching_rates", "Fetching rates…")
             container.ratesRepository.refresh(container.preferences.defaultCurrency)
                 .onSuccess { statusMessage = container.say("vm_exchange_rates_updated", "%1\$s exchange rates updated", it) }
                 .onFailure { statusMessage = container.say("vm_rates_error", "Rates error: %1\$s", it.message) }
-            busy = false
+            changing = false
         }
     }
 
@@ -853,64 +853,47 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** [writeBytes] runs on IO and streams the encrypted blob to the chosen document. */
     fun exportBackup(writeBytes: suspend (ByteArray) -> Unit) {
         if (busy) return
-        viewModelScope.launch {
-            busy = true
-            statusMessage = container.say("vm_encrypting_backup", "Encrypting backup…")
-            runCatching {
-                val blob = container.backupManager.export(backupPassword.toCharArray())
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeBytes(blob) }
-            }.onSuccess {
-                // A restorable backup now exists, which is what lets the retention prune run.
-                container.preferences.lastBackupAt = System.currentTimeMillis()
-                refreshRetentionPreview()
-                statusMessage = container.say("vm_backup_exported_encrypted", "Backup exported (encrypted)")
-            }.onFailure {
-                statusMessage = container.say("vm_export_failed", "Export failed: %1\$s", it.message)
-            }
-            busy = false
+        val password = backupPassword.toCharArray()
+        workOnAllData("exportBackup", container.say("vm_encrypting_backup", "Encrypting backup…"), container::exportFailed) {
+            val blob = container.backupManager.export(password)
+            withContext(Dispatchers.IO) { writeBytes(blob) }
+            // A restorable backup now exists, which is what lets the retention prune run.
+            container.preferences.lastBackupAt = System.currentTimeMillis()
+            container.say("vm_backup_exported_encrypted", "Backup exported (encrypted)")
         }
     }
 
     /** [writeText] runs on IO and streams the unencrypted CSV to the chosen document. */
     fun exportCsv(writeText: suspend (String) -> Unit) {
         if (busy) return
-        viewModelScope.launch {
-            busy = true
-            statusMessage = container.say("vm_exporting_csv", "Exporting CSV…")
-            runCatching {
-                val csv = container.backupManager.exportCsv()
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { writeText(csv) }
-            }.onSuccess {
-                statusMessage = container.say("vm_transactions_exported_to_csv", "Transactions exported to CSV")
-            }.onFailure {
-                statusMessage = container.say("vm_csv_export_failed", "CSV export failed: %1\$s", it.message)
-            }
-            busy = false
+        workOnAllData("exportCsv", container.say("vm_exporting_csv", "Exporting CSV…"), container::exportFailed) {
+            val csv = container.backupManager.exportCsv()
+            withContext(Dispatchers.IO) { writeText(csv) }
+            container.say("vm_transactions_exported_to_csv", "Transactions exported to CSV")
         }
     }
 
     /** [readBytes] runs on IO and loads the chosen document. Import REPLACES current data. */
     fun importBackup(readBytes: suspend () -> ByteArray) {
         if (busy) return
-        viewModelScope.launch {
-            busy = true
-            statusMessage = container.say("vm_restoring_backup", "Restoring backup…")
-            runCatching {
-                val blob = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { readBytes() }
-                container.backupManager.import(blob, backupPassword.toCharArray())
-            }.onSuccess { (accounts, transactions) ->
-                // Import clears every table (demo rows included) and restores real
-                // data, so Demo mode must not stay on pointing at an empty partition.
-                container.forceDemoModeOff()
-                container.reloadAdviceSettings()
-                demoModeEnabled = false
-                defaultCurrency = container.preferences.defaultCurrency
-                savedCurrency = defaultCurrency
-                statusMessage = container.say("vm_backup_restored_accounts_transactions", "Backup restored: %1\$s accounts, %2\$s transactions", accounts, transactions)
-            }.onFailure {
-                statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)
-            }
-            busy = false
+        val password = backupPassword.toCharArray()
+        workOnAllData("importBackup", container.say("vm_restoring_backup", "Restoring backup…"), ::restoreFailed) {
+            val blob = withContext(Dispatchers.IO) { readBytes() }
+            val (accounts, transactions) = container.backupManager.import(blob, password)
+            // Import clears every table (demo rows included) and restores real
+            // data, so Demo mode must not stay on pointing at an empty partition.
+            container.forceDemoModeOff()
+            container.reloadAdviceSettings()
+            container.say("vm_backup_restored_accounts_transactions", "Backup restored: %1\$s accounts, %2\$s transactions", accounts, transactions)
         }
+    }
+
+    /** The tables are replaced all together or not at all, so a failed restore left everything as it was. */
+    private fun restoreFailed(e: Throwable): String = when (e) {
+        is WrongBackupPasswordException ->
+            container.say("restore_wrong_password", "Nothing was changed. The password is wrong, or the file is damaged.")
+        is NotABackupException ->
+            container.say("restore_not_a_backup", "Nothing was changed. That file isn't an MMbank backup.")
+        else -> container.say("restore_failed", "Nothing was changed. The backup couldn't be restored.")
     }
 }

@@ -9,12 +9,9 @@ import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.util.UndoEvent
 import com.xemmy.mmbank.ui.util.offMain
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.launch
 
 /** A merchant being renamed, and how many payments carry its name. */
 data class MerchantRename(val merchant: String, val count: Int)
@@ -23,7 +20,7 @@ data class MerchantRename(val merchant: String, val count: Int)
  * Everything the user can do to a subscription, shared by the list and the subscription's own page.
  * Each answer that takes something away says so and can be undone ([events]). A view model owns one.
  */
-class SubscriptionActions(private val container: AppContainer, private val scope: CoroutineScope) {
+class SubscriptionActions(private val container: AppContainer) {
 
     private val repository get() = container.subscriptionRepository
 
@@ -168,15 +165,6 @@ class SubscriptionActions(private val container: AppContainer, private val scope
     }
 
     private fun run(what: String, block: suspend () -> Unit) {
-        scope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                container.recordError("SubscriptionActions.$what", e)
-                say(container.say("paid_failed", "That didn't work. Please try again."))
-            }
-        }
+        container.userAction("SubscriptionActions.$what", block)
     }
 }

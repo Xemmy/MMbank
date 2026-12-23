@@ -34,8 +34,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 
 data class AccountWithBalance(
@@ -76,8 +76,8 @@ data class AccountsUiState(
 
 class AccountsViewModel(private val container: AppContainer) : ViewModel() {
 
-    /** Set when a database write or the accounts list itself fails, instead of crashing. */
-    val lastError = MutableStateFlow<String?>(null)
+    /** Set while the accounts list itself can't be read. */
+    val loadError = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<AccountsUiState> = combine(
         container.accountRepository.observeActive(),
@@ -121,8 +121,8 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                 entryCount = AccountBalanceCalculator.unassignedCount(entries),
             ),
         )
-    }.flowOn(Dispatchers.Default).recoverAndRetry("AccountsViewModel", container) { e ->
-        lastError.value = container.say("vm_couldn_t_load_accounts", "Couldn't load accounts: %1\$s", e.message)
+    }.flowOn(Dispatchers.Default).onEach { loadError.value = null }.recoverAndRetry("AccountsViewModel", container) { e ->
+        loadError.value = container.say("vm_couldn_t_load_accounts", "Couldn't load accounts: %1\$s", e.message)
         AccountsUiState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountsUiState())
 
@@ -156,31 +156,26 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
      * reason, so the history explains it. Never creates a second account.
      */
     internal fun applyUpdate(plan: QuickAddPlan.Update, updateBalance: Boolean) {
-        viewModelScope.launch {
-            runCatching {
-                var account = plan.existing
-                if (plan.archived) {
-                    container.accountRepository.unarchive(account)
-                    account = account.copy(archived = false)
+        container.userAction("AccountsViewModel.applyUpdate") {
+            var account = plan.existing
+            if (plan.archived) {
+                container.accountRepository.unarchive(account)
+                account = account.copy(archived = false)
+            }
+            if (plan.merge.changed) {
+                account = plan.merge.account.copy(archived = false)
+                container.accountRepository.save(account)
+            }
+            if (account.type == AccountType.LOAN) container.linkLoanPayments()
+            val target = plan.enteredBalance
+            if (updateBalance && plan.balanceDiffers && target != null) {
+                buildBalanceAdjustment(account, plan.currentBalance, target)?.let { adjustment ->
+                    container.transactionRepository.recordAdjustment(
+                        adjustment,
+                        BalanceChangeReason.forQuickAdd(account.type).name,
+                        "Set from quick add",
+                    )
                 }
-                if (plan.merge.changed) {
-                    account = plan.merge.account.copy(archived = false)
-                    container.accountRepository.save(account)
-                }
-                if (account.type == AccountType.LOAN) container.linkLoanPayments()
-                val target = plan.enteredBalance
-                if (updateBalance && plan.balanceDiffers && target != null) {
-                    buildBalanceAdjustment(account, plan.currentBalance, target)?.let { adjustment ->
-                        container.transactionRepository.recordAdjustment(
-                            adjustment,
-                            BalanceChangeReason.forQuickAdd(account.type).name,
-                            "Set from quick add",
-                        )
-                    }
-                }
-            }.onFailure {
-                container.recordError("AccountsViewModel.applyUpdate", it)
-                lastError.value = container.say("vm_couldn_t_update_account", "Couldn't update account: %1\$s", it.message)
             }
         }
     }
@@ -204,44 +199,28 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
         type: AccountType,
         creditLimit: BigDecimal?,
     ) {
-        viewModelScope.launch {
-            runCatching {
-                val rows = unassignedRows(suggestion)
-                val account = UnknownAccountSuggestions.newAccountFor(suggestion, rows, name, type, creditLimit)
-                val id = container.accountRepository.save(account)
-                // The opening balance above was solved to expect these rows, so they must count.
-                container.transactionRepository.bulkAssignAccountCounted(rows.map { it.id }, id)
-            }.onFailure {
-                container.recordError("AccountsViewModel.addFromSuggestion", it)
-                lastError.value = container.say("vm_couldn_t_add_account", "Couldn't add account: %1\$s", it.message)
-            }
+        container.userAction("AccountsViewModel.addFromSuggestion") {
+            val rows = unassignedRows(suggestion)
+            val account = UnknownAccountSuggestions.newAccountFor(suggestion, rows, name, type, creditLimit)
+            val id = container.accountRepository.save(account)
+            // The opening balance above was solved to expect these rows, so they must count.
+            container.transactionRepository.bulkAssignAccountCounted(rows.map { it.id }, id)
         }
     }
 
     /** "It's my existing account": remember the ending on [existing] and file the rows into it. */
     fun linkSuggestion(suggestion: UnknownAccountSuggestions.Suggestion, existing: Account) {
-        viewModelScope.launch {
-            runCatching {
-                val rows = unassignedRows(suggestion)
-                container.accountRepository.save(UnknownAccountSuggestions.linkTo(existing, suggestion))
-                container.transactionRepository.bulkAssignAccount(rows.map { it.id }, existing.id)
-            }.onFailure {
-                container.recordError("AccountsViewModel.linkSuggestion", it)
-                lastError.value = container.say("vm_couldn_t_link_account", "Couldn't link account: %1\$s", it.message)
-            }
+        container.userAction("AccountsViewModel.linkSuggestion") {
+            val rows = unassignedRows(suggestion)
+            container.accountRepository.save(UnknownAccountSuggestions.linkTo(existing, suggestion))
+            container.transactionRepository.bulkAssignAccount(rows.map { it.id }, existing.id)
         }
     }
 
     /** "Before I started tracking": sets [ids] aside as history only, so they stop being reported as unassigned. */
     fun markHistoryOnly(ids: List<Long>) {
         if (ids.isEmpty()) return
-        viewModelScope.launch {
-            runCatching { container.transactionRepository.setHistoryOnly(ids, true) }
-                .onFailure {
-                    container.recordError("AccountsViewModel.markHistoryOnly", it)
-                    lastError.value = container.say("vm_couldn_t_mark_them_as_history", "Couldn't mark them as history: %1\$s", it.message)
-                }
-        }
+        container.userAction("AccountsViewModel.markHistoryOnly") { container.transactionRepository.setHistoryOnly(ids, true) }
     }
 
     /** The rows of [suggestion] that are still unassigned right now (they may have been filed since). */
@@ -252,47 +231,23 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun unarchive(account: Account) {
-        viewModelScope.launch {
-            runCatching { container.accountRepository.unarchive(account) }
-                .onFailure {
-                    container.recordError("AccountsViewModel.unarchive", it)
-                    lastError.value = container.say("vm_couldn_t_restore_account", "Couldn't restore account: %1\$s", it.message)
-                }
-        }
+        container.userAction("AccountsViewModel.unarchive") { container.accountRepository.unarchive(account) }
     }
 
     fun save(account: Account) {
-        viewModelScope.launch {
-            runCatching {
-                container.accountRepository.save(account)
-                // Its earlier payments may only now be recognisable as this loan's.
-                if (account.type == AccountType.LOAN) container.linkLoanPayments()
-            }
-                .onFailure {
-                    container.recordError("AccountsViewModel.save", it)
-                    lastError.value = container.say("vm_couldn_t_save_account", "Couldn't save account: %1\$s", it.message)
-                }
+        container.userAction("AccountsViewModel.save") {
+            container.accountRepository.save(account)
+            // Its earlier payments may only now be recognisable as this loan's.
+            if (account.type == AccountType.LOAN) container.linkLoanPayments()
         }
     }
 
     fun archive(account: Account) {
-        viewModelScope.launch {
-            runCatching { container.accountRepository.archive(account) }
-                .onFailure {
-                    container.recordError("AccountsViewModel.archive", it)
-                    lastError.value = container.say("vm_couldn_t_archive_account", "Couldn't archive account: %1\$s", it.message)
-                }
-        }
+        container.userAction("AccountsViewModel.archive") { container.accountRepository.archive(account) }
     }
 
     fun delete(account: Account) {
-        viewModelScope.launch {
-            runCatching { container.accountRepository.delete(account) }
-                .onFailure {
-                    container.recordError("AccountsViewModel.delete", it)
-                    lastError.value = container.say("vm_couldn_t_delete_account", "Couldn't delete account: %1\$s", it.message)
-                }
-        }
+        container.userAction("AccountsViewModel.delete") { container.accountRepository.delete(account) }
     }
 
     /**
@@ -308,16 +263,11 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
         reason: BalanceChangeReason? = null,
         note: String? = null,
     ) {
-        viewModelScope.launch {
-            runCatching {
-                val adjustment = buildBalanceAdjustment(account, computedBalance, targetBalance)
-                    ?: return@runCatching
-                // The reason and note go to the account's change log with the adjustment.
-                container.transactionRepository.recordAdjustment(adjustment, reason?.name, note)
-            }.onFailure {
-                container.recordError("AccountsViewModel.adjustBalance", it)
-                lastError.value = container.say("vm_couldn_t_adjust_balance", "Couldn't adjust balance: %1\$s", it.message)
-            }
+        container.userAction("AccountsViewModel.adjustBalance") {
+            val adjustment = buildBalanceAdjustment(account, computedBalance, targetBalance)
+                ?: return@userAction
+            // The reason and note go to the account's change log with the adjustment.
+            container.transactionRepository.recordAdjustment(adjustment, reason?.name, note)
         }
     }
 }

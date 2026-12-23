@@ -37,6 +37,7 @@ import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.forEachThenFail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,7 +45,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /**
  * Activity's "payments recorded twice" review (0.144.0): one payment that reached the app
@@ -64,18 +64,14 @@ class CaptureDuplicatesViewModel(private val container: AppContainer) : ViewMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun merge(match: CaptureDuplicateFinder.Match) {
-        viewModelScope.launch {
-            runCatching { container.transactionRepository.mergeCaptureDuplicate(match.keep.id, match.remove.id) }
-                .onFailure { container.recordError("CaptureDuplicatesViewModel.merge", it) }
-        }
+        container.userAction("CaptureDuplicatesViewModel.merge") { container.transactionRepository.mergeCaptureDuplicate(match.keep.id, match.remove.id) }
     }
 
     /** Only the pairs capture itself would now merge; "possible" ones are confirmed one at a time. */
     fun mergeAll(matches: List<CaptureDuplicateFinder.Match>) {
-        viewModelScope.launch {
-            matches.filter { it.tier == CaptureDuplicateFinder.Tier.DUPLICATE }.forEach { match ->
-                runCatching { container.transactionRepository.mergeCaptureDuplicate(match.keep.id, match.remove.id) }
-                    .onFailure { container.recordError("CaptureDuplicatesViewModel.mergeAll", it) }
+        container.userAction("CaptureDuplicatesViewModel.mergeAll") {
+            matches.filter { it.tier == CaptureDuplicateFinder.Tier.DUPLICATE }.forEachThenFail { match ->
+                container.transactionRepository.mergeCaptureDuplicate(match.keep.id, match.remove.id)
             }
         }
     }

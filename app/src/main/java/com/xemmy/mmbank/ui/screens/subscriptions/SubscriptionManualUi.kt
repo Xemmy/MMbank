@@ -144,34 +144,28 @@ class SubscriptionLinkViewModel(private val container: AppContainer) : ViewModel
         repository.links().firstOrNull { it.transactionId == transactionId }?.subscriptionId
 
     fun attach(charge: Transaction, subscriptionId: Long, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching {
-                repository.link(charge.id, subscriptionId)
-                repository.rescan(container.transactionRepository.getAllReal())
-            }.onFailure { container.recordError("SubscriptionLinkViewModel.attach", it) }
-            onDone()
-        }
+        change("attach", onDone) { repository.link(charge.id, subscriptionId) }
     }
 
     fun attachAsNew(charge: Transaction, onDone: () -> Unit) {
-        viewModelScope.launch {
-            runCatching {
-                val manual = SubscriptionLinks.manualFrom(charge)
-                val id = repository.saveManual(manual)
-                repository.link(charge.id, id)
-                repository.rescan(container.transactionRepository.getAllReal())
-            }.onFailure { container.recordError("SubscriptionLinkViewModel.attachAsNew", it) }
-            onDone()
+        change("attachAsNew", onDone) {
+            val id = repository.saveManual(SubscriptionLinks.manualFrom(charge))
+            repository.link(charge.id, id)
         }
     }
 
     fun detach(charge: Transaction, onDone: () -> Unit) {
+        change("detach", onDone) { repository.unlink(charge.id) }
+    }
+
+    /** Closes the picker ([onDone]) once [write] worked; after a failure it stays open to try again. */
+    private fun change(what: String, onDone: () -> Unit, write: suspend () -> Unit) {
         viewModelScope.launch {
-            runCatching {
-                repository.unlink(charge.id)
+            val result = container.userAction("SubscriptionLinkViewModel.$what") {
+                write()
                 repository.rescan(container.transactionRepository.getAllReal())
-            }.onFailure { container.recordError("SubscriptionLinkViewModel.detach", it) }
-            onDone()
+            }.await()
+            if (result.isSuccess) onDone()
         }
     }
 }

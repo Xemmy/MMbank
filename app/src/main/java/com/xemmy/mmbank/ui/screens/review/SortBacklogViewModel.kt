@@ -6,13 +6,13 @@ import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.categorize.BacklogSorter
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
+import com.xemmy.mmbank.util.forEachThenFail
 import java.math.BigDecimal
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class SortBacklogUiState(
     val plan: BacklogSorter.Plan = BacklogSorter.Plan(emptyList(), 0, 0),
@@ -45,18 +45,12 @@ class SortBacklogViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Files one group under [categoryId] (the user changed the suggestion). */
     fun accept(group: BacklogSorter.Group, categoryId: Long) {
-        viewModelScope.launch {
-            runCatching { file(group, categoryId) }
-                .onFailure { container.recordError("SortBacklogViewModel.accept", it) }
-        }
+        container.userAction("SortBacklogViewModel.accept") { file(group, categoryId) }
     }
 
     fun acceptAll() {
         val groups = uiState.value.plan.groups
-        viewModelScope.launch {
-            runCatching { groups.forEach { file(it, it.categoryId) } }
-                .onFailure { container.recordError("SortBacklogViewModel.acceptAll", it) }
-        }
+        container.userAction("SortBacklogViewModel.acceptAll") { groups.forEachThenFail { file(it, it.categoryId) } }
     }
 
     fun createAndAccept(
@@ -67,20 +61,18 @@ class SortBacklogViewModel(private val container: AppContainer) : ViewModel() {
         monthlyCap: BigDecimal?,
         parentCategoryId: Long?,
     ) {
-        viewModelScope.launch {
-            runCatching {
-                val id = container.categoryRepository.save(
-                    Category(
-                        name = name,
-                        icon = icon,
-                        colorHex = colorHex,
-                        isCustom = true,
-                        monthlyCap = monthlyCap,
-                        parentCategoryId = parentCategoryId,
-                    ),
-                )
-                file(group, id)
-            }.onFailure { container.recordError("SortBacklogViewModel.createAndAccept", it) }
+        container.userAction("SortBacklogViewModel.createAndAccept") {
+            val id = container.categoryRepository.save(
+                Category(
+                    name = name,
+                    icon = icon,
+                    colorHex = colorHex,
+                    isCustom = true,
+                    monthlyCap = monthlyCap,
+                    parentCategoryId = parentCategoryId,
+                ),
+            )
+            file(group, id)
         }
     }
 

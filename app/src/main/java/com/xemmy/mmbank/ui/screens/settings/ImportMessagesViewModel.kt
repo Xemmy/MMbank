@@ -56,38 +56,30 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
         .observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun addKeyword() {
-        if (busy || keywordInput.isBlank()) return
+    private fun <T> change(what: String, write: suspend () -> T, onDone: (T) -> Unit) {
+        if (busy) return
+        busy = true
         viewModelScope.launch {
-            busy = true
-            runCatching {
-                container.ignoredKeywordRepository.add(keywordInput, System.currentTimeMillis())
-            }.onSuccess { stored ->
-                statusMessage = if (stored) {
-                    keywordInput = ""
-                    container.say("vm_messages_containing_that_will_be_skipped", "Messages containing that will be skipped from now on")
-                } else {
-                    container.say("vm_keywords_need_at_least_3_characters", "Keywords need at least 3 characters")
-                }
-            }.onFailure {
-                container.recordError("ImportMessagesViewModel.addKeyword", it)
-                statusMessage = container.say("vm_couldn_t_save", "Couldn't save: %1\$s", it.message)
-            }
+            container.userAction("ImportMessagesViewModel.$what", write).await().onSuccess(onDone)
             busy = false
         }
     }
 
-    fun deleteKeyword(id: Long) {
-        if (busy) return
-        viewModelScope.launch {
-            busy = true
-            runCatching { container.ignoredKeywordRepository.delete(id) }
-                .onFailure {
-                    container.recordError("ImportMessagesViewModel.deleteKeyword", it)
-                    statusMessage = container.say("vm_couldn_t_remove", "Couldn't remove: %1\$s", it.message)
-                }
-            busy = false
+    fun addKeyword() {
+        if (busy || keywordInput.isBlank()) return
+        val typed = keywordInput
+        change("addKeyword", { container.ignoredKeywordRepository.add(typed, System.currentTimeMillis()) }) { stored ->
+            statusMessage = if (stored) {
+                if (keywordInput == typed) keywordInput = ""
+                container.say("vm_messages_containing_that_will_be_skipped", "Messages containing that will be skipped from now on")
+            } else {
+                container.say("vm_keywords_need_at_least_3_characters", "Keywords need at least 3 characters")
+            }
         }
+    }
+
+    fun deleteKeyword(id: Long) {
+        change("deleteKeyword", { container.ignoredKeywordRepository.delete(id) }) {}
     }
 
     /** How many messages the current paste would import, so the button can say so. */
@@ -159,36 +151,20 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
 
     fun addIgnorePattern() {
         if (busy || ignoreInput.isBlank()) return
-        viewModelScope.launch {
-            busy = true
-            runCatching {
-                container.ignoredMessageRepository.add(ignoreInput, System.currentTimeMillis())
-            }.onSuccess { stored ->
-                statusMessage = if (stored) {
-                    ignoreInput = ""
-                    container.say("vm_messages_like_this_one_will_be_skipped_f", "Messages like this one will be skipped from now on")
-                } else {
-                    container.say("vm_that_sample_has_no_words_to_match_on_pas", "That sample has no words to match on — paste the message text itself")
-                }
-            }.onFailure {
-                container.recordError("ImportMessagesViewModel.addIgnorePattern", it)
-                statusMessage = container.say("vm_couldn_t_save", "Couldn't save: %1\$s", it.message)
+        val pasted = ignoreInput
+        change("addIgnorePattern", { container.ignoredMessageRepository.add(pasted, System.currentTimeMillis()) }) { stored ->
+            statusMessage = if (stored) {
+                if (ignoreInput == pasted) ignoreInput = ""
+                container.say("vm_messages_like_this_one_will_be_skipped_f", "Messages like this one will be skipped from now on")
+            } else {
+                container.say("vm_that_sample_has_no_words_to_match_on_pas", "That sample has no words to match on — paste the message text itself")
             }
-            busy = false
         }
     }
 
     fun deleteIgnorePattern(id: Long) {
-        if (busy) return
-        viewModelScope.launch {
-            busy = true
-            runCatching { container.ignoredMessageRepository.delete(id) }
-                .onSuccess { statusMessage = container.say("vm_removed_messages_like_it_will_be_capture", "Removed — messages like it will be captured again") }
-                .onFailure {
-                    container.recordError("ImportMessagesViewModel.deleteIgnorePattern", it)
-                    statusMessage = container.say("vm_couldn_t_remove", "Couldn't remove: %1\$s", it.message)
-                }
-            busy = false
+        change("deleteIgnorePattern", { container.ignoredMessageRepository.delete(id) }) {
+            statusMessage = container.say("vm_removed_messages_like_it_will_be_capture", "Removed — messages like it will be captured again")
         }
     }
 }

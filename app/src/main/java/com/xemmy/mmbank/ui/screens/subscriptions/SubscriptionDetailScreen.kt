@@ -100,7 +100,7 @@ data class SubscriptionDetailState(
 class SubscriptionDetailViewModel(savedState: SavedStateHandle, container: AppContainer) : ViewModel() {
 
     private val id: Long = savedState.get<Long>("subscriptionId") ?: -1L
-    val actions = SubscriptionActions(container, viewModelScope)
+    val actions = SubscriptionActions(container)
     val defaultCurrency: String = container.preferences.defaultCurrency
 
     @OptIn(ExperimentalCoroutinesApi::class)

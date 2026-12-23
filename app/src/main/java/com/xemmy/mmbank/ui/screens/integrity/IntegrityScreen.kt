@@ -51,7 +51,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.HorizontalDivider
@@ -158,9 +157,7 @@ class IntegrityViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun launchSafely(what: String, block: suspend () -> Unit) {
-        viewModelScope.launch {
-            runCatching { block() }.onFailure { container.recordError("IntegrityViewModel.$what", it) }
-        }
+        container.userAction("IntegrityViewModel.$what", block)
     }
 }
 

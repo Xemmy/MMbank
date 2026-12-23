@@ -82,6 +82,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.util.replaceDocument
 import kotlinx.coroutines.flow.flowOn
 
 data class MonthlyReportUiState(
@@ -235,17 +236,11 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
     /** [writeText] runs on IO and streams the rendered HTML to the chosen document. */
     fun export(writeText: suspend (String) -> Unit) {
         val report = uiState.value.report ?: return
-        viewModelScope.launch {
-            runCatching {
-                val html = MonthlyReportHtmlFormatter.format(report)
-                withContext(Dispatchers.IO) { writeText(html) }
-            }.onSuccess {
-                status.value = container.say("monthly_report_saved", "Report saved")
-            }.onFailure {
-                container.recordError("MonthlyReportViewModel.export", it)
-                status.value = container.say("vm_export_failed", "Export failed: %1\$s", it.message.orEmpty())
-            }
+        val started = container.pageWork.start("MonthlyReportViewModel.export", viewModelScope, { status.value = it }, failed = container::exportFailed) {
+            withContext(Dispatchers.IO) { writeText(MonthlyReportHtmlFormatter.format(report)) }
+            container.say("monthly_report_saved", "Report saved")
         }
+        if (!started) status.value = container.stillBusy()
     }
 
     private companion object {
@@ -271,14 +266,14 @@ fun MonthlyReportScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val cantOpen = stringResource(R.string.backup_cant_open_file)
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/html")
     ) { uri ->
         if (uri != null) {
             viewModel.export { html ->
-                context.contentResolver.openOutputStream(uri)?.use { it.write(html.toByteArray(Charsets.UTF_8)) }
-                    ?: error("Couldn't open the selected file")
+                if (!context.contentResolver.replaceDocument(uri, html.toByteArray(Charsets.UTF_8))) error(cantOpen)
             }
         }
     }

@@ -110,7 +110,7 @@ data class SubscriptionsUiState(
 
 class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() {
 
-    val actions = SubscriptionActions(container, viewModelScope)
+    val actions = SubscriptionActions(container)
     val defaultCurrency: String get() = container.preferences.defaultCurrency
 
     private val _scanning = MutableStateFlow(false)
@@ -148,10 +148,15 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         if (_scanning.value) return
         viewModelScope.launch {
             _scanning.value = true
-            runCatching {
+            val check: suspend () -> Unit = {
                 val counts = container.subscriptionRepository.rescan(container.transactionRepository.getAllReal())
                 if (announce || counts.changedTheList) actions.say(scanMessage(counts, container.say))
-            }.onFailure { container.recordError("SubscriptionsViewModel.scan", it) }
+            }
+            if (announce) {
+                container.userAction("SubscriptionsViewModel.scan", check).await()
+            } else {
+                runCatching { check() }.onFailure { container.recordError("SubscriptionsViewModel.scan", it) }
+            }
             _scanning.value = false
         }
     }
@@ -161,17 +166,15 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
 
     /** Loads the radar's verdict on every merchant with repeat charges: detected, possible, or why not. */
     fun openExplain() {
-        viewModelScope.launch {
-            runCatching {
-                _verdicts.value = offMain {
-                    SubscriptionRadarEngine.explain(
-                        container.transactionRepository.getAllReal(),
-                        never = container.preferences.neverSubscriptionKeys,
-                        nowMillis = System.currentTimeMillis(),
-                        say = container.say,
-                    )
-                }
-            }.onFailure { container.recordError("SubscriptionsViewModel.openExplain", it) }
+        container.userAction("SubscriptionsViewModel.openExplain") {
+            _verdicts.value = offMain {
+                SubscriptionRadarEngine.explain(
+                    container.transactionRepository.getAllReal(),
+                    never = container.preferences.neverSubscriptionKeys,
+                    nowMillis = System.currentTimeMillis(),
+                    say = container.say,
+                )
+            }
         }
     }
 
@@ -184,13 +187,11 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
 
     /** Loads the purchases "Add from a transaction" lets the user choose from. */
     fun openPicker() {
-        viewModelScope.launch {
-            runCatching {
-                _pickable.value = offMain {
-                    val all = container.transactionRepository.getAllReal()
-                    SubscriptionLinks.pickable(all, container.subscriptionRepository.links(), limit = Int.MAX_VALUE)
-                }
-            }.onFailure { container.recordError("SubscriptionsViewModel.openPicker", it) }
+        container.userAction("SubscriptionsViewModel.openPicker") {
+            _pickable.value = offMain {
+                val all = container.transactionRepository.getAllReal()
+                SubscriptionLinks.pickable(all, container.subscriptionRepository.links(), limit = Int.MAX_VALUE)
+            }
         }
     }
 

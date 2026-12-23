@@ -83,7 +83,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material.icons.filled.MoreVert
@@ -163,20 +162,18 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
     fun saveGoal(existing: SavingsGoal?, title: String, targetAmount: BigDecimal, icon: String, targetDate: LocalDate?) {
         val clean = title.trim()
         if (clean.isEmpty() || targetAmount.signum() <= 0) return
-        viewModelScope.launch {
-            runCatching {
-                // The row as it is now: money may have been added since the form was opened.
-                val current = existing?.let { e -> uiState.value.goals.firstOrNull { it.id == e.id } ?: e }
-                val millis = targetDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
-                container.savingsGoalRepository.save(
-                    (current ?: SavingsGoal(title = clean, targetAmount = targetAmount)).copy(
-                        title = clean,
-                        targetAmount = targetAmount,
-                        icon = icon.ifBlank { DEFAULT_ICON },
-                        targetDateMillis = millis,
-                    ),
-                )
-            }.onFailure { container.recordError("GoalsViewModel.saveGoal", it) }
+        container.userAction("GoalsViewModel.saveGoal") {
+            // The row as it is now: money may have been added since the form was opened.
+            val current = existing?.let { e -> uiState.value.goals.firstOrNull { it.id == e.id } ?: e }
+            val millis = targetDate?.atStartOfDay(ZoneId.systemDefault())?.toInstant()?.toEpochMilli()
+            container.savingsGoalRepository.save(
+                (current ?: SavingsGoal(title = clean, targetAmount = targetAmount)).copy(
+                    title = clean,
+                    targetAmount = targetAmount,
+                    icon = icon.ifBlank { DEFAULT_ICON },
+                    targetDateMillis = millis,
+                ),
+            )
         }
     }
 
@@ -189,14 +186,11 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
     fun moveMoney(goalId: Long, amount: BigDecimal) {
         val before = uiState.value.goals.firstOrNull { it.id == goalId }
         if (amount.signum() == 0 || (before != null && before.currentAmount + amount < BigDecimal.ZERO)) return
-        viewModelScope.launch {
-            runCatching { container.savingsGoalRepository.allocate(goalId, amount) }
-                .onSuccess {
-                    if (before != null && reachesTarget(before.currentAmount, amount, before.targetAmount)) {
-                        _goalReached.tryEmit(before.title)
-                    }
-                }
-                .onFailure { container.recordError("GoalsViewModel.moveMoney", it) }
+        container.userAction("GoalsViewModel.moveMoney") {
+            container.savingsGoalRepository.allocate(goalId, amount)
+            if (before != null && reachesTarget(before.currentAmount, amount, before.targetAmount)) {
+                _goalReached.tryEmit(before.title)
+            }
         }
     }
 
@@ -206,19 +200,13 @@ class GoalsViewModel(private val container: AppContainer) : ViewModel() {
     val events: SharedFlow<UndoEvent> = _events
 
     private fun unarchive(goal: SavingsGoal) {
-        viewModelScope.launch {
-            runCatching { container.savingsGoalRepository.save(goal.copy(archived = false)) }
-                .onFailure { container.recordError("GoalsViewModel.unarchive", it) }
-        }
+        container.userAction("GoalsViewModel.unarchive") { container.savingsGoalRepository.save(goal.copy(archived = false)) }
     }
 
     fun archive(goal: SavingsGoal) {
-        viewModelScope.launch {
-            runCatching { container.savingsGoalRepository.archive(goal.id) }
-                .onSuccess {
-                    _events.tryEmit(UndoEvent(container.say("goals_archived", "%1\$s is archived", goal.title)) { unarchive(goal) })
-                }
-                .onFailure { container.recordError("GoalsViewModel.archive", it) }
+        container.userAction("GoalsViewModel.archive") {
+            container.savingsGoalRepository.archive(goal.id)
+            _events.tryEmit(UndoEvent(container.say("goals_archived", "%1\$s is archived", goal.title)) { unarchive(goal) })
         }
     }
 }

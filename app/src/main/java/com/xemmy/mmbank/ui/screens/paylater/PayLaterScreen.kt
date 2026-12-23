@@ -61,7 +61,6 @@ import com.xemmy.mmbank.ui.util.rememberUndoSnackbar
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -70,7 +69,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class PayLaterUiState(
     val plans: List<PayLaterPlan> = emptyList(),
@@ -98,12 +96,10 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
     /** A plan added in Demo mode is a demo plan: it goes away with the rest of the demo data. */
     val demoMode: Boolean get() = container.demoModeEnabled.value
 
-    /** Callers that close their screen next must join the returned job first: closing it cancels this scope. */
-    private fun run(tag: String, block: suspend () -> Unit): Job =
-        viewModelScope.launch { runCatching { block() }.onFailure { container.recordError(tag, it) } }
+    private fun run(tag: String, block: suspend () -> Unit) = container.userAction(tag, block)
 
     /** The "Paid" button: which payment was it, and Undo. */
-    val paid = PaidFlow(container, viewModelScope)
+    val paid = PaidFlow(container)
 
     private val _events = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
 
@@ -115,18 +111,12 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
     /** Moves payments to new days (installment id to day), and offers to put them back. */
     fun reschedule(dates: Map<Long, LocalDate>, zone: ZoneId) {
         val before = uiState.value.installments.filter { it.id in dates }.associate { it.id to it.dueDateMillis }
-        viewModelScope.launch {
-            runCatching { repo.reschedule(dates.mapValues { PayLaterSchedule.millisOf(it.value, zone) }) }
-                .onSuccess {
-                    val say = container.say
-                    val message = dates.values.singleOrNull()?.let { say("pay_later_moved", "Now due %1\$s", say.dates().date(it)) }
-                        ?: say("pay_later_moved_many", "Payments moved: %1\$s", dates.size.toString())
-                    _events.tryEmit(UndoEvent(message) { run("PayLaterViewModel.undoReschedule") { repo.reschedule(before) } })
-                }
-                .onFailure {
-                    container.recordError("PayLaterViewModel.reschedule", it)
-                    _events.tryEmit(UndoEvent(container.say("paid_failed", "That didn't work. Please try again.")))
-                }
+        run("PayLaterViewModel.reschedule") {
+            repo.reschedule(dates.mapValues { PayLaterSchedule.millisOf(it.value, zone) })
+            val say = container.say
+            val message = dates.values.singleOrNull()?.let { say("pay_later_moved", "Now due %1\$s", say.dates().date(it)) }
+                ?: say("pay_later_moved_many", "Payments moved: %1\$s", dates.size.toString())
+            _events.tryEmit(UndoEvent(message) { run("PayLaterViewModel.undoReschedule") { repo.reschedule(before) } })
         }
     }
 

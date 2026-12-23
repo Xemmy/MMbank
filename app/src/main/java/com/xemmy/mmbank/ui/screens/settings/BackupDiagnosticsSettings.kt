@@ -53,6 +53,7 @@ import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.CaptureAccess
 import com.xemmy.mmbank.ui.theme.LedgerColors
+import com.xemmy.mmbank.util.replaceDocument
 import kotlinx.coroutines.launch
 
 // ---------------------------------------------------------------------------
@@ -97,7 +98,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.exportBackup { bytes ->
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error(cantOpen)
+                if (!context.contentResolver.replaceDocument(uri, bytes)) error(cantOpen)
             }
         }
     }
@@ -116,8 +117,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.exportCsv { text ->
-                context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-                    ?: error(cantOpen)
+                if (!context.contentResolver.replaceDocument(uri, text.toByteArray(Charsets.UTF_8))) error(cantOpen)
             }
         }
     }
@@ -222,7 +222,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     }
     if (viewModel.autoBackupStatus.isNotBlank()) {
         Text(
-            viewModel.autoBackupStatus,
+            AutoBackupPolicy.statusText(viewModel.autoBackupStatus, rememberSay()),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

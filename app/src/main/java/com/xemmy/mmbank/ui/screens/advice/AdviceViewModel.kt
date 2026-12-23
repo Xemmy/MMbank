@@ -99,14 +99,16 @@ class AdviceViewModel(private val container: AppContainer) : ViewModel() {
     /** One tap from the emergency-fund card: a goal for [target] (whole units of the base currency), then [onDone]. */
     fun createEmergencyGoal(target: Double, onDone: () -> Unit) {
         viewModelScope.launch {
-            container.savingsGoalRepository.save(
-                SavingsGoal(
-                    title = "Emergency fund",
-                    targetAmount = BigDecimal.valueOf(target).setScale(0, RoundingMode.CEILING),
-                    icon = "🛟",
-                ),
-            )
-            onDone()
+            val result = container.userAction("AdviceViewModel.createEmergencyGoal") {
+                container.savingsGoalRepository.save(
+                    SavingsGoal(
+                        title = "Emergency fund",
+                        targetAmount = BigDecimal.valueOf(target).setScale(0, RoundingMode.CEILING),
+                        icon = "🛟",
+                    ),
+                )
+            }.await()
+            if (result.isSuccess) onDone()
         }
     }
 }

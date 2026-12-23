@@ -33,13 +33,18 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val created = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name)
                 ?: error("Couldn't create the file in the chosen folder")
-            resolver.openOutputStream(created)?.use { it.write(blob) } ?: error("Couldn't write the backup file")
+            runCatching { resolver.openOutputStream(created)?.use { it.write(blob) } ?: error("Couldn't write the backup file") }
+                .onFailure {
+                    // Half a file can't be restored, yet it would count as the newest one kept.
+                    runCatching { DocumentsContract.deleteDocument(resolver, created) }
+                    throw it
+                }
             prune(tree)
             prefs.autoBackupLastAt = now
             prefs.lastBackupAt = now
-            prefs.autoBackupStatus = "Saved $name"
+            prefs.autoBackupStatus = AutoBackupPolicy.SAVED + name
         }.onFailure {
-            prefs.autoBackupStatus = "Last attempt failed: ${it.message ?: it.javaClass.simpleName}"
+            prefs.autoBackupStatus = AutoBackupPolicy.FAILED + (it.message ?: it.javaClass.simpleName)
             container.recordError("AutoBackupWorker", it)
         }
         return Result.success()

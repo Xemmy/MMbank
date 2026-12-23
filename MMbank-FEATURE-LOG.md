@@ -6575,3 +6575,23 @@ Tests:
 
 Not covered by CI:
 - The database side of moving and deleting, and the questions on screen (checked in the harness only). A failing rule save was not provoked.
+
+CI: runs 51405065538 (push) and 51405074121 (pull request) green; dev APK published.
+
+## 0.196.0 — Every action finishes, and a failure says so
+
+About 60 buttons did their work without looking at the outcome. When the phone refused a change (full storage, a damaged file), some did nothing without a word, a few closed the app, and long work stopped half-way when its page was left.
+
+- **A change that fails says so:** "That didn't work. Please try again." An editor stays open with everything you typed, and Save works again once the problem is gone.
+- **What you start, finishes.** "Accept all", "Merge all", restoring a backup, saving a backup or a CSV file, and switching Demo on or off carry on when you leave the page. Before, leaving during a restore could bring back the payments but not the settings. If the page has gone, a short message tells you how it ended.
+- **One long job at a time:** a second one waits for you to ask again, and says why.
+- **Restoring a backup** says what went wrong, in the app's language: the password is wrong, the file isn't an MMbank backup, or something else. Each starts with "Nothing was changed."
+- **Saving over an older, longer file** could leave the old file's end in the new one, and such a backup could not be restored. The old file is now emptied first.
+- **Weekly backups:** one that failed left a broken file behind that counted as the newest. It is removed now, and the Backup page's last line reads in the app's language.
+
+Tests:
+- `UserActionsTest`, `PageWorkTest` and `DocumentsTest` (the outcome, a page that has gone, one job at a time, a file emptied before it is written); new cases in `BackupCryptoTest` and `AutoBackupPolicyTest`. `DesignLintTest` fails when a screen only logs a failed change.
+- In the scratch harness, on a real database: a payment and a label whose save was refused (nothing lost, a message, the second try saved); a restore whose page was closed while it ran (all payments back, Demo off, the message shown); a wrong password, a text file and a full disk. The Bills, Paid, Subscriptions and Pay Later flows still pass.
+
+Not covered by CI:
+- The messages on screen, and a document picker's real files (checked in the harness only, with the file's bytes in memory).

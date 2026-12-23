@@ -16,15 +16,12 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
-import kotlinx.coroutines.launch
 
 /** What the "Paid" dialog is asking about: one bill, or one Pay Later payment. */
 sealed interface PaidQuestion {
@@ -47,7 +44,7 @@ sealed interface PaidQuestion {
  * (one already in Activity, a new one, or none), writes the answer and offers Undo. A view model owns
  * one and shows it with [PaidDialogHost].
  */
-class PaidFlow(private val container: AppContainer, private val scope: CoroutineScope) {
+class PaidFlow(private val container: AppContainer) {
 
     private val _question = MutableStateFlow<PaidQuestion?>(null)
     val question: StateFlow<PaidQuestion?> = _question
@@ -183,15 +180,6 @@ class PaidFlow(private val container: AppContainer, private val scope: Coroutine
     }
 
     private fun run(what: String, block: suspend () -> Unit) {
-        scope.launch {
-            try {
-                block()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                container.recordError("PaidFlow.$what", e)
-                _events.tryEmit(UndoEvent(container.say("paid_failed", "That didn't work. Please try again.")))
-            }
-        }
+        container.userAction("PaidFlow.$what", block)
     }
 }

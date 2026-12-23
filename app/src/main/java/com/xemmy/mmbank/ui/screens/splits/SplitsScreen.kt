@@ -55,7 +55,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.moneySlot
@@ -101,29 +100,21 @@ class SplitsViewModel(private val container: AppContainer) : ViewModel() {
             onAdded(it.id)
             return
         }
-        viewModelScope.launch {
-            runCatching { onAdded(container.friendRepository.save(Friend(name = clean))) }
-                .onFailure { container.recordError("SplitsViewModel.addFriend", it) }
-        }
+        container.userAction("SplitsViewModel.addFriend") { onAdded(container.friendRepository.save(Friend(name = clean))) }
     }
 
     fun addGroup(name: String, icon: String, memberFriendIds: List<Long>) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        viewModelScope.launch {
-            runCatching {
-                container.splitGroupRepository.save(
-                    SplitGroup(name = clean, icon = icon.trim().ifBlank { "👥" }, memberFriendIds = memberFriendIds)
-                )
-            }.onFailure { container.recordError("SplitsViewModel.addGroup", it) }
+        container.userAction("SplitsViewModel.addGroup") {
+            container.splitGroupRepository.save(
+                SplitGroup(name = clean, icon = icon.trim().ifBlank { "👥" }, memberFriendIds = memberFriendIds)
+            )
         }
     }
 
     fun archiveGroup(groupId: Long) {
-        viewModelScope.launch {
-            runCatching { container.splitGroupRepository.archive(groupId) }
-                .onFailure { container.recordError("SplitsViewModel.archiveGroup", it) }
-        }
+        container.userAction("SplitsViewModel.archiveGroup") { container.splitGroupRepository.archive(groupId) }
     }
 }
 

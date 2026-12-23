@@ -53,7 +53,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.BarChart
 import com.xemmy.mmbank.ui.designsystem.BarEntry
@@ -125,10 +124,7 @@ class MerchantDetailViewModel(
 
     /** Confirms [category] for this merchant and backfills every still-uncategorized transaction from it. */
     fun recategorize(category: Category) {
-        viewModelScope.launch {
-            runCatching { container.categoryRepository.learnMapping(merchantName, category.id) }
-                .onFailure { container.recordError("MerchantDetailViewModel.recategorize", it) }
-        }
+        container.userAction("MerchantDetailViewModel.recategorize") { container.categoryRepository.learnMapping(merchantName, category.id) }
     }
 
     /**
@@ -142,27 +138,22 @@ class MerchantDetailViewModel(
      * rather than merely convenient.
      */
     fun forgetLearnedAccount() {
-        viewModelScope.launch {
-            runCatching { container.merchantAccountRepository.forget(merchantName) }
-                .onFailure { container.recordError("MerchantDetailViewModel.forgetLearnedAccount", it) }
-        }
+        container.userAction("MerchantDetailViewModel.forgetLearnedAccount") { container.merchantAccountRepository.forget(merchantName) }
     }
 
     fun createAndAssignCategory(name: String, colorHex: String, icon: String, monthlyCap: BigDecimal?, parentCategoryId: Long?) {
-        viewModelScope.launch {
-            runCatching {
-                val categoryId = container.categoryRepository.save(
-                    Category(
-                        name = name,
-                        icon = icon,
-                        colorHex = colorHex,
-                        isCustom = true,
-                        monthlyCap = monthlyCap,
-                        parentCategoryId = parentCategoryId,
-                    )
+        container.userAction("MerchantDetailViewModel.createAndAssignCategory") {
+            val categoryId = container.categoryRepository.save(
+                Category(
+                    name = name,
+                    icon = icon,
+                    colorHex = colorHex,
+                    isCustom = true,
+                    monthlyCap = monthlyCap,
+                    parentCategoryId = parentCategoryId,
                 )
-                container.categoryRepository.learnMapping(merchantName, categoryId)
-            }.onFailure { container.recordError("MerchantDetailViewModel.createAndAssignCategory", it) }
+            )
+            container.categoryRepository.learnMapping(merchantName, categoryId)
         }
     }
 }

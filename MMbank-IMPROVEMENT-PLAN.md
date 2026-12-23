@@ -1050,6 +1050,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M19 | Speed with 6,000 payments: Subscriptions, "Why isn't it detected?" and renaming a shop froze the screen for over a second; whole-ledger work now runs in the background everywhere, a payment opens without loading the ledger, search answers sooner, imports show progress and survive leaving the page, and the published app is no longer a debuggable build | 0.194.0 | ✅ |
 | M20 | On a small phone the answer to a tap could be below the end of the screen (Import messages, Compare with a statement, Monthly report, Labels), and AI parsing's "Save limit" and "Clear" gave none | 0.194.1 | ✅ |
 | M21 | Pay Later: changing one payment's date left the later ones behind, with no answer and no Undo; deleting a split could leave its purchase counted nowhere; a failed rule save said nothing | 0.195.0 | ✅ |
+| M22 | About 60 changes failed without a word (a few closed the app), and leaving the page stopped a restore, an export, "Accept all" or a Demo switch half-way; saving a backup over a longer file could spoil it | 0.196.0 | ✅ |
 
 ## Where things stand after 0.99.0
 

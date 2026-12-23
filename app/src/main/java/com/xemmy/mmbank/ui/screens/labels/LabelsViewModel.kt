@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 data class LabelRow(val label: Label, val uses: Int)
 
@@ -29,15 +28,15 @@ class LabelsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun consumeMessage() { _message.value = null }
 
-    fun create(name: String) = viewModelScope.launch {
+    fun create(name: String) = container.userAction("LabelsViewModel.create") {
         if (container.labelRepository.create(name) == null) _message.value = container.say("vm_enter_a_name", "Enter a name")
     }
 
-    fun rename(id: Long, name: String) = viewModelScope.launch {
+    fun rename(id: Long, name: String) = container.userAction("LabelsViewModel.rename") {
         if (!container.labelRepository.rename(id, name)) _message.value = container.say("vm_that_name_is_empty_or_already_used", "That name is empty or already used")
     }
 
-    fun delete(id: Long) = viewModelScope.launch { container.labelRepository.delete(id) }
+    fun delete(id: Long) = container.userAction("LabelsViewModel.delete") { container.labelRepository.delete(id) }
 
-    fun merge(from: Long, into: Long) = viewModelScope.launch { container.labelRepository.merge(from, into) }
+    fun merge(from: Long, into: Long) = container.userAction("LabelsViewModel.merge") { container.labelRepository.merge(from, into) }
 }

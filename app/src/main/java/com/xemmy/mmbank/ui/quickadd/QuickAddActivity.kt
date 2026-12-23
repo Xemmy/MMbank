@@ -91,7 +91,7 @@ class QuickAddActivity : ComponentActivity() {
                                     }
                                     .onFailure {
                                         container.recordError("QuickAddActivity.save", it)
-                                        report(container.say("vm_couldn_t_save", "Couldn't save: %1\$s", it.message))
+                                        report(container.say("action_failed", "That didn't work. Please try again."))
                                     }
                             }
                         }
