@@ -628,11 +628,13 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val limit = AmountInput.wholeNumber(aiDailyRequestLimitInput)
         if (limit == null || limit < 1) {
             aiDailyRequestLimitInput = aiDailyRequestLimit.toString()
+            statusMessage = container.say("vm_ai_limit_invalid", "The daily limit must be 1 or more")
             return
         }
         container.preferences.aiDailyRequestLimit = limit
         aiDailyRequestLimit = container.preferences.aiDailyRequestLimit
         aiDailyRequestLimitInput = aiDailyRequestLimit.toString()
+        statusMessage = container.say("vm_ai_limit_saved", "Daily limit saved: %1\$s", aiDailyRequestLimit.toString())
     }
 
     /** Persists the endpoint + model fields (mode-appropriate validation happens at call time by the engine). */
@@ -652,14 +654,19 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Persists the online-provider API key, encrypted (SecureCredentialStore), never in plain prefs. */
     fun saveAiApiKey() {
+        storeAiApiKey()
+        statusMessage = container.say("vm_saved", "Saved")
+    }
+
+    private fun storeAiApiKey() {
         container.credentialStore.aiApiKey = aiApiKeyInput.trim()
         aiApiKeyInput = container.credentialStore.aiApiKey.orEmpty()
-        aiTestStatus = container.say("vm_saved", "Saved")
     }
 
     fun clearAiApiKey() {
         container.credentialStore.clearAiApiKey()
         aiApiKeyInput = ""
+        statusMessage = container.say("vm_ai_key_removed", "API key removed")
     }
 
     /** Re-snapshots AI settings (separate VM instances per nav destination). */
@@ -678,7 +685,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun testAiConnection() {
         if (aiTesting) return
         saveAiEndpoint()
-        if (aiProviderMode == AiProviderMode.ONLINE) saveAiApiKey()
+        if (aiProviderMode == AiProviderMode.ONLINE) storeAiApiKey()
         viewModelScope.launch {
             aiTesting = true
             aiTestStatus = container.say("vm_testing", "Testing…")
@@ -703,7 +710,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun sendTestAiMessage() {
         if (sendingTestAiMessage) return
         saveAiEndpoint()
-        if (aiProviderMode == AiProviderMode.ONLINE) saveAiApiKey()
+        if (aiProviderMode == AiProviderMode.ONLINE) storeAiApiKey()
         viewModelScope.launch {
             sendingTestAiMessage = true
             aiTestMessageStatus = container.say("vm_sending", "Sending…")

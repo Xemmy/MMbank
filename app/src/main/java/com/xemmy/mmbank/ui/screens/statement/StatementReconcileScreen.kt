@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.statement
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalFocusManager
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -139,9 +142,17 @@ fun StatementReconcileScreen(
 
     val hidden = LocalHideBalances.current
     val say = rememberSay()
+    val focus = LocalFocusManager.current
+    val list = rememberLazyListState()
+    // The answer opens under the button, which on a small phone is the end of the screen.
+    val answered = state.result != null || state.message != null
+    LaunchedEffect(answered) {
+        if (answered) list.animateScrollToItem(GO_ITEM)
+    }
 
     MMScaffold(title = stringResource(R.string.integrity_compare_with_a_bank_statement), onBack = onBack) { padding ->
         LazyColumn(
+            state = list,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(MMSpacing.sm),
@@ -176,7 +187,7 @@ fun StatementReconcileScreen(
                 )
             }
             item(key = "go") {
-                Button(onClick = viewModel::compare, enabled = state.text.isNotBlank() && state.accountId != null) {
+                Button(onClick = { focus.clearFocus(); viewModel.compare() }, enabled = state.text.isNotBlank() && state.accountId != null) {
                     Text(stringResource(R.string.statement_reconcile_compare))
                 }
             }
@@ -230,6 +241,9 @@ fun StatementReconcileScreen(
         }
     }
 }
+
+/** Where the Compare button is in the list: after the introduction, the accounts and the box. */
+private const val GO_ITEM = 3
 
 /** What the comparison found, in one line. */
 internal fun statementSummary(matched: Int, missing: Int, extra: Int, say: Say = Say.English): String =

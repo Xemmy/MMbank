@@ -2740,4 +2740,7 @@
     <string name="merge_field_outstanding">المبلغ المتبقي</string>
     <string name="accounts_ending_card">البطاقة %1$s</string>
     <string name="accounts_ending_account">الحساب %1$s</string>
+    <string name="vm_ai_limit_invalid">يجب أن يكون الحد اليومي 1 أو أكثر</string>
+    <string name="vm_ai_limit_saved">تم حفظ الحد اليومي: %1$s</string>
+    <string name="vm_ai_key_removed">تمت إزالة مفتاح API</string>
 </resources>

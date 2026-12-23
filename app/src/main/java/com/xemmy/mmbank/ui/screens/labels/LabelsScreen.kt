@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.labels
 
+import com.xemmy.mmbank.ui.screens.settings.rememberMessageSnackbar
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.FloatingActionButton
@@ -59,6 +61,7 @@ fun LabelsScreen(
     MMScaffold(
         title = SettingsEntry.LABELS.title(rememberSay()),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(rememberMessageSnackbar(message, viewModel::consumeMessage)) },
         floatingActionButton = {
             FloatingActionButton(onClick = { adding = true }) {
                 Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.labels_new))
@@ -70,9 +73,6 @@ fun LabelsScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = MMSpacing.fabClearance),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            message?.let { msg ->
-                item { Text(msg, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            }
             if (rows.isEmpty()) {
                 item {
                     Text(

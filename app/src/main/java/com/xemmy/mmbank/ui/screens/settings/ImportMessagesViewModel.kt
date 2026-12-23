@@ -44,6 +44,10 @@ class ImportMessagesViewModel(private val container: AppContainer) : ViewModel()
     var statusMessage by mutableStateOf<String?>(null)
         private set
 
+    fun clearStatus() {
+        statusMessage = null
+    }
+
     val ignored: StateFlow<List<IgnoredMessagePattern>> = container.ignoredMessageRepository
         .observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

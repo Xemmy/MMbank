@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.report
 
+import com.xemmy.mmbank.ui.screens.settings.rememberMessageSnackbar
+import androidx.compose.material3.SnackbarHost
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
@@ -98,6 +100,10 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
      * transient status message has no business re-running report assembly.
      */
     val statusMessage: StateFlow<String?> = status.asStateFlow()
+
+    fun clearStatus() {
+        status.value = null
+    }
 
     /** The ledger inputs a report is built from, bundled so the outer combine stays within its arity limit. */
     private data class ReportInputs(
@@ -280,6 +286,7 @@ fun MonthlyReportScreen(
     MMScaffold(
         title = stringResource(R.string.insights_monthly_report),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(rememberMessageSnackbar(statusMessage, viewModel::clearStatus)) },
     ) { padding ->
         val report = state.report
         LazyColumn(
@@ -385,16 +392,6 @@ fun MonthlyReportScreen(
             item(key = "year") {
                 MMOutlinedButton(onClick = onOpenYear, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.monthly_report_year_in_review))
-                }
-            }
-
-            statusMessage?.let { message ->
-                item(key = "status") {
-                    Text(
-                        message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
         }

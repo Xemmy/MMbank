@@ -2557,4 +2557,7 @@
     <string name="merge_field_outstanding">amount still owed</string>
     <string name="accounts_ending_card">card %1$s</string>
     <string name="accounts_ending_account">account %1$s</string>
+    <string name="vm_ai_limit_invalid">The daily limit must be 1 or more</string>
+    <string name="vm_ai_limit_saved">Daily limit saved: %1$s</string>
+    <string name="vm_ai_key_removed">API key removed</string>
 </resources>

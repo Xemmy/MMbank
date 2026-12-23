@@ -6540,3 +6540,20 @@ Tests:
 Not covered by CI:
 - How much faster the non-debuggable build is on a phone. Android compiles it over time, mostly while charging.
 - Installing it over the previous version was checked by signature only, not on a device.
+
+## 0.194.1 — Answers appear where you can see them
+
+On a small phone with large text, some pages wrote the answer to a tap below the end of the screen, so the tap seemed to do nothing.
+
+- **Import messages:** the progress, and then the result, scroll into view and the keyboard closes. "Ignored" answers with the short message every other Settings page uses.
+- **Compare with a bank statement:** the keyboard closes and the page moves to the result.
+- **Labels:** "already used" was a red line at the top of the list that never went away; it is now a short message.
+- **Monthly report:** "Report saved" is a short message instead of a line under the last button.
+- **AI parsing:** "Save limit" and "Clear" on the key said nothing at all; they now answer. A limit of 0 says why it isn't accepted.
+
+Tests:
+- `DesignLintTest` fails when a screen writes its message into the page instead of over it; `StringResourcesTest` covers the three new sentences in both languages.
+- In the scratch harness: each of these except the Monthly report, "Ignored" and "Clear" was tapped on a small phone with large text and the pictures looked at; the import card was also looked at in Arabic.
+
+Not covered by CI:
+- How the page moves with a real keyboard open.

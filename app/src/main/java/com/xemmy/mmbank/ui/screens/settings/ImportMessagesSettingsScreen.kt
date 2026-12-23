@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
@@ -25,12 +27,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +68,7 @@ fun ImportMessagesSettingsScreen(
 ) {
     var tab by remember { mutableIntStateOf(0) }
 
-    SettingsSubpage(SettingsEntry.IMPORT, onBack = onBack) {
+    SettingsSubpage(SettingsEntry.IMPORT, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
         MMTabs(
             labels = listOf(stringResource(R.string.backup_diagnostics_import), stringResource(R.string.import_messages_ignored)),
             selected = tab,
@@ -71,9 +77,6 @@ fun ImportMessagesSettingsScreen(
         when (tab) {
             0 -> ImportTab(viewModel)
             else -> IgnoredTab(viewModel)
-        }
-        viewModel.statusMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
         }
     }
 }
@@ -121,15 +124,31 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         },
         enabled = !viewModel.busy && !running,
     ) { Text(stringResource(com.xemmy.mmbank.R.string.import_inbox_button)) }
-    when (val state = importing) {
-        is MessageImports.State.Running -> ImportProgressCard(state)
-        is MessageImports.State.Done -> if (state.summary.total > 0) ImportSummaryCard(state.summary)
-        is MessageImports.State.Failed -> Text(
-            stringResource(R.string.vm_import_failed, state.reason.orEmpty()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MMTheme.colors.danger,
-        )
-        MessageImports.State.None -> Unit
+    // On a small phone this is below the screen's end, where a tap on Import would seem to do nothing.
+    val intoView = remember { BringIntoViewRequester() }
+    val focus = LocalFocusManager.current
+    var ranThisVisit by remember { mutableStateOf(false) }
+    LaunchedEffect(running) {
+        if (running) {
+            ranThisVisit = true
+            focus.clearFocus()
+        }
+        if (ranThisVisit) {
+            withFrameNanos { }
+            intoView.bringIntoView()
+        }
+    }
+    Column(Modifier.fillMaxWidth().bringIntoViewRequester(intoView)) {
+        when (val state = importing) {
+            is MessageImports.State.Running -> ImportProgressCard(state)
+            is MessageImports.State.Done -> if (state.summary.total > 0) ImportSummaryCard(state.summary)
+            is MessageImports.State.Failed -> Text(
+                stringResource(R.string.vm_import_failed, state.reason.orEmpty()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MMTheme.colors.danger,
+            )
+            MessageImports.State.None -> Unit
+        }
     }
 }
 

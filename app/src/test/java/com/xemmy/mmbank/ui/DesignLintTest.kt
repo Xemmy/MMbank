@@ -250,6 +250,16 @@ class DesignLintTest {
         assertTrue("Pass form = true: $loses", loses.isEmpty())
     }
 
+    /** An answer written into the page can be past the end of a small phone's screen, and stays there for good. */
+    @Test
+    fun `the answer to a tap is a short message over the page`() {
+        val says = Regex("viewModel(\\.|::)(statusMessage|message)\\b")
+        val written = File(uiRoot(), "ui/screens").walkTopDown().filter { it.extension == "kt" }
+            .filter { file -> file.readText().let { says.containsMatchIn(it) && "rememberMessageSnackbar(" !in it && "onMessageShown" !in it } }
+            .map { it.name }.toList()
+        assertTrue("Show the message with rememberMessageSnackbar: $written", written.isEmpty())
+    }
+
     /** The argument list that opens at [open], up to its closing bracket. */
     private fun callAt(code: String, open: Int): String {
         var depth = 0

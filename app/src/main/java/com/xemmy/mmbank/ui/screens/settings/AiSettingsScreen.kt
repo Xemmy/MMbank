@@ -80,7 +80,7 @@ fun AiSettingsScreen(
         }
     }
 
-    SettingsSubpage(SettingsEntry.AI, onBack = onBack) {
+    SettingsSubpage(SettingsEntry.AI, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
         if (AiPrivacyStatus.sendsTextOffDevice(viewModel.aiParsingEnabled, viewModel.aiProviderMode)) {
             MMCard(Modifier.fillMaxWidth(), tone = MMTone.DANGER) {
                 Text(stringResource(R.string.ai_online_banner_title), style = MaterialTheme.typography.titleSmall)
