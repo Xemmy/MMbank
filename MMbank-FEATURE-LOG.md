@@ -6541,6 +6541,8 @@ Not covered by CI:
 - How much faster the non-debuggable build is on a phone. Android compiles it over time, mostly while charging.
 - Installing it over the previous version was checked by signature only, not on a device.
 
+CI: runs 51399548796 (push) and 51399558417 (pull request) green; dev APK published.
+
 ## 0.194.1 — Answers appear where you can see them
 
 On a small phone with large text, some pages wrote the answer to a tap below the end of the screen, so the tap seemed to do nothing.
@@ -6557,3 +6559,5 @@ Tests:
 
 Not covered by CI:
 - How the page moves with a real keyboard open.
+
+CI: runs 51400853599 (push) and 51400867485 (pull request) green; dev APK published.
