@@ -6409,3 +6409,23 @@ Not covered by CI:
 - How the Arabic reads to a native reader, above all the longer Copilot answers.
 
 CI: runs 51344244791 (push) and 51344258070 (pull request) green; dev APK published.
+
+## 0.192.1 — Payments that lost their shop, card or direction
+
+Found by sending messages through the real capture code into a real database, instead of testing each part alone.
+
+**What was wrong**
+- A biller's own receipt ("we have received your payment of AED 389.00", from du) was saved as **income**, with no name, and the bill stayed unpaid. With the bank's SMS for the same payment it made two rows.
+- "... on your card ending 4821 at TABBY was approved" and "... from your account XXX0001 for payment to DU on 23/12/2026" were saved with no shop and no account.
+
+**What changed**
+- `BuiltInFill` completes what a built-in rule left blank, from the amount's own sentence: the shop, and the card or account ending. A receipt from a known biller is a payment to it. Nothing a rule did read is changed, and a user's own rules are untouched.
+
+Payments already saved wrongly are not changed; correct them in Activity.
+
+Tests:
+- `BuiltInFillTest` (shop, ending, four receipt wordings with one in Arabic, the bank's message and the receipt as one payment, the same words from a bank, a refund, words that are no shop, two account numbers).
+- In the scratch harness: a Pay Later payment recorded or marked by hand and then its SMS (one row, right installment, a repeated SMS ignored), and the du bill marked paid by each wording. All 56 pages redrawn full, empty, and on a small phone with large text.
+
+Not covered by CI:
+- The user's own du, DEWA and Tabby messages: these wordings are likely ones, not copies.

@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.192.0, 23 Dec 2026)
+# MMbank — what is left (after 0.192.1, 23 Dec 2026)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -25,13 +25,14 @@ None known. The message-text gap (the payment sheet's "Message" row showed the b
 - Scan after a bulk SMS import: done in 0.170.0.
 - A subscription page with "It ended", any bill marking itself paid: done in 0.189.0.
 - Tamara and other Pay Later providers: only if the user uses them (needs a real SMS).
-- To verify with real SMS: that du's receipt SMS parses to a merchant `BillDetector` recognises.
+- du's receipt: five likely wordings (three English receipts, one Arabic, the bank's own SMS) are read and mark the bill paid since 0.192.1. The user's real SMS is still to be compared.
 
 ## 5. Device checks CI cannot do
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions. Check these on the dev APK:
 
 - **0.190.0**: Settings: each line says how the page is really set; block MMbank's notifications in Android and open Settings → Notifications: one notice, gone after allowing them again. Turn AI parsing on: the server fields appear and keep what you type. Search: the newest payments show before typing; type a shop's name, an amount and "backup". Analytics: the calendar's days sit under the right weekday. Cash flow: tap a line under "Received from": Activity shows those payments.
+- **0.192.1**: when the next du, DEWA or Tabby message arrives, the payment carries the name, the right account, and is spending, not income; the bill or purchase is marked paid once.
 - **0.192.0**: in Arabic, ask the Copilot one of its suggested questions: the answer is in Arabic. Home's first steps, Data health, an account's history, Integrity check and Customize Home read in Arabic. In English nothing should read differently.
 - **0.191.0**: with the phone's text size at its largest, the five tab names stay whole. Settings → Parsing rules → open a rule, change it and go back: it asks before throwing the change away; paste a message in the tester before naming the rule. Categories & people: tap a row to edit it, ⋮ for the rest. In Arabic: the lock screen, Settings pages, Monthly report and Money coach.
 - **0.189.0**: the app opens after the update with every subscription and bill still there. Subscriptions: open one, check its charges, tap "It ended" and Undo; end one you really cancelled and check that the monthly total drops and Upcoming no longer lists it. Rename one: next month's charge still joins it. "Not a subscription": it stays away after a new check. Bills: mark the rent paid with its payment from Activity; next month's payment marks it paid by itself, and the bill's form shows who it is paid to.

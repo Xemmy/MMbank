@@ -46,7 +46,7 @@ class TransactionParser(
         rules.withIndex().filter { it.value.signatures.isNotEmpty() }
 
     fun parse(message: CapturedMessage): ParsedTransaction? {
-        val parsed = parseCore(message) ?: return null
+        val parsed = BuiltInFill.fill(parseCore(message) ?: return null, message.sender, normalizedText(message))
         // The balance the bank printed alongside the transaction. Added after
         // the amount is settled and independent of every rule, so it can only
         // add information, never change what was parsed.
