@@ -53,4 +53,10 @@ class LoanPaymentTest {
         assertNull(LoanPayment.refOf("Your loan payment of AED 1,000 was made on 05-DEC-2026"))
         assertNull(LoanPayment.refOf(null))
     }
+
+    @Test
+    fun `a name that says loan is recognised, a shop is not`() {
+        listOf("Loan payment", "Car loan", "ADCB mortgage", "قسط القرض").forEach { assertTrue(it, LoanPayment.namesALoan(it)) }
+        listOf("Netflix", "Sloane Bakery", "", null).forEach { assertFalse("$it", LoanPayment.namesALoan(it)) }
+    }
 }

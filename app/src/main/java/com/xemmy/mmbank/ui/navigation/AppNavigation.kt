@@ -200,6 +200,16 @@ object TabRouting {
     }
 
     /**
+     * Whether the app-wide "add a payment" + shows on [route]. Only on tab roots without a + of
+     * their own: Activity adds a payment and Accounts adds an account from the same corner, and
+     * two buttons there hide each other (on Accounts the payment one won, so no account could be
+     * added from its +).
+     */
+    fun showsAddPayment(route: String?): Boolean = baseRoute(route) in ADD_PAYMENT_ROOTS
+
+    private val ADD_PAYMENT_ROOTS = setOf(Routes.HOME, Routes.INSIGHTS)
+
+    /**
      * Crash-loop breaker: after a crash, skip Home (the prime suspect) and
      * open Settings, where Diagnostics and Backup are still reachable.
      */

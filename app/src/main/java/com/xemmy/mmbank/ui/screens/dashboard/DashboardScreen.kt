@@ -187,7 +187,20 @@ fun DashboardScreen(
         // must stay prefixed per section.
         // Cards and rows fade and slide in, top to bottom, the first time Home shows.
         val reveal = rememberListReveal()
+        // Every card that can appear late; without this Home opened scrolled past the setup card.
+        val listState = com.xemmy.mmbank.ui.util.rememberTopPinnedListState(
+            captureHealth?.showBanner == true,
+            onboarding != null,
+            pendingReviewCount > 0,
+            weeklyDigest != null,
+            financialHealth.metrics != null,
+            advice.loaded && advice.advice.isNotEmpty(),
+            cardsDue.isNotEmpty(),
+            state.unassigned.isEmpty,
+            layout.visibleOrder,
+        )
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
                 start = MMSpacing.gutter,

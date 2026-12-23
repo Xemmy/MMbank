@@ -44,6 +44,24 @@ class ChartMathTest {
     }
 
     @Test
+    fun `axisLabelStep leaves room for whole labels and counts in round steps`() {
+        // 12 wide slots: every label fits.
+        assertEquals(1, axisLabelStep(12, slotWidth = 40f, widestLabel = 24f, gap = 8f))
+        // The same 12 months on a phone: every second one.
+        assertEquals(2, axisLabelStep(12, slotWidth = 25f, widestLabel = 24f, gap = 8f))
+        // 31 days on a phone need every third at least, which reads as every fifth.
+        assertEquals(5, axisLabelStep(31, slotWidth = 9.5f, widestLabel = 13f, gap = 8f))
+        assertEquals(10, axisLabelStep(60, slotWidth = 3f, widestLabel = 13f, gap = 8f))
+        // Nothing to thin, or nothing measured yet.
+        assertEquals(1, axisLabelStep(1, 10f, 50f, 8f))
+        assertEquals(1, axisLabelStep(0, 10f, 50f, 8f))
+        assertEquals(1, axisLabelStep(5, 0f, 50f, 8f))
+        assertEquals(1, axisLabelStep(5, 10f, 0f, 8f))
+        // A label wider than the whole chart still ends the search.
+        assertEquals(5, axisLabelStep(3, 1f, 500f, 8f))
+    }
+
+    @Test
     fun `peakIndex finds the largest positive value`() {
         assertEquals(2, peakIndex(listOf(1.0, 5.0, 9.0, 3.0)))
         assertNull(peakIndex(listOf(0.0, -1.0)))
@@ -200,12 +218,25 @@ class ChartMathTest {
     }
 
     @Test
+    fun `a budget with nothing left is used up, not missing`() {
+        val p = pacing(120.0, 0.0, 0.5f, budgetSet = true)
+        assertEquals(PacingStatus.USED_UP, p.status)
+        assertEquals(1f, p.spentFraction, 0f)
+        assertEquals(-120.0, p.remaining, 0.0001)
+        assertEquals(PacingStatus.USED_UP, pacing(0.0, -40.0, 0.5f, budgetSet = true).status)
+        // An allowance above zero is judged as before, whatever the flag says.
+        assertEquals(PacingStatus.OVER, pacing(12.0, 10.0, 0.5f, budgetSet = true).status)
+        assertEquals("Today: Budget used up. Spent AED 120", pacingSummary("Today", p, fmt))
+    }
+
+    @Test
     fun `pacing status has text and only escalating statuses have a tone`() {
         assertEquals(PacingStatus.values().size, PacingStatus.values().map { pacingStatusLabel(it) }.toSet().size)
         assertNull(pacingTone(PacingStatus.ON_PACE))
         assertNull(pacingTone(PacingStatus.NO_BUDGET))
         assertEquals(MMTone.WARNING, pacingTone(PacingStatus.AHEAD))
         assertEquals(MMTone.DANGER, pacingTone(PacingStatus.OVER))
+        assertEquals(MMTone.DANGER, pacingTone(PacingStatus.USED_UP))
     }
 
     // ---- summaries
@@ -279,6 +310,7 @@ class ChartMathTest {
                 heatBusiest = { t, l, _, q, n -> "$t|$l|$q/$n" }, noBudget = "NB", onPace = "OP", ahead = "AH",
                 over = "OV", left = { a -> "L$a" }, overBy = { a -> "O$a" },
                 pacingDetail = { t, s, _, _, p, r -> "$t|$s|$p|$r" },
+                usedUp = "UU", spent = { a -> "S$a" }, spentOf = { a, b -> "S$a/$b" },
             )
         }
         assertEquals("T|hidden", hiddenChartSummary("T", words))
@@ -287,5 +319,6 @@ class ChartMathTest {
         assertEquals("T|none", sparklineSummary("T", emptyList(), fmt, words))
         assertEquals("T|none", heatmapSummary("T", emptyList(), emptyList(), fmt, words))
         assertEquals("NB", pacingStatusLabel(PacingStatus.NO_BUDGET, words))
+        assertEquals("T: UU. SAED 5", pacingSummary("T", pacing(5.0, 0.0, 0.5f, budgetSet = true), fmt, words))
     }
 }

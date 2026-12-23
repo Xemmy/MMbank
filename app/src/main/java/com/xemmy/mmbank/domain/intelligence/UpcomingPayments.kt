@@ -47,6 +47,8 @@ object UpcomingPayments {
 
     private const val WEEK_DAYS = 7L
 
+    private val LOAN_AMOUNT_TOLERANCE = BigDecimal("0.01")
+
     fun build(
         bills: List<Bill>,
         subscriptions: List<Subscription>,
@@ -66,7 +68,7 @@ object UpcomingPayments {
             val due = dateOf(b.nextDueDateMillis)
             Item(Kind.BILL, b.name, b.amount, b.currencyCode.uppercase(), due, days(due))
         }
-        val subscriptionItems = subscriptions.filter { !it.dismissed }.mapNotNull { s ->
+        val subscriptionItems = withoutLoanInstalments(subscriptions.filter { !it.dismissed }, loans).mapNotNull { s ->
             val due = dateOf(s.nextDueDateMillis)
             val d = days(due)
             if (d < -STALE_SUBSCRIPTION_DAYS) null
@@ -90,6 +92,22 @@ object UpcomingPayments {
         return (billItems + subscriptionItems + cardItems + payLaterItems + loanItems)
             .filter { it.daysUntil <= horizonDays }
             .sortedWith(compareBy<Item> { it.dueDate }.thenBy { it.kind.ordinal }.thenBy { it.name.lowercase() })
+    }
+
+    /**
+     * A loan's monthly payment can also have been found as a "subscription". When the loan itself is
+     * listed that is the same money, so the subscription is left out (one per loan, same currency,
+     * amount within 1%). A loan payment no listed loan explains stays: it still has to be paid.
+     */
+    private fun withoutLoanInstalments(subscriptions: List<Subscription>, loans: List<LoanDue>): List<Subscription> {
+        val unclaimed = loans.toMutableList()
+        return subscriptions.filterNot { s ->
+            LoanPayment.namesALoan(s.merchant) &&
+                unclaimed.firstOrNull { loan ->
+                    loan.currencyCode.equals(s.currencyCode, ignoreCase = true) &&
+                        (SubscriptionTotals.perCharge(s) - loan.amount).abs() <= loan.amount * LOAN_AMOUNT_TOLERANCE
+                }?.let(unclaimed::remove) == true
+        }
     }
 
     fun sectionOf(item: Item): Section = when {

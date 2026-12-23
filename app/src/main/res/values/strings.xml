@@ -1091,7 +1091,6 @@
     <string name="activity_any_source">Any source</string>
     <string name="activity_auto">auto</string>
     <string name="activity_before_i_started_tracking_mark_as_histor">Before I started tracking: mark as history only</string>
-    <string name="activity_budget">Budget %1$s</string>
     <string name="activity_captured_wrongly_you_can_also_stop_simil">Captured wrongly? You can also stop similar messages from being captured again.</string>
     <string name="activity_category">Category: %1$s  ✕</string>
     <string name="activity_category_and_more">%1$s + %2$s more</string>
@@ -1146,7 +1145,6 @@
     <string name="activity_range_today">Today</string>
     <string name="activity_range_year_to_date">Year-to-date</string>
     <string name="activity_received">Received</string>
-    <string name="activity_remaining">Remaining</string>
     <string name="activity_remember_for">Remember for %1$s</string>
     <string name="activity_removes">Removes</string>
     <string name="activity_repeat">Repeat</string>
@@ -1155,11 +1153,9 @@
     <string name="activity_selected">%1$s selected</string>
     <string name="activity_selected_categories">Selected categories</string>
     <string name="activity_sender">Sender</string>
-    <string name="activity_set_a_monthly_budget_in_settings_prefere">Set a monthly budget in Settings &gt; Preferences to track it here.</string>
     <string name="activity_show_a_friendly_name_for_everywhere_it_a">Show a friendly name for “%1$s” everywhere it appears.</string>
     <string name="activity_someone_else_s">Someone else\'s</string>
     <string name="activity_source">Source</string>
-    <string name="activity_spent_this_view">Spent this view</string>
     <string name="activity_the_file_is_not_encrypted_or_password_pr">The file is NOT encrypted or password-protected. It holds your merchants, notes and amounts.</string>
     <string name="activity_time">Time</string>
     <string name="activity_to">To</string>
@@ -1279,4 +1275,13 @@
     <string name="source_pasted">Pasted</string>
     <string name="source_push_notification">Notification</string>
     <string name="source_sms">SMS</string>
+    <string name="activity_this_months_budget">This month\'s budget</string>
+    <string name="activity_budget_used_of">%1$s of %2$s</string>
+    <string name="activity_set_a_monthly_budget">Set a monthly budget</string>
+    <string name="chart_used_up">Budget used up</string>
+    <string name="chart_spent">Spent %1$s</string>
+    <string name="chart_spent_of">Spent %1$s of %2$s</string>
+    <string name="chart_readout_hidden">Values hidden</string>
+    <string name="chart_readout_empty">No data</string>
+    <string name="chart_readout_highest">Highest: %1$s, %2$s. Tap a bar for its value.</string>
 </resources>

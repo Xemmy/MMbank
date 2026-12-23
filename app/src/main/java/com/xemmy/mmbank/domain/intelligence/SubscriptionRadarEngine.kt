@@ -133,6 +133,8 @@ object SubscriptionRadarEngine {
         transactions
             .asSequence()
             .filter { it.kind == TransactionKind.SPEND && !it.excludeFromStats }
+            // A payment linked to a loan is already planned as that loan's instalment (LoanSchedule).
+            .filter { it.loanAccountId == null }
             .filter { !it.merchant.isNullOrBlank() }
             .groupBy { merchantKey(it.merchant!!) to it.currencyCode.uppercase() }
 

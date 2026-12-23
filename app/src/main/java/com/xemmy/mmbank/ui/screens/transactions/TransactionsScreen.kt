@@ -244,6 +244,8 @@ fun TransactionsScreen(
     onOpenEditor: (Long?) -> Unit = {},
     /** Opens the full Pay Later plan editor prefilled from a charge (the quick split's "More options"). */
     onSplitWithPayLater: (Long) -> Unit = {},
+    /** Budgets, where the summary card's "Set a monthly budget" leads. */
+    onOpenBudgets: () -> Unit = {},
     viewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     // Each route argument is applied once per back-stack entry: the last applied one is saved, so
@@ -451,7 +453,7 @@ fun TransactionsScreen(
                     val single = splitCandidates.singleOrNull()
                     if (single != null) splitReviewId = single.purchase.id else splitListOpen = true
                 }
-                // Premium-only hero spend summary, directly above the filter bar.
+                // What the shown rows add up to, directly above the filter bar.
                 if (heroVisible) {
                     Box(
                         Modifier
@@ -467,7 +469,15 @@ fun TransactionsScreen(
                             }
                             .graphicsLayer { alpha = 1f - heroScrollBehavior.state.collapsedFraction },
                     ) {
-                        HeroSpendSummaryCard(state = spendSummary)
+                        HeroSpendSummaryCard(
+                            state = spendSummary,
+                            rangeLabel = dateRangeChipLabel(
+                                state.filters.dateRange,
+                                TransactionFilterEngine.activeAccount(state.filters.account, state.accounts)?.statementCycleDay,
+                                rememberSay(),
+                            ),
+                            onSetBudget = onOpenBudgets,
+                        )
                     }
                 }
                 Box(

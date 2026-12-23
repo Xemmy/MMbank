@@ -230,6 +230,7 @@ private fun PacingGaugeCard(state: AnalyticsUiState) {
             PacingGauge(
                 spent = pacing.spentToday,
                 budget = pacing.allowance,
+                budgetSet = pacing.hasBudget,
                 elapsedFraction = elapsed,
                 title = "Today's pacing",
                 valueLabel = { moneyLabel(it, pacing.currencyCode, state.hideBalances) },

@@ -243,9 +243,9 @@ data class AiEditorFill(
  * [TransactionsViewModel.spendSummaryState]: the currently filtered feed's
  * total spend, total received and net (Time/Type/Account chips plus any
  * secondary filter — see [TransactionsUiState.transactions]), and how much
- * of the monthly budget threshold
- * ([com.xemmy.mmbank.data.prefs.AppPreferences.monthlySpendBudget]) the
- * spend consumes. Premium-only; see [HeroSpendSummaryCard].
+ * of the monthly budget
+ * ([com.xemmy.mmbank.data.prefs.AppPreferences.monthlySpendBudget]) this
+ * calendar month's spending has used. See [HeroSpendSummaryCard].
  */
 data class SpendSummaryState(
     val totalSpent: Double = 0.0,
@@ -256,6 +256,8 @@ data class SpendSummaryState(
     /** Monthly budget threshold from Settings; <= 0 means none is set. */
     val budgetAmount: Double = 0.0,
     val hasBudget: Boolean = false,
+    /** Net spend of this calendar month, whatever the feed is filtered to: what the budget is compared with. */
+    val monthSpent: Double = 0.0,
     /** 0 when [hasBudget] is false. Can exceed 100 when over budget. */
     val budgetConsumedPercent: Double = 0.0,
     /**
@@ -282,6 +284,11 @@ internal fun computeSpendSummary(
     /** The same filters applied to the window just before; null when unbounded. */
     previousTransactions: List<Transaction>? = null,
     comparisonDays: Int? = null,
+    /**
+     * This calendar month's rows, unfiltered. The budget is a monthly figure: comparing it with
+     * the feed's own total read "756% of budget" on the default all-time view.
+     */
+    monthTransactions: List<Transaction> = transactions,
 ): SpendSummaryState {
     val ratesFromBase = rates
         .filter { it.baseCode.equals(baseCurrency, ignoreCase = true) }
@@ -292,6 +299,7 @@ internal fun computeSpendSummary(
     fun inBase(tx: Transaction) = CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, baseCurrency, ratesFromBase)
     val totalSpent = LedgerMath.netSpend(transactions, value = ::inBase)
     val totalReceived = LedgerMath.income(transactions, value = ::inBase)
+    val monthSpent = LedgerMath.netSpend(monthTransactions, value = ::inBase)
     val hasBudget = monthlyBudget > 0.0
     return SpendSummaryState(
         totalSpent = totalSpent,
@@ -300,10 +308,22 @@ internal fun computeSpendSummary(
         currencyCode = baseCurrency,
         budgetAmount = monthlyBudget,
         hasBudget = hasBudget,
-        budgetConsumedPercent = if (hasBudget) totalSpent / monthlyBudget * 100.0 else 0.0,
+        monthSpent = monthSpent,
+        budgetConsumedPercent = if (hasBudget) (monthSpent / monthlyBudget * 100.0).coerceAtLeast(0.0) else 0.0,
         previousSpent = previousTransactions?.let { LedgerMath.netSpend(it, value = ::inBase) },
         comparisonDays = comparisonDays,
     )
+}
+
+/** The rows of the calendar month [today] falls in, up to its last day. */
+internal fun rowsOfMonth(
+    transactions: List<Transaction>,
+    today: LocalDate,
+    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
+): List<Transaction> {
+    val month = java.time.YearMonth.from(today)
+    val window = DateWindow(month.atDay(1), month.atEndOfMonth())
+    return transactions.filter { window.contains(it.timestampMillis, zone) }
 }
 
 /**
@@ -388,7 +408,8 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         container.ratesRepository.observeRates(),
         container.transactionRepository.observeTransactions(),
         container.labelRepository.observeLinks(),
-    ) { state, rates, all, labelLinks ->
+        container.monthlySpendBudget,
+    ) { state, rates, all, labelLinks, monthlyBudget ->
         // A bounded date filter gets a "vs the days before" comparison: the
         // same filters, shifted back one window.
         val window = TransactionFilterEngine.resolveDateWindow(
@@ -413,9 +434,10 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
             transactions = state.transactions,
             rates = rates,
             baseCurrency = container.preferences.defaultCurrency,
-            monthlyBudget = container.preferences.monthlySpendBudget,
+            monthlyBudget = monthlyBudget,
             previousTransactions = previousRows,
             comparisonDays = window?.let { (java.time.temporal.ChronoUnit.DAYS.between(it.start, it.end) + 1).toInt() },
+            monthTransactions = rowsOfMonth(all, java.time.LocalDate.now()),
         )
     }.flowOn(kotlinx.coroutines.Dispatchers.Default)
         .recoverAndRetry("TransactionsViewModel.spendSummary", container) {

@@ -59,11 +59,13 @@ class AnalyticsViewModel(private val container: AppContainer) : ViewModel() {
     private val dateRange = MutableStateFlow<AnalyticsDateRange>(AnalyticsDateRange.Monthly)
     private val selectedDate = MutableStateFlow<LocalDate?>(null)
 
-    private data class Selection(val range: AnalyticsDateRange, val selectedDate: LocalDate?)
+    private data class Selection(val range: AnalyticsDateRange, val selectedDate: LocalDate?, val monthlyBudget: Double)
 
     // Folded into one flow so the final combine stays within five slots, same
     // pattern DashboardViewModel uses for its own uiMeta/metaBundle folds.
-    private val selection = combine(dateRange, selectedDate) { range, selected -> Selection(range, selected) }
+    private val selection = combine(dateRange, selectedDate, container.monthlySpendBudget) { range, selected, budget ->
+        Selection(range, selected, budget)
+    }
 
     val uiState: StateFlow<AnalyticsUiState> = combine(
         container.transactionRepository.observeTransactions(),
@@ -72,7 +74,7 @@ class AnalyticsViewModel(private val container: AppContainer) : ViewModel() {
         container.categoryRepository.observeAll(),
         container.hideBalances,
     ) { transactions, rates, sel, categories, hidden ->
-        computeAnalyticsState(container, transactions, rates, sel.range, sel.selectedDate, categories, hidden)
+        computeAnalyticsState(container, transactions, rates, sel.range, sel.selectedDate, categories, hidden, sel.monthlyBudget)
     }.recoverAndRetry("AnalyticsViewModel", container) { AnalyticsUiState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AnalyticsUiState())
 
@@ -105,6 +107,7 @@ private fun computeAnalyticsState(
     selected: LocalDate?,
     categories: List<Category>,
     hidden: Boolean,
+    monthlyBudget: Double,
     zone: ZoneId = ZoneId.systemDefault(),
     today: LocalDate = LocalDate.now(zone),
 ): AnalyticsUiState {
@@ -151,7 +154,6 @@ private fun computeAnalyticsState(
     // allowance, independent of the selected heatmap range — mirrors
     // AppContainer.checkDailyBudgetPacing's same-currency-only summing so it
     // reads consistently with the overspend notification.
-    val monthlyBudget = container.preferences.monthlySpendBudget
     val pacing = if (monthlyBudget > 0.0) {
         val monthStart = YearMonth.from(today).atDay(1)
         val monthTx = transactions.filter { tx ->

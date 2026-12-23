@@ -2,12 +2,11 @@ package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,24 +18,27 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.motion.rememberRevealProgress
 import com.xemmy.mmbank.ui.motion.staggerWindow
 import com.xemmy.mmbank.ui.motion.staggeredFraction
 
-/** One bar: a short [label] under it and its [value]. */
-data class BarEntry(val label: String, val value: Double)
+/** One bar: a short [label] under it, its [value], and the [name] its readout uses ("12 Dec" for "12"). */
+data class BarEntry(val label: String, val value: Double, val name: String = label)
 
 /**
  * Vertical bar chart on a "nice" scale. Tap a bar to read its value below the
- * chart; the whole chart is announced as one [title] summary. While
- * hide-balances is on it draws equal flat bars and no figures.
+ * chart; until then the highest bar is named. The whole chart is announced as one [title]
+ * summary. While hide-balances is on it draws equal flat bars and no figures.
  */
 @Composable
 fun BarChart(
@@ -56,21 +58,22 @@ fun BarChart(
     val summary = if (hidden) {
         hiddenChartSummary(title, words)
     } else {
-        barChartSummary(title, entries.map { it.label }, entries.map { it.value }, valueLabel, words)
+        barChartSummary(title, entries.map { it.name }, entries.map { it.value }, valueLabel, words)
     }
     val picked = selected?.let { entries.getOrNull(it) }
     // Bars grow from the baseline, neighbours a beat apart (Motion Full), once per data set.
     val motion = MMTheme.motion
     val reveal = rememberRevealProgress(entries.hashCode(), enabled = !hidden)
     val window = staggerWindow(entries.size, motion.chartStaggerMillis, motion.chartRevealMillis ?: 0)
+    val highest = remember(entries) { peakIndex(entries.map { it.value })?.let(entries::get) }
     val readout = when {
-        hidden -> "Values hidden"
-        picked != null -> "${picked.label}: ${valueLabel(picked.value)}"
-        entries.isEmpty() -> "No data"
-        else -> "Tap a bar to see its value"
+        hidden -> stringResource(R.string.chart_readout_hidden)
+        picked != null -> "${picked.name}: ${valueLabel(picked.value)}"
+        highest == null -> stringResource(R.string.chart_readout_empty)
+        else -> stringResource(R.string.chart_readout_highest, highest.name, valueLabel(highest.value))
     }
 
-    Column(modifier, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(MMSpacing.xs)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MMSpacing.xs)) {
         Canvas(
             Modifier
                 .fillMaxWidth()
@@ -116,19 +119,33 @@ fun BarChart(
                 strokeWidth = 1.dp.toPx(),
             )
         }
-        Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
-            entries.forEach { entry ->
-                Text(
-                    text = entry.label,
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.textSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Clip,
-                )
-            }
-        }
+        BarAxisLabels(entries.map { it.label })
         ChartReadout(readout)
+    }
+}
+
+/**
+ * The labels under the bars. Drawn on the bars' own left-to-right axis (a Row would mirror in
+ * Arabic while the bars don't), whole, and only as many as fit ([axisLabelStep]): every label in
+ * its own bar's width cut "28" down to "2".
+ */
+@Composable
+private fun BarAxisLabels(labels: List<String>) {
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val style = MaterialTheme.typography.labelSmall
+    val color = MMTheme.colors.textSecondary
+    val measured = remember(measurer, labels, style) {
+        labels.map { measurer.measure(it, style, softWrap = false, maxLines = 1) }
+    }
+    val height = with(LocalDensity.current) { (measured.maxOfOrNull { it.size.height } ?: 0).toDp() }
+    Canvas(Modifier.fillMaxWidth().height(height).clearAndSetSemantics { }) {
+        if (measured.isEmpty()) return@Canvas
+        val slot = size.width / measured.size
+        val step = axisLabelStep(measured.size, slot, measured.maxOf { it.size.width }.toFloat(), MMSpacing.sm.toPx())
+        for (i in measured.indices step step) {
+            val text = measured[i]
+            val x = slot * i + (slot - text.size.width) / 2f
+            drawText(text, color, Offset(x.coerceIn(0f, (size.width - text.size.width).coerceAtLeast(0f)), 0f))
+        }
     }
 }

@@ -55,6 +55,9 @@ object LoanPayment {
         return true
     }
 
+    /** Whether a merchant or subscription name itself says loan ("Loan payment", "Car loan"). */
+    fun namesALoan(name: String?): Boolean = name != null && LOAN_WORDS.containsMatchIn(name)
+
     /** The loan / facility reference in [rawMessage] (letters upper-cased, Arabic digits folded), or null. */
     fun refOf(rawMessage: String?): String? {
         val text = Digits.fold(rawMessage.orEmpty())

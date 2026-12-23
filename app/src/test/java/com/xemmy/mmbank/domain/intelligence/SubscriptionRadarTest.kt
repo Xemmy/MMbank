@@ -606,4 +606,13 @@ class SubscriptionRadarTest {
         val late = SubscriptionRadarEngine.explain(ledger, utc, nowMillis = baseTime + 40 * dayMillis).single()
         assertEquals(SubscriptionRadarEngine.Outcome.Detected, late.outcome)
     }
+
+    @Test
+    fun `payments linked to a loan are that loan's instalment, not a subscription`() {
+        val payments = listOf(90L, 60L, 30L, 0L).map { tx("Loan payment", "4250.00", daysAgo = it) }
+        assertEquals("not linked yet, so still planned", 1, SubscriptionRadarEngine.detect(payments).size)
+        val linked = payments.map { it.copy(loanAccountId = 7) }
+        assertTrue(SubscriptionRadarEngine.detect(linked).isEmpty())
+        assertTrue(SubscriptionRadarEngine.explain(linked).isEmpty())
+    }
 }

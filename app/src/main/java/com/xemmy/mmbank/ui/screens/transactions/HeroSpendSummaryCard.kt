@@ -9,6 +9,7 @@ import com.xemmy.mmbank.R
 import androidx.compose.ui.res.stringResource
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -34,16 +38,18 @@ import com.xemmy.mmbank.ui.theme.MetaLabel
 import kotlin.math.roundToInt
 
 /**
- * Premium-only hero card above [TransactionFilterBar]: the currently
- * filtered feed's total spend, total received and the resulting net
- * (received minus spent), and — once a monthly budget threshold is set
- * in Settings (see [com.xemmy.mmbank.data.prefs.AppPreferences.monthlySpendBudget])
- * — a bar showing how much of it that total consumes. Gated at the call site
- * in [TransactionsScreen]: it is hidden in bulk mode.
+ * Summary above [TransactionFilterBar]: what the shown rows add up to (spent, received, net) for
+ * the time filter named by [rangeLabel], and how much of the monthly budget this calendar month
+ * has used. The budget line never follows the filters: it is a monthly figure, so it compares the
+ * month, not the view. Hidden in bulk mode by [TransactionsScreen].
  */
 @Composable
 internal fun HeroSpendSummaryCard(
     state: SpendSummaryState,
+    /** The time filter in words ("All time", "Past 7 days"). */
+    rangeLabel: String,
+    /** Opens Budgets from the "Set a monthly budget" line. */
+    onSetBudget: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hidden = LocalHideBalances.current
@@ -57,68 +63,102 @@ internal fun HeroSpendSummaryCard(
             .padding(horizontal = MMSpacing.md, vertical = MMSpacing.xs),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            MetaLabel(stringResource(R.string.activity_spent_this_view))
-            MoneyText(
-                amount = state.totalSpent,
-                currencyCode = state.currencyCode,
-                kind = TransactionKind.TRANSFER,
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary,
-            )
-            heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparisonDays, rememberSay())?.let { caption ->
-                Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                MetaLabel(rangeLabel, modifier = Modifier.weight(1f))
+                heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparisonDays, rememberSay())?.let { caption ->
+                    Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                }
             }
-            Spacer(Modifier.height(MMSpacing.xxs))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
-                    MetaLabel(stringResource(R.string.activity_received))
-                    MoneyText(
-                        amount = state.totalReceived,
-                        currencyCode = state.currencyCode,
-                        kind = TransactionKind.TRANSFER,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.moneyIn,
-                    )
-                }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
-                    MetaLabel(stringResource(R.string.activity_remaining))
-                    // ADJUSTMENT takes its sign from the amount: "+" when net >= 0, "−" otherwise.
-                    MoneyText(
-                        amount = state.netAmount,
-                        currencyCode = state.currencyCode,
-                        kind = TransactionKind.ADJUSTMENT,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.netAmount >= 0) colors.moneyIn else colors.danger,
-                    )
-                }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+                HeroFigure(stringResource(R.string.year_in_review_spent), state.totalSpent, state.currencyCode, TransactionKind.TRANSFER, colors.textPrimary, Modifier.weight(1f))
+                HeroFigure(
+                    stringResource(R.string.activity_received),
+                    state.totalReceived,
+                    state.currencyCode,
+                    TransactionKind.TRANSFER,
+                    if (state.totalReceived > 0.0) colors.moneyIn else colors.textPrimary,
+                    Modifier.weight(1f),
+                )
+                // ADJUSTMENT takes its sign from the amount: "+" when in, "−" when out. Nothing either way: no sign.
+                val netCents = Math.round(state.netAmount * 100)
+                HeroFigure(
+                    stringResource(R.string.insights_net),
+                    state.netAmount,
+                    state.currencyCode,
+                    if (netCents == 0L) TransactionKind.TRANSFER else TransactionKind.ADJUSTMENT,
+                    when {
+                        netCents > 0L -> colors.moneyIn
+                        netCents < 0L -> colors.danger
+                        else -> colors.textPrimary
+                    },
+                    Modifier.weight(1f),
+                )
             }
             if (state.hasBudget) {
                 Spacer(Modifier.height(MMSpacing.xxs))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                    Text(
+                        stringResource(R.string.activity_this_months_budget),
+                        color = colors.textSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "${state.budgetConsumedPercent.roundToInt()}%",
+                        color = if (overBudget) colors.danger else colors.textPrimary,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
                 MMProgressBar(
                     fraction = progress,
                     tone = if (overBudget) MMTone.DANGER else null,
                     modifier = Modifier.height(6.dp),
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(
-                        "${state.budgetConsumedPercent.roundToInt()}% of budget",
-                        color = if (overBudget) colors.danger else colors.textSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                    Text(
-                        stringResource(R.string.activity_budget, moneyLabel(state.budgetAmount, state.currencyCode, hidden)),
-                        color = colors.textSecondary,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                Text(
+                    stringResource(
+                        R.string.activity_budget_used_of,
+                        moneyLabel(state.monthSpent, state.currencyCode, hidden),
+                        moneyLabel(state.budgetAmount, state.currencyCode, hidden),
+                    ),
+                    color = colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall,
+                )
             } else {
                 Text(
-                    stringResource(R.string.activity_set_a_monthly_budget_in_settings_prefere),
-                    color = colors.textSecondary,
+                    stringResource(R.string.activity_set_a_monthly_budget),
+                    color = colors.accent,
                     style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button, onClick = onSetBudget)
+                        .padding(vertical = MMSpacing.sm),
                 )
             }
         }
+    }
+}
+
+/** One labelled total; the amount shrinks to its third of the card instead of being cut. */
+@Composable
+private fun HeroFigure(
+    label: String,
+    amount: Double,
+    currencyCode: String,
+    kind: TransactionKind,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(MMSpacing.xxs)) {
+        Text(label, color = MMTheme.colors.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MoneyText(
+            amount = amount,
+            currencyCode = currencyCode,
+            kind = kind,
+            style = MaterialTheme.typography.titleMedium,
+            color = color,
+            fitWidth = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

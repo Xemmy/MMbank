@@ -154,6 +154,7 @@ import com.xemmy.mmbank.ui.screens.transactions.TransactionEditorScreen
 import com.xemmy.mmbank.ui.screens.insights.SpendingDetailScreen
 import android.os.Build
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -352,12 +353,12 @@ fun MMbankApp(
 
     // Daily Budget widget's "Review uncategorized" shortcut (see MainActivity.EXTRA_OPEN_UNCATEGORIZED).
     LaunchedEffect(openUncategorizedQueue) {
-        if (openUncategorizedQueue) navController.navigate(Routes.UNCATEGORIZED_QUEUE)
+        if (openUncategorizedQueue) navController.navigateOnceReady(Routes.UNCATEGORIZED_QUEUE)
     }
 
     // A tapped alert opens the screen it is about (AlertRoutes), on top of the start screen.
     LaunchedEffect(alertRoute) {
-        alertRoute?.let { navController.navigate(it) }
+        alertRoute?.let { navController.navigateOnceReady(it) }
     }
 
     val chrome = AdaptiveLayout.chrome(LocalConfiguration.current.screenWidthDp)
@@ -389,9 +390,9 @@ fun MMbankApp(
     Scaffold(
         modifier = Modifier.fillMaxSize().ambientBackground(backgroundStyle),
         containerColor = Color.Transparent,
-        // One + on the tabs that have no add button of their own (Activity keeps its own).
+        // One + on the tabs that have no add button of their own (TabRouting.showsAddPayment).
         floatingActionButton = {
-            if (TabRouting.baseRoute(currentRoute) in setOf(Routes.HOME, Routes.INSIGHTS, Routes.ACCOUNTS)) {
+            if (TabRouting.showsAddPayment(currentRoute)) {
                 androidx.compose.material3.FloatingActionButton(onClick = { navController.navigate(Routes.transactionEditor()) }) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.cd_add_transaction))
                 }
@@ -611,6 +612,7 @@ private fun AppNavHost(
                 onOpenMerchant = { merchant -> navController.navigate(Routes.merchantDetail(Uri.encode(merchant))) },
                 onOpenEditor = { id -> navController.navigate(Routes.transactionEditor(id)) },
                 onSplitWithPayLater = { id -> navController.navigate(Routes.payLaterEditor(fromTransactionId = id)) },
+                onOpenBudgets = { navController.navigate(Routes.BUDGETS) },
             )
         }
         composable(
@@ -875,6 +877,16 @@ private fun AppNavHost(
 /** A filter or drill-down travels with an Activity entry; the plain tab root has neither. */
 private fun NavBackStackEntry.hasFilterArgs(): Boolean =
     arguments?.let { !it.getString("accountFilter").isNullOrEmpty() || !it.getString("drill").isNullOrEmpty() } == true
+
+/**
+ * Opens [route] once the NavHost has set its graph. The host is composed inside the Scaffold's
+ * body, after this composable's own effects can already have started, and navigating before the
+ * graph exists throws -- on the very tap (an alert, the widget) that was meant to open a screen.
+ */
+private suspend fun androidx.navigation.NavHostController.navigateOnceReady(route: String) {
+    currentBackStackEntryFlow.first()
+    navigate(route)
+}
 
 /**
  * The back arrow: pops one screen, and when nothing is left to pop goes Home, so a

@@ -61,6 +61,27 @@ class LoanAutoMatchTest {
     }
 
     @Test
+    fun `with no bank to compare the amount alone decides, when it fits one loan`() {
+        // The loan was added without its bank name.
+        assertEquals(1L, LoanAutoMatch.match(listOf(loan(1, bank = null, due = "20835.66"), loan(2, bank = null, due = "1500.00")), payment(ref = null)))
+        assertNull(LoanAutoMatch.match(listOf(loan(1, bank = null, due = "20835.66"), loan(2, bank = null, due = "20835.66")), payment(ref = null)))
+        assertNull("no instalment typed in, nothing to compare", LoanAutoMatch.match(listOf(loan(1, bank = null)), payment(ref = null)))
+        // The message names no sender.
+        assertEquals(2L, LoanAutoMatch.match(listOf(loan(1, due = "1500.00"), loan(2, bank = "FAB", due = "20835.66")), payment(sender = "", ref = null)))
+    }
+
+    @Test
+    fun `payments captured before their loan was added are found, linked ones are left alone`() {
+        val loans = listOf(loan(7, due = "20835.66"))
+        val old = payment(ref = null).copy(id = 11)
+        val linked = payment(ref = null).copy(id = 12, loanAccountId = 7)
+        val groceries = payment(ref = null).copy(id = 13, merchant = "Carrefour", rawMessage = "Purchase of AED 20835.66 at Carrefour")
+        val refund = payment(ref = null).copy(id = 14, direction = TransactionDirection.CREDIT)
+        assertEquals(mapOf(11L to 7L), LoanAutoMatch.missingLinks(loans, listOf(old, linked, groceries, refund)))
+        assertEquals(emptyMap<Long, Long>(), LoanAutoMatch.missingLinks(emptyList(), listOf(old)))
+    }
+
+    @Test
     fun `another banks loan or a non loan account is never matched`() {
         assertNull(LoanAutoMatch.match(listOf(loan(1, bank = "FAB", due = "20835.66")), payment(ref = null)))
         assertNull(LoanAutoMatch.match(listOf(loan(1, type = AccountType.CREDIT_CARD, due = "20835.66")), payment(ref = null)))

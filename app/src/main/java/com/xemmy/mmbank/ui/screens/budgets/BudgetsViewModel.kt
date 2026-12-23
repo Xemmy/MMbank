@@ -13,7 +13,6 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -35,8 +34,6 @@ data class BudgetsUiState(
 
 class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val overall = MutableStateFlow(container.preferences.monthlySpendBudget)
-
     /** Live "hide balances" switch, for the lines that mask their amount. */
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
@@ -44,7 +41,7 @@ class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
         container.categoryRepository.observeAll(),
         container.transactionRepository.observeTransactions(),
         container.ratesRepository.observeRates(),
-        overall,
+        container.monthlySpendBudget,
     ) { categories, transactions, rates, overallBudget ->
         val currency = container.preferences.defaultCurrency
         val zone = ZoneId.systemDefault()
@@ -78,9 +75,5 @@ class BudgetsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Sets the whole-month budget; 0 or less clears it. */
-    fun setOverall(amount: Double) {
-        val value = amount.coerceAtLeast(0.0)
-        container.preferences.monthlySpendBudget = value
-        overall.value = value
-    }
+    fun setOverall(amount: Double) = container.setMonthlySpendBudget(amount)
 }

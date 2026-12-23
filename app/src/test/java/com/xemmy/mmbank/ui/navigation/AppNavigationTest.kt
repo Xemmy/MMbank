@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.navigation
 
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,6 +57,33 @@ class AppNavigationTest {
             Routes.SETTINGS, Routes.SETTINGS_CAPTURE, "settings_backup", "settings_ai", Routes.RULES,
             Routes.RULE_EDITOR_PATTERN, Routes.ruleEditor(7),
         ).forEach { assertNull(it, TabRouting.tabFor(it)) }
+    }
+
+    @Test fun addPaymentButtonShowsOnlyWhereThereIsNoOtherAddButton() {
+        assertTrue(TabRouting.showsAddPayment(Routes.HOME))
+        assertTrue(TabRouting.showsAddPayment(Routes.INSIGHTS))
+        listOf(
+            Routes.ACCOUNTS, Routes.ACTIVITY, Routes.ACTIVITY_PATTERN, Routes.PLAN, Routes.SETTINGS,
+            Routes.BILLS, Routes.transactionEditor(), null,
+        ).forEach { assertFalse("$it", TabRouting.showsAddPayment(it)) }
+    }
+
+    /** Two + buttons in one corner hide each other: a tab screen with its own must not get the shared one. */
+    @Test fun noTabScreenHasTwoAddButtons() {
+        val screens = listOf("src/main/java", "app/src/main/java").map(::File).first { it.isDirectory }
+            .resolve("com/xemmy/mmbank/ui/screens")
+        val rootScreens = mapOf(
+            Routes.HOME to "dashboard/DashboardScreen.kt",
+            Routes.ACTIVITY to "transactions/TransactionsScreen.kt",
+            Routes.INSIGHTS to "insights/InsightsScreen.kt",
+            Routes.PLAN to "plan/PlanScreen.kt",
+            Routes.ACCOUNTS to "accounts/AccountsScreen.kt",
+        )
+        assertEquals(AppTab.values().map { it.route }.toSet(), rootScreens.keys)
+        rootScreens.forEach { (route, file) ->
+            val ownButton = Regex("""\bFloatingActionButton\(""").containsMatchIn(screens.resolve(file).readText())
+            assertFalse("$file adds its own + and also gets the shared one", ownButton && TabRouting.showsAddPayment(route))
+        }
     }
 
     @Test fun yearInReviewLivesUnderInsights() {

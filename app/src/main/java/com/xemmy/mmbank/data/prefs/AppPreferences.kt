@@ -115,6 +115,11 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_LOAN_PAYMENTS_FILED, false)
         set(value) = prefs.edit().putBoolean(KEY_LOAN_PAYMENTS_FILED, value).apply()
 
+    /** The one-time pass that linked older loan payments to loans added after them has run (0.185.0). */
+    var loanPaymentsLinked: Boolean
+        get() = prefs.getBoolean(KEY_LOAN_PAYMENTS_LINKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_LOAN_PAYMENTS_LINKED, value).apply()
+
     /**
      * The one-time pass that filed existing Pay Later payments under their purchase's category and
      * person has run (see AppContainer.refileSplitsOnce).
@@ -642,6 +647,7 @@ class AppPreferences(context: Context) {
         const val KEY_INACTIVE_PERSONS = "inactive_persons"
         const val KEY_TABBY_RULES_SEEDED = "tabby_rules_seeded"
         const val KEY_LOAN_PAYMENTS_FILED = "loan_payments_filed"
+        const val KEY_LOAN_PAYMENTS_LINKED = "loan_payments_linked"
         const val KEY_SPLIT_ATTRIBUTION_REFILED = "split_attribution_refiled"
         const val KEY_DEMO_MODE_ENABLED = "demo_mode_enabled"
         const val KEY_DEMO_PERSONS_BACKUP = "demo_persons_backup"

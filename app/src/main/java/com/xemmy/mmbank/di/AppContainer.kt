@@ -223,10 +223,20 @@ class AppContainer(context: Context) {
         _paydayOfMonth.value = preferences.paycheckDayOfMonth
     }
 
+    /** The whole-month budget (0 = none): set on Budgets and in Preferences, read by Budgets, Activity and Analytics. */
+    private val _monthlySpendBudget by lazy { MutableStateFlow(preferences.monthlySpendBudget) }
+    val monthlySpendBudget: StateFlow<Double> by lazy { _monthlySpendBudget.asStateFlow() }
+
+    fun setMonthlySpendBudget(amount: Double) {
+        preferences.monthlySpendBudget = amount.coerceAtLeast(0.0)
+        _monthlySpendBudget.value = preferences.monthlySpendBudget
+    }
+
     /** After a restore wrote the preferences directly, bring the live flows back in line with them. */
     fun reloadAdviceSettings() {
         _adviceProfile.value = com.xemmy.mmbank.domain.advice.AdviceProfile.decode(preferences.adviceProfileRaw)
         _paydayOfMonth.value = preferences.paycheckDayOfMonth
+        _monthlySpendBudget.value = preferences.monthlySpendBudget
     }
 
     // Single reactive source of truth for the Dark/Light/System theme: every
@@ -1187,35 +1197,58 @@ class AppContainer(context: Context) {
     /**
      * One-time pass (0.145.0) for loan payments captured before they were recognised: the row gets the
      * name "Loan payment" when it has none, the Loans category when nothing the user chose is there,
-     * and is linked to its LOAN account. A category the user picked is never touched.
+     * and is linked to its LOAN account. A category the user picked is never touched. The linking part
+     * runs once more after 0.185.0, for loans added since.
      */
     fun fileLoanPaymentsOnce() {
-        if (preferences.loanPaymentsFiled) return
+        if (preferences.loanPaymentsFiled && preferences.loanPaymentsLinked) return
         applicationScope.launch {
             runCatching {
-                val loansId = categoryRepository.findCategoryIdByName("Loans")
-                val accounts = accountRepository.observeActiveReal().first()
-                transactionRepository.getAllReal()
-                    .filter { it.kind == TransactionKind.SPEND && it.direction == TransactionDirection.DEBIT }
-                    .filter { com.xemmy.mmbank.domain.intelligence.LoanPayment.isLoanPayment(it.merchant, it.rawMessage, it.sender) }
-                    .forEach { tx ->
-                        val userPicked = tx.categorySource == com.xemmy.mmbank.domain.model.AssignmentSource.USER
-                        val updated = tx.copy(
-                            merchant = tx.merchant?.takeIf { it.isNotBlank() } ?: com.xemmy.mmbank.domain.intelligence.LoanPayment.MERCHANT,
-                            spendingCategory = if (userPicked) tx.spendingCategory else com.xemmy.mmbank.domain.model.SpendingCategory.LOANS,
-                            categoryId = if (userPicked) tx.categoryId else loansId ?: tx.categoryId,
-                            categorySource = if (userPicked) tx.categorySource else com.xemmy.mmbank.domain.model.AssignmentSource.KEYWORD,
-                        )
-                        if (updated != tx) transactionRepository.update(updated)
-                        if (tx.loanAccountId == null) {
-                            com.xemmy.mmbank.domain.account.LoanAutoMatch.match(accounts, updated)?.let {
-                                transactionRepository.setLoanAccount(tx.id, it)
-                            }
-                        }
-                    }
-                preferences.loanPaymentsFiled = true
+                if (!preferences.loanPaymentsFiled) {
+                    nameOldLoanPayments()
+                    preferences.loanPaymentsFiled = true
+                }
+                linkMissingLoanPayments()
+                preferences.loanPaymentsLinked = true
             }.onFailure { recordError("AppContainer.fileLoanPaymentsOnce", it) }
         }
+    }
+
+    private suspend fun nameOldLoanPayments() {
+        val loansId = categoryRepository.findCategoryIdByName("Loans")
+        transactionRepository.getAllReal()
+            .filter { it.kind == TransactionKind.SPEND && it.direction == TransactionDirection.DEBIT }
+            .filter { com.xemmy.mmbank.domain.intelligence.LoanPayment.isLoanPayment(it.merchant, it.rawMessage, it.sender) }
+            .forEach { tx ->
+                val userPicked = tx.categorySource == com.xemmy.mmbank.domain.model.AssignmentSource.USER
+                val updated = tx.copy(
+                    merchant = tx.merchant?.takeIf { it.isNotBlank() } ?: com.xemmy.mmbank.domain.intelligence.LoanPayment.MERCHANT,
+                    spendingCategory = if (userPicked) tx.spendingCategory else com.xemmy.mmbank.domain.model.SpendingCategory.LOANS,
+                    categoryId = if (userPicked) tx.categoryId else loansId ?: tx.categoryId,
+                    categorySource = if (userPicked) tx.categorySource else com.xemmy.mmbank.domain.model.AssignmentSource.KEYWORD,
+                )
+                if (updated != tx) transactionRepository.update(updated)
+            }
+    }
+
+    /**
+     * A loan was added or edited: links the payments captured before it could match. Until they are
+     * linked they look like a monthly subscription, and the instalment is planned twice.
+     */
+    fun linkLoanPayments() {
+        applicationScope.launch {
+            runCatching { linkMissingLoanPayments() }.onFailure { recordError("AppContainer.linkLoanPayments", it) }
+        }
+    }
+
+    private suspend fun linkMissingLoanPayments() {
+        val links = com.xemmy.mmbank.domain.account.LoanAutoMatch.missingLinks(
+            accounts = accountRepository.observeActiveReal().first(),
+            transactions = transactionRepository.getAllReal(),
+        )
+        links.forEach { (transactionId, loanAccountId) -> transactionRepository.setLoanAccount(transactionId, loanAccountId) }
+        // Payments that now belong to a loan stop being a detected subscription; so do ones linked before 0.185.0.
+        subscriptionRescanRequests.trySend(Unit)
     }
 
     /** A captured du / e& / DEWA... payment marks its tracked bill paid (see BillAutoMatch). */

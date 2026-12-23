@@ -96,4 +96,27 @@ class LoanScheduleTest {
         val early = listOf(payment(7, 2026, 11, 28))
         assertEquals(LocalDate.of(2027, 1, 5), due(LocalDate.of(2026, 12, 3), listOf(loan()), early).single().dueDate)
     }
+
+    @Test
+    fun `an instalment or due day never typed in is read from the loan's own payments`() {
+        val txs = listOf(payment(7, 2026, 10, 5), payment(7, 2026, 11, 5))
+        val bare = loan(day = null, instalment = null)
+        val d = due(LocalDate.of(2026, 12, 1), listOf(bare), txs).single()
+        assertEquals(LocalDate.of(2026, 12, 5), d.dueDate)
+        assertEquals(BigDecimal("2500"), d.amount)
+        // What the user typed wins.
+        val typed = due(LocalDate.of(2026, 12, 1), listOf(loan(day = 9, instalment = "2600")), txs).single()
+        assertEquals(LocalDate.of(2026, 12, 9), typed.dueDate)
+        assertEquals(BigDecimal("2600"), typed.amount)
+    }
+
+    @Test
+    fun `one payment, or payments that stopped, plan nothing on their own`() {
+        val bare = loan(day = null, instalment = null)
+        assertTrue(due(LocalDate.of(2026, 12, 1), listOf(bare), listOf(payment(7, 2026, 11, 5))).isEmpty())
+        val stopped = listOf(payment(7, 2026, 7, 5), payment(7, 2026, 8, 5))
+        assertTrue(due(LocalDate.of(2026, 12, 1), listOf(bare), stopped).isEmpty())
+        val otherCurrency = listOf(payment(7, 2026, 10, 5), payment(7, 2026, 11, 5)).map { it.copy(currencyCode = "USD") }
+        assertTrue(due(LocalDate.of(2026, 12, 1), listOf(bare), otherCurrency).isEmpty())
+    }
 }

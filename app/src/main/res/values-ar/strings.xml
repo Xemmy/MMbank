@@ -1187,7 +1187,6 @@
     <string name="activity_any_source">أي مصدر</string>
     <string name="activity_auto">تلقائي</string>
     <string name="activity_before_i_started_tracking_mark_as_histor">قبل أن أبدأ التتبع: اجعلها في السجل فقط</string>
-    <string name="activity_budget">الميزانية %1$s</string>
     <string name="activity_captured_wrongly_you_can_also_stop_simil">التُقطت خطأً؟ يمكنك أيضًا منع التقاط رسائل مشابهة مرة أخرى.</string>
     <string name="activity_category">الفئة: %1$s  ✕</string>
     <string name="activity_category_and_more">%1$s و%2$s غيرها</string>
@@ -1243,7 +1242,6 @@
     <string name="activity_range_today">اليوم</string>
     <string name="activity_range_year_to_date">منذ بداية السنة</string>
     <string name="activity_received">المستلم</string>
-    <string name="activity_remaining">المتبقي</string>
     <string name="activity_remember_for">تذكّر لـ%1$s</string>
     <string name="activity_removes">يحذف</string>
     <string name="activity_repeat">التكرار</string>
@@ -1252,11 +1250,9 @@
     <string name="activity_selected">%1$s محددة</string>
     <string name="activity_selected_categories">الفئات المحددة</string>
     <string name="activity_sender">المرسل</string>
-    <string name="activity_set_a_monthly_budget_in_settings_prefere">حدّد ميزانية شهرية من الإعدادات &amp;gt; التفضيلات لتتبعها هنا.</string>
     <string name="activity_show_a_friendly_name_for_everywhere_it_a">اعرض اسمًا مألوفًا لـ«%1$s» في كل مكان يظهر فيه.</string>
     <string name="activity_someone_else_s">لشخص آخر</string>
     <string name="activity_source">المصدر</string>
-    <string name="activity_spent_this_view">المصروف في هذا العرض</string>
     <string name="activity_the_file_is_not_encrypted_or_password_pr">الملف غير مشفّر وغير محمي بكلمة مرور. يحتوي على التجار والملاحظات والمبالغ.</string>
     <string name="activity_time">الوقت</string>
     <string name="activity_to">إلى</string>
@@ -1376,4 +1372,13 @@
     <string name="source_pasted">ملصق</string>
     <string name="source_push_notification">إشعار</string>
     <string name="source_sms">رسالة SMS</string>
+    <string name="activity_this_months_budget">ميزانية هذا الشهر</string>
+    <string name="activity_budget_used_of">%1$s من %2$s</string>
+    <string name="activity_set_a_monthly_budget">حدّد ميزانية شهرية</string>
+    <string name="chart_used_up">نفدت الميزانية</string>
+    <string name="chart_spent">أُنفق %1$s</string>
+    <string name="chart_spent_of">أُنفق %1$s من %2$s</string>
+    <string name="chart_readout_hidden">القيم مخفية</string>
+    <string name="chart_readout_empty">لا توجد بيانات</string>
+    <string name="chart_readout_highest">الأعلى: %1$s، %2$s. اضغط على عمود لعرض قيمته.</string>
 </resources>

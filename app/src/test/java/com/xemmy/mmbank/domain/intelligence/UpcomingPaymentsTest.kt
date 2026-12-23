@@ -171,4 +171,23 @@ class UpcomingPaymentsTest {
         assertEquals(4L, item.daysUntil)
         assertEquals(BigDecimal("2500"), item.amount)
     }
+
+    @Test
+    fun `a loan payment found as a subscription is listed once, as the loan`() {
+        fun loan(amount: String, currency: String = "AED") = UpcomingPayments.LoanDue("Car loan", BigDecimal(amount), currency, today.plusDays(4))
+        fun names(subs: List<Subscription>, loans: List<UpcomingPayments.LoanDue>) =
+            UpcomingPayments.build(emptyList(), subs, emptyList(), today, utc, loans = loans).map { it.kind to it.name }
+
+        assertEquals(listOf(Kind.LOAN to "Car loan"), names(listOf(sub("Loan payment", 3, "2500")), listOf(loan("2500"))))
+        // One loan explains one payment: a second one of the same size is still owed.
+        assertEquals(
+            listOf(Kind.SUBSCRIPTION to "Loan payment", Kind.LOAN to "Car loan"),
+            names(listOf(sub("Loan payment", 3, "2500"), sub("Loan payment", 3, "2500")), listOf(loan("2500"))),
+        )
+        // No loan account, another amount, another currency, or not a loan at all: it stays.
+        assertEquals(listOf(Kind.SUBSCRIPTION to "Loan payment"), names(listOf(sub("Loan payment", 3, "2500")), emptyList()))
+        assertEquals(2, names(listOf(sub("Loan payment", 3, "2500")), listOf(loan("900"))).size)
+        assertEquals(2, names(listOf(sub("Loan payment", 3, "2500")), listOf(loan("2500", "USD"))).size)
+        assertEquals(2, names(listOf(sub("Gym", 3, "2500")), listOf(loan("2500"))).size)
+    }
 }

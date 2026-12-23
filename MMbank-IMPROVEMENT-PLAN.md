@@ -1020,6 +1020,28 @@ Plan: bugs first (0.180.0), then fewer taps (0.181.0), the new-payment alert (0.
 | L19 | The AI's reply keeps its amount when the model quotes it ("1,250.00") or writes Arabic digits (`AmountInput.parse`); before, the whole reply was dropped. Words in the amount ("AED 50") still drop it | 0.184.3 | ✅ 0.184.3 (CI run 50709763312) |
 | L20 | A real purchase SMS ending with the bank's safety footer ("Never share your OTP/PIN", "ADCB will never ask for your OTP", "لا تشارك رمز التحقق") is recorded; before, the word "OTP" made every rule, card-ending routing and the AI skip it as a one-time code. The footer is set aside (`ParseGuards.SECURITY_ADVICE`) only when what is left hands over no code and shows money that moved (a done word or a balance) | 0.184.4 | ✅ 0.184.4 (CI run 51034003725) |
 
+## Part M — Every screen drawn and checked (Dec 2026)
+
+How it was found: the real app (`MMbankApp` on a seeded ledger) was drawn on every route with Robolectric and Roborazzi in a scratch copy outside the repo, in dark, light, Arabic, empty, large text, Hide balances and tablet, then each picture was read next to the code. That harness is not part of the project; CI still proves only logic and the APK build.
+
+Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the Plan tools (0.187.0), one consistent look and simpler settings (0.188.0).
+
+| # | Item | Release | Status |
+|---|---|---|---|
+| M1 | Accounts: the app-wide "Add transaction" + sat exactly on top of "Add account" +, so an account could not be added from its button. The app-wide + now shows only on Home and Insights (`TabRouting.showsAddPayment`, tested) | 0.185.0 | ✅ |
+| M2 | Home opened scrolled past its first cards when they loaded late (setup, capture banner, review): `rememberTopPinnedListState` keeps a list that sits at its top at its top | 0.185.0 | ✅ |
+| M3 | Activity's summary card compared any date range with the monthly budget ("756% of budget") and called the net "Remaining". It now says what this month's spending is against this month's budget, whatever is filtered, and names the net "Net"; no budget yet offers "Set a monthly budget", and a budget set on Budgets shows at once (`AppContainer.monthlySpendBudget`) | 0.185.0 | ✅ |
+| M4 | The pace gauge said "No budget set" once the month's budget was used up: `PacingStatus.USED_UP` says "Budget used up" and what was spent today | 0.185.0 | ✅ |
+| M5 | Bar chart labels were cut to one digit ("1 1 1 2 2 2") and ran the other way in Arabic: labels are drawn whole, at a readable step (1, 6, 11, 16…), on the bars' own axis; the readout names the highest bar until one is tapped | 0.185.0 | ✅ |
+| M6 | A loan's monthly payment was planned twice, once as the loan and once as a found "subscription" (Upcoming, safe to spend, the money coach, the report): linked loan payments never become a subscription, older payments are linked once a loan is added or edited, and Upcoming drops a loan-named subscription that is a listed loan's instalment | 0.185.0 | ✅ |
+| M7 | Tapping an alert or the widget on a cold start could navigate before the app's graph existed (a crash): `navigateOnceReady` waits for it | 0.185.0 | ✅ |
+| M8 | Light mode: Activity, Accounts, Merchant, Report, Debt planner and Categories painted a fixed black page; labels, avatars and dialogs used dark-only colours; the chosen background was ignored on those screens | 0.185.1 | planned |
+| M9 | Switches that are off looked disabled; selected chips, the navigation pill and progress tracks were teal in every palette | 0.185.1 | planned |
+| M10 | Smaller faults: cards of uneven width (monthly close, Rewards), the coloured bar of a card on the wrong side in Arabic, the donut's total cut off, transfers coloured as income or spending, names touching amounts, no back arrow on Settings and New rule, cut-off subtitles, "saves about 0.00 AED" and "1 transactions" in the advice | 0.185.1 | planned |
+| M11 | Activity: shorter rows, "Clear filters" on an empty result, a This month filter; Accounts: whole names, no zero balance for loans, a menu instead of a row of icons; the payment sheet shows its note and labels; tapping the current tab goes to the top | 0.186.0 | planned |
+| M12 | Plan tools: edit a bill and pick its date, totals and readable dates in Upcoming, no message on every Subscriptions visit, grouped data checks, Rewards filled from known spending, the merchant page's payments, a year in review that compares fairly | 0.187.0 | planned |
+| M13 | One card style, one top bar, one date style (also in Arabic), one notifications notice instead of seven, plain names in Preferences, amounts in chart legends, a readable heatmap, a useful Search start page | 0.188.0 | planned |
+
 ## Where things stand after 0.99.0
 
 Every batch above is verified by a green CI run (unit tests, the design-lint ratchet, and a built APK). The latest feature run is 43335508720 for 0.99.0. CI proves logic and that the APK builds; it does **not** prove how anything looks or feels on a device.

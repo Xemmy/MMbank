@@ -452,7 +452,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun saveMonthlySpendBudget() {
         val trimmed = monthlySpendBudgetInput.trim()
         if (trimmed.isEmpty()) {
-            container.preferences.monthlySpendBudget = 0.0
+            container.setMonthlySpendBudget(0.0)
             statusMessage = container.say("vm_monthly_budget_cleared", "Monthly budget cleared")
             return
         }
@@ -463,7 +463,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             statusMessage = container.say("vm_budget_must_be_a_positive_amount", "Budget must be a positive amount")
             return
         }
-        container.preferences.monthlySpendBudget = amount
+        container.setMonthlySpendBudget(amount)
         statusMessage = container.say("vm_monthly_budget_set_to", "Monthly budget set to %1\$s", moneyLabel(amount, defaultCurrency))
     }
 

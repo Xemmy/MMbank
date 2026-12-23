@@ -144,4 +144,31 @@ class SpendSummaryTest {
         )
         assertEquals(100.0, result.totalSpent, 1e-9)
     }
+
+    @Test
+    fun `the monthly budget is compared with this month's spending, not the feed's`() {
+        val result = computeSpendSummary(
+            transactions = listOf(tx("7560.00", TransactionDirection.DEBIT)),
+            rates = emptyList(),
+            baseCurrency = "AED",
+            monthlyBudget = 1000.0,
+            monthTransactions = listOf(tx("250.00", TransactionDirection.DEBIT)),
+        )
+        assertEquals("the feed keeps its own total", 7560.0, result.totalSpent, 1e-9)
+        assertEquals(250.0, result.monthSpent, 1e-9)
+        assertEquals(25.0, result.budgetConsumedPercent, 1e-9)
+    }
+
+    @Test
+    fun `rowsOfMonth keeps the calendar month of today, first and last day included`() {
+        val utc = java.time.ZoneOffset.UTC
+        fun on(date: java.time.LocalDate, hour: Int) = tx("1.00", TransactionDirection.DEBIT)
+            .copy(timestampMillis = date.atTime(hour, 0).toInstant(utc).toEpochMilli())
+        val first = on(java.time.LocalDate.of(2026, 12, 1), 0)
+        val last = on(java.time.LocalDate.of(2026, 12, 31), 23)
+        val before = on(java.time.LocalDate.of(2026, 11, 30), 23)
+        val after = on(java.time.LocalDate.of(2027, 1, 1), 0)
+        val rows = rowsOfMonth(listOf(first, last, before, after), java.time.LocalDate.of(2026, 12, 23), utc)
+        assertEquals(listOf(first, last), rows)
+    }
 }

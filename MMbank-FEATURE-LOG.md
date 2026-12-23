@@ -6150,3 +6150,29 @@ Not covered by CI:
 - The user's real bank SMS footers on a device, and footer wordings not listed above.
 
 CI: run 51034003725 green (Unit Tests, Build APK, Publish APK, Final Status); dev APK published.
+
+## 0.185.0 — What was broken on the screens (Part M1–M7)
+
+How these were found: every route of the real app (`MMbankApp`, on a seeded ledger) was drawn with Robolectric and Roborazzi in a scratch copy outside the repo, in dark, light, Arabic, empty, large text, Hide balances and tablet, and each picture was read next to the code. That harness is not committed; CI still proves only logic and the APK build.
+
+**What changed**
+- **"Add account" could not be tapped.** The app-wide "Add transaction" + was drawn exactly on top of the Accounts screen's own +, so tapping it opened a new payment. The app-wide + now shows only on Home and Insights (`TabRouting.showsAddPayment`); Activity and Accounts keep their own.
+- **Home opened scrolled past its first cards.** The setup, capture-off and review cards load a moment after the list is first drawn, and a lazy list keeps the row it was showing, so the new cards ended up above the screen. `rememberTopPinnedListState` / `keepAtTop` (`ui/util/TopPinnedList.kt`) keep a list that sits at its top at its top; a list the user has scrolled is never moved.
+- **Activity's summary compared the wrong things.** Whatever the date filter, the total was measured against the monthly budget ("756% of budget" on All time), and the net was called "Remaining". The card now has the range in its label, Spent / Received / Net for the rows shown, and one budget line that always means this calendar month ("This month's budget 126%, 11,937.05 AED of 9,500.00 AED"). With no budget it offers "Set a monthly budget" (opens Budgets). The monthly budget is now a live value (`AppContainer.monthlySpendBudget` / `setMonthlySpendBudget`), so Activity and Analytics show a new budget at once instead of after their next data change.
+- **The pace gauge said "No budget set" when the month's budget was used up.** `PacingStatus.USED_UP` says "Budget used up" and what was spent today, and draws no pace tick.
+- **Bar chart labels.** Day labels were cut to one digit ("1 1 1 2 2 2") and ran against the bars in Arabic. Labels are drawn whole at a readable step (1, 6, 11, 16…; `axisLabelStep`), on the bars' own axis, and the line under the chart names the highest bar ("Highest: 5 Dec, 4,614.06 AED") until a bar is tapped.
+- **A loan's monthly payment was planned twice**: once as the loan's instalment and once as a found "subscription", in Upcoming, safe to spend, the money coach and the report.
+  - The subscription radar skips payments linked to a loan.
+  - Payments captured before their loan was added are linked when a loan is added or edited, and once after this update (`LoanAutoMatch.missingLinks`, `AppContainer.linkLoanPayments`), followed by a rescan that removes the old "Loan payment" subscription.
+  - `LoanAutoMatch` step 4: with no bank to compare, the amount decides when exactly one loan's instalment is within 1%.
+  - `LoanSchedule` reads a missing instalment or due day from the loan's own linked payments (at least two, the latest within 45 days), so skipping them in the radar never leaves the instalment planned nowhere.
+  - `UpcomingPayments` leaves out a loan-named subscription that is a listed loan's instalment (same currency, amount within 1%, one per loan).
+- **Alerts and widgets on a cold start** could navigate before the app's graph existed, which is a crash. `navigateOnceReady` waits for the first back-stack entry.
+
+Tests:
+- `AppNavigationTest` (which tabs show the app-wide +), `TopPinnedListTest`, `PeriodBarsTest`, `ChartMathTest` (label step, highest bar, used-up pace), `SpendSummaryTest` (the budget compares the calendar month whatever is filtered), `LoanAutoMatchTest`, `LoanScheduleTest`, `LoanPaymentTest`, `SubscriptionRadarTest`, `UpcomingPaymentsTest`.
+- In the scratch harness: a tap at the + on Accounts opens the account form; Home opens at its first card; the one-time pass links seven seeded loan payments and "Loan payment" leaves the subscription list; the changed screens were drawn again in dark, Arabic and empty.
+- `MAX_SCREEN_LITERALS` 226 → 224.
+
+Not covered by CI:
+- Everything on a real device: the + on Accounts, Home's position after a cold start, an alert or widget tap after the app was killed, and the one-time loan pass on the user's own loans.

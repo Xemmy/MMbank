@@ -28,7 +28,6 @@ import com.xemmy.mmbank.domain.filter.ActivityDrillDown
 import com.xemmy.mmbank.domain.report.CategoryShare
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.BarChart
-import com.xemmy.mmbank.ui.designsystem.BarEntry
 import com.xemmy.mmbank.ui.designsystem.DonutChart
 import com.xemmy.mmbank.ui.designsystem.DonutSlice
 import com.xemmy.mmbank.ui.designsystem.ListRow
@@ -95,8 +94,11 @@ fun SpendingDetailScreen(
                                     centerCaption = "spent",
                                 )
                                 DetailChart.BARS -> BarChart(
-                                    entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.spend.coerceAtLeast(0.0)) },
-                                    title = "Spending per ${if (b.buckets.firstOrNull()?.window?.let { it.start == it.end } == true) "day" else "month"}",
+                                    entries = b.buckets.toBars { it.spend },
+                                    title = stringResource(
+                                        R.string.insights_money_out_per,
+                                        stringResource(if (b.buckets.firstOrNull()?.window?.let { it.start == it.end } == true) R.string.insights_unit_day else R.string.insights_unit_month),
+                                    ),
                                     valueLabel = { moneyLabel(it, currency, hidden) },
                                     modifier = Modifier.fillMaxWidth(),
                                 )

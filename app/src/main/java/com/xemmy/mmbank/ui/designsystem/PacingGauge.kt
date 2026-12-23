@@ -23,8 +23,10 @@ import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 /**
  * Budget gauge: a bar for spend so far and a tick for where a straight-line
  * spender would be by now. The status is written out ("On pace", "Ahead of
- * pace", "Over budget") next to the bar, so the tone colour only reinforces
- * it. While hide-balances is on it shows an empty track and masks every figure.
+ * pace", "Over budget", "Budget used up") next to the bar, so the tone colour only
+ * reinforces it. While hide-balances is on it shows an empty track and masks every figure.
+ *
+ * [budgetSet] tells an allowance of 0 because the budget is spent from no budget at all.
  */
 @Composable
 fun PacingGauge(
@@ -34,10 +36,11 @@ fun PacingGauge(
     title: String,
     valueLabel: (Double) -> String,
     modifier: Modifier = Modifier,
+    budgetSet: Boolean = budget > 0.0,
 ) {
     val colors = MMTheme.colors
     val hidden = LocalHideBalances.current
-    val p = pacing(spent, budget, elapsedFraction)
+    val p = pacing(spent, budget, elapsedFraction, budgetSet)
     val tone = pacingTone(p.status)
     val fillColor = if (tone != null) colors.toneColor(tone) else colors.accent
     val words = rememberChartWords()
@@ -69,23 +72,26 @@ fun PacingGauge(
                 if (fillWidth > 0f) {
                     drawRoundRect(fillColor, Offset(0f, top), Size(fillWidth.coerceAtLeast(barHeight), barHeight), radius)
                 }
-                val tickX = (size.width * p.paceFraction).coerceIn(0f, size.width)
-                drawLine(
-                    color = colors.textPrimary,
-                    start = Offset(tickX, 0f),
-                    end = Offset(tickX, size.height),
-                    strokeWidth = MMSpacing.xxs.toPx(),
-                )
+                // No allowance left means no pace to compare with, so no tick.
+                if (p.status != PacingStatus.USED_UP) {
+                    val tickX = (size.width * p.paceFraction).coerceIn(0f, size.width)
+                    drawLine(
+                        color = colors.textPrimary,
+                        start = Offset(tickX, 0f),
+                        end = Offset(tickX, size.height),
+                        strokeWidth = MMSpacing.xxs.toPx(),
+                    )
+                }
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val spentText = when {
                 hidden -> AMOUNT_MASK
-                p.status == PacingStatus.NO_BUDGET -> "Spent ${valueLabel(p.spent)}"
-                else -> "Spent ${valueLabel(p.spent)} of ${valueLabel(p.budget)}"
+                p.status == PacingStatus.NO_BUDGET || p.status == PacingStatus.USED_UP -> words.spent(valueLabel(p.spent))
+                else -> words.spentOf(valueLabel(p.spent), valueLabel(p.budget))
             }
             Text(spentText, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-            if (!hidden && p.status != PacingStatus.NO_BUDGET) {
+            if (!hidden && p.status != PacingStatus.NO_BUDGET && p.status != PacingStatus.USED_UP) {
                 Text(
                     pacingRemainingLabel(p, valueLabel, words),
                     style = MaterialTheme.typography.bodySmall,

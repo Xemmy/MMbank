@@ -46,6 +46,22 @@ fun barIndexAt(x: Float, width: Float, count: Int): Int? {
     return min((x / width * count).toInt(), count - 1)
 }
 
+/**
+ * How many bars apart the labels under a chart must be so none is cut or touches the next one,
+ * rounded up to a step people count in (1, 2, 5, 10, 20...): 31 days on a phone read
+ * "1 6 11 16 21 26 31". [slotWidth] is one bar's share of the width and [widestLabel] the widest
+ * label's drawn width, both in the same unit as [gap].
+ */
+fun axisLabelStep(count: Int, slotWidth: Float, widestLabel: Float, gap: Float): Int {
+    if (count <= 1 || slotWidth <= 0f || widestLabel <= 0f) return 1
+    val needed = min(ceil((widestLabel + gap) / slotWidth).toInt(), count)
+    var unit = 1
+    while (true) {
+        listOf(1, 2, 5).firstOrNull { it * unit >= needed }?.let { return it * unit }
+        unit *= 10
+    }
+}
+
 /** Index of the largest positive value, or null when nothing is positive. */
 fun peakIndex(values: List<Double>): Int? {
     var best: Int? = null
@@ -189,7 +205,15 @@ fun gridIndexAt(x: Float, y: Float, width: Float, height: Float, columns: Int, c
 
 // ------------------------------------------------------------------ pacing
 
-enum class PacingStatus { NO_BUDGET, ON_PACE, AHEAD, OVER }
+enum class PacingStatus {
+    NO_BUDGET,
+    ON_PACE,
+    AHEAD,
+    OVER,
+
+    /** A budget is set, but nothing of it is left for this period (the month is already spent). */
+    USED_UP,
+}
 
 /**
  * Budget pacing. [expected] is what a straight-line spender would have spent
@@ -213,12 +237,18 @@ const val PACING_SLACK = 0.05
 /**
  * [elapsedFraction] is how much of the period has passed (clamped to 0..1).
  * Over budget wins over ahead of pace; a missing budget is [PacingStatus.NO_BUDGET].
+ * [budgetSet] says whether the user has a budget at all: an allowance of 0 with a budget set is
+ * [PacingStatus.USED_UP], never "no budget".
  */
-fun pacing(spent: Double, budget: Double, elapsedFraction: Float): Pacing {
+fun pacing(spent: Double, budget: Double, elapsedFraction: Float, budgetSet: Boolean = budget > 0.0): Pacing {
     val s = max(spent.finiteOrZero(), 0.0)
     val elapsed = if (elapsedFraction.isNaN()) 0f else elapsedFraction.coerceIn(0f, 1f)
     if (budget.isNaN() || budget.isInfinite() || budget <= 0.0) {
-        return Pacing(PacingStatus.NO_BUDGET, s, 0.0, 0f, elapsed, 0.0, s, 0.0)
+        return if (budgetSet) {
+            Pacing(PacingStatus.USED_UP, s, 0.0, 1f, elapsed, 0.0, s, -s)
+        } else {
+            Pacing(PacingStatus.NO_BUDGET, s, 0.0, 0f, elapsed, 0.0, s, 0.0)
+        }
     }
     val expected = budget * elapsed
     val projected = if (elapsed > 0f) s / elapsed else s
@@ -245,12 +275,13 @@ fun pacingStatusLabel(status: PacingStatus, words: ChartWords = ChartWords.EN): 
     PacingStatus.ON_PACE -> words.onPace
     PacingStatus.AHEAD -> words.ahead
     PacingStatus.OVER -> words.over
+    PacingStatus.USED_UP -> words.usedUp
 }
 
 /** Tone for a status; null (the accent colour) while on pace or without a budget. */
 fun pacingTone(status: PacingStatus): MMTone? = when (status) {
     PacingStatus.AHEAD -> MMTone.WARNING
-    PacingStatus.OVER -> MMTone.DANGER
+    PacingStatus.OVER, PacingStatus.USED_UP -> MMTone.DANGER
     PacingStatus.NO_BUDGET, PacingStatus.ON_PACE -> null
 }
 
@@ -306,6 +337,7 @@ fun heatmapSummary(title: String, labels: List<String>, values: List<Double>, fo
 
 fun pacingSummary(title: String, p: Pacing, format: (Double) -> String, words: ChartWords = ChartWords.EN): String {
     if (p.status == PacingStatus.NO_BUDGET) return "$title: ${pacingStatusLabel(p.status, words)}"
+    if (p.status == PacingStatus.USED_UP) return "$title: ${pacingStatusLabel(p.status, words)}. ${words.spent(format(p.spent))}"
     return words.pacingDetail(
         title, pacingStatusLabel(p.status, words), format(p.spent), format(p.budget),
         (p.paceFraction * 100).toInt(), pacingRemainingLabel(p, format, words),

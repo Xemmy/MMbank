@@ -30,6 +30,9 @@ class ChartWords(
     val left: (amount: String) -> String,
     val overBy: (amount: String) -> String,
     val pacingDetail: (title: String, status: String, spent: String, budget: String, elapsedPercent: Int, remaining: String) -> String,
+    val usedUp: String,
+    val spent: (amount: String) -> String,
+    val spentOf: (spent: String, budget: String) -> String,
 ) {
     companion object {
         val EN = ChartWords(
@@ -54,6 +57,9 @@ class ChartWords(
             pacingDetail = { t, status, spent, budget, pct, remaining ->
                 "$t: $status. Spent $spent of $budget, $pct% of the period elapsed, $remaining"
             },
+            usedUp = "Budget used up",
+            spent = { "Spent $it" },
+            spentOf = { spent, budget -> "Spent $spent of $budget" },
         )
     }
 }
@@ -80,6 +86,9 @@ fun chartWordsFrom(res: Resources): ChartWords = ChartWords(
     pacingDetail = { t, status, spent, budget, pct, remaining ->
         res.getString(R.string.chart_pacing_detail, t, status, spent, budget, pct, remaining)
     },
+    usedUp = res.getString(R.string.chart_used_up),
+    spent = { res.getString(R.string.chart_spent, it) },
+    spentOf = { spent, budget -> res.getString(R.string.chart_spent_of, spent, budget) },
 )
 
 @Composable

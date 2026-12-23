@@ -22,7 +22,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.BarChart
-import com.xemmy.mmbank.ui.designsystem.BarEntry
 import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -86,14 +85,14 @@ fun CashFlowDetailScreen(
                                 else -> {
                                     Text(stringResource(R.string.cash_flow_detail_money_in), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
-                                        entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.income.coerceAtLeast(0.0)) },
+                                        entries = b.buckets.toBars { it.income },
                                         title = stringResource(R.string.insights_money_in_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     Text(stringResource(R.string.cash_flow_detail_money_out), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary)
                                     BarChart(
-                                        entries = b.buckets.map { BarEntry(bucketLabel(it.window), it.spend.coerceAtLeast(0.0)) },
+                                        entries = b.buckets.toBars { it.spend },
                                         title = stringResource(R.string.insights_money_out_per, unit),
                                         valueLabel = { moneyLabel(it, currency, hidden) },
                                         modifier = Modifier.fillMaxWidth(),

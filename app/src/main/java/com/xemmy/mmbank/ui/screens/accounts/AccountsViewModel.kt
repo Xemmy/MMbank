@@ -239,6 +239,7 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                     account = plan.merge.account.copy(archived = false)
                     container.accountRepository.save(account)
                 }
+                if (account.type == AccountType.LOAN) container.linkLoanPayments()
                 val target = plan.enteredBalance
                 if (updateBalance && plan.balanceDiffers && target != null) {
                     buildBalanceAdjustment(account, plan.currentBalance, target)?.let { adjustment ->
@@ -334,7 +335,11 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun save(account: Account) {
         viewModelScope.launch {
-            runCatching { container.accountRepository.save(account) }
+            runCatching {
+                container.accountRepository.save(account)
+                // Its earlier payments may only now be recognisable as this loan's.
+                if (account.type == AccountType.LOAN) container.linkLoanPayments()
+            }
                 .onFailure {
                     container.recordError("AccountsViewModel.save", it)
                     lastError.value = container.say("vm_couldn_t_save_account", "Couldn't save account: %1\$s", it.message)
