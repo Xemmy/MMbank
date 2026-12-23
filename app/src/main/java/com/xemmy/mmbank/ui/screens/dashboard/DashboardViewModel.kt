@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
 import com.xemmy.mmbank.ui.util.Say
-
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,7 +29,6 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.ledger.PeriodComparison
 import com.xemmy.mmbank.domain.onboarding.OnboardingChecklist
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.ui.screens.accounts.UnassignedTotal
@@ -69,6 +67,9 @@ data class AccountRow(
 /** Income vs spend for one month, converted to the base currency. */
 data class MonthlyFlow(val label: String, val income: Double, val spend: Double)
 
+/** [PersonSpend.person] for payments nobody is assigned to; screens show their own word for it. */
+internal const val UNASSIGNED_PERSON = "Unassigned"
+
 /** Selected-period spend attributed to one person. */
 data class PersonSpend(val person: String, val amount: Double)
 
@@ -83,10 +84,10 @@ data class CategorySlice(val name: String, val amount: Double, val color: Long, 
 
 /**
  * The design-system donut slice for this category: its own colour, or the
- * neutral token grey for the "Other" rollup (it is not a real category).
+ * neutral token grey for the "Other" rollup (it is not a real category), which reads [otherName].
  */
-internal fun CategorySlice.toDonutSlice(): DonutSlice =
-    DonutSlice(name, amount, color = if (isOther) null else Color(color), neutral = isOther)
+internal fun CategorySlice.toDonutSlice(otherName: String): DonutSlice =
+    DonutSlice(if (isOther) otherName else name, amount, color = if (isOther) null else Color(color), neutral = isOther)
 
 /**
  * The Dashboard's date filter — month-oriented (unlike the Activity tab's
@@ -831,7 +832,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
             val errors = mutableListOf<String>()
 
             container.ratesRepository.refresh(container.preferences.defaultCurrency)
-                .onFailure { errors += "Rates: ${it.message}" }
+                .onFailure { errors += container.say("refresh_rates_failed", "Exchange rates: %1\$s", it.message.orEmpty()) }
 
             if (container.credentialStore.hasBinanceCredentials) {
                 container.portfolioRepository.syncSpotBalances()
@@ -840,10 +841,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
                 // tell the user which, so it's not silently missing.
                 container.binanceWalletAssets.lastFailedWallets
                     .takeIf { it.isNotEmpty() }
-                    ?.let { errors += "Couldn't read: ${it.joinToString(", ")} (check API key permissions)" }
+                    ?.let { errors += container.say("refresh_wallets_unread", "Couldn't read: %1\$s (check API key permissions)", it.joinToString(", ")) }
             }
 
-            message.value = if (errors.isEmpty()) "Refreshed" else errors.joinToString("\n")
+            message.value = if (errors.isEmpty()) container.say("refresh_done", "Refreshed") else errors.joinToString("\n")
             refreshing.value = false
         }
     }
@@ -1242,7 +1243,7 @@ internal fun computeDashboardStats(
 
     val personSpends = periodTx
         .filter { LedgerMath.affectsSpend(it, raw) }
-        .groupBy { it.person?.trim()?.takeIf(String::isNotEmpty) ?: "Unassigned" }
+        .groupBy { it.person?.trim()?.takeIf(String::isNotEmpty) ?: UNASSIGNED_PERSON }
         .mapNotNull { (person, txs) ->
             val total = LedgerMath.netSpend(txs, raw, ::inBase)
             if (total <= 0.0) null else PersonSpend(person, total)

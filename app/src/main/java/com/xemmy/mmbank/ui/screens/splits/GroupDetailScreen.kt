@@ -15,8 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
@@ -24,7 +22,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -55,6 +52,7 @@ import com.xemmy.mmbank.domain.split.GroupExpenseForm
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
 import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneySlot
@@ -378,7 +376,7 @@ private fun ExpenseRow(
 ) {
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Row(
-            Modifier.padding(16.dp).fillMaxWidth(),
+            Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -399,14 +397,14 @@ private fun ExpenseRow(
             // A settlement's one split is implicit in how it was recorded (see
             // recordSettlement) rather than something the split-type picker
             // below can reconstruct, so it's delete-only, like before.
-            if (expense.splitType != SplitType.SETTLEMENT) {
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.cd_edit_named, expense.description))
-                }
-            }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_named, expense.description))
-            }
+            val edit = stringResource(R.string.subscription_manual_ui_edit) to onEdit
+            MMMoreMenu(
+                of = expense.description,
+                actions = listOfNotNull(
+                    edit.takeIf { expense.splitType != SplitType.SETTLEMENT },
+                    stringResource(R.string.bills_delete) to onDelete,
+                ),
+            )
         }
     }
 }

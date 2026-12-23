@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.rememberSay
 
 /** Alert card with a tone bar, title, body and optional action buttons. */
 @Composable
@@ -24,7 +25,7 @@ fun Banner(
     actions: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val colors = MMTheme.colors
-    val label = toneLabel(tone)
+    val label = toneLabel(tone, rememberSay())
     MMCard(
         modifier = modifier.semantics(mergeDescendants = true) { stateDescription = label },
         tone = tone,

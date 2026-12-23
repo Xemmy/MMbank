@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,10 +46,10 @@ import com.xemmy.mmbank.domain.paylater.TabbySplitDetector
 import com.xemmy.mmbank.domain.paylater.TabbySplitPlan
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
-import com.xemmy.mmbank.ui.util.DateText
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.Instant
 import java.time.ZoneId
@@ -164,10 +165,15 @@ fun TabbySplitBanner(candidates: List<TabbySplitDetector.Candidate>, onClick: ()
             Spacer(Modifier.width(10.dp))
             Text(
                 if (single != null) {
-                    "${single.provider} split found · ${single.merchant} " +
-                        moneyLabel(single.purchase.amount, single.purchase.currencyCode, hidden)
+                    joinText(
+                        listOf(
+                            stringResource(R.string.tabby_split_found_one, single.provider),
+                            single.merchant,
+                            moneyLabel(single.purchase.amount, single.purchase.currencyCode, hidden),
+                        ),
+                    )
                 } else {
-                    "${candidates.size} Tabby splits found"
+                    stringResource(R.string.tabby_split_found_many, candidates.size.toString())
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -188,8 +194,8 @@ private fun ModeChoice(
 ) {
     Text(stringResource(R.string.tabby_split_review_count_it_as), style = MaterialTheme.typography.labelLarge)
     listOf(
-        Triple(TabbySplitPlan.Mode.PER_PAYMENT, "Each payment when paid", perPaymentHint),
-        Triple(TabbySplitPlan.Mode.FULL_PRICE, "Full price on the purchase day", fullPriceHint),
+        Triple(TabbySplitPlan.Mode.PER_PAYMENT, stringResource(R.string.tabby_split_mode_each), perPaymentHint),
+        Triple(TabbySplitPlan.Mode.FULL_PRICE, stringResource(R.string.tabby_split_mode_full), fullPriceHint),
     ).forEach { (option, title, hint) ->
         Row(
             Modifier
@@ -223,7 +229,7 @@ fun TabbySplitListDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "Each purchase below was paid with Tabby in installments. Tap one to check it, or create all plans at once.",
+                    stringResource(R.string.tabby_split_list_about),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -256,8 +262,8 @@ fun TabbySplitListDialog(
                 ModeChoice(
                     mode = mode,
                     onMode = { mode = it },
-                    perPaymentHint = "Each installment counts in the month it was paid; the purchases are hidden from spending.",
-                    fullPriceHint = "Each purchase counts once, on its day; the card payments are hidden from spending.",
+                    perPaymentHint = stringResource(R.string.tabby_split_list_each_hint),
+                    fullPriceHint = stringResource(R.string.tabby_split_list_full_hint),
                 )
             }
         },
@@ -313,7 +319,7 @@ fun TabbySplitReviewDialog(
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(stringResource(R.string.tabby_split_review_payments), style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     counts.forEach { n ->
                         MMFilterChip(label = "$n", selected = count == n, onClick = { count = n })
                     }
@@ -344,7 +350,7 @@ fun TabbySplitReviewDialog(
                 Text(stringResource(R.string.tabby_split_review_paid_from), style = MaterialTheme.typography.labelLarge)
                 Box {
                     TextButton(onClick = { pickerOpen = true }) {
-                        Text(paidFrom?.let { accountNames[it] } ?: "Pick the card that paid")
+                        Text(paidFrom?.let { accountNames[it] } ?: stringResource(R.string.tabby_split_pick_card))
                     }
                     DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
                         accountNames.forEach { (id, name) ->
@@ -355,13 +361,13 @@ fun TabbySplitReviewDialog(
                 // A payment with no card of its own, and no card picked, would show up as "money in no account".
                 if (paidFrom == null && match.payments.any { it != null && it.accountId == null }) {
                     Text(
-                        "Pick the card, or these payments stay under \"not in any account\" until you file them.",
+                        stringResource(R.string.tabby_split_pick_card_warning),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 } else {
                     Text(
-                        "Used for the plan, and for payments whose message names no card (Tabby's own never does).",
+                        stringResource(R.string.tabby_split_paid_from_about),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -369,23 +375,20 @@ fun TabbySplitReviewDialog(
                 ModeChoice(
                     mode = mode,
                     onMode = { mode = it },
-                    perPaymentHint = "${moneyLabel(each, currency, hidden)} counts each month it's paid; " +
-                        "the ${moneyLabel(purchase.amount, currency, hidden)} purchase is hidden from spending.",
-                    fullPriceHint = "${moneyLabel(purchase.amount, currency, hidden)} counts on ${DateText.English.short(purchase.timestampMillis)}; " +
-                        "the monthly card payments are hidden from spending.",
+                    perPaymentHint = stringResource(
+                        R.string.tabby_split_each_hint, moneyLabel(each, currency, hidden), moneyLabel(purchase.amount, currency, hidden),
+                    ),
+                    fullPriceHint = stringResource(
+                        R.string.tabby_split_full_hint, moneyLabel(purchase.amount, currency, hidden), dates.short(purchase.timestampMillis),
+                    ),
                 )
                 val notes = buildList {
                     val receipts = match.duplicateReceipts.size
-                    if (receipts > 0) {
-                        add(
-                            if (receipts == 1) "Tabby's \"payment received\" message repeats a card payment and will be removed."
-                            else "$receipts Tabby \"payment received\" messages repeat card payments and will be removed.",
-                        )
-                    }
+                    if (receipts > 0) add(pluralStringResource(R.plurals.tabby_split_note_receipts, receipts, receipts.toString()))
                     val legacy = match.legacyReceiptPayments.size
-                    if (legacy > 0) add("$legacy Tabby payment receipt(s) recorded as income become the payment.")
+                    if (legacy > 0) add(pluralStringResource(R.plurals.tabby_split_note_legacy, legacy, legacy.toString()))
                     if (mode == TabbySplitPlan.Mode.PER_PAYMENT && match.payments.drop(1).any { it != null }) {
-                        add("Spending in past months changes to include these payments.")
+                        add(stringResource(R.string.tabby_split_note_past_months))
                     }
                 }
                 notes.forEach {

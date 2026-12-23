@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.designsystem
 
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.util.asMoneyWholeOrMask
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
@@ -75,50 +76,59 @@ fun moneyDisplayStringCompact(amount: Double, currencyCode: String, kind: Transa
     return moneySignFor(kind, amount) + number + " " + currencyCode
 }
 
-private data class UnitNames(val majorOne: String, val majorMany: String, val minorOne: String, val minorMany: String)
+private data class UnitNames(val majorOne: String, val majorMany: String, val minorOne: String, val minorMany: String, val arabic: String)
 
 private val UNIT_NAMES = mapOf(
-    "AED" to UnitNames("dirham", "dirhams", "fils", "fils"),
-    "USD" to UnitNames("dollar", "dollars", "cent", "cents"),
-    "EUR" to UnitNames("euro", "euros", "cent", "cents"),
-    "GBP" to UnitNames("pound", "pounds", "penny", "pence"),
+    "AED" to UnitNames("dirham", "dirhams", "fils", "fils", "درهم"),
+    "USD" to UnitNames("dollar", "dollars", "cent", "cents", "دولار"),
+    "EUR" to UnitNames("euro", "euros", "cent", "cents", "يورو"),
+    "GBP" to UnitNames("pound", "pounds", "penny", "pence", "جنيه إسترليني"),
 )
 
-private fun verbFor(kind: TransactionKind): String = when (kind) {
-    TransactionKind.SPEND -> "spent"
-    TransactionKind.ATM -> "withdrew"
-    TransactionKind.INCOME -> "received"
-    TransactionKind.REFUND -> "refunded"
-    TransactionKind.CASHBACK -> "earned cashback of"
-    TransactionKind.TRANSFER -> "transferred"
-    TransactionKind.CARD_PAYMENT -> "paid card with"
-    TransactionKind.ADJUSTMENT -> "adjusted by"
+/** "spent 46 dirhams": what happened to [spoken], the amount as it is read out. */
+private fun spokenMove(kind: TransactionKind, spoken: String, say: Say): String = when (kind) {
+    TransactionKind.SPEND -> say("spoken_spend", "spent %1\$s", spoken)
+    TransactionKind.ATM -> say("spoken_atm", "withdrew %1\$s", spoken)
+    TransactionKind.INCOME -> say("spoken_income", "received %1\$s", spoken)
+    TransactionKind.REFUND -> say("spoken_refund", "refunded %1\$s", spoken)
+    TransactionKind.CASHBACK -> say("spoken_cashback", "earned cashback of %1\$s", spoken)
+    TransactionKind.TRANSFER -> say("spoken_transfer", "transferred %1\$s", spoken)
+    TransactionKind.CARD_PAYMENT -> say("spoken_card_payment", "paid card with %1\$s", spoken)
+    TransactionKind.ADJUSTMENT -> say("spoken_adjustment", "adjusted by %1\$s", spoken)
 }
 
 private fun plural(n: Long, one: String, many: String) = "$n ${if (n == 1L) one else many}"
 
 /**
- * Spoken form for TalkBack, e.g. "spent 46 dirhams 12 fils". Known two-decimal
- * currencies read in major and minor units; anything else reads "<number> <CODE>".
+ * Spoken form for TalkBack, e.g. "spent 46 dirhams 12 fils". In English, known two-decimal
+ * currencies read in major and minor units; anything else reads "<number> <CODE>". In Arabic the
+ * figure is read with the currency's name ("46.12 درهم"), which needs no plural forms.
  * Hidden amounts read "amount hidden" and never leak the figure.
  */
-fun moneyContentDescription(amount: Double, currencyCode: String, kind: TransactionKind, hidden: Boolean): String {
-    if (hidden) return "amount hidden"
-    val verb = verbFor(kind)
+fun moneyContentDescription(
+    amount: Double,
+    currencyCode: String,
+    kind: TransactionKind,
+    hidden: Boolean,
+    say: Say = Say.English,
+): String {
+    if (hidden) return say("spoken_hidden", "amount hidden")
+    return spokenMove(kind, spokenAmount(amount, currencyCode, say), say)
+}
+
+private fun spokenAmount(amount: Double, currencyCode: String, say: Say): String {
     val names = UNIT_NAMES[currencyCode]
-    if (names == null || fractionDigitsFor(currencyCode) != 2) {
-        return "$verb ${formatMoneyNumber(amount, currencyCode)} $currencyCode"
-    }
+    if (say.rightToLeft) return "${formatMoneyNumber(amount, currencyCode)} ${names?.arabic ?: currencyCode}"
+    if (names == null || fractionDigitsFor(currencyCode) != 2) return "${formatMoneyNumber(amount, currencyCode)} $currencyCode"
     val cents = BigDecimal.valueOf(abs(amount)).setScale(2, RoundingMode.HALF_UP).movePointRight(2).toLong()
     val major = cents / 100
     val minor = cents % 100
-    val spoken = when {
+    return when {
         major == 0L && minor == 0L -> "0 ${names.majorMany}"
         major == 0L -> plural(minor, names.minorOne, names.minorMany)
         minor == 0L -> plural(major, names.majorOne, names.majorMany)
         else -> plural(major, names.majorOne, names.majorMany) + " " + plural(minor, names.minorOne, names.minorMany)
     }
-    return "$verb $spoken"
 }
 
 /**

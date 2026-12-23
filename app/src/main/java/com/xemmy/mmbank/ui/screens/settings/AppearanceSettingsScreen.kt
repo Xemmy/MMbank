@@ -8,6 +8,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import com.xemmy.mmbank.domain.model.ColorPalette
 import com.xemmy.mmbank.domain.model.MotionLevel
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberSystemReduceMotion
 import com.xemmy.mmbank.ui.theme.mmColors
 import androidx.compose.foundation.clickable
@@ -47,8 +48,6 @@ import com.xemmy.mmbank.domain.model.BackgroundStyle
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.theme.MMShapes
 import com.xemmy.mmbank.ui.theme.ambientBackground
-import com.xemmy.mmbank.ui.theme.description
-import com.xemmy.mmbank.ui.theme.displayName
 import com.xemmy.mmbank.ui.util.stringResource
 
 /**
@@ -66,6 +65,7 @@ fun AppearanceSettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val palette by viewModel.colorPalette.collectAsStateWithLifecycle()
     val motionLevel by viewModel.motionLevel.collectAsStateWithLifecycle()
+    val say = rememberSay()
     SettingsSubpage(SettingsEntry.APPEARANCE, onBack = onBack) {
         Text(stringResource(R.string.appearance_theme), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
@@ -105,9 +105,9 @@ fun AppearanceSettingsScreen(
                 ) {
                     RadioButton(selected = option == palette, onClick = null)
                     Column(Modifier.weight(1f)) {
-                        Text(option.displayName, style = MaterialTheme.typography.bodyLarge)
+                        Text(option.label(say), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            option.description,
+                            option.about(say),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -140,9 +140,9 @@ fun AppearanceSettingsScreen(
                 ) {
                     RadioButton(selected = option == motionLevel, onClick = null)
                     Column(Modifier.weight(1f)) {
-                        Text(option.displayName, style = MaterialTheme.typography.bodyLarge)
+                        Text(option.label(say), style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            option.description,
+                            option.about(say),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -152,13 +152,13 @@ fun AppearanceSettingsScreen(
         }
         if (rememberSystemReduceMotion()) {
             Text(
-                "Off for now: your phone's \"Remove animations\" setting is on.",
+                stringResource(R.string.appearance_motion_system_off),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Text(
-            "Vibration feedback follows your phone's touch-feedback setting.",
+            stringResource(R.string.appearance_vibration),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -171,10 +171,10 @@ fun AppearanceSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(widget.title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(stringResource(widget.titleRes), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 TextButton(onClick = {
                     widgetNote = if (com.xemmy.mmbank.ui.widgets.WidgetRefresher.requestPin(context, widget)) null
-                    else "Your launcher can't add it from here. Long-press the home screen, choose Widgets and look for MMbank."
+                    else say("appearance_widget_by_hand", "Your home screen can't add it from here. Long-press the home screen, choose Widgets and look for MMbank.")
                 }) { Text(stringResource(R.string.categories_and_people_add)) }
             }
         }
@@ -182,12 +182,13 @@ fun AppearanceSettingsScreen(
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
-            "Widgets hide their figures while balances are hidden or the app is locked.",
+            stringResource(R.string.appearance_widgets_hidden),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Text(stringResource(R.string.appearance_background), style = MaterialTheme.typography.titleSmall)
         Text(
-            "An ultra-subtle ambient glow behind the app. Pick a style below — it applies instantly.",
+            stringResource(R.string.appearance_background_about),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -209,6 +210,7 @@ private fun BackgroundStyleCard(
     selected: Boolean,
     onSelect: () -> Unit,
 ) {
+    val say = rememberSay()
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onSelect),
         colors = CardDefaults.cardColors(
@@ -236,9 +238,9 @@ private fun BackgroundStyleCard(
                     .ambientBackground(style, useCanvas = false),
             )
             Column(Modifier.weight(1f)) {
-                Text(style.displayName, style = MaterialTheme.typography.titleSmall)
+                Text(style.label(say), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    style.description,
+                    style.about(say),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

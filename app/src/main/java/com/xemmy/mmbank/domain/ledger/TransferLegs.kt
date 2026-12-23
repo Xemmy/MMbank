@@ -6,6 +6,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.ui.util.Say
 import java.math.BigDecimal
 
 /**
@@ -47,11 +48,11 @@ object TransferLegs {
     enum class OutsideParty { MY_OTHER_ACCOUNT, SOMEONE_ELSE }
 
     /** Why [build] refuses a draft, or null when it's valid. */
-    fun validate(draft: Draft): String? = when {
-        draft.from == null && draft.to == null -> "Pick at least one account"
-        draft.from != null && draft.from.accountId == draft.to?.accountId -> "From and To must be different accounts"
-        draft.amount.signum() <= 0 -> "Amount must be positive"
-        draft.toAmount != null && draft.toAmount.signum() <= 0 -> "Received amount must be positive"
+    fun validate(draft: Draft, say: Say = Say.English): String? = when {
+        draft.from == null && draft.to == null -> say("transfer_error_no_account", "Pick at least one account")
+        draft.from != null && draft.from.accountId == draft.to?.accountId -> say("transfer_error_same_account", "From and To must be different accounts")
+        draft.amount.signum() <= 0 -> say("transfer_error_amount", "Amount must be positive")
+        draft.toAmount != null && draft.toAmount.signum() <= 0 -> say("transfer_error_received", "Received amount must be positive")
         else -> null
     }
 

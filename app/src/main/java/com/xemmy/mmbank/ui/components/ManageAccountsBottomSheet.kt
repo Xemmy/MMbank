@@ -28,10 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.screens.dashboard.AccountRow
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
+import com.xemmy.mmbank.ui.util.stringResource
 
 /** "CREDIT_CARD" -> "Credit card". */
 private fun Account.typeLabel(): String =
@@ -57,18 +59,18 @@ fun ManageAccountsBottomSheet(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Manage accounts") },
+        title = { Text(stringResource(R.string.cd_manage_accounts)) },
         text = {
             if (accounts.isEmpty()) {
                 Text(
-                    "No accounts yet.",
+                    stringResource(R.string.accounts_empty_title),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Column {
                 Text(
-                    "Drag the ≡ grip to reorder",
+                    stringResource(R.string.reorder_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -95,7 +97,7 @@ fun ManageAccountsBottomSheet(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_done)) }
         },
     )
 }
@@ -123,7 +125,7 @@ private fun ManageAccountRow(
                         value = draftName,
                         onValueChange = { draftName = it },
                         singleLine = true,
-                        label = { Text("Nickname") },
+                        label = { Text(stringResource(R.string.accounts_nickname)) },
                         modifier = Modifier.fillMaxWidth(),
                     )
                 } else {
@@ -154,7 +156,7 @@ private fun ManageAccountRow(
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Count in net worth",
+                stringResource(R.string.accounts_count_in_net_worth),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
@@ -166,7 +168,7 @@ private fun ManageAccountRow(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
             ) {
-                TextButton(onClick = { draftName = row.account.name; editing = false }) { Text("Cancel") }
+                TextButton(onClick = { draftName = row.account.name; editing = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
                 TextButton(
                     onClick = {
                         val trimmed = draftName.trim()
@@ -174,7 +176,7 @@ private fun ManageAccountRow(
                         editing = false
                     },
                     enabled = draftName.isNotBlank(),
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.preferences_save)) }
             }
         }
     }

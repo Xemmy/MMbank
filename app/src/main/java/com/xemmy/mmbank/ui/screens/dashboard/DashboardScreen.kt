@@ -763,19 +763,27 @@ private fun FinancialHealthCard(
     MMCard(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.dashboard_financial_health), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // A third each, so a long label wraps instead of running into its neighbour; figures stay level.
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm),
+            verticalAlignment = Alignment.Bottom,
+        ) {
             HealthMetricTile(
                 label = stringResource(R.string.home_savings_rate),
+                modifier = Modifier.weight(1f),
                 value = "${metrics.savingsRatePercent.roundToInt()}%",
                 valueColor = if (metrics.savingsRatePercent >= 0) colors.moneyIn else colors.moneyOut,
             )
             HealthMetricTile(
                 label = stringResource(R.string.home_cash_runway),
+                modifier = Modifier.weight(1f),
                 value = metrics.cashRunwayMonths?.let { stringResource(R.string.home_mo, it.roundToInt()) } ?: "—",
                 valueColor = colors.textPrimary,
             )
             HealthMetricTile(
                 label = stringResource(R.string.home_net_cash_flow),
+                modifier = Modifier.weight(1f),
                 value = moneyLabelWhole(metrics.netCashFlow, currency, hidden),
                 valueColor = if (metrics.netCashFlow >= 0) colors.moneyIn else colors.moneyOut,
             )
@@ -795,11 +803,16 @@ private fun FinancialHealthCard(
 }
 
 @Composable
-private fun HealthMetricTile(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color) {
-    Column {
+private fun HealthMetricTile(
+    label: String,
+    value: String,
+    valueColor: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
         Spacer(Modifier.height(MMSpacing.xxs))
-        AmountText(display = value, color = valueColor, style = MaterialTheme.typography.titleMedium)
+        AmountText(display = value, color = valueColor, style = MaterialTheme.typography.titleMedium, fitWidth = true)
     }
 }
 

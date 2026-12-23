@@ -1,10 +1,19 @@
 package com.xemmy.mmbank.ui.screens.rules
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.KeyboardType
+import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.directionLabel
+import com.xemmy.mmbank.ui.util.kindLabel
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.stringResource
-import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -38,19 +47,15 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.model.Account
-import com.xemmy.mmbank.domain.model.CapturedMessage
 import com.xemmy.mmbank.domain.model.ParsedTransaction
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
-import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.RuleCompiler
-import com.xemmy.mmbank.domain.parser.TransactionParser
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
-import com.xemmy.mmbank.ui.theme.LedgerColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -62,21 +67,19 @@ class RuleEditorViewModel(
     private val ruleId: Long = savedStateHandle["ruleId"] ?: -1L
     val isEditing: Boolean get() = ruleId > 0
 
-    var name by mutableStateOf("")
-    var pattern by mutableStateOf("")
-    var senderPattern by mutableStateOf("")
-    var direction by mutableStateOf(TransactionDirection.DEBIT)
-    var defaultCurrency by mutableStateOf("")
-    var priorityText by mutableStateOf("100")
-    var sampleText by mutableStateOf("")
-    /** Account matched transactions are pinned to; null = detect from the message. */
-    var assignAccountId by mutableStateOf<Long?>(null)
-    /** Kind matched transactions get; null = classify automatically. */
-    var assignKind by mutableStateOf<TransactionKind?>(null)
+    var draft by mutableStateOf(RuleDraft())
     var accounts by mutableStateOf<List<Account>>(emptyList())
         private set
     var loaded by mutableStateOf(false)
         private set
+
+    /** True from the tap on Save or Delete until it is done, so a second tap can't write twice. */
+    var busy by mutableStateOf(false)
+        private set
+
+    /** The draft as opened; anything different is an unsaved change. */
+    private var opened by mutableStateOf(RuleDraft())
+    val hasUnsavedChanges: Boolean get() = loaded && draft != opened
 
     /** The stored rule being edited; Save copies onto it so fields the editor doesn't show (enabled, createdAt...) survive. */
     private var original: ParsingRule? = null
@@ -89,15 +92,8 @@ class RuleEditorViewModel(
             if (isEditing) {
                 container.parsingRuleRepository.getById(ruleId)?.let { rule ->
                     original = rule
-                    name = rule.name
-                    pattern = rule.pattern
-                    senderPattern = rule.senderPattern.orEmpty()
-                    direction = rule.direction
-                    defaultCurrency = rule.defaultCurrency.orEmpty()
-                    priorityText = rule.priority.toString()
-                    sampleText = rule.sampleText.orEmpty()
-                    assignAccountId = rule.assignAccountId
-                    assignKind = rule.assignKind
+                    draft = RuleDraft.of(rule)
+                    opened = draft
                 }
             }
             loaded = true
@@ -105,46 +101,15 @@ class RuleEditorViewModel(
     }
 
     val assignedAccountName: String?
-        get() = accounts.firstOrNull { it.id == assignAccountId }?.name
-
-    val patternError: String? get() = RuleCompiler.validate(pattern)
-    val senderError: String? get() = RuleCompiler.validateSender(senderPattern)
+        get() = accounts.firstOrNull { it.id == draft.assignAccountId }?.name
 
     /** Runs the current pattern against the sample text exactly as the live pipeline would. */
-    fun testAgainstSample(): ParsedTransaction? {
-        val rule = buildRule() ?: return null
-        val compiled = RuleCompiler.compile(rule) ?: return null
-        return TransactionParser(listOf(compiled), container.preferences.defaultCurrency).parse(
-            CapturedMessage(
-                source = TransactionSource.MANUAL,
-                sender = null,
-                title = null,
-                body = sampleText,
-                timestampMillis = System.currentTimeMillis(),
-            )
-        )
-    }
-
-    private fun buildRule(): ParsingRule? {
-        if (name.isBlank() || patternError != null || senderError != null) return null
-        return RuleEditorMerge.apply(
-            original = original,
-            id = if (isEditing) ruleId else 0,
-            name = name.trim(),
-            pattern = pattern,
-            senderPattern = senderPattern.trim().takeIf { it.isNotEmpty() },
-            direction = direction,
-            defaultCurrency = defaultCurrency.trim().uppercase().takeIf { it.isNotEmpty() },
-            priority = AmountInput.wholeNumber(priorityText) ?: 100,
-            sampleText = sampleText.takeIf { it.isNotBlank() },
-            assignAccountId = assignAccountId,
-            assignKind = assignKind,
-        )
-    }
+    fun testAgainstSample(draft: RuleDraft): ParsedTransaction? =
+        runCatching { draft.preview(container.preferences.defaultCurrency, System.currentTimeMillis()) }.getOrNull()
 
     fun save(onDone: () -> Unit) {
-        val rule = buildRule() ?: return
-        viewModelScope.launch {
+        val rule = draft.toRule(original, id = if (isEditing) ruleId else 0) ?: return
+        write("save", onDone) {
             container.parsingRuleRepository.save(rule)
             // Pin the account onto the transactions this rule already captured
             // but left unassigned (e.g. Tabby messages carry no card number),
@@ -153,15 +118,24 @@ class RuleEditorViewModel(
                 runCatching { container.transactionRepository.assignAccountForRule(rule.name, accountId) }
                     .onFailure { container.recordError("RuleEditor.backfillAssign", it) }
             }
-            onDone()
         }
     }
 
     fun delete(onDone: () -> Unit) {
         if (!isEditing) return onDone()
+        write("delete", onDone) { container.parsingRuleRepository.delete(ruleId) }
+    }
+
+    private fun write(what: String, onDone: () -> Unit, block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
         viewModelScope.launch {
-            container.parsingRuleRepository.delete(ruleId)
-            onDone()
+            runCatching { block() }
+                .onSuccess { onDone() }
+                .onFailure {
+                    busy = false
+                    container.recordError("RuleEditor.$what", it)
+                }
         }
     }
 }
@@ -173,10 +147,19 @@ fun RuleEditorScreen(
 ) {
     val hidden = LocalHideBalances.current
     val mono = TextStyle(fontFamily = FontFamily.Monospace)
+    val say = rememberSay()
+    val draft = viewModel.draft
+    var askDiscard by rememberSaveable { mutableStateOf(false) }
+    var askDelete by rememberSaveable { mutableStateOf(false) }
+
+    fun close() {
+        if (viewModel.hasUnsavedChanges && !viewModel.busy) askDiscard = true else onDone()
+    }
+    BackHandler { close() }
 
     MMScaffold(
         title = stringResource(if (viewModel.isEditing) R.string.rule_editor_edit_rule else R.string.rule_editor_new_rule),
-        onBack = onDone,
+        onBack = ::close,
     ) { padding ->
     if (!viewModel.loaded) return@MMScaffold
     Column(
@@ -188,48 +171,55 @@ fun RuleEditorScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         OutlinedTextField(
-            value = viewModel.name,
-            onValueChange = { viewModel.name = it },
+            value = draft.name,
+            onValueChange = { viewModel.draft = draft.copy(name = it) },
             label = { Text(stringResource(R.string.rule_editor_rule_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
+        val patternError = RuleCompiler.validate(draft.pattern, say)?.takeIf { draft.pattern.isNotBlank() }
         OutlinedTextField(
-            value = viewModel.pattern,
-            onValueChange = { viewModel.pattern = it },
-            label = { Text(stringResource(R.string.rule_editor_regex_pattern_must_contain_amount)) },
+            value = draft.pattern,
+            onValueChange = { viewModel.draft = draft.copy(pattern = it) },
+            label = { Text(stringResource(R.string.rule_editor_pattern)) },
             textStyle = mono,
             minLines = 3,
-            isError = viewModel.pattern.isNotBlank() && viewModel.patternError != null,
+            isError = patternError != null,
             supportingText = {
-                val error = viewModel.patternError
-                if (viewModel.pattern.isNotBlank() && error != null) {
-                    Text(error, color = MaterialTheme.colorScheme.error)
+                if (patternError != null) {
+                    Text(patternError, color = MaterialTheme.colorScheme.error)
                 } else {
-                    Text(stringResource(R.string.rule_editor_optional_groups_currency_and_merchant))
+                    Text(stringResource(R.string.rule_editor_pattern_hint))
                 }
             },
             modifier = Modifier.fillMaxWidth(),
         )
 
+        val senderError = RuleCompiler.validateSender(draft.senderPattern, say)
         OutlinedTextField(
-            value = viewModel.senderPattern,
-            onValueChange = { viewModel.senderPattern = it },
-            label = { Text(stringResource(R.string.rule_editor_sender_filter_regex_optional_sms)) },
+            value = draft.senderPattern,
+            onValueChange = { viewModel.draft = draft.copy(senderPattern = it) },
+            label = { Text(stringResource(R.string.rule_editor_sender)) },
             textStyle = mono,
             singleLine = true,
-            isError = viewModel.senderError != null,
-            supportingText = viewModel.senderError?.let { e -> { Text(e, color = MaterialTheme.colorScheme.error) } },
+            isError = senderError != null,
+            supportingText = {
+                if (senderError != null) {
+                    Text(senderError, color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text(stringResource(R.string.rule_editor_sender_hint))
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TransactionDirection.entries.forEach { entry ->
                 MMFilterChip(
-                    label = entry.name,
-                    selected = viewModel.direction == entry,
-                    onClick = { viewModel.direction = entry },
+                    label = directionLabel(entry),
+                    selected = draft.direction == entry,
+                    onClick = { viewModel.draft = draft.withDirection(entry) },
                 )
             }
         }
@@ -240,14 +230,17 @@ fun RuleEditorScreen(
         var accountMenuOpen by remember { mutableStateOf(false) }
         Box {
             MMOutlinedButton(onClick = { accountMenuOpen = true }) {
-                Text("Assign matches to: " + (viewModel.assignedAccountName ?: "detect from message"))
+                Text(
+                    viewModel.assignedAccountName?.let { stringResource(R.string.rule_editor_files_under, it) }
+                        ?: stringResource(R.string.rule_editor_files_under_auto),
+                )
             }
             DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.rule_editor_detect_from_message_default)) },
                     onClick = {
                         accountMenuOpen = false
-                        viewModel.assignAccountId = null
+                        viewModel.draft = draft.copy(assignAccountId = null)
                     },
                 )
                 viewModel.accounts.forEach { account ->
@@ -255,7 +248,7 @@ fun RuleEditorScreen(
                         text = { Text(account.name) },
                         onClick = {
                             accountMenuOpen = false
-                            viewModel.assignAccountId = account.id
+                            viewModel.draft = draft.copy(assignAccountId = account.id)
                         },
                     )
                 }
@@ -268,24 +261,27 @@ fun RuleEditorScreen(
         var kindMenuOpen by remember { mutableStateOf(false) }
         Box {
             MMOutlinedButton(onClick = { kindMenuOpen = true }) {
-                Text("Matches are: " + (viewModel.assignKind?.label ?: "detect automatically"))
+                Text(
+                    draft.assignKind?.let { stringResource(R.string.rule_editor_recorded_as, kindLabel(it)) }
+                        ?: stringResource(R.string.rule_editor_recorded_as_auto),
+                )
             }
             DropdownMenu(expanded = kindMenuOpen, onDismissRequest = { kindMenuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.rule_editor_detect_automatically_default)) },
                     onClick = {
                         kindMenuOpen = false
-                        viewModel.assignKind = null
+                        viewModel.draft = draft.copy(assignKind = null)
                     },
                 )
                 TransactionKind.entries
-                    .filter { it.fixedDirection == null || it.fixedDirection == viewModel.direction }
+                    .filter { it.fixedDirection == null || it.fixedDirection == draft.direction }
                     .forEach { kind ->
                         DropdownMenuItem(
-                            text = { Text(kind.label) },
+                            text = { Text(kindLabel(kind)) },
                             onClick = {
                                 kindMenuOpen = false
-                                viewModel.assignKind = kind
+                                viewModel.draft = draft.copy(assignKind = kind)
                             },
                         )
                     }
@@ -294,49 +290,57 @@ fun RuleEditorScreen(
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
-                value = viewModel.defaultCurrency,
-                onValueChange = { viewModel.defaultCurrency = it.uppercase().take(3) },
+                value = draft.defaultCurrency,
+                onValueChange = { viewModel.draft = draft.copy(defaultCurrency = it.uppercase().take(3)) },
                 label = { Text(stringResource(R.string.rule_editor_fallback_currency)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
             OutlinedTextField(
-                value = viewModel.priorityText,
-                onValueChange = { viewModel.priorityText = it },
+                value = draft.priorityText,
+                onValueChange = { viewModel.draft = draft.copy(priorityText = Digits.only(it).take(4)) },
                 label = { Text(stringResource(R.string.rule_editor_priority)) },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
         }
 
         Text(stringResource(R.string.rule_editor_rule_tester), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
         OutlinedTextField(
-            value = viewModel.sampleText,
-            onValueChange = { viewModel.sampleText = it },
+            value = draft.sampleText,
+            onValueChange = { viewModel.draft = draft.copy(sampleText = it) },
             label = { Text(stringResource(R.string.rule_editor_paste_a_real_bank_message)) },
             minLines = 3,
             modifier = Modifier.fillMaxWidth(),
         )
 
         // Live preview: recompiled on every keystroke, same code path as the services.
-        val result = remember(
-            viewModel.pattern, viewModel.sampleText, viewModel.direction,
-            viewModel.defaultCurrency, viewModel.name,
-        ) {
-            if (viewModel.sampleText.isBlank()) null else runCatching { viewModel.testAgainstSample() }.getOrNull()
-        }
+        val result = remember(draft) { viewModel.testAgainstSample(draft) }
 
-        if (viewModel.sampleText.isNotBlank()) {
-            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (draft.sampleText.isNotBlank()) {
+            MMCard(Modifier.fillMaxWidth()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (result == null) {
                         Text(stringResource(R.string.rule_editor_no_match), color = MaterialTheme.colorScheme.error)
                     } else {
-                        Text(stringResource(R.string.rule_editor_match), color = LedgerColors.credit, style = MaterialTheme.typography.titleSmall)
-                        Text("Amount: ${moneyLabel(result.amount, result.currencyCode, hidden)}")
-                        Text(stringResource(R.string.rule_editor_screen_direction, result.direction.name))
-                        Text("Merchant: ${result.merchant ?: "—"}")
-                        Text("Account: ${viewModel.assignedAccountName ?: "detected from message"}")
+                        Text(stringResource(R.string.rule_editor_match), color = MMTheme.colors.moneyIn, style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.rule_editor_result_amount, moneyLabel(result.amount, result.currencyCode, hidden)))
+                        Text(stringResource(R.string.rule_editor_screen_direction, directionLabel(result.direction)))
+                        Text(stringResource(R.string.rule_editor_result_merchant, result.merchant ?: "—"))
+                        Text(
+                            stringResource(
+                                R.string.rule_editor_result_account,
+                                viewModel.assignedAccountName ?: stringResource(R.string.rule_editor_result_account_auto),
+                            ),
+                        )
+                    }
+                    if (draft.senderPattern.isNotBlank()) {
+                        Text(
+                            stringResource(R.string.rule_editor_sender_not_tested),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }
@@ -345,18 +349,38 @@ fun RuleEditorScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Button(
                 onClick = { viewModel.save(onDone) },
-                enabled = viewModel.name.isNotBlank() && viewModel.patternError == null && viewModel.senderError == null,
+                enabled = draft.canSave && !viewModel.busy,
                 modifier = Modifier.weight(1f),
             ) { Text(stringResource(R.string.rule_editor_save_rule)) }
             if (viewModel.isEditing) {
                 MMOutlinedButton(
-                    onClick = { viewModel.delete(onDone) },
+                    onClick = { askDelete = true },
+                    enabled = !viewModel.busy,
                     modifier = Modifier.weight(1f),
                 ) { Text(stringResource(R.string.bills_delete)) }
             } else {
-                MMOutlinedButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
+                MMOutlinedButton(onClick = ::close, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.backup_diagnostics_cancel)) }
             }
         }
     }
+    }
+
+    if (askDiscard) {
+        AlertDialog(
+            onDismissRequest = { askDiscard = false },
+            title = { Text(stringResource(R.string.transaction_editor_discard_changes)) },
+            text = { Text(stringResource(R.string.transaction_editor_what_you_entered_here_has)) },
+            confirmButton = { TextButton(onClick = { askDiscard = false; onDone() }) { Text(stringResource(R.string.transaction_editor_discard)) } },
+            dismissButton = { TextButton(onClick = { askDiscard = false }) { Text(stringResource(R.string.transaction_editor_keep_editing)) } },
+        )
+    }
+    if (askDelete) {
+        AlertDialog(
+            onDismissRequest = { askDelete = false },
+            title = { Text(stringResource(R.string.rule_editor_delete_question)) },
+            text = { Text(stringResource(R.string.rule_editor_delete_body)) },
+            confirmButton = { TextButton(onClick = { askDelete = false; viewModel.delete(onDone) }) { Text(stringResource(R.string.bills_delete)) } },
+            dismissButton = { TextButton(onClick = { askDelete = false }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        )
     }
 }

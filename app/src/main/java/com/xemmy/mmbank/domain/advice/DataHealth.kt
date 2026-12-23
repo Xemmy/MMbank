@@ -146,7 +146,7 @@ object DataHealthText {
 
     fun level(level: Confidence): String = when (level) {
         Confidence.HIGH -> "Your data looks solid"
-        Confidence.MEDIUM -> "Mostly reliable, a few things to fix"
+        Confidence.MEDIUM -> "A few things to fix"
         Confidence.LOW -> "Too thin for confident advice yet"
     }
 

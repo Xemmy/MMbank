@@ -14,16 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -31,9 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import com.xemmy.mmbank.domain.model.CategoryFlow
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -57,17 +48,18 @@ import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryEditorDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.theme.MMSpacing
-import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -86,10 +78,6 @@ data class CategoriesUiState(
     /** Month-to-date spend in currencies with no forex rate -- left out of every cap, so say so. */
     val uncountedByCurrency: Map<String, BigDecimal> = emptyMap(),
 ) {
-    /** One line for the "not counted" notice, or null when every currency was converted; amounts masked while [hidden]. */
-    fun uncountedNotice(hidden: Boolean): String? =
-        CategoryBudgetCalculator.uncountedNotice(uncountedByCurrency, mask = if (hidden) AMOUNT_MASK else null)
-
     /** Transactions filed directly on [categoryId] -- the rows a delete would actually move. */
     fun directCount(categoryId: Long): Int = transactionCounts[categoryId] ?: 0
 
@@ -283,6 +271,8 @@ fun CategoriesTabContent(
     // The order as shown, so a move up/down acts on what the user sees.
     val shownIds = remember(tree) { tree.map { it.category.id } }
     val allIds = remember(state.categories) { state.categories.map { it.id } }
+    val uncounted = uncountedNotice(state.uncountedByCurrency, hidden, rememberSay())
+    val sideLabel = stringResource(if (showIncome) R.string.categories_move_to_expenses else R.string.categories_move_to_income)
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -291,18 +281,18 @@ fun CategoriesTabContent(
     ) {
         item(key = "flow_tabs") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = "Expenses", selected = !showIncome, onClick = { showIncome = false })
-                com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = "Income", selected = showIncome, onClick = { showIncome = true })
+                com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = stringResource(R.string.group_detail_expenses), selected = !showIncome, onClick = { showIncome = false })
+                com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = stringResource(R.string.insights_income), selected = showIncome, onClick = { showIncome = true })
             }
         }
         item(key = "reorder_hint") {
             Text(
-                "Drag the ≡ grip to reorder",
+                stringResource(R.string.categories_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MMTheme.colors.textSecondary,
             )
         }
-        state.uncountedNotice(hidden)?.let { notice ->
+        uncounted?.let { notice ->
             item(key = "uncounted_notice") {
                 Text(
                     notice,
@@ -314,8 +304,7 @@ fun CategoriesTabContent(
         if (state.categories.isEmpty()) {
             item {
                 Text(
-                    "No categories yet. Tap + to add one, or set a monthly cap on one " +
-                        "and you'll be alerted at 80% and again if you pass it.",
+                    stringResource(R.string.categories_empty, "80%"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -338,7 +327,7 @@ fun CategoriesTabContent(
                     onSwitchSide = {
                         viewModel.setFlow(node.category.id, if (showIncome) CategoryFlow.EXPENSE else CategoryFlow.INCOME)
                     },
-                    sideLabel = if (showIncome) "Move to Expenses" else "Move to Income",
+                    sideLabel = sideLabel,
                 )
             }
             val childIds = node.children.map { it.id }
@@ -379,7 +368,7 @@ fun CategoriesTabContent(
                 // The list can be long, so it scrolls inside the dialog instead of running off screen.
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        "Its transactions, merchant rules and sub-categories move to the one you pick, then “${from.name}” is deleted.",
+                        stringResource(R.string.categories_merge_about, from.name),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     state.categories.filter { it.id != from.id }.forEach { target ->
@@ -489,7 +478,7 @@ private fun CategoryReassignDialog(
                 ) {
                     item {
                         ReassignOptionRow(
-                            label = "Leave uncategorized",
+                            label = stringResource(R.string.categories_leave_uncategorized),
                             selected = selected == null,
                             onClick = { selected = null },
                         )
@@ -551,7 +540,7 @@ fun CategoryBudgetSummaryCard(
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Category budgets",
+                    stringResource(R.string.channel_category_budgets_name),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MMTheme.colors.textPrimary,
@@ -560,7 +549,7 @@ fun CategoryBudgetSummaryCard(
                 TextButton(onClick = onOpenBudgets) { Text(stringResource(R.string.categories_manage)) }
             }
             state.statuses.take(3).forEach { status ->
-                val text = categoryBudgetText(status, state.currency, hidden)
+                val text = categoryBudgetText(status, state.currency, hidden, rememberSay())
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -630,7 +619,7 @@ private fun CategoryRow(
     sideLabel: String = "",
 ) {
     var lifted by remember { mutableStateOf(false) }
-    MMCard(modifier.fillMaxWidth().then(Modifier.liftWhileDragging(lifted))) {
+    MMCard(modifier.fillMaxWidth().then(Modifier.liftWhileDragging(lifted)), onClick = onEdit) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onMoveUp != null && onMoveDown != null) {
@@ -647,26 +636,22 @@ private fun CategoryRow(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MMTheme.colors.textPrimary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                RowActions(onEdit = onEdit, onDelete = onDelete)
-                if (onMerge != null) {
-                    var menuOpen by remember { mutableStateOf(false) }
-                    androidx.compose.foundation.layout.Box {
-                        IconButton(onClick = { menuOpen = true }) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_actions), modifier = Modifier.size(18.dp))
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            onMerge?.let { DropdownMenuItem(text = { Text(stringResource(R.string.labels_merge_into)) }, onClick = { menuOpen = false; it() }) }
-                            onSwitchSide?.let { DropdownMenuItem(text = { Text(sideLabel) }, onClick = { menuOpen = false; it() }) }
-                        }
-                    }
-                }
+                MMMoreMenu(
+                    of = category.name,
+                    actions = listOfNotNull(
+                        stringResource(R.string.subscription_manual_ui_edit) to onEdit,
+                        onMerge?.let { stringResource(R.string.labels_merge_into) to it },
+                        onSwitchSide?.let { sideLabel to it },
+                        stringResource(R.string.bills_delete) to onDelete,
+                    ),
+                )
             }
             if (status != null) {
-                val text = categoryBudgetText(status, currency, hidden)
+                val text = categoryBudgetText(status, currency, hidden, rememberSay())
                 val labelStyle = MaterialTheme.typography.labelSmall
                 Spacer(Modifier.height(8.dp))
                 MMProgressBar(
@@ -676,7 +661,7 @@ private fun CategoryRow(
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    "${text.spent} of ${text.cap} · ${text.status}",
+                    joinText(listOf(stringResource(R.string.categories_spent_of_cap, text.spent, text.cap), text.status)),
                     style = labelStyle,
                     color = amountColor(text.state),
                 )
@@ -685,25 +670,5 @@ private fun CategoryRow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RowActions(onEdit: () -> Unit, onDelete: () -> Unit) {
-    IconButton(onClick = onEdit) {
-        Icon(
-            Icons.Filled.Edit,
-            contentDescription = stringResource(R.string.cd_edit_category),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
-    }
-    IconButton(onClick = onDelete) {
-        Icon(
-            Icons.Filled.Delete,
-            contentDescription = stringResource(R.string.cd_delete_category),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(18.dp),
-        )
     }
 }

@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Row
 import com.xemmy.mmbank.ui.navigation.NavChrome
 import com.xemmy.mmbank.ui.screens.search.SearchScreen
@@ -76,6 +77,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -263,8 +265,8 @@ class MainActivity : FragmentActivity() {
                         LockScreen(
                             authenticate = {
                                 biometricAuth.promptAuth(
-                                    title = "Unlock MMbank",
-                                    subtitle = "Confirm it's you to open your ledger",
+                                    title = container.say("lock_prompt_title", "Unlock MMbank"),
+                                    subtitle = container.say("lock_prompt_subtitle", "Confirm it's you to open your ledger"),
                                 )
                             },
                             onUnlocked = { container.appLock.onUnlocked() },
@@ -330,20 +332,29 @@ private fun AppTab.labelRes(): Int = when (this) {
     AppTab.ACCOUNTS -> R.string.tab_accounts
 }
 
-/** A tab's name. A narrow phone with large text shrinks it a little instead of cutting it off ("Accoun"). */
+/**
+ * A tab's name. Large text grows it only a little ([TAB_LABEL_MAX_SCALE]): five names share the
+ * width, and all five keep one size. A very narrow phone shrinks it instead of cutting it off.
+ */
 @Composable
 private fun TabLabel(label: String) {
     val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = TextUnit.Unspecified)
-    Text(
-        label,
-        style = style,
-        maxLines = 1,
-        softWrap = false,
-        autoSize = TextAutoSize.StepBased(minFontSize = TAB_LABEL_MIN_SIZE, maxFontSize = style.fontSize),
-    )
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(TAB_LABEL_MAX_SCALE)),
+    ) {
+        Text(
+            label,
+            style = style,
+            maxLines = 1,
+            softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = TAB_LABEL_MIN_SIZE, maxFontSize = style.fontSize),
+        )
+    }
 }
 
-private val TAB_LABEL_MIN_SIZE = 9.sp
+private val TAB_LABEL_MIN_SIZE = 8.sp
+private const val TAB_LABEL_MAX_SCALE = 1.15f
 
 // Five destinations, Material 3's sweet spot. Route ownership (which tab stays
 // highlighted for child screens) lives in ui/navigation/AppNavigation.kt.
@@ -512,8 +523,7 @@ fun MMbankApp(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 ) {
                     Text(
-                        "The app crashed last time it opened, so Home was skipped this launch. " +
-                            "Check Diagnostics below and share the log so this can be fixed for good.",
+                        stringResource(R.string.crash_card),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.padding(12.dp),

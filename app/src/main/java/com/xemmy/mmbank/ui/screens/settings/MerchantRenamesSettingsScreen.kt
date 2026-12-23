@@ -52,14 +52,13 @@ fun MerchantRenamesSettingsScreen(
     val aliases by viewModel.aliases.collectAsStateWithLifecycle()
     SettingsSubpage(SettingsEntry.MERCHANT_RENAMES, onBack = onBack) {
         Text(
-            "When a new message arrives from one of these names, it is filed under the name you chose. " +
-                "Deleting a rule does not change transactions already renamed.",
+            stringResource(R.string.renames_about),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (aliases.isEmpty()) {
             Text(
-                "No renames yet. Use Rename merchant on a subscription's charges and tick \"Also rename future messages\".",
+                stringResource(R.string.renames_empty),
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -69,7 +68,7 @@ fun MerchantRenamesSettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text(alias.toName, style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "from \"${alias.fromKey}\"",
+                            stringResource(R.string.renames_from, alias.fromKey),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

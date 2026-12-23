@@ -35,9 +35,13 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.auth.AppPinGate
 import com.xemmy.mmbank.domain.auth.PinCheck
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.launch
 
 /**
@@ -100,6 +104,7 @@ fun LockScreen(
     /** Checks an app PIN, applying the attempt limiter. */
     checkPin: suspend (String) -> PinCheck = { PinCheck.Wrong(0L) },
 ) {
+    val say = rememberSay()
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     var prompting by remember { mutableStateOf(false) }
@@ -119,11 +124,11 @@ fun LockScreen(
                         onUnlocked()
                     }
                     is PinCheck.Wrong -> pinMessage = if (result.lockedForMillis > 0L) {
-                        "Wrong PIN. ${AppPinGate.waitText(result.lockedForMillis)}."
+                        say("lock_wrong_pin_wait", "Wrong PIN. %1\$s.", waitText(result.lockedForMillis, say))
                     } else {
-                        "Wrong PIN"
+                        say("lock_wrong_pin", "Wrong PIN")
                     }
-                    is PinCheck.LockedOut -> pinMessage = AppPinGate.waitText(result.remainingMillis) + "."
+                    is PinCheck.LockedOut -> pinMessage = waitText(result.remainingMillis, say)
                 }
             } finally {
                 pinBusy = false
@@ -169,14 +174,14 @@ fun LockScreen(
             tint = MMTheme.colors.textTertiary,
         )
         Text(
-            "MMbank is locked",
+            stringResource(R.string.lock_title),
             style = MaterialTheme.typography.titleLarge,
             color = MMTheme.colors.textPrimary,
             modifier = Modifier.padding(top = 16.dp, bottom = 4.dp),
         )
         if (usePin) {
             PinPad(
-                title = "Enter your app PIN",
+                title = stringResource(R.string.lock_enter_pin),
                 message = pinMessage,
                 messageIsError = pinMessage != null,
                 enabled = !pinBusy,
@@ -185,12 +190,12 @@ fun LockScreen(
             )
             if (biometricAvailable) {
                 TextButton(onClick = { usePin = false; tryUnlock() }) {
-                    Text("Use fingerprint, face or device PIN")
+                    Text(stringResource(R.string.lock_use_device))
                 }
             }
         } else {
             Text(
-                "Unlock with your fingerprint, face, or device PIN.",
+                stringResource(R.string.lock_unlock_with),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MMTheme.colors.textTertiary,
                 modifier = Modifier.padding(bottom = 24.dp),
@@ -203,11 +208,23 @@ fun LockScreen(
                     contentColor = MMTheme.colors.canvas,
                 ),
             ) {
-                Text("Unlock")
+                Text(stringResource(R.string.lock_unlock))
             }
             if (pinAvailable) {
-                TextButton(onClick = { usePin = true }) { Text("Use app PIN") }
+                TextButton(onClick = { usePin = true }) { Text(stringResource(R.string.lock_use_app_pin)) }
             }
         }
     }
 }
+
+/** How long until another PIN can be tried: "Try again in 30 s". */
+internal fun waitText(millis: Long, say: Say = Say.English): String {
+    val seconds = AppPinGate.secondsLeft(millis)
+    return if (seconds >= SECONDS_IN_MINUTE) {
+        say("lock_wait_minutes", "Try again in %1\$s min", ((seconds + SECONDS_IN_MINUTE - 1) / SECONDS_IN_MINUTE).toString())
+    } else {
+        say("lock_wait_seconds", "Try again in %1\$s s", seconds.toString())
+    }
+}
+
+private const val SECONDS_IN_MINUTE = 60L

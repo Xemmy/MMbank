@@ -58,10 +58,10 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
 
     SettingsSubpage(SettingsEntry.CAPTURE, onBack = onBack) {
         PermissionCard(
-            title = "Notification access",
+            title = stringResource(R.string.capture_notifications),
             granted = notificationAccessGranted,
-            description = "Required to read bank app push notifications.",
-            buttonLabel = "Open notification access settings",
+            description = stringResource(R.string.capture_notifications_about),
+            buttonLabel = stringResource(R.string.capture_open_settings),
             onClick = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
         )
 
@@ -69,17 +69,11 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
             MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "⚠️ Sideload trap: toggle greyed out?",
+                        stringResource(R.string.capture_greyed_out),
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
+                                            )
                     Text(
-                        "Modern Android blocks notification access for sideloaded apps behind " +
-                            "a \"Restricted setting\" barrier. To unlock it:\n" +
-                            "1. Open Settings > Apps > MMbank\n" +
-                            "2. Tap the three dots (⋮) in the top-right corner\n" +
-                            "3. Choose \"Allow restricted settings\" and authenticate\n" +
-                            "4. Return here and enable notification access",
+                        stringResource(R.string.capture_greyed_out_steps),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     MMOutlinedButton(onClick = {
@@ -95,20 +89,18 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
         }
 
         PermissionCard(
-            title = "SMS capture",
+            title = stringResource(R.string.capture_sms),
             granted = smsGranted,
-            description = "Required to parse bank SMS messages.",
-            buttonLabel = "Grant SMS permission",
+            description = stringResource(R.string.capture_sms_about),
+            buttonLabel = stringResource(R.string.capture_sms_allow),
             onClick = { smsPermissionLauncher.launch(Manifest.permission.RECEIVE_SMS) },
         )
 
         PermissionCard(
-            title = "Battery optimization exemption",
+            title = stringResource(R.string.capture_battery),
             granted = batteryExempt,
-            description = "Some phones kill notification access in the background to save power, " +
-                "which silently stops transaction capture. MMbank does no background polling, " +
-                "so exempting it keeps capture alive at negligible battery cost.",
-            buttonLabel = "Exempt from battery optimization",
+            description = stringResource(R.string.capture_battery_about),
+            buttonLabel = stringResource(R.string.capture_battery_allow),
             onClick = {
                 runCatching {
                     context.startActivity(

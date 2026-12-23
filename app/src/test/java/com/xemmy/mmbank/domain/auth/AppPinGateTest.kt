@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.auth
 
+import com.xemmy.mmbank.ui.auth.waitText
 import com.xemmy.mmbank.domain.auth.PinAttemptLimiter.State
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,10 +55,10 @@ class AppPinGateTest {
 
     @Test
     fun `wait text`() {
-        assertEquals("Try again in 30 s", AppPinGate.waitText(30_000))
-        assertEquals("Try again in 1 s", AppPinGate.waitText(200))
-        assertEquals("Try again in 2 min", AppPinGate.waitText(120_000))
-        assertEquals("Try again in 2 min", AppPinGate.waitText(61_000))
+        assertEquals("Try again in 30 s", waitText(30_000))
+        assertEquals("Try again in 1 s", waitText(200))
+        assertEquals("Try again in 2 min", waitText(120_000))
+        assertEquals("Try again in 2 min", waitText(61_000))
     }
 
     @Test

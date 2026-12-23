@@ -76,9 +76,7 @@ fun ImportMessagesSettingsScreen(
 @Composable
 private fun ImportTab(viewModel: ImportMessagesViewModel) {
     Text(
-        "Paste bank messages — one per line, or separated by blank lines. Each is parsed with " +
-            "your usual rules, dated from the date printed inside it, and skipped if it's already " +
-            "in your ledger.",
+        stringResource(R.string.import_paste_about),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -126,14 +124,13 @@ private fun ImportSummaryCard(summary: ImportPastedMessagesUseCase.Summary) {
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(stringResource(R.string.import_messages_last_import), style = MaterialTheme.typography.titleSmall)
-            SummaryLine("Imported", summary.imported)
-            SummaryLine("Already in your ledger", summary.skippedDuplicates)
-            SummaryLine("Skipped by the ignore list", summary.ignored)
-            SummaryLine("Not recognised as transactions", summary.unparsed)
+            SummaryLine(stringResource(R.string.import_result_imported), summary.imported)
+            SummaryLine(stringResource(R.string.import_result_duplicates), summary.skippedDuplicates)
+            SummaryLine(stringResource(R.string.import_result_ignored), summary.ignored)
+            SummaryLine(stringResource(R.string.import_result_unread), summary.unparsed)
             if (summary.unparsed > 0) {
                 Text(
-                    "The text is still in the box so you don't lose it. A parsing rule for that " +
-                        "format would let these through next time.",
+                    stringResource(R.string.import_unread_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -156,8 +153,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
     val ignored by viewModel.ignored.collectAsStateWithLifecycle()
 
     Text(
-        "Paste a message you never want captured — a promo, an OTP, a marketing blast. Messages " +
-            "shaped like it are skipped from then on, whatever numbers they carry.",
+        stringResource(R.string.import_ignore_about),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -178,7 +174,7 @@ private fun IgnoredTab(viewModel: ImportMessagesViewModel) {
 
     if (ignored.isEmpty()) {
         Text(
-            "Nothing is being ignored yet.",
+            stringResource(R.string.import_ignore_empty),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -218,7 +214,7 @@ private fun KeywordsSection(viewModel: ImportMessagesViewModel) {
     val keywords by viewModel.keywords.collectAsStateWithLifecycle()
 
     Text(
-        "Or skip any message that contains a word or phrase.",
+        stringResource(R.string.import_keyword_about),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

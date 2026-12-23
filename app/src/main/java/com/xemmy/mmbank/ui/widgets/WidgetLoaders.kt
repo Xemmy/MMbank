@@ -3,8 +3,9 @@ package com.xemmy.mmbank.ui.widgets
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
+import androidx.annotation.StringRes
 import androidx.glance.appwidget.updateAll
-import com.xemmy.mmbank.MMBankApp
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.budget.BudgetListBuilder
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
@@ -106,11 +107,11 @@ object WidgetRefresher {
     }
 
     /** The widgets the user can pin, in the order Settings lists them. */
-    enum class Pinnable(val title: String, val receiver: Class<*>) {
-        DAILY("Daily budget", DailyBudgetWidgetReceiver::class.java),
-        BALANCE("Net worth", BalanceWidgetReceiver::class.java),
-        SPENDING("Spent this month", SpendingWidgetReceiver::class.java),
-        BUDGETS("Budgets", BudgetsWidgetReceiver::class.java),
+    enum class Pinnable(@StringRes val titleRes: Int, val receiver: Class<*>) {
+        DAILY(R.string.widget_title_daily, DailyBudgetWidgetReceiver::class.java),
+        BALANCE(R.string.widget_title_net_worth, BalanceWidgetReceiver::class.java),
+        SPENDING(R.string.widget_title_spent_month, SpendingWidgetReceiver::class.java),
+        BUDGETS(R.string.widget_title_budgets, BudgetsWidgetReceiver::class.java),
     }
 
     /** Asks the launcher to pin [widget]; false when the launcher cannot (the user adds it by hand). */

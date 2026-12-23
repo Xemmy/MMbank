@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.adviceWording
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,12 +41,15 @@ import com.xemmy.mmbank.domain.advice.Confidence
 import com.xemmy.mmbank.domain.advice.DataConfidence
 import com.xemmy.mmbank.domain.advice.HealthCheck
 import com.xemmy.mmbank.domain.advice.HealthLevel
+import com.xemmy.mmbank.domain.advice.IndicatorId
+import com.xemmy.mmbank.domain.advice.Pillar
 import com.xemmy.mmbank.domain.advice.RenderedAdvice
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.Banner
 import com.xemmy.mmbank.ui.designsystem.EmptyState
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.MMTextAction
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.navigation.Routes
@@ -101,15 +107,16 @@ fun AdviceScreen(
                 }
                 state.health?.let { health -> item(key = "health") { HealthCard(health) } }
                 item(key = "data_health") {
-                    TextButton(onClick = { AdviceRoutes.routeFor(AdviceAction.DATA_HEALTH)?.let(onOpen) }) {
-                        Text(stringResource(R.string.advice_check_your_data_health))
-                    }
+                    MMTextAction(
+                        stringResource(R.string.advice_check_your_data_health),
+                        onClick = { AdviceRoutes.routeFor(AdviceAction.DATA_HEALTH)?.let(onOpen) },
+                    )
                 }
                 if (state.advice.isEmpty()) {
                     item(key = "empty") {
                         EmptyState(
-                            title = "Nothing to act on right now",
-                            body = "MMbank looked at your cash, bills, cards and spending and found nothing that needs a step. It checks again whenever your money changes.",
+                            title = stringResource(R.string.coach_nothing_title),
+                            body = stringResource(R.string.coach_nothing_body),
                         )
                     }
                 } else {
@@ -127,8 +134,8 @@ fun AdviceScreen(
                     if (state.profile.isEmpty) {
                         Banner(
                             tone = MMTone.INFO,
-                            title = "Tell us about you",
-                            body = "A few optional answers (is your visa tied to your job, do you support family, does your income vary) make the emergency-fund target fit you. They stay on this phone.",
+                            title = stringResource(R.string.advice_act_profile),
+                            body = stringResource(R.string.coach_profile_body),
                             actions = {
                                 TextButton(onClick = { AdviceRoutes.routeFor(AdviceAction.MONEY_PROFILE)?.let(onOpen) }) {
                                     Text(stringResource(R.string.advice_open_money_profile))
@@ -136,9 +143,10 @@ fun AdviceScreen(
                             },
                         )
                     } else {
-                        TextButton(onClick = { AdviceRoutes.routeFor(AdviceAction.MONEY_PROFILE)?.let(onOpen) }) {
-                            Text(stringResource(R.string.advice_edit_your_money_profile))
-                        }
+                        MMTextAction(
+                            stringResource(R.string.advice_edit_your_money_profile),
+                            onClick = { AdviceRoutes.routeFor(AdviceAction.MONEY_PROFILE)?.let(onOpen) },
+                        )
                     }
                 }
             }
@@ -173,9 +181,10 @@ private fun AdviceCard(
                 TextButton(onClick = onSnooze) { Text(stringResource(R.string.coverage_not_now)) }
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.advice_not_for_me)) }
             }
-            TextButton(onClick = { showHow = !showHow }) {
-                Text(if (showHow) "Hide how we worked this out" else "How we worked this out")
-            }
+            MMTextAction(
+                stringResource(if (showHow) R.string.coach_how_hide else R.string.coach_how_show),
+                onClick = { showHow = !showHow },
+            )
         }
     }
 }
@@ -189,16 +198,15 @@ private fun ConfidenceCard(
 ) {
     val colors = MMTheme.colors
     val (title, tone) = when (confidence.level) {
-        Confidence.HIGH -> "Your data looks solid" to MMTone.INFO
-        Confidence.MEDIUM -> "Advice is fairly reliable" to MMTone.WARNING
-        Confidence.LOW -> "Advice is limited for now" to MMTone.DANGER
+        Confidence.HIGH -> stringResource(R.string.coach_data_high) to MMTone.INFO
+        Confidence.MEDIUM -> stringResource(R.string.coach_data_medium) to MMTone.WARNING
+        Confidence.LOW -> stringResource(R.string.coach_data_low) to MMTone.DANGER
     }
-    val months = if (monthsOfHistory == 1) "1 month" else "$monthsOfHistory months"
     MMCard(tone = tone) {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
             Text(title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Text(
-                "Based on $months of your transactions. Fixing these makes it sharper:",
+                pluralStringResource(R.plurals.coach_based_on, monthsOfHistory, monthsOfHistory.toString()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
@@ -210,38 +218,43 @@ private fun ConfidenceCard(
                     Text(line.title, style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
                     Text(line.why, style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                     if (line.actionLabel.isNotEmpty()) {
-                        TextButton(onClick = { onFix(fix.action) }) { Text(line.actionLabel) }
+                        MMTextAction(line.actionLabel, onClick = { onFix(fix.action) })
                     }
                 }
             }
-            TextButton(onClick = { onFix(AdviceAction.DATA_HEALTH) }) { Text(stringResource(R.string.advice_see_all_data_checks)) }
+            MMTextAction(stringResource(R.string.advice_see_all_data_checks), onClick = { onFix(AdviceAction.DATA_HEALTH) })
         }
     }
 }
 
 @Composable
 private fun HealthCard(health: HealthCheck) {
+    val say = rememberSay()
     val colors = MMTheme.colors
     MMCard {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
             Text(stringResource(R.string.advice_your_financial_health), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Text(
-                if (health.knownCount == 0) "Not enough data yet" else "${health.healthyCount} of ${health.knownCount} checks healthy",
+                if (health.knownCount == 0) {
+                    stringResource(R.string.health_no_data_yet)
+                } else {
+                    stringResource(R.string.health_checks_healthy, health.healthyCount.toString(), health.knownCount.toString())
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
             health.byPillar().forEach { (pillar, indicators) ->
-                Text(pillar.label, style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+                Text(pillarLabel(pillar, say), style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
                 indicators.forEach { indicator ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            indicator.id.label,
+                            indicatorLabel(indicator.id, say),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            levelLabel(indicator.level),
+                            levelLabel(indicator.level, say),
                             style = MaterialTheme.typography.labelLarge,
                             color = levelColor(indicator.level),
                         )
@@ -249,7 +262,7 @@ private fun HealthCard(health: HealthCheck) {
                 }
             }
             Text(
-                "Our own checks, grouped like the four pillars of the Financial Health Network's framework.",
+                stringResource(R.string.health_about),
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textTertiary,
             )
@@ -257,11 +270,16 @@ private fun HealthCard(health: HealthCheck) {
     }
 }
 
-internal fun levelLabel(level: HealthLevel): String = when (level) {
-    HealthLevel.HEALTHY -> "Healthy"
-    HealthLevel.COPING -> "Coping"
-    HealthLevel.VULNERABLE -> "Needs attention"
-    HealthLevel.UNKNOWN -> "Not enough data"
+/** A pillar's name on screen; the enum's own English label stays for tests and logs. */
+internal fun pillarLabel(pillar: Pillar, say: Say): String = say("health_pillar_" + pillar.name.lowercase(), pillar.label)
+
+internal fun indicatorLabel(id: IndicatorId, say: Say): String = say("health_" + id.name.lowercase(), id.label)
+
+internal fun levelLabel(level: HealthLevel, say: Say = Say.English): String = when (level) {
+    HealthLevel.HEALTHY -> say("health_level_healthy", "Healthy")
+    HealthLevel.COPING -> say("health_level_coping", "Coping")
+    HealthLevel.VULNERABLE -> say("health_level_vulnerable", "Needs attention")
+    HealthLevel.UNKNOWN -> say("health_level_unknown", "Not enough data")
 }
 
 @Composable

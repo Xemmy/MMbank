@@ -6360,3 +6360,31 @@ Not covered by CI:
 - The notice on Notifications when Android blocks alerts, and that it goes away on return from Android's settings.
 - Search on a real ledger with many shops: whether the first group is the one meant.
 - Typing in the AI server fields and the PIN dialogs on a phone.
+
+CI: runs 51315805563 (push) and 51315814615 (pull request) green; dev APK published.
+
+## 0.191.0 — Every screen's own text in both languages, and small phones (Part L11, first half)
+
+**What changed: Arabic**
+- The lock screen, category and account sheets, Money coach, Data health, Monthly close, Categories, Monthly report, the rules pages, the Copilot, Tabby review, quick add and the last Settings pages now have their text in both languages. So do the spoken labels for TalkBack and the messages under a field.
+- Text worded by the app's calculations (the data checks, the integrity check, account history, Copilot answers, the first-run steps) is still English and comes next.
+
+**What changed: rules**
+- **The tester said "No match" for a good rule** when it had no name yet or had a sender filter. It now tests the pattern alone, and says so when there is a filter. "How many past messages match" had the same fault.
+- **Going back asks before throwing away changes**, deleting asks first, and a double tap no longer saves twice.
+- Turning a rule from money out to money in drops a kind that only fits the old direction.
+
+**What changed: elsewhere**
+- **Large text on a small phone**: the five tab names keep one size and stay whole; the three figures under "Financial health" no longer run into each other; banners keep a gap before "Review".
+- **One ⋮ menu** on the rows of Categories, People and split expenses; tapping the row edits it. Small icons side by side were easy to hit by mistake.
+- **Monthly report**: "2,008.45 AED more than the month before" instead of a bare sign, and "Year in review" is a button on the page.
+- **Capture & permissions**: plainer wording, and the steps for a greyed-out switch are a list.
+- "Capture is off" on Home no longer repeats its title. Data health no longer says "Mostly reliable" while most checks need a look.
+
+Tests:
+- `RuleDraftTest` (testing without a name or with a sender filter, unsaved changes, Arabic digits, changing direction), `RuleHistoryTesterTest`, `AppearanceTextTest`, `StringResourcesTest.everyNamedChoiceHasItsTextInBothLanguages`, `DashboardViewModelTest`, `CategoryBudgetTextTest`, `AppPinGateTest`. `MAX_SCREEN_LITERALS` is now 4.
+- In the scratch harness: every changed page looked at in Arabic and on a small phone with large text, and the ones laid out anew in light and dark.
+
+Not covered by CI:
+- The "discard changes?" question and the delete question in the rule editor, by hand on a phone.
+- Tab names at Android's largest text size on a real narrow phone.

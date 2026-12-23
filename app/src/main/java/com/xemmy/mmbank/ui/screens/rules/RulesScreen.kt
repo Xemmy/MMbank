@@ -2,7 +2,11 @@ package com.xemmy.mmbank.ui.screens.rules
 
 import com.xemmy.mmbank.ui.screens.settings.title
 import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
+import com.xemmy.mmbank.ui.util.directionLabel
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMTone
@@ -62,8 +66,9 @@ import com.xemmy.mmbank.ui.designsystem.MMScaffold
 
 /** Learned merchant rules as (merchant, what it maps to) pairs, for display. */
 data class LearnedRules(
-    val kinds: List<Pair<String, String>> = emptyList(),
-    val accounts: List<Pair<String, String>> = emptyList(),
+    val kinds: List<Pair<String, TransactionKind>> = emptyList(),
+    /** The account's name, or null when it is archived. */
+    val accounts: List<Pair<String, String?>> = emptyList(),
 ) {
     val isEmpty: Boolean get() = kinds.isEmpty() && accounts.isEmpty()
 }
@@ -92,8 +97,8 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
     ) { kinds, accounts, accountList ->
         val names = accountList.associate { it.id to it.name }
         LearnedRules(
-            kinds = kinds.map { it.merchantPattern to it.kind.label },
-            accounts = accounts.map { it.merchantPattern to (names[it.accountId] ?: "an archived account") },
+            kinds = kinds.map { it.merchantPattern to it.kind },
+            accounts = accounts.map { it.merchantPattern to names[it.accountId] },
         )
     }
         .catch { e ->
@@ -185,15 +190,14 @@ fun RulesScreen(
             if (suggested.isNotEmpty()) {
                 item {
                     Text(
-                        "Suggested rules (${suggested.size})",
+                        stringResource(R.string.rules_suggested_count, suggested.size.toString()),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
                 item {
                     Text(
-                        "The AI recovered a transaction from a message the rules missed and built a pattern " +
-                            "for it. Nothing here runs until you approve it.",
+                        stringResource(R.string.rules_suggested_about),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -210,9 +214,7 @@ fun RulesScreen(
             }
             item {
                 Text(
-                    "Custom parsing rules run before the built-in English/Arabic rules. " +
-                        "A rule needs a named group (?<amount>...) and may add (?<currency>...) " +
-                        "and (?<merchant>...).",
+                    stringResource(R.string.rules_about),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -232,8 +234,13 @@ fun RulesScreen(
                                 maxLines = 2,
                             )
                             Text(
-                                "${rule.direction.name} · priority ${rule.priority}" +
-                                    (rule.defaultCurrency?.let { " · $it" } ?: ""),
+                                joinText(
+                                    listOfNotNull(
+                                        directionLabel(rule.direction),
+                                        stringResource(R.string.rules_priority, rule.priority.toString()),
+                                        rule.defaultCurrency,
+                                    ),
+                                ),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -248,24 +255,23 @@ fun RulesScreen(
             if (!learned.isEmpty) {
                 item {
                     Text(
-                        "Learned from your corrections",
+                        stringResource(R.string.rules_learned),
                         style = MaterialTheme.typography.titleSmall,
                         modifier = Modifier.padding(top = 12.dp),
                     )
                 }
                 item {
                     Text(
-                        "New transactions from these merchants are classified and filed automatically. " +
-                            "Forgetting one stops that; past transactions stay as they are.",
+                        stringResource(R.string.rules_learned_about),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 items(learned.kinds, key = { "kind_${it.first}" }) { (merchant, kind) ->
-                    LearnedRuleRow(merchant, "is a $kind", onForget = { viewModel.forgetKind(merchant) })
+                    LearnedRuleRow(merchant, stringResource(R.string.rules_learned_kind, kindLabel(kind)), onForget = { viewModel.forgetKind(merchant) })
                 }
                 items(learned.accounts, key = { "account_${it.first}" }) { (merchant, account) ->
-                    LearnedRuleRow(merchant, "files under $account", onForget = { viewModel.forgetAccount(merchant) })
+                    LearnedRuleRow(merchant, stringResource(R.string.rules_learned_account, account ?: stringResource(R.string.rules_archived_account)), onForget = { viewModel.forgetAccount(merchant) })
                 }
             }
         }
@@ -328,14 +334,14 @@ private fun SuggestedRuleCard(
                 )
             }
             Text(
-                "${rule.direction.name}" + (rule.defaultCurrency?.let { " · $it" } ?: ""),
+                joinText(listOfNotNull(directionLabel(rule.direction), rule.defaultCurrency)),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             matchCount?.let { count ->
                 Text(
                     if (count == 0) {
-                        "Matches no other recorded transaction."
+                        stringResource(R.string.rules_matches_none)
                     } else {
                         pluralStringResource(R.plurals.rule_also_matches, count.toInt(), count.toInt())
                     },

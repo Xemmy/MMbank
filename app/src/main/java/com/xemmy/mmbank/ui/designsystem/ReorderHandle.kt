@@ -61,6 +61,8 @@ fun ReorderHandle(
     val currentOnMove by rememberUpdatedState(onMove)
     val currentOnDragState by rememberUpdatedState(onDragStateChange)
     val haptics = LocalHapticFeedback.current
+    val moveUp = stringResource(R.string.reorder_up)
+    val moveDown = stringResource(R.string.reorder_down)
     Icon(
         Icons.Filled.DragHandle,
         contentDescription = stringResource(R.string.cd_reorder),
@@ -70,8 +72,8 @@ fun ReorderHandle(
             .size(40.dp)
             .semantics {
                 customActions = listOf(
-                    CustomAccessibilityAction("Move up") { currentOnMove(-1); true },
-                    CustomAccessibilityAction("Move down") { currentOnMove(1); true },
+                    CustomAccessibilityAction(moveUp) { currentOnMove(-1); true },
+                    CustomAccessibilityAction(moveDown) { currentOnMove(1); true },
                 )
             }
             .pointerInput(Unit) {

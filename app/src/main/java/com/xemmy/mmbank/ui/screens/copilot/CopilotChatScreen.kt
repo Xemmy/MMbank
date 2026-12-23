@@ -144,7 +144,7 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             sending.value = true
             val reply = runCatching { reply(clean) }
-                .getOrElse { e -> ChatMessage(fromUser = false, text = "Sorry, I couldn't get an answer: ${e.message}") }
+                .getOrElse { e -> ChatMessage(fromUser = false, text = container.say("copilot_no_answer", "Sorry, I couldn't get an answer: %1\$s", e.message.orEmpty())) }
             messages.value = messages.value + reply
             sending.value = false
         }
@@ -196,7 +196,7 @@ class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
                     val converted = if (code.equals(base, ignoreCase = true)) {
                         ""
                     } else {
-                        "${moneyLabel(decision.amount, code)} is about ${moneyLabel(inBase, base)}. "
+                        container.say("copilot_converted", "%1\$s is about %2\$s.", moneyLabel(decision.amount, code), moneyLabel(inBase, base)) + " "
                     }
                     converted + AffordCheck.wording(verdict) { moneyLabel(it, base) }
                 }
@@ -268,8 +268,7 @@ fun CopilotChatScreen(
                     contentPadding = PaddingValues(12.dp),
                 ) {
                     Text(
-                        "Everyday questions are answered right here on your phone. " +
-                            "For open-ended ones, set up AI in Settings > Local AI parsing.",
+                        stringResource(R.string.copilot_no_ai),
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -278,8 +277,7 @@ fun CopilotChatScreen(
             if (state.messages.isEmpty()) {
                 Box(Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                     Text(
-                        "Ask about your money, e.g. \"How much did I spend on groceries last month?\" " +
-                            "or \"Compare this month with last month\".",
+                        stringResource(R.string.copilot_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(24.dp),
@@ -353,7 +351,7 @@ private fun ChatBubble(message: ChatMessage, onOpenActivity: (String) -> Unit) {
         if (!message.fromUser) {
             Icon(
                 if (message.onDevice) Icons.Filled.PhoneAndroid else Icons.Filled.SmartToy,
-                contentDescription = if (message.onDevice) "Answered on this phone" else null,
+                contentDescription = if (message.onDevice) stringResource(R.string.copilot_on_phone) else null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(top = 8.dp, end = 4.dp),
             )
@@ -382,7 +380,7 @@ private fun ChatBubble(message: ChatMessage, onOpenActivity: (String) -> Unit) {
                 if (message.onDevice) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Answered on this phone",
+                        stringResource(R.string.copilot_on_phone),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     )

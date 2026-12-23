@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.BillRecurrence
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
+import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 
@@ -31,6 +32,16 @@ fun kindLabelRes(kind: TransactionKind): Int = when (kind) {
 /** [kind]'s name on screen, e.g. "Card payment". */
 @Composable
 fun kindLabel(kind: TransactionKind): String = stringResource(kindLabelRes(kind))
+
+@StringRes
+fun directionLabelRes(direction: TransactionDirection): Int = when (direction) {
+    TransactionDirection.DEBIT -> R.string.cash_flow_detail_money_out
+    TransactionDirection.CREDIT -> R.string.cash_flow_detail_money_in
+}
+
+/** Which way the money went: "Money out" / "Money in". */
+@Composable
+fun directionLabel(direction: TransactionDirection): String = stringResource(directionLabelRes(direction))
 
 @StringRes
 fun sourceLabelRes(source: TransactionSource): Int = when (source) {

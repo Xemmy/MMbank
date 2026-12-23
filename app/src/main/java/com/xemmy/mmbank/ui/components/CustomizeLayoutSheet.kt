@@ -23,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.layout.ScreenLayout
 import com.xemmy.mmbank.domain.layout.SectionSpec
 import com.xemmy.mmbank.ui.designsystem.ReorderHandle
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Lets the user reorder and show/hide the boxes of a screen. Changes apply live to the screen behind.
@@ -49,7 +51,7 @@ fun CustomizeLayoutSheet(
         text = {
             Column {
                 Text(
-                    "Drag the ≡ grip to reorder",
+                    stringResource(R.string.reorder_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -74,7 +76,7 @@ fun CustomizeLayoutSheet(
                                 Text(spec.label, style = MaterialTheme.typography.titleMedium)
                                 if (!spec.removable) {
                                     Text(
-                                        "Always shown",
+                                        stringResource(R.string.layout_always_shown),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -91,7 +93,7 @@ fun CustomizeLayoutSheet(
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onReset) { Text("Reset to default") } },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        dismissButton = { TextButton(onClick = onReset) { Text(stringResource(R.string.transaction_editor_dialogs_reset_to_default)) } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.subscription_manual_ui_done)) } },
     )
 }

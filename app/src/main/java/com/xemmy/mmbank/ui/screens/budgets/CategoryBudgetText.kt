@@ -1,9 +1,12 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.BudgetState
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.CategoryBudgetStatus
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
+import com.xemmy.mmbank.ui.util.Say
+import java.math.BigDecimal
 
 /**
  * What one capped category says about its numbers on "Edit categories" and on the Insights budget
@@ -24,18 +27,29 @@ internal data class CategoryBudgetText(
     val state: BudgetState,
 )
 
-internal fun categoryBudgetText(status: CategoryBudgetStatus, currency: String, hidden: Boolean): CategoryBudgetText =
+internal fun categoryBudgetText(
+    status: CategoryBudgetStatus,
+    currency: String,
+    hidden: Boolean,
+    say: Say = Say.English,
+): CategoryBudgetText =
     CategoryBudgetText(
         spent = moneyLabel(status.spent, currency, hidden),
         cap = moneyLabel(status.cap, currency, hidden),
         status = when {
             hidden -> AMOUNT_MASK
-            status.state == BudgetState.OVER -> "over budget"
-            else -> "${moneyLabel(status.remaining, currency, hidden)} left"
+            status.state == BudgetState.OVER -> say("category_over_budget", "over budget")
+            else -> say("category_budget_left", "%1\$s left", moneyLabel(status.remaining, currency, hidden))
         },
         carriedOver = status.carriedOver.takeIf { it.signum() > 0 }?.let {
-            "Includes ${moneyLabel(it, currency, hidden)} carried over from earlier months"
+            say("category_carried_over", "Includes %1\$s carried over from earlier months", moneyLabel(it, currency, hidden))
         },
         barFraction = if (hidden) 0f else status.fraction.toFloat(),
         state = if (hidden) BudgetState.UNDER else status.state,
     )
+
+/** "Not counted toward caps: USD 45.00 (no exchange rate)", or null when every currency was converted. */
+internal fun uncountedNotice(uncountedByCurrency: Map<String, BigDecimal>, hidden: Boolean, say: Say = Say.English): String? =
+    CategoryBudgetCalculator.uncountedAmounts(uncountedByCurrency, mask = if (hidden) AMOUNT_MASK else null)?.let {
+        say("category_not_counted", "Not counted toward caps: %1\$s (no exchange rate)", it)
+    }

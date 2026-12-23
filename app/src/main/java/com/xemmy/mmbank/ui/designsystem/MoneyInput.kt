@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.designsystem
 
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 
@@ -51,13 +52,17 @@ fun sanitizeMoneyInput(text: String): String {
  * The error to show under a money field, or null when it's fine. Blank is fine
  * unless [required]; callers pass `required = false` until the field is touched.
  */
-fun moneyFieldError(text: String, maxFractionDigits: Int = 2, required: Boolean = false): String? {
-    if (text.isBlank()) return if (required) MONEY_FIELD_HINT else null
-    val value = parseMoneyInput(text) ?: return MONEY_FIELD_HINT
-    if (value.signum() <= 0) return "Amount must be greater than 0"
+fun moneyFieldError(text: String, maxFractionDigits: Int = 2, required: Boolean = false, say: Say = Say.English): String? {
+    if (text.isBlank()) return if (required) say("money_field_hint", MONEY_FIELD_HINT) else null
+    val value = parseMoneyInput(text) ?: return say("money_field_hint", MONEY_FIELD_HINT)
+    if (value.signum() <= 0) return say("money_field_zero", "Amount must be greater than 0")
     val decimals = asciiAmount(text.trim()).substringAfter('.', "").length
     if (decimals > maxFractionDigits) {
-        return if (maxFractionDigits == 0) "Use a whole number" else "Use at most $maxFractionDigits decimal places"
+        return if (maxFractionDigits == 0) {
+            say("money_field_whole", "Use a whole number")
+        } else {
+            say("money_field_decimals", "Use at most %1\$s decimal places", maxFractionDigits.toString())
+        }
     }
     return null
 }

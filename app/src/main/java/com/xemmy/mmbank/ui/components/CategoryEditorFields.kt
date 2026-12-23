@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -88,12 +86,12 @@ fun CategoryEditorFields(
         OutlinedTextField(
             value = state.name,
             onValueChange = { onStateChange(state.copy(name = it)) },
-            label = { Text("Name") },
+            label = { Text(stringResource(R.string.categories_and_people_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text("Icon", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.goals_icon), style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(6.dp))
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(
@@ -120,12 +118,12 @@ fun CategoryEditorFields(
         OutlinedTextField(
             value = state.icon,
             onValueChange = { onStateChange(state.copy(icon = it)) },
-            label = { Text("Or type any emoji") },
+            label = { Text(stringResource(R.string.category_type_emoji)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text("Color", style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.accounts_colour), style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(6.dp))
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         androidx.compose.foundation.layout.FlowRow(
@@ -157,11 +155,11 @@ fun CategoryEditorFields(
         if (showSpendKind) {
             val suggested = SpendKindResolver.fromName(state.name)
                 ?: state.parent?.let { SpendKindResolver.fromName(it.name) }
-            Text("Counts as", style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.category_counts_as), style = MaterialTheme.typography.labelMedium)
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
             androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MMFilterChip(
-                    label = "Auto" + (suggested?.let { " (${spendKindLabel(it)})" } ?: ""),
+                    label = suggested?.let { stringResource(R.string.category_kind_auto_as, spendKindLabel(it)) } ?: stringResource(R.string.category_kind_auto),
                     selected = state.spendKind == null,
                     onClick = { onStateChange(state.copy(spendKind = null)) },
                 )
@@ -177,7 +175,7 @@ fun CategoryEditorFields(
                 )
             }
             Text(
-                "Needs are what you must pay (rent, groceries, bills); wants are choices. The Money coach uses this to size your emergency fund.",
+                stringResource(R.string.category_kind_about),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -186,8 +184,8 @@ fun CategoryEditorFields(
         OutlinedTextField(
             value = state.monthlyCapText,
             onValueChange = { input -> onStateChange(state.copy(monthlyCapText = sanitizeMoneyInput(input))) },
-            label = { Text("Monthly cap ($currency, optional)") },
-            supportingText = { Text("Leave blank for no budget. Alerts at 80% and again if you pass it.") },
+            label = { Text(stringResource(R.string.category_monthly_cap, currency)) },
+            supportingText = { Text(stringResource(R.string.category_monthly_cap_about, "80%")) },
             singleLine = true,
             isError = !capValid,
             modifier = Modifier.fillMaxWidth(),
@@ -200,7 +198,7 @@ fun CategoryEditorFields(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        state.parent?.let { "Parent: ${it.icon} ${it.name}" } ?: "No parent (top-level)",
+                        state.parent?.let { stringResource(R.string.category_parent, "${it.icon} ${it.name}") } ?: stringResource(R.string.category_no_parent),
                         modifier = Modifier.weight(1f),
                     )
                     Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.cd_choose_parent_category))
@@ -208,7 +206,7 @@ fun CategoryEditorFields(
             }
             DropdownMenu(expanded = parentMenuOpen, onDismissRequest = { parentMenuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("No parent (top-level)") },
+                    text = { Text(stringResource(R.string.category_no_parent)) },
                     onClick = { onStateChange(state.copy(parent = null)); parentMenuOpen = false },
                 )
                 candidateParents.forEach { option ->
@@ -222,4 +220,6 @@ fun CategoryEditorFields(
     }
 }
 
-private fun spendKindLabel(kind: SpendKind): String = if (kind == SpendKind.NEED) "Need" else "Want"
+@Composable
+private fun spendKindLabel(kind: SpendKind): String =
+    stringResource(if (kind == SpendKind.NEED) R.string.category_kind_need else R.string.category_kind_want)

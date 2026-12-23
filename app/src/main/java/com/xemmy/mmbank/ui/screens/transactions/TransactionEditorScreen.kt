@@ -601,7 +601,7 @@ private fun TransferSection(
             color = MMTheme.colors.textSecondary,
         )
     }
-    form.transferError(accounts, isEdit, zone)?.let {
+    form.transferError(accounts, isEdit, zone, rememberSay())?.let {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }

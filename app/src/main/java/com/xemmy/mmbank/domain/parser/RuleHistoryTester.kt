@@ -16,7 +16,9 @@ import com.xemmy.mmbank.domain.model.TransactionSource
 object RuleHistoryTester {
 
     fun countMatches(rule: ParsingRule, rawMessages: List<String>, fallbackCurrency: String): Int {
-        val compiled = RuleCompiler.compile(rule) ?: return 0
+        // Only the text of old messages is at hand here, not who sent it, so the sender filter
+        // is left out instead of rejecting all of them.
+        val compiled = RuleCompiler.compile(rule.copy(senderPattern = null)) ?: return 0
         val parser = TransactionParser(listOf(compiled), fallbackCurrency)
         return rawMessages.count { raw -> parser.parse(testMessage(raw)) != null }
     }

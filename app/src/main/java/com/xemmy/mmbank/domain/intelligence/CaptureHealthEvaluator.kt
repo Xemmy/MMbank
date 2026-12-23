@@ -62,7 +62,7 @@ object CaptureHealthEvaluator {
             return Health(
                 State.NO_ACCESS,
                 showBanner = true,
-                message = "Capture is off: MMbank can't see bank notifications or SMS. " +
+                message = "MMbank can't see bank notifications or SMS. " +
                     "Turn on notification access or the SMS permission.",
             )
         }

@@ -114,6 +114,7 @@ fun CaptureDuplicatesBanner(count: Int, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(10.dp))
             Text(stringResource(R.string.capture_duplicates_review_review), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onErrorContainer)
         }
     }

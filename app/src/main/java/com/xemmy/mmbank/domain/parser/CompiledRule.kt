@@ -4,6 +4,7 @@ import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.TransactionCategory
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.ui.util.Say
 
 /** A parsing rule with its regexes compiled, ready for matching. */
 data class CompiledRule(
@@ -75,17 +76,17 @@ object RuleCompiler {
     }
 
     /** Human-readable validation for the rule editor UI. */
-    fun validate(pattern: String): String? {
-        if (pattern.isBlank()) return "Pattern is empty"
-        if (!pattern.contains("(?<$AMOUNT_GROUP>")) return "Pattern must contain a named group (?<amount>...)"
+    fun validate(pattern: String, say: Say = Say.English): String? {
+        if (pattern.isBlank()) return say("rule_error_empty", "Pattern is empty")
+        if (!pattern.contains("(?<$AMOUNT_GROUP>")) return say("rule_error_no_amount", "The pattern needs a part named amount: (?<amount>...)")
         return runCatching { Regex(pattern, RegexOption.IGNORE_CASE); null }
-            .getOrElse { "Invalid regex: ${it.message}" }
+            .getOrElse { say("rule_error_pattern", "This pattern can't be read: %1\$s", it.message?.lineSequence()?.firstOrNull().orEmpty()) }
     }
 
     /** Validation for the optional sender filter; blank is valid (no filter). */
-    fun validateSender(senderPattern: String): String? {
+    fun validateSender(senderPattern: String, say: Say = Say.English): String? {
         if (senderPattern.isBlank()) return null
         return runCatching { Regex(senderPattern, RegexOption.IGNORE_CASE); null }
-            .getOrElse { "Invalid sender regex: ${it.message}" }
+            .getOrElse { say("rule_error_sender", "This sender filter can't be read: %1\$s", it.message?.lineSequence()?.firstOrNull().orEmpty()) }
     }
 }

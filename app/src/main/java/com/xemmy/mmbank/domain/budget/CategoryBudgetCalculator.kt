@@ -3,7 +3,6 @@ package com.xemmy.mmbank.domain.budget
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import java.math.BigDecimal
 
 /**
@@ -138,18 +137,16 @@ object CategoryBudgetCalculator {
     }
 
     /**
-     * "Not counted: USD 45.00, EUR 12.00 (no exchange rate)" -- or null when
-     * nothing was left out. Currencies are listed alphabetically so the line
-     * doesn't reorder between refreshes. A non-null [mask] replaces each amount (Hide balances): the
-     * currency codes stay, since they name what was left out, not how much.
+     * "EUR 12.00, USD 45.00": the money left out of the caps for want of an exchange rate, or null when
+     * nothing was. Currencies are listed alphabetically so the line doesn't reorder between refreshes.
+     * A non-null [mask] replaces each amount (Hide balances): the currency codes stay, since they name
+     * what was left out, not how much. The screen puts it into a sentence.
      */
-    fun uncountedNotice(uncountedByCurrency: Map<String, BigDecimal>, mask: String? = null): String? {
+    fun uncountedAmounts(uncountedByCurrency: Map<String, BigDecimal>, mask: String? = null): String? {
         if (uncountedByCurrency.isEmpty()) return null
-        val parts = uncountedByCurrency.toSortedMap().entries
-            .joinToString(", ") { (code, amount) ->
-                "$code ${mask ?: amount.setScale(2, java.math.RoundingMode.HALF_EVEN).toPlainString()}"
-            }
-        return "Not counted toward caps: $parts (no exchange rate)"
+        return uncountedByCurrency.toSortedMap().entries.joinToString(", ") { (code, amount) ->
+            "$code ${mask ?: amount.setScale(2, java.math.RoundingMode.HALF_EVEN).toPlainString()}"
+        }
     }
 
     /** Same-currency month-to-date spend per `categoryId`; see [monthSpend]. */

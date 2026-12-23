@@ -245,9 +245,10 @@ private fun CategoryDonutCard(state: AnalyticsUiState) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.analytics_spend_by_category), style = MaterialTheme.typography.titleSmall)
+            val otherName = stringResource(R.string.quick_split_dialog_other)
             CompositionLocalProvider(LocalHideBalances provides state.hideBalances) {
                 DonutChart(
-                    slices = slices.map { it.toDonutSlice() },
+                    slices = slices.map { it.toDonutSlice(otherName) },
                     title = stringResource(R.string.analytics_spend_by_category),
                     centerLabel = moneyLabel(total, state.baseCurrency, state.hideBalances),
                     valueLabel = { moneyLabel(it, state.baseCurrency, state.hideBalances) },

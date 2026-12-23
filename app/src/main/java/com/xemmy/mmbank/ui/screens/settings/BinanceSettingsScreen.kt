@@ -29,11 +29,9 @@ fun BinanceSettingsScreen(
     SettingsSubpage(SettingsEntry.BINANCE, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
         Text(
             if (viewModel.hasBinanceKeys) {
-                "API keys are configured and stored encrypted. Only read endpoints are ever called — " +
-                    "create the key with trading and withdrawals disabled."
+                stringResource(R.string.binance_connected)
             } else {
-                "Paste a READ-ONLY API key pair. Create it in Binance with trading and " +
-                    "withdrawals disabled; it is stored encrypted on-device."
+                stringResource(R.string.binance_paste_keys)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

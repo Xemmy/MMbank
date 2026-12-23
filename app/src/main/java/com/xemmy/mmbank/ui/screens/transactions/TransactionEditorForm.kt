@@ -7,6 +7,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
 import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MIN_LENGTH
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 import java.time.Instant
@@ -75,11 +76,11 @@ data class TransactionEditorForm(
     }
 
     /** What stops a transfer from being saved, or null. */
-    fun transferError(accounts: List<Account>, isEdit: Boolean, zone: ZoneId): String? {
+    fun transferError(accounts: List<Account>, isEdit: Boolean, zone: ZoneId, say: Say = Say.English): String? {
         if (!transferMode(isEdit)) return null
         val draft = transferDraft(accounts, isEdit, zone)
-        return draft?.let(TransferLegs::validate)
-            ?: if (crossCurrency(accounts, isEdit) && toAmountValue == null) "Enter the amount received" else null
+        return draft?.let { TransferLegs.validate(it, say) }
+            ?: if (crossCurrency(accounts, isEdit) && toAmountValue == null) say("transfer_error_received_missing", "Enter the amount received") else null
     }
 
     fun valid(accounts: List<Account>, isEdit: Boolean, zone: ZoneId): Boolean {

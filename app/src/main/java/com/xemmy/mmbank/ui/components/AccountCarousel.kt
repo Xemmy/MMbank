@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -127,7 +126,7 @@ private fun AllAccountsCard(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                "All Accounts",
+                stringResource(R.string.accounts_all),
                 color = Color.White.copy(alpha = 0.85f),
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -187,7 +186,7 @@ private fun ManageAccountsChip(onClick: () -> Unit) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Manage",
+                stringResource(R.string.categories_manage),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

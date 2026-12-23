@@ -43,4 +43,11 @@ class RuleHistoryTesterTest {
         val candidate = rule("You paid (?<amount>\\d+(?:\\.\\d+)?) (?<currency>[A-Z]{3})\\.")
         assertEquals(0, RuleHistoryTester.countMatches(candidate, emptyList(), fallbackCurrency = "USD"))
     }
+
+    @Test
+    fun `a sender filter does not hide the matches, because old messages carry no sender`() {
+        val candidate = rule("You paid (?<amount>\\d+(?:\\.\\d+)?) (?<currency>[A-Z]{3}) at (?<merchant>[^.]+)\\.")
+            .copy(senderPattern = "^ADCB$")
+        assertEquals(1, RuleHistoryTester.countMatches(candidate, listOf("You paid 46.12 AED at CoffeeShop."), fallbackCurrency = "USD"))
+    }
 }

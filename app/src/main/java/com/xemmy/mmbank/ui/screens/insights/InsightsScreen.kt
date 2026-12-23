@@ -26,20 +26,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.SmartToy
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DateRangePicker
@@ -82,6 +77,7 @@ import com.xemmy.mmbank.ui.screens.dashboard.GoalState
 import com.xemmy.mmbank.ui.screens.dashboard.InsightTone
 import com.xemmy.mmbank.ui.screens.dashboard.SmartInsight
 import com.xemmy.mmbank.ui.screens.dashboard.netFlow
+import com.xemmy.mmbank.ui.screens.dashboard.UNASSIGNED_PERSON
 import com.xemmy.mmbank.ui.screens.dashboard.toDonutSlice
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.DonutChart
@@ -96,7 +92,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Switch
-import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.designsystem.Sparkline
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
@@ -111,7 +106,6 @@ import java.time.YearMonth
 import java.time.ZoneOffset
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.roundToInt
 
 /**
  * The Dashboard tab: a date-filterable period with stat tiles, smart-analysis
@@ -863,9 +857,10 @@ private fun CategorySpendCard(state: DashboardUiState, onSeeAll: () -> Unit) {
                 Text(stringResource(R.string.insights_screen_by_category, state.stats.periodLabel), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = onSeeAll) { Text(stringResource(R.string.insights_see_all)) }
             }
+            val otherName = stringResource(R.string.quick_split_dialog_other)
             CompositionLocalProvider(LocalHideBalances provides hidden) {
                 DonutChart(
-                    slices = slices.map { it.toDonutSlice() },
+                    slices = slices.map { it.toDonutSlice(otherName) },
                     title = stringResource(R.string.insights_screen_by_category, state.stats.periodLabel),
                     centerLabel = moneyLabel(total, state.baseCurrency, hidden),
                     valueLabel = { moneyLabel(it, state.baseCurrency, hidden) },
@@ -892,7 +887,7 @@ private fun PersonSpendCard(state: DashboardUiState) {
                 Column {
                     Row {
                         Text(
-                            entry.person,
+                            if (entry.person == UNASSIGNED_PERSON) stringResource(R.string.transactions_unassigned) else entry.person,
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )

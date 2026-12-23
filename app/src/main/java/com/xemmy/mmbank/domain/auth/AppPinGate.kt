@@ -39,9 +39,6 @@ object AppPinGate {
      */
     fun lockUsable(hasAppPin: Boolean, canAuthenticate: Boolean): Boolean = hasAppPin || canAuthenticate
 
-    /** "Try again in 2 min" / "Try again in 30 s". */
-    fun waitText(millis: Long): String {
-        val seconds = (millis + 999) / 1000
-        return if (seconds >= 60) "Try again in ${(seconds + 59) / 60} min" else "Try again in $seconds s"
-    }
+    /** Whole seconds until another PIN can be tried, rounded up. */
+    fun secondsLeft(millis: Long): Long = (millis + 999) / 1000
 }

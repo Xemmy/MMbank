@@ -13,7 +13,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /**
@@ -57,7 +59,7 @@ fun CategoryEditorDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "New category" else "Edit category", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(if (initial == null) stringResource(R.string.cd_new_category) else stringResource(R.string.cd_edit_category), style = MaterialTheme.typography.titleLarge) },
         text = {
             // The form is taller than most dialogs: scroll it so the Parent box and the rest stay reachable.
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -83,8 +85,8 @@ fun CategoryEditorDialog(
                         state.spendKind,
                     )
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.preferences_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }

@@ -2,8 +2,12 @@ package com.xemmy.mmbank.ui.designsystem
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -38,4 +42,21 @@ fun MMOutlinedButton(
         border = BorderStroke(1.dp, outline),
         content = content,
     )
+}
+
+/** The room Material leaves on each side of a text button's label. */
+private val TEXT_BUTTON_INSET = 12.dp
+
+/**
+ * A text button that stands under other text: its label starts exactly where that text starts.
+ * Material's own keeps room around the label, so under a paragraph it looks indented.
+ */
+@Composable
+fun MMTextAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    TextButton(
+        onClick = onClick,
+        // Without a smaller minimum width, a short label is centred and drifts off the edge again.
+        modifier = modifier.offset(x = -TEXT_BUTTON_INSET).defaultMinSize(minWidth = 1.dp),
+        enabled = enabled,
+    ) { Text(text) }
 }

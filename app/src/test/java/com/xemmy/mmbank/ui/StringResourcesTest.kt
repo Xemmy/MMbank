@@ -260,6 +260,21 @@ class StringResourcesTest {
         for (e in com.xemmy.mmbank.ui.screens.plan.PlanEntry.entries) assertEquals(e.title, en["plan_entry_${e.name.lowercase()}"])
     }
 
+    /** Names of choices whose keys are built from the enum's own name, so no literal in the source mentions them. */
+    @Test fun everyNamedChoiceHasItsTextInBothLanguages() {
+        val needed = listOf(
+            com.xemmy.mmbank.domain.model.ColorPalette.entries.map { "palette_${it.name.lowercase()}" },
+            com.xemmy.mmbank.domain.model.MotionLevel.entries.map { "motion_${it.name.lowercase()}" },
+            com.xemmy.mmbank.domain.model.BackgroundStyle.entries.map { "background_${it.name.lowercase()}" },
+        ).flatten().flatMap { listOf(it, "${it}_about") } +
+            com.xemmy.mmbank.domain.advice.Pillar.entries.map { "health_pillar_${it.name.lowercase()}" } +
+            com.xemmy.mmbank.domain.advice.IndicatorId.entries.map { "health_${it.name.lowercase()}" }
+        val en = load("values")
+        val ar = load("values-ar")
+        assertEquals("Missing", emptyList<String>(), needed.filter { en[it].isNullOrBlank() })
+        assertEquals("Missing in Arabic", emptyList<String>(), needed.filter { ar[it].isNullOrBlank() || ar[it] == en[it] })
+    }
+
     /**
      * Ratchet on English text written straight into screens (`Text("…")`, `title = "…"`, `DetailRow("…"` …)
      * instead of a string resource. Lower [MAX_SCREEN_LITERALS] as screens move to strings.xml; never raise it.
@@ -284,7 +299,7 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 65
+        const val MAX_SCREEN_LITERALS = 4
 
         private val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[sd]""")
 

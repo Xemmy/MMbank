@@ -29,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /**
@@ -59,7 +61,7 @@ fun CategoryPickerBottomSheet(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (creating) "New category" else "Choose a category") },
+        title = { Text(if (creating) stringResource(R.string.cd_new_category) else stringResource(R.string.category_choose)) },
         text = {
             if (creating) {
                 CategoryEditorFields(
@@ -77,7 +79,7 @@ fun CategoryPickerBottomSheet(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        label = { Text("Search categories") },
+                        label = { Text(stringResource(R.string.category_search)) },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -85,7 +87,7 @@ fun CategoryPickerBottomSheet(
                     )
                     if (filteredCategories.isEmpty()) {
                         Text(
-                            "No categories match \"$query\"",
+                            stringResource(R.string.category_no_match, query),
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(vertical = 12.dp),
                         )
@@ -129,19 +131,19 @@ fun CategoryPickerBottomSheet(
                         }
                     },
                     enabled = newCategory.isValid(),
-                ) { Text("Create") }
+                ) { Text(stringResource(R.string.splits_create)) }
             } else {
                 TextButton(onClick = {
                     newCategory = CategoryEditorFormState(name = query.trim())
                     creating = true
                 }) {
-                    Text("+ New Category", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.category_new_plus), fontWeight = FontWeight.SemiBold)
                 }
             }
         },
         dismissButton = {
             TextButton(onClick = { if (creating) creating = false else onDismiss() }) {
-                Text(if (creating) "Back" else "Cancel")
+                Text(if (creating) stringResource(R.string.cd_back) else stringResource(R.string.backup_diagnostics_cancel))
             }
         },
     )

@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -39,6 +38,7 @@ import com.xemmy.mmbank.domain.advice.MonthlyClose
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.MMTextAction
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
@@ -115,8 +115,11 @@ fun DataHealthScreen(
                 MMCard(tone = tone) {
                     Text(DataHealthText.level(report.level), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                     Text(
-                        if (report.problems == 0) "Every check passes." else
-                            "${report.problems} of ${report.items.size} checks need a look. Advice is only as good as the data under it.",
+                        if (report.problems == 0) {
+                            stringResource(R.string.data_health_all_pass)
+                        } else {
+                            stringResource(R.string.data_health_need_a_look, report.problems.toString(), report.items.size.toString())
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                     )
@@ -127,7 +130,7 @@ fun DataHealthScreen(
                     MMCard(onClick = { AdviceRoutes.routeFor(AdviceAction.MONTHLY_CLOSE)?.let(onOpen) }) {
                         Text(stringResource(R.string.monthly_close_title, rememberDateText().month(month)), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
                         Text(
-                            "Review, check balances, confirm bills and subscriptions, read the report.",
+                            stringResource(R.string.data_health_close_about),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
                         )
@@ -157,7 +160,7 @@ private fun HealthRow(item: HealthItem, onOpen: (String) -> Unit) {
         }
         val route = AdviceRoutes.routeFor(item.action)
         if (!item.ok && route != null) {
-            TextButton(onClick = { onOpen(route) }) { Text(LocalContext.current.adviceWording { "" }.actionLabel(item.action)) }
+            MMTextAction(LocalContext.current.adviceWording { "" }.actionLabel(item.action), onClick = { onOpen(route) })
         }
     }
 }
@@ -170,15 +173,25 @@ internal fun LearningCard(learning: LearningAccuracy) {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
             Text(stringResource(R.string.data_health_how_well_mmbank_files_your), style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
             Text(
-                "Of ${learning.total} spending rows in the last 90 days, $pct% have a category: " +
-                    "MMbank filed ${learning.byApp} on its own (${learning.learned} from what it learned from you" +
-                    (if (learning.fromShopList > 0) ", ${learning.fromShopList} from its shop list" else "") + "), " +
-                    "you chose ${learning.byUser}" +
-                    (if (learning.byPlan > 0) ", Pay Later plans filed ${learning.byPlan}" else "") +
-                    ", and ${learning.unfiled} are still unfiled.",
+                stringResource(R.string.data_health_filed_share, "$pct%", learning.total.toString()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
+            // One line per way a payment got its category; ways that never happened are left out.
+            val ways = listOf(
+                R.string.data_health_filed_learned to learning.learned,
+                R.string.data_health_filed_shop_list to learning.fromShopList,
+                R.string.data_health_filed_other to learning.byApp - learning.learned - learning.fromShopList,
+                R.string.data_health_filed_plans to learning.byPlan,
+                R.string.data_health_filed_you to learning.byUser,
+                R.string.data_health_unfiled to learning.unfiled,
+            )
+            ways.filter { (_, count) -> count > 0 }.forEach { (label, count) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MMSpacing.md)) {
+                    Text(stringResource(label), style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary, modifier = Modifier.weight(1f))
+                    Text(count.toString(), style = MaterialTheme.typography.bodyMedium, color = colors.textPrimary)
+                }
+            }
         }
     }
 }

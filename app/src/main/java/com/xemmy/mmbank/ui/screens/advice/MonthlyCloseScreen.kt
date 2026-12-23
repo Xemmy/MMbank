@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,12 +25,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.advice.AdviceAction
-import com.xemmy.mmbank.domain.advice.AdviceWording
 import com.xemmy.mmbank.domain.advice.DataHealthText
 import com.xemmy.mmbank.domain.advice.MonthlyClose
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.MMTextAction
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.motion.LocalCelebration
 import com.xemmy.mmbank.ui.theme.MMSpacing
@@ -155,10 +154,10 @@ fun MonthlyCloseScreen(
                     }
                     val route = AdviceRoutes.routeFor(step.action)
                     if (route != null && (!step.done || step.kind == MonthlyClose.StepKind.REPORT)) {
-                        TextButton(onClick = {
+                        MMTextAction(wording.actionLabel(step.action), onClick = {
                             if (step.action == AdviceAction.MONTHLY_REPORT) viewModel.onReportOpened()
                             onOpen(route)
-                        }) { Text(wording.actionLabel(step.action)) }
+                        })
                     }
                 }
             }
@@ -167,7 +166,7 @@ fun MonthlyCloseScreen(
                     onClick = viewModel::close,
                     enabled = !state.closed && MonthlyClose.canClose(state.steps),
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(if (state.closed) "Closed" else "Close the month") }
+                ) { Text(stringResource(if (state.closed) R.string.monthly_close_closed else R.string.advice_act_close)) }
             }
         }
     }

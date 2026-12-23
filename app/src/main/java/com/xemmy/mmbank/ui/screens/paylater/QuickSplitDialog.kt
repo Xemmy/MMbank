@@ -152,9 +152,9 @@ fun QuickSplitDialog(
                     )
                     Text(
                         if (PayLaterSplit.laterPaymentsCountAsSpending(oneInstallment)) {
-                            "Each later payment counts as spending."
+                            stringResource(R.string.quick_split_counts_later)
                         } else {
-                            "Already counted in the original purchase."
+                            stringResource(R.string.quick_split_counts_purchase)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

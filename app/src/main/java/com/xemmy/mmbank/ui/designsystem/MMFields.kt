@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
 /**
@@ -28,7 +29,7 @@ fun MoneyField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Amount",
+    label: String = stringResource(R.string.subscription_manual_ui_amount),
     currencyCode: String? = null,
     maxFractionDigits: Int = 2,
     required: Boolean = false,
@@ -39,7 +40,7 @@ fun MoneyField(
     val error = if (value.isBlank() && !showRequiredError) {
         null
     } else {
-        moneyFieldError(value, maxFractionDigits, required)
+        moneyFieldError(value, maxFractionDigits, required, rememberSay())
     }
     OutlinedTextField(
         value = value,
@@ -71,7 +72,7 @@ fun SearchField(
     onValueChange: (String) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
+    placeholder: String = stringResource(R.string.cd_search),
 ) {
     OutlinedTextField(
         value = value,

@@ -19,7 +19,7 @@ class ToneTest {
 
     @Test
     fun `every tone has a distinct spoken label`() {
-        val labels = MMTone.entries.map(::toneLabel)
+        val labels = MMTone.entries.map { toneLabel(it) }
         assertEquals(labels.size, labels.toSet().size)
     }
 }

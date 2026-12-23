@@ -68,7 +68,7 @@ val BackgroundStyle.description: String
         BackgroundStyle.OLED_OBSIDIAN -> "Deep violet glow, pure black surface"
         BackgroundStyle.AURORA_MUTED -> "Indigo and teal, soft wide falloff"
         BackgroundStyle.WARM_CASHMERE -> "Faint amber and espresso warmth"
-        BackgroundStyle.MINIMAL_SLATE -> "Flat surface, zero color bleed"
+        BackgroundStyle.MINIMAL_SLATE -> "Flat surface, no glow"
     }
 
 /**

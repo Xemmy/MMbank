@@ -1,6 +1,8 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import androidx.compose.material3.SnackbarHost
+import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberSay
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
@@ -22,15 +24,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -134,10 +133,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
     var fillingMissing by remember { mutableStateOf(false) }
 
     Text(
-        "This list feeds the person menu on transactions and is included in backups. " +
-            "Renaming updates every transaction that carries the old name. " +
-            "Switch someone off to stop offering them when you assign a person; " +
-            "their transactions keep their name and they stay in filters.",
+        stringResource(R.string.people_about),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -149,20 +145,23 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                 val firstInactive = ordered.indexOfFirst { !viewModel.isPersonActive(it) }
                 ordered.forEachIndexed { index, person ->
                     val active = viewModel.isPersonActive(person)
+                    val offerLabel = stringResource(R.string.people_offer, person)
                     if (index == firstInactive) {
                         Text(
-                            "Inactive: not offered when assigning",
+                            stringResource(R.string.people_inactive),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
                         )
                     }
                     Row(
-                        Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                        Modifier
+                            .clickable(onClickLabel = stringResource(R.string.categories_and_people_rename)) { renaming = person }
+                            .padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            if (viewModel.isDefaultPerson(person)) "$person · default" else person,
+                            joinText(listOfNotNull(person, stringResource(R.string.people_default).takeIf { viewModel.isDefaultPerson(person) })),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
@@ -170,32 +169,21 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                         Switch(
                             checked = active,
                             onCheckedChange = { viewModel.setPersonActive(person, it) },
-                            modifier = Modifier.semantics {
-                                contentDescription = if (active) "$person is active" else "$person is inactive"
-                            },
+                            modifier = Modifier.semantics { contentDescription = offerLabel },
                         )
-                        IconButton(onClick = { renaming = person }) {
-                            Icon(
-                                Icons.Filled.Edit,
-                                contentDescription = stringResource(R.string.cd_rename_person, person),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = {
-                            if (viewModel.personDeleteNeedsPrompt(person)) {
-                                confirmingDelete = person
-                            } else {
-                                viewModel.removePersonFromList(person)
-                            }
-                        }) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = stringResource(R.string.cd_remove_person, person),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        MMMoreMenu(
+                            of = person,
+                            actions = listOf(
+                                stringResource(R.string.categories_and_people_rename) to { renaming = person },
+                                stringResource(R.string.categories_and_people_remove) to {
+                                    if (viewModel.personDeleteNeedsPrompt(person)) {
+                                        confirmingDelete = person
+                                    } else {
+                                        viewModel.removePersonFromList(person)
+                                    }
+                                },
+                            ),
+                        )
                     }
                     if (index < ordered.lastIndex) {
                         HorizontalDivider(Modifier.padding(start = 16.dp))
@@ -225,7 +213,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
     if (viewModel.noPersonIds.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                PersonBackfill.summary(viewModel.noPersonIds.size),
+                pluralStringResource(R.plurals.people_without, viewModel.noPersonIds.size, viewModel.noPersonIds.size.toString()),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
@@ -236,7 +224,7 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
         }
         if (viewModel.persons.isEmpty()) {
             Text(
-                "Add a person above first.",
+                stringResource(R.string.people_add_first),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -257,14 +245,12 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
 
     if (viewModel.unlistedPersons.isNotEmpty()) {
         Text(
-            "On transactions but not in your list",
+            stringResource(R.string.people_unlisted),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.tertiary,
         )
         Text(
-            "Old names still attached to transactions. Add one back to the list (+), " +
-                "merge/rename it into another name (pencil — updates those transactions), " +
-                "or clear it off all transactions (bin).",
+            stringResource(R.string.people_unlisted_about),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -280,30 +266,16 @@ private fun PeopleSection(viewModel: SettingsViewModel) {
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = { viewModel.addPersonToList(person) }) {
-                            Icon(
-                                Icons.Filled.Add,
-                                contentDescription = stringResource(R.string.cd_add_person_to_list, person),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        TextButton(onClick = { viewModel.addPersonToList(person) }) {
+                            Text(stringResource(R.string.categories_and_people_add))
                         }
-                        IconButton(onClick = { renaming = person }) {
-                            Icon(
-                                Icons.Filled.Edit,
-                                contentDescription = stringResource(R.string.cd_merge_or_rename_person, person),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        IconButton(onClick = { confirmingDelete = person }) {
-                            Icon(
-                                Icons.Filled.Delete,
-                                contentDescription = stringResource(R.string.cd_clear_person, person),
-                                modifier = Modifier.size(18.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        MMMoreMenu(
+                            of = person,
+                            actions = listOf(
+                                stringResource(R.string.people_merge_or_rename) to { renaming = person },
+                                stringResource(R.string.people_clear) to { confirmingDelete = person },
+                            ),
+                        )
                     }
                     if (index < viewModel.unlistedPersons.lastIndex) {
                         HorizontalDivider(Modifier.padding(start = 16.dp))
@@ -388,7 +360,7 @@ private fun PersonReassignDialog(
                 ) {
                     item {
                         PersonReassignOptionRow(
-                            label = "Leave unassigned",
+                            label = stringResource(R.string.people_leave_unassigned),
                             selected = selected == null,
                             onClick = { selected = null },
                         )

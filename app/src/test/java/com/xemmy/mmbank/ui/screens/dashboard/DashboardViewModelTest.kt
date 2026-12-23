@@ -191,7 +191,7 @@ class DashboardViewModelTest {
 
     @Test
     fun `a real category becomes a donut slice with its own colour`() {
-        val slice = CategorySlice("Groceries", 600.0, 0xFF4CAF50L).toDonutSlice()
+        val slice = CategorySlice("Groceries", 600.0, 0xFF4CAF50L).toDonutSlice("Other")
 
         assertEquals("Groceries", slice.label)
         assertEquals(600.0, slice.value, 1e-9)
@@ -201,8 +201,9 @@ class DashboardViewModelTest {
 
     @Test
     fun `the Other rollup becomes a neutral donut slice with no colour of its own`() {
-        val slice = CategorySlice("Other", 100.0, 0xFF6C757DL, isOther = true).toDonutSlice()
+        val slice = CategorySlice("Other", 100.0, 0xFF6C757DL, isOther = true).toDonutSlice("أخرى")
 
+        assertEquals("the screen's own word, not the English one", "أخرى", slice.label)
         assertNull(slice.color)
         assertTrue(slice.neutral)
     }

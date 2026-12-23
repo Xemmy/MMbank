@@ -2,6 +2,9 @@ package com.xemmy.mmbank.ui.screens.report
 
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -229,10 +232,10 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
                 val html = MonthlyReportHtmlFormatter.format(report)
                 withContext(Dispatchers.IO) { writeText(html) }
             }.onSuccess {
-                status.value = "Report saved"
+                status.value = container.say("monthly_report_saved", "Report saved")
             }.onFailure {
                 container.recordError("MonthlyReportViewModel.export", it)
-                status.value = "Export failed: ${it.message}"
+                status.value = container.say("vm_export_failed", "Export failed: %1\$s", it.message.orEmpty())
             }
         }
     }
@@ -275,9 +278,6 @@ fun MonthlyReportScreen(
     MMScaffold(
         title = stringResource(R.string.insights_monthly_report),
         onBack = onBack,
-        actions = {
-            androidx.compose.material3.TextButton(onClick = onOpenYear) { Text(stringResource(R.string.monthly_report_year_in_review)) }
-        },
     ) { padding ->
         val report = state.report
         LazyColumn(
@@ -310,7 +310,7 @@ fun MonthlyReportScreen(
             if (report == null || report.transactionCount == 0) {
                 item(key = "empty") {
                     Text(
-                        "No transactions captured in this month.",
+                        stringResource(R.string.monthly_report_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -319,19 +319,19 @@ fun MonthlyReportScreen(
                 item(key = "summary") { SummaryCard(report) }
                 report.netWorth?.let { netWorth ->
                     item(key = "net_worth") {
-                        SectionCard("Net worth") {
-                            AmountRow("Assets", netWorth.debitTotal, report.currency)
-                            AmountRow("Liabilities", netWorth.creditTotal, report.currency)
-                            AmountRow("Net worth", netWorth.netWorth, report.currency, strong = true)
+                        SectionCard(stringResource(R.string.insights_net_worth)) {
+                            AmountRow(stringResource(R.string.monthly_report_assets), netWorth.debitTotal, report.currency)
+                            AmountRow(stringResource(R.string.monthly_report_liabilities), netWorth.creditTotal, report.currency)
+                            AmountRow(stringResource(R.string.insights_net_worth), netWorth.netWorth, report.currency, strong = true)
                         }
                     }
                 }
                 if (report.topCategories.isNotEmpty()) {
                     item(key = "categories") {
-                        SectionCard("Where it went") {
+                        SectionCard(stringResource(R.string.monthly_report_where_it_went)) {
                             report.topCategories.forEach { line ->
                                 AmountRow(
-                                    "${line.name}  ${shareLabel((line.shareOfSpend * 100).roundToInt(), line.amount.toDouble())}",
+                                    joinText(listOf(line.name, shareLabel((line.shareOfSpend * 100).roundToInt(), line.amount.toDouble()))),
                                     line.amount,
                                     report.currency,
                                 )
@@ -341,16 +341,16 @@ fun MonthlyReportScreen(
                 }
                 if (report.topMerchants.isNotEmpty()) {
                     item(key = "merchants") {
-                        SectionCard("Top merchants") {
+                        SectionCard(stringResource(R.string.year_top_merchants)) {
                             report.topMerchants.forEach { line ->
-                                AmountRow("${line.name}  ×${line.transactionCount}", line.amount, report.currency)
+                                AmountRow(joinText(listOf(line.name, "×${line.transactionCount}")), line.amount, report.currency)
                             }
                         }
                     }
                 }
                 if (report.subscriptions.isNotEmpty()) {
                     item(key = "subscriptions") {
-                        SectionCard("Subscriptions") {
+                        SectionCard(stringResource(R.string.plan_entry_subscriptions)) {
                             report.subscriptions.forEach { subscription ->
                                 AmountRow(
                                     subscription.merchant,
@@ -359,7 +359,7 @@ fun MonthlyReportScreen(
                                 )
                             }
                             AmountRow(
-                                "Monthly equivalent",
+                                stringResource(R.string.monthly_report_monthly_equivalent),
                                 report.subscriptionMonthlyTotal,
                                 report.currency,
                                 strong = true,
@@ -380,6 +380,12 @@ fun MonthlyReportScreen(
                 }
             }
 
+            item(key = "year") {
+                MMOutlinedButton(onClick = onOpenYear, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.monthly_report_year_in_review))
+                }
+            }
+
             statusMessage?.let { message ->
                 item(key = "status") {
                     Text(
@@ -397,10 +403,10 @@ fun MonthlyReportScreen(
 private fun SummaryCard(report: MonthlyReport) {
     MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AmountRow("Income", report.income, report.currency, delta = report.incomeDelta, higherIsBetter = true)
-            AmountRow("Spent", report.spent, report.currency, delta = report.spentDelta, higherIsBetter = false)
-            AmountRow("Net", report.net, report.currency, strong = true)
-            MetaLabel("${report.transactionCount} transactions")
+            AmountRow(stringResource(R.string.insights_income), report.income, report.currency, delta = report.incomeDelta, higherIsBetter = true)
+            AmountRow(stringResource(R.string.year_in_review_spent), report.spent, report.currency, delta = report.spentDelta, higherIsBetter = false)
+            AmountRow(stringResource(R.string.insights_net), report.net, report.currency, strong = true)
+            MetaLabel(pluralStringResource(R.plurals.transactions_count, report.transactionCount, report.transactionCount))
         }
     }
 }
@@ -442,7 +448,7 @@ private fun AmountRow(
                 val up = change.signum() > 0
                 val good = up == higherIsBetter
                 Text(
-                    (if (up) "▲ " else "▼ ") + moneyLabel(change.abs(), currency, hidden) + " vs last month",
+                    stringResource(if (up) R.string.monthly_report_more else R.string.monthly_report_less, moneyLabel(change.abs(), currency, hidden)),
                     style = MaterialTheme.typography.labelSmall,
                     color = if (good) MMTheme.colors.moneyIn else MMTheme.colors.danger,
                 )

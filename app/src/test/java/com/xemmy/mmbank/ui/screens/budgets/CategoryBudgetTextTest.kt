@@ -89,10 +89,10 @@ class CategoryBudgetTextTest {
 
         assertEquals(
             "Not counted toward caps: EUR 12.50, USD 45.00 (no exchange rate)",
-            CategoryBudgetCalculator.uncountedNotice(uncounted),
+            uncountedNotice(uncounted, hidden = false),
         )
-        val masked = CategoryBudgetCalculator.uncountedNotice(uncounted, mask = AMOUNT_MASK)!!
+        val masked = uncountedNotice(uncounted, hidden = true)!!
         assertEquals("Not counted toward caps: EUR $AMOUNT_MASK, USD $AMOUNT_MASK (no exchange rate)", masked)
-        assertNull(CategoryBudgetCalculator.uncountedNotice(emptyMap(), mask = AMOUNT_MASK))
+        assertNull(uncountedNotice(emptyMap(), hidden = true))
     }
 }
