@@ -6407,3 +6407,5 @@ Tests:
 
 Not covered by CI:
 - How the Arabic reads to a native reader, above all the longer Copilot answers.
+
+CI: runs 51344244791 (push) and 51344258070 (pull request) green; dev APK published.
