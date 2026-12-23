@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.194.1, 23 Dec 2026)
+# MMbank — what is left (after 0.195.0, 23 Dec 2026)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -31,6 +31,7 @@ None known. The message-text gap (the payment sheet's "Message" row showed the b
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions. Check these on the dev APK:
 
+- **0.195.0**: Pay Later → a purchase → ⋮ on a payment → Change date: pick a day, "Move them too", check the later dates, then Undo.
 - **0.194.0**: the update installs over the old version with everything still there. Subscriptions opens without a freeze; typing in Activity's search never loses a letter; a tapped payment opens at once. Settings → Import messages: paste a few messages, tap Import and leave the page: a message says how many were added. Scrolling should feel smoother after the phone has charged overnight.
 - **0.194.1**: with the keyboard open, Import messages and Compare with a bank statement close it and show the result.
 - **0.193.0**: Accounts → ⋮ on a credit card → Edit details: the form scrolls smoothly and stays still; type something, touch beside it (it stays open), then turn the phone (what you typed is still there); Save. With the keyboard open, the field you type in and the Save button are both above the keys (0.193.1). Add an account → Credit card: type what you owe as a plain number; the card shows it below zero. On a number field the number pad opens, and its key says Next or Done. Splits: new group, add a friend (ticked at once); a new expense with Percentages says what is missing until they add up to 100. Activity: delete a payment that came from a message: one Delete button and a choice about later messages. Pay Later: "How many payments?". Labels: + and ⋮. Money coach: on a card with three buttons, none is cut.

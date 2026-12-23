@@ -66,4 +66,32 @@ class PayLaterScheduleTest {
         assertNull(list.first().paymentTransactionId)
         assertFalse(list[1].isPaid)
     }
+
+    private fun plan(first: LocalDate, cadence: PayLaterCadence = PayLaterCadence.MONTHLY) =
+        PayLaterSchedule.generate(BigDecimal("400"), 4, first, cadence, utc).map { it.copy(id = it.number.toLong()) }
+
+    @Test
+    fun `later payments follow a moved one at the plan's rhythm`() {
+        val moved = PayLaterSchedule.followingDates(plan(LocalDate.of(2026, 1, 15)), 2, LocalDate.of(2026, 2, 20), PayLaterCadence.MONTHLY, utc)
+        assertEquals(mapOf(3L to LocalDate.of(2026, 3, 20), 4L to LocalDate.of(2026, 4, 20)), moved)
+        val weekly = PayLaterSchedule.followingDates(
+            plan(LocalDate.of(2026, 3, 1), PayLaterCadence.BIWEEKLY), 3, LocalDate.of(2026, 4, 1), PayLaterCadence.BIWEEKLY, utc,
+        )
+        assertEquals(mapOf(4L to LocalDate.of(2026, 4, 15)), weekly)
+    }
+
+    @Test
+    fun `a payment moved to the 31st keeps the month ends`() {
+        val moved = PayLaterSchedule.followingDates(plan(LocalDate.of(2026, 1, 15)), 1, LocalDate.of(2026, 1, 31), PayLaterCadence.MONTHLY, utc)
+        assertEquals(listOf(LocalDate.of(2026, 2, 28), LocalDate.of(2026, 3, 31), LocalDate.of(2026, 4, 30)), moved.values.toList())
+    }
+
+    @Test
+    fun `paid payments, earlier ones and ones already on that day are not moved`() {
+        val rows = plan(LocalDate.of(2026, 1, 15)).map { if (it.number == 3) it.copy(paidAtMillis = 1L) else it }
+        assertEquals(setOf(4L), PayLaterSchedule.followingDates(rows, 2, LocalDate.of(2026, 2, 20), PayLaterCadence.MONTHLY, utc).keys)
+        assertTrue(PayLaterSchedule.followingDates(rows, 4, LocalDate.of(2026, 4, 20), PayLaterCadence.MONTHLY, utc).isEmpty())
+        // The first alone was late: moving it back onto the rhythm leaves the rest where they are.
+        assertTrue(PayLaterSchedule.followingDates(rows, 1, LocalDate.of(2026, 1, 15), PayLaterCadence.MONTHLY, utc).isEmpty())
+    }
 }

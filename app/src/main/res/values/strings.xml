@@ -1531,9 +1531,17 @@
     <string name="pay_later_paid_on">Paid %1$s</string>
     <string name="pay_later_change_date">Change date</string>
     <string name="pay_later_mark_not_paid">Mark as not paid</string>
+    <string name="pay_later_move_later_title">Move the later payments too?</string>
+    <string name="pay_later_move_later_one">The payment after it would be due %1$s.</string>
+    <string name="pay_later_move_later_body">The payments after it would be due from %1$s to %2$s.</string>
+    <string name="pay_later_move_later_all">Move them too</string>
+    <string name="pay_later_move_later_only">Only this one</string>
+    <string name="pay_later_moved">Now due %1$s</string>
+    <string name="pay_later_moved_many">Payments moved: %1$s</string>
     <string name="pay_later_not_paid_title">Mark as not paid?</string>
     <string name="pay_later_not_paid_body">If you recorded this payment here, it is removed from Activity. A payment from your bank\'s message stays.</string>
     <string name="pay_later_delete_body">This removes the purchase and its payment dates. Payments already in Activity stay.</string>
+    <string name="pay_later_delete_body_counts">This removes the split and its payment dates. The purchase counts as spending again, because none of its payments are in Activity.</string>
     <string name="pay_later_choose_account">Choose an account</string>
     <string name="recurrence_biweekly">Every two weeks</string>
     <string name="pay_later_edit_title">Edit purchase</string>

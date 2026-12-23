@@ -574,11 +574,14 @@ interface PayLaterRepository {
     /** Updates a plan's details (merchant, provider, accounts, note); its installments are untouched. */
     suspend fun updatePlan(plan: com.xemmy.mmbank.domain.model.PayLaterPlan)
 
-    /** Deletes the plan and its installments; transactions already recorded for paid ones stay. */
+    /**
+     * Deletes the plan and its installments; transactions already recorded for paid ones stay. A
+     * purchase hidden in favour of its payments counts as spending again when it has none in Activity.
+     */
     suspend fun deletePlan(planId: Long)
 
-    /** Moves one installment's due date. */
-    suspend fun reschedule(installmentId: Long, dueDateMillis: Long)
+    /** Moves due dates (installment id to the new one), all or nothing. One that is paid by now stays as it is. */
+    suspend fun reschedule(dueDates: Map<Long, Long>)
 
     /** Records the payment of an installment from [fromAccountId] on [paidAtMillis] and stamps it paid. */
     suspend fun pay(installmentId: Long, fromAccountId: Long, paidAtMillis: Long): PayResult

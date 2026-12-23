@@ -37,6 +37,7 @@ import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.PayLaterInstallment
 import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.EmptyState
@@ -49,6 +50,8 @@ import com.xemmy.mmbank.ui.screens.paid.PaidDialogHost
 import com.xemmy.mmbank.ui.screens.paid.PaidFlow
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.ui.util.dates
 import com.xemmy.mmbank.ui.util.dueLabel
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberCurrentDate
@@ -59,10 +62,13 @@ import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -99,10 +105,30 @@ class PayLaterViewModel(private val container: AppContainer) : ViewModel() {
     /** The "Paid" button: which payment was it, and Undo. */
     val paid = PaidFlow(container, viewModelScope)
 
+    private val _events = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
+
+    /** Everything the screens answer with, from "Paid" and from here. */
+    val events: Flow<UndoEvent> = merge(paid.events, _events)
+
     fun undo(installmentId: Long) = run("PayLaterViewModel.undo") { repo.undoPayment(installmentId) }
 
-    fun reschedule(installmentId: Long, dueDateMillis: Long) =
-        run("PayLaterViewModel.reschedule") { repo.reschedule(installmentId, dueDateMillis) }
+    /** Moves payments to new days (installment id to day), and offers to put them back. */
+    fun reschedule(dates: Map<Long, LocalDate>, zone: ZoneId) {
+        val before = uiState.value.installments.filter { it.id in dates }.associate { it.id to it.dueDateMillis }
+        viewModelScope.launch {
+            runCatching { repo.reschedule(dates.mapValues { PayLaterSchedule.millisOf(it.value, zone) }) }
+                .onSuccess {
+                    val say = container.say
+                    val message = dates.values.singleOrNull()?.let { say("pay_later_moved", "Now due %1\$s", say.dates().date(it)) }
+                        ?: say("pay_later_moved_many", "Payments moved: %1\$s", dates.size.toString())
+                    _events.tryEmit(UndoEvent(message) { run("PayLaterViewModel.undoReschedule") { repo.reschedule(before) } })
+                }
+                .onFailure {
+                    container.recordError("PayLaterViewModel.reschedule", it)
+                    _events.tryEmit(UndoEvent(container.say("paid_failed", "That didn't work. Please try again.")))
+                }
+        }
+    }
 
     fun deletePlan(planId: Long) = run("PayLaterViewModel.deletePlan") { repo.deletePlan(planId) }
 
@@ -134,7 +160,7 @@ fun PayLaterScreen(
     val zone = remember { ZoneId.systemDefault() }
     val today = rememberCurrentDate(zone)
     var showFinished by rememberSaveable { mutableStateOf(false) }
-    val snackbar = rememberUndoSnackbar(viewModel.paid.events)
+    val snackbar = rememberUndoSnackbar(viewModel.events)
 
     val unpaid = remember(state.plans, state.installments, today) { PayLaterSummary.unpaid(state.plans, state.installments, today, zone) }
     val (finished, active) = remember(state.plans, state.installments, today) {

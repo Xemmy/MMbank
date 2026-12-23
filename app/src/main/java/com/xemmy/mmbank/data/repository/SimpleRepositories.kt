@@ -598,11 +598,24 @@ class PayLaterRepositoryImpl(
 
     override suspend fun updatePlan(plan: com.xemmy.mmbank.domain.model.PayLaterPlan) = dao.updatePlan(plan.toEntity())
 
-    override suspend fun deletePlan(planId: Long) = dao.deletePlan(planId)
+    override suspend fun deletePlan(planId: Long) = database.withTransaction {
+        val plan = dao.getPlan(planId)?.toDomain()
+        // A payment whose row the user deleted counts for nothing.
+        val payments = dao.getInstallments(planId).map { it.toDomain() }.map { row ->
+            if (row.paymentTransactionId?.let { transactionDao.getById(it) } == null) row.copy(paymentTransactionId = null) else row
+        }
+        if (plan != null && com.xemmy.mmbank.domain.paylater.PayLaterPayment.purchaseCountsAgain(plan, payments)) {
+            val purchase = plan.sourceTransactionId?.let { transactionDao.getById(it) }
+            if (purchase?.excludeFromStats == true) transactionDao.bulkSetExcludeFromStats(listOf(purchase.id), false)
+        }
+        dao.deletePlan(planId)
+    }
 
-    override suspend fun reschedule(installmentId: Long, dueDateMillis: Long) {
-        val row = dao.getInstallment(installmentId) ?: return
-        dao.updateInstallment(row.copy(dueDateMillis = dueDateMillis))
+    override suspend fun reschedule(dueDates: Map<Long, Long>) = database.withTransaction {
+        dueDates.forEach { (id, due) ->
+            val row = dao.getInstallment(id)
+            if (row != null && row.paidAtMillis == null) dao.updateInstallment(row.copy(dueDateMillis = due))
+        }
     }
 
     override suspend fun pay(

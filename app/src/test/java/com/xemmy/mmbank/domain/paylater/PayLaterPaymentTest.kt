@@ -156,4 +156,15 @@ class PayLaterPaymentTest {
         assertEquals(Shape.EXCLUDED_DEBIT, PayLaterPayment.matchedShape(withProvider, matchedAccountId = null))
         assertEquals(Shape.EXCLUDED_DEBIT, PayLaterPayment.matchedShape(withProvider, matchedAccountId = 3))
     }
+
+    @Test
+    fun `deleting a split brings its hidden purchase back only when no payment is in Activity`() {
+        val hidden = plan(source = 99).copy(sourceIsInstallment = true)
+        val paidOutside = installment.copy(paidAtMillis = 5)
+        assertTrue(PayLaterPayment.purchaseCountsAgain(hidden, listOf(installment, paidOutside)))
+        assertFalse(PayLaterPayment.purchaseCountsAgain(hidden, listOf(installment, paidOutside.copy(paymentTransactionId = 7))))
+        // Counted at full price all along, or never captured: nothing to bring back.
+        assertFalse(PayLaterPayment.purchaseCountsAgain(plan(source = 99), listOf(installment)))
+        assertFalse(PayLaterPayment.purchaseCountsAgain(plan().copy(sourceIsInstallment = true), listOf(installment)))
+    }
 }

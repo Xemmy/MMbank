@@ -1655,9 +1655,17 @@
     <string name="pay_later_paid_on">دُفعت %1$s</string>
     <string name="pay_later_change_date">تغيير التاريخ</string>
     <string name="pay_later_mark_not_paid">تعليم كغير مدفوعة</string>
+    <string name="pay_later_move_later_title">نقل الدفعات التالية أيضًا؟</string>
+    <string name="pay_later_move_later_one">ستُستحق الدفعة التي بعدها في %1$s.</string>
+    <string name="pay_later_move_later_body">ستُستحق الدفعات التي بعدها من %1$s إلى %2$s.</string>
+    <string name="pay_later_move_later_all">نقلها أيضًا</string>
+    <string name="pay_later_move_later_only">هذه فقط</string>
+    <string name="pay_later_moved">تُستحق الآن في %1$s</string>
+    <string name="pay_later_moved_many">الدفعات التي نُقلت: %1$s</string>
     <string name="pay_later_not_paid_title">تعليم كغير مدفوعة؟</string>
     <string name="pay_later_not_paid_body">إذا سجّلت هذه الدفعة هنا فستُزال من النشاط. أما الدفعة الواردة من رسالة البنك فتبقى.</string>
     <string name="pay_later_delete_body">يزيل هذا عملية الشراء ومواعيد دفعاتها. وتبقى الدفعات الموجودة في النشاط.</string>
+    <string name="pay_later_delete_body_counts">يزيل هذا التقسيم ومواعيد دفعاته. وتُحتسب عملية الشراء ضمن الإنفاق من جديد لعدم وجود أي من دفعاتها في النشاط.</string>
     <string name="pay_later_choose_account">اختر حسابًا</string>
     <string name="recurrence_biweekly">كل أسبوعين</string>
     <string name="pay_later_edit_title">تعديل عملية الشراء</string>

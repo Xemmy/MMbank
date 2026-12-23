@@ -4,6 +4,7 @@ import com.xemmy.mmbank.domain.model.PayLaterCadence
 import com.xemmy.mmbank.domain.model.PayLaterInstallment
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -37,6 +38,25 @@ object PayLaterSchedule {
         PayLaterCadence.BIWEEKLY -> first.plusWeeks(2L * index)
         PayLaterCadence.MONTHLY -> first.plusMonths(index.toLong())
     }
+
+    /**
+     * New due dates for the unpaid payments after number [moved], when that one goes to [date]: they
+     * keep the plan's rhythm from there. By installment id; only the ones whose day really changes.
+     */
+    fun followingDates(
+        installments: List<PayLaterInstallment>,
+        moved: Int,
+        date: LocalDate,
+        cadence: PayLaterCadence,
+        zone: ZoneId,
+    ): Map<Long, LocalDate> = installments
+        .filter { it.number > moved && !it.isPaid }
+        .sortedBy { it.number }
+        .associate { it.id to (it to dueDate(date, cadence, it.number - moved)) }
+        .filterValues { (row, due) -> dateOf(row.dueDateMillis, zone) != due }
+        .mapValues { it.value.second }
+
+    private fun dateOf(millis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
     /**
      * The installments (unsaved, planId 0). With [firstPaid] the first one is already settled --

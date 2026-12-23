@@ -113,6 +113,14 @@ object PayLaterPayment {
     fun markUnpaid(installment: PayLaterInstallment): PayLaterInstallment =
         installment.copy(paidAtMillis = null, paymentTransactionId = null)
 
+    /**
+     * Whether nothing of this purchase is counted once [plan] is deleted: its full-price row was hidden
+     * so that each payment counts instead ([TabbySplitPlan.Mode.PER_PAYMENT]), and no payment is in
+     * Activity. The purchase then has to count again; with any payment there it would count twice.
+     */
+    fun purchaseCountsAgain(plan: PayLaterPlan, installments: List<PayLaterInstallment>): Boolean =
+        plan.sourceIsInstallment && plan.sourceTransactionId != null && installments.none { it.paymentTransactionId != null }
+
     /** Rule label stamped on the transactions this feature records. */
     const val LABEL = "paylater.payment"
 }

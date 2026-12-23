@@ -25,6 +25,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,11 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.domain.paylater.PayLaterPayment
 import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.PickDateDialog
 import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
@@ -74,9 +77,10 @@ fun PayLaterDetailScreen(
     val zone = remember { ZoneId.systemDefault() }
     val today = rememberCurrentDate(zone)
     val plan = state.plans.firstOrNull { it.id == planId }
-    val snackbar = rememberUndoSnackbar(viewModel.paid.events)
+    val snackbar = rememberUndoSnackbar(viewModel.events)
     var confirmDelete by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf<PayLaterSummary.Row?>(null) }
+    var movingLater by remember { mutableStateOf<MoveLater?>(null) }
     var unpaying by remember { mutableStateOf<PayLaterSummary.Row?>(null) }
 
     // A plan deleted from here (or elsewhere) just closes the page.
@@ -129,8 +133,40 @@ fun PayLaterDetailScreen(
     moving?.let { row ->
         PickDateDialog(
             date = row.dueDate,
-            onPick = { viewModel.reschedule(row.installment.id, PayLaterSchedule.millisOf(it, zone)) },
+            onPick = { date ->
+                if (date != row.dueDate) {
+                    val chosen = mapOf(row.installment.id to date)
+                    val later = PayLaterSchedule.followingDates(
+                        purchase.rows.map { it.installment }, row.installment.number, date, plan.cadence, zone,
+                    )
+                    if (later.isEmpty()) viewModel.reschedule(chosen, zone) else movingLater = MoveLater(chosen, later)
+                }
+            },
             onDismiss = { moving = null },
+        )
+    }
+    movingLater?.let { move ->
+        val dates = rememberDateText()
+        fun answer(days: Map<Long, LocalDate>) { movingLater = null; viewModel.reschedule(days, zone) }
+        MMAlertDialog(
+            onDismissRequest = { movingLater = null },
+            title = { Text(stringResource(R.string.pay_later_move_later_title)) },
+            text = {
+                val first = dates.date(move.later.values.first())
+                Text(
+                    if (move.later.size == 1) {
+                        stringResource(R.string.pay_later_move_later_one, first)
+                    } else {
+                        stringResource(R.string.pay_later_move_later_body, first, dates.date(move.later.values.last()))
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { answer(move.chosen + move.later) }) { Text(stringResource(R.string.pay_later_move_later_all)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { answer(move.chosen) }) { Text(stringResource(R.string.pay_later_move_later_only)) }
+            },
         )
     }
     unpaying?.let { row ->
@@ -145,7 +181,13 @@ fun PayLaterDetailScreen(
     if (confirmDelete) {
         MMDialog(
             title = stringResource(R.string.pay_later_detail_delete_plan),
-            text = stringResource(R.string.pay_later_delete_body),
+            text = stringResource(
+                if (PayLaterPayment.purchaseCountsAgain(plan, purchase.rows.map { it.installment })) {
+                    R.string.pay_later_delete_body_counts
+                } else {
+                    R.string.pay_later_delete_body
+                },
+            ),
             confirmLabel = stringResource(R.string.bills_delete),
             onConfirm = { confirmDelete = false; viewModel.deletePlan(plan.id) },
             onDismiss = { confirmDelete = false },
@@ -153,6 +195,9 @@ fun PayLaterDetailScreen(
         )
     }
 }
+
+/** A new day picked for one payment ([chosen]), and where the unpaid ones after it would go. */
+private class MoveLater(val chosen: Map<Long, LocalDate>, val later: Map<Long, LocalDate>)
 
 @Composable
 private fun SummaryCard(purchase: PayLaterSummary.Purchase, hidden: Boolean) {

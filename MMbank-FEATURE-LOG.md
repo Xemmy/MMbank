@@ -6561,3 +6561,17 @@ Not covered by CI:
 - How the page moves with a real keyboard open.
 
 CI: runs 51400853599 (push) and 51400867485 (pull request) green; dev APK published.
+
+## 0.195.0 — Pay Later: move the later payments too
+
+- **Change date** on a payment now asks whether the unpaid ones after it should follow, and says from which day to which. They keep the plan's rhythm from the new date (a 31st goes to the 28th in February and back to the 31st). "Only this one" moves that one alone; touching beside the question changes nothing. Payments already paid never move.
+- A short message says what moved, with **Undo**. Before, a changed date gave no answer.
+- **Deleting a split** whose purchase was hidden from spending ("each payment when paid") left that money counted nowhere when none of its payments were in Activity. The purchase now counts again, and the question before deleting says so. With a payment in Activity nothing changes, or it would count twice.
+- **Rule editor:** a Save or Delete that fails now says so instead of doing nothing.
+
+Tests:
+- `PayLaterScheduleTest` (the rhythm, month ends, paid and unchanged payments), `PayLaterPaymentTest` (when a purchase counts again).
+- In the scratch harness: the whole flow with Undo on a small phone with large text and in Arabic, pictures looked at; moving several dates and both kinds of delete on a real database.
+
+Not covered by CI:
+- The database side of moving and deleting, and the questions on screen (checked in the harness only). A failing rule save was not provoked.
