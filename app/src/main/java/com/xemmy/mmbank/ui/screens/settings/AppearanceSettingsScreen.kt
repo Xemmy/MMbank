@@ -66,7 +66,7 @@ fun AppearanceSettingsScreen(
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val palette by viewModel.colorPalette.collectAsStateWithLifecycle()
     val motionLevel by viewModel.motionLevel.collectAsStateWithLifecycle()
-    SettingsSubpage(title = "Appearance & Backgrounds", onBack = onBack) {
+    SettingsSubpage(SettingsEntry.APPEARANCE, onBack = onBack) {
         Text(stringResource(R.string.appearance_theme), style = MaterialTheme.typography.titleSmall)
         Column(Modifier.selectableGroup()) {
             ThemeMode.entries.forEach { mode ->

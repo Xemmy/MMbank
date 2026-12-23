@@ -59,7 +59,7 @@ fun BatchApprovalBanner(
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
-                    "AI is at least 80% confident in these",
+                    stringResource(R.string.review_ai_confident, "80%"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                 )

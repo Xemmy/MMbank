@@ -6330,3 +6330,33 @@ Not covered by CI:
 - The upgrade of a real database from 53 to 54.
 - Whether the payee learned from a real rent or school payment matches next month's SMS.
 - The database writes behind each answer and its Undo.
+
+CI: runs 51310500188 (push, the APK job re-run after a plugin download failure) and 51310513449 (pull request) green; dev APK published.
+
+## 0.190.0 — One look, simpler Settings and a useful Search (Part M13)
+
+**What changed: Settings**
+- **The menu says how each page is set** ("Off. Anyone who opens your phone can open MMbank", "On, asks again after 1 hr", "3 of 7 on") instead of repeating what the page is called. A page has one name: in the menu, in its own title and in Search.
+- **Notifications** shows one notice when Android blocks alerts, not one under every switch. **Preferences** uses plain names and groups. **Local AI parsing** shows the server fields only once it is on. Messages appear at the bottom and go away by themselves.
+- Settings pages are translated into Arabic.
+
+**What changed: Search**
+- **Before typing**, it offers the five newest payments and six places that are otherwise several taps away.
+- **Results stay grouped by type** under a heading, the type with the best match first. They were mixed by score.
+- In Arabic, places are listed in Arabic and still answer to their English names. "Nothing found" appears only after the typed words were really searched.
+
+**What changed: elsewhere**
+- **Analytics**: the calendar shows real weeks with day names, one month at a time for a long range. The chart legend shows amounts.
+- **Cash flow**: tapping a line under "Received from" did nothing; it now opens those payments in Activity.
+- **Budgets, Labels, Spending, Cash flow, the payment editor**: rows inside a card were indented twice, which cut names and wrapped text early. On a small phone the pace card's labels no longer squeeze into each other.
+- **The payment editor** shows cents in full (85.50, not 85.5), names the kinds and repeats in the app language, and explains a category or person only when the app chose it ("Category: From the shop list").
+- **Compare with a bank statement, Sort with the shop list, How well is sorting working, the Review card, account history filters**: shorter wording and Arabic.
+
+Tests:
+- `GlobalSearchTest` (grouping, newest payments, places named once, Arabic with English names), `SettingsGroupsTest` (names, the line under each page, online AI never called local, how long payments are kept), `SpendingHeatmapTest` (calendar pages), `SortBacklogTextTest`, `StatementSummaryTest`, `EnumTextTest`, `TransactionEditorFormTest` (cents), `StringResourcesTest` (names and lines of every Plan tool in both languages). `MAX_SCREEN_LITERALS` is now 65.
+- In the scratch harness: every changed page looked at in dark, light, Arabic and on a small phone with large text.
+
+Not covered by CI:
+- The notice on Notifications when Android blocks alerts, and that it goes away on return from Android's settings.
+- Search on a real ledger with many shops: whether the first group is the one meant.
+- Typing in the AI server fields and the PIN dialogs on a phone.

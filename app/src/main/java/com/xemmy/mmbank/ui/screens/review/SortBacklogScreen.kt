@@ -10,11 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,19 +19,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.categorize.BacklogSorter
-import com.xemmy.mmbank.domain.categorize.label
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MoneyText
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
 /**
@@ -52,23 +50,18 @@ fun SortBacklogScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var changing by remember { mutableStateOf<BacklogSorter.Group?>(null) }
     val plan = state.plan
+    val say = rememberSay()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-            }
-            Text(stringResource(R.string.sort_backlog_sort_with_the_shop_list), style = MaterialTheme.typography.titleLarge)
-        }
-
+    MMScaffold(title = stringResource(R.string.sort_backlog_sort_with_the_shop_list), onBack = onBack) { padding ->
         LazyColumn(
-            modifier = Modifier.weight(1f).padding(top = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(MMSpacing.md),
         ) {
             item(key = "summary") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        summaryLine(plan),
+                        summaryLine(plan, say),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -93,7 +86,7 @@ fun SortBacklogScreen(
             if (plan.unplacedRows > 0 || plan.heldBackRows > 0) {
                 item(key = "footer") {
                     Text(
-                        footerLine(plan),
+                        footerLine(plan, say),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -126,11 +119,11 @@ private fun GroupCard(
     onAccept: () -> Unit,
     onChange: () -> Unit,
 ) {
-    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    MMCard(Modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(BacklogSorter.title(group), style = MaterialTheme.typography.titleMedium)
             Text(
-                "${group.type.label} \u2192 ${group.categoryName}",
+                joinText(listOf(shopTypeLabel(group.type, rememberSay()), group.categoryName)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -149,23 +142,4 @@ private fun GroupCard(
             }
         }
     }
-}
-
-internal fun summaryLine(plan: BacklogSorter.Plan): String = when {
-    plan.groups.isEmpty() && plan.unplacedRows == 0 && plan.heldBackRows == 0 ->
-        "Nothing is waiting for a category."
-    plan.groups.isEmpty() ->
-        "The shop list can't place any of the waiting payments."
-    else -> {
-        val shops = if (plan.groups.size == 1) "1 shop" else "${plan.groups.size} shops"
-        val rows = if (plan.placedRows == 1) "1 payment" else "${plan.placedRows} payments"
-        "$rows from $shops can be sorted. Accepting a shop also files its future payments the same way. You can change any category later."
-    }
-}
-
-internal fun footerLine(plan: BacklogSorter.Plan): String {
-    val parts = ArrayList<String>()
-    if (plan.unplacedRows > 0) parts += "${plan.unplacedRows} not recognised (they stay in To review)"
-    if (plan.heldBackRows > 0) parts += "${plan.heldBackRows} left alone (Pay Later splits and closed months)"
-    return parts.joinToString("; ") + "."
 }

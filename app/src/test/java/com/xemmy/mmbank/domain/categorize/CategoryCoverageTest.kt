@@ -142,9 +142,6 @@ class CategoryCoverageTest {
         val r = CategoryCoverage.report(
             listOf(tx(1, categoryId = 1, source = AssignmentSource.DIRECTORY), tx(2), tx(3, "Zzqx Trading"), tx(4, "Zzqx Trading")),
         )
-        assertEquals("1 of 4 payments (25%) have a category.", CategoryCoverage.summaryLine(r))
-        assertEquals("No spending to look at yet.", CategoryCoverage.summaryLine(CategoryCoverage.report(emptyList())))
-        assertEquals("Shop list: 1 (25%)", CategoryCoverage.stepLine(r, Step.SHOP_LIST))
         assertEquals("Zzqx Trading \u00D73", CategoryCoverage.shopTitle(r.unrecognised.first()))
         assertEquals("Qwvk", CategoryCoverage.shopTitle(CategoryCoverage.Unrecognised("Qwvk", 1, emptyMap())))
         assertFalse(Step.values().any { it.label.isBlank() })

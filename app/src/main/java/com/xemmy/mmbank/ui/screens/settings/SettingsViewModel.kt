@@ -2,107 +2,22 @@ package com.xemmy.mmbank.ui.screens.settings
 
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
-import android.Manifest
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.PowerManager
 import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CurrencyBitcoin
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PieChart
-import androidx.compose.material.icons.filled.Rule
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.fragment.app.FragmentActivity
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import com.xemmy.mmbank.data.backup.BackupPasswordRules
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.domain.ai.RetentionBackupGate
 import com.xemmy.mmbank.domain.ai.RetentionPreview
 import com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
-import com.xemmy.mmbank.data.ai.AiCallLogStore
-import com.xemmy.mmbank.diagnostics.Diagnostics
 import com.xemmy.mmbank.domain.ai.AiEndpointNormalizer
 import com.xemmy.mmbank.domain.ai.AiProviderMode
 import com.xemmy.mmbank.domain.ai.AiResponseParser
 import com.xemmy.mmbank.domain.ai.AiTransactionPrompt
-import com.xemmy.mmbank.domain.ai.LoopbackGuard
 import com.xemmy.mmbank.domain.model.BackgroundStyle
 import com.xemmy.mmbank.domain.model.ColorPalette
 import com.xemmy.mmbank.domain.model.MotionLevel
@@ -110,14 +25,7 @@ import com.xemmy.mmbank.domain.model.ThemeMode
 import com.xemmy.mmbank.domain.people.PersonBackfill
 import com.xemmy.mmbank.domain.people.PersonCounts
 import com.xemmy.mmbank.domain.people.PersonLists
-import com.xemmy.mmbank.ui.AppViewModelProvider
-import com.xemmy.mmbank.util.CaptureAccess
-import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
-import com.xemmy.mmbank.ui.screens.budgets.CategoriesTabContent
-import com.xemmy.mmbank.ui.screens.budgets.CategoriesViewModel
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
-import com.xemmy.mmbank.ui.theme.LedgerColors
-import com.xemmy.mmbank.ui.theme.displayName
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -129,12 +37,22 @@ private const val TEST_AI_MESSAGE = "TEST MESSAGE — You spent AED 42.00 at Tes
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     var defaultCurrency by mutableStateOf(container.preferences.defaultCurrency)
-    // Activity tab Premium hero card's budget consumption bar. <= 0 (or blank)
+
+    /** What is stored, so a field offers Save only while it says something else. */
+    var savedCurrency by mutableStateOf(container.preferences.defaultCurrency)
+        private set
+    var savedPerson by mutableStateOf(container.preferences.defaultPerson.orEmpty())
+        private set
+    var savedBudgetInput by mutableStateOf(budgetFieldText())
+        private set
+
+    private fun budgetFieldText(): String =
+        container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
+
+    // The monthly budget Activity and Home measure this month against. <= 0 (or blank)
     // means no budget is set; the input mirrors aiDailyRequestLimitInput's
     // "type freely, Save commits" shape rather than saving on every keystroke.
-    var monthlySpendBudgetInput by mutableStateOf(
-        container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
-    )
+    var monthlySpendBudgetInput by mutableStateOf(budgetFieldText())
     var subscriptionRemindersEnabled by mutableStateOf(container.preferences.subscriptionRemindersEnabled)
         private set
     var billRemindersEnabled by mutableStateOf(container.preferences.billRemindersEnabled)
@@ -218,6 +136,12 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         private set
     var statusMessage by mutableStateOf<String?>(null)
         private set
+
+    /** The message was shown; the next one, even with the same words, shows again. */
+    fun clearStatus() {
+        statusMessage = null
+    }
+
     var busy by mutableStateOf(false)
         private set
 
@@ -342,6 +266,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (container.preferences.defaultPerson == name) {
             container.preferences.defaultPerson = null
             defaultPerson = ""
+            savedPerson = ""
         }
         persons = container.preferences.persons
         recomputeUnlisted()
@@ -371,6 +296,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 if (container.preferences.defaultPerson == from) {
                     container.preferences.defaultPerson = clean
                     defaultPerson = clean
+                    savedPerson = clean
                 }
                 persons = container.preferences.persons
                 recomputeUnlisted()
@@ -401,6 +327,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 if (container.preferences.defaultPerson == name) {
                     container.preferences.defaultPerson = target
                     defaultPerson = target.orEmpty()
+                    savedPerson = defaultPerson
                 }
                 persons = container.preferences.persons
                 recomputeUnlisted()
@@ -421,6 +348,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun saveDefaultPerson() {
         container.preferences.defaultPerson = defaultPerson
         defaultPerson = container.preferences.defaultPerson.orEmpty()
+        savedPerson = defaultPerson
         // The default person gets every new capture: make sure it is not left marked inactive.
         if (defaultPerson.isNotBlank() && PersonLists.isInactive(defaultPerson, container.preferences.inactivePersons)) {
             container.preferences.setPersonActive(defaultPerson, true)
@@ -438,6 +366,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         if (code.length == 3) {
             container.preferences.defaultCurrency = code
             defaultCurrency = code
+            savedCurrency = code
             statusMessage = container.say("vm_default_currency_set_to", "Default currency set to %1\$s", code)
         } else {
             statusMessage = container.say("vm_currency_must_be_a_3_letter_iso_code", "Currency must be a 3-letter ISO code")
@@ -449,17 +378,20 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         val trimmed = monthlySpendBudgetInput.trim()
         if (trimmed.isEmpty()) {
             container.setMonthlySpendBudget(0.0)
+            monthlySpendBudgetInput = ""
+            savedBudgetInput = ""
             statusMessage = container.say("vm_monthly_budget_cleared", "Monthly budget cleared")
             return
         }
         val amount = parseMoneyInput(trimmed)?.toDouble()
         if (amount == null || amount <= 0.0) {
-            monthlySpendBudgetInput =
-                container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
+            monthlySpendBudgetInput = budgetFieldText()
             statusMessage = container.say("vm_budget_must_be_a_positive_amount", "Budget must be a positive amount")
             return
         }
         container.setMonthlySpendBudget(amount)
+        monthlySpendBudgetInput = budgetFieldText()
+        savedBudgetInput = monthlySpendBudgetInput
         statusMessage = container.say("vm_monthly_budget_set_to", "Monthly budget set to %1\$s", moneyLabel(amount, defaultCurrency))
     }
 
@@ -630,7 +562,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         statusMessage = if (months <= 0) {
             container.say("vm_transaction_history_kept_forever", "Transaction history kept forever.")
         } else {
-            container.say("vm_old_unremarkable_transactions_older_than", "Old, unremarkable transactions older than %1\$s will be pruned weekly.", transactionRetentionLabel(months))
+            container.say("vm_old_unremarkable_transactions_older_than", "Old, unremarkable transactions older than %1\$s will be pruned weekly.", transactionRetentionLabel(months, container.say))
         }
     }
 
@@ -948,6 +880,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 container.reloadAdviceSettings()
                 demoModeEnabled = false
                 defaultCurrency = container.preferences.defaultCurrency
+                savedCurrency = defaultCurrency
                 statusMessage = container.say("vm_backup_restored_accounts_transactions", "Backup restored: %1\$s accounts, %2\$s transactions", accounts, transactions)
             }.onFailure {
                 statusMessage = container.say("vm_import_failed", "Import failed: %1\$s", it.message)

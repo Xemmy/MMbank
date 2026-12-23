@@ -14,16 +14,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +42,8 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.theme.MetaLabel
@@ -156,44 +155,44 @@ fun AccountHistoryScreen(
     val account = state.account
     val result = state.result
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back)) }
-            Column {
-                Text(stringResource(R.string.accounts_history), style = MaterialTheme.typography.titleLarge)
-                account?.let { MetaLabel(it.name) }
-            }
-        }
-
+    MMScaffold(title = stringResource(R.string.accounts_history), onBack = onBack) { padding ->
         if (account == null || result == null) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.fillMaxSize().padding(padding).padding(MMSpacing.xl), contentAlignment = Alignment.TopCenter) {
                 Text(
                     if (state.loaded) stringResource(R.string.accounts_this_account_no_longer_exists) else stringResource(R.string.cash_flow_detail_loading),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MMTheme.colors.textSecondary,
                 )
             }
-            return@Column
+            return@MMScaffold
         }
-
-        if (state.driftRequested) {
-            DriftBanner(state.driftWindow, state.driftSummary, hidden)
-        }
-        SummaryCard(result, hidden)
-        // Narrowed to the drift window, the filters would only confuse; they come back on the full history.
-        if (state.driftWindow == null) FilterRow(selected = state.filter, onSelect = viewModel::setFilter)
-
-        if (result.items.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
-                Text(emptyMessage(state.filter, result.changeCount, rememberSay()), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textSecondary)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(MMSpacing.sm),
+        ) {
+            if (state.driftRequested) {
+                item(key = "drift") { DriftBanner(state.driftWindow, state.driftSummary, hidden) }
             }
-        } else {
-            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(result.items, key = { it.key }) { item ->
-                    when (item) {
-                        is AccountTimeline.ChangeItem -> ChangeRow(item, result.currencyCode, hidden)
-                        is AccountTimeline.TransactionItem -> TransactionRow(item, result.currencyCode, hidden)
-                    }
+            item(key = "summary") { SummaryCard(account.name, result, hidden) }
+            // Narrowed to the drift window, the filters would only confuse; they come back on the full history.
+            if (state.driftWindow == null) {
+                item(key = "filters") { FilterRow(selected = state.filter, onSelect = viewModel::setFilter) }
+            }
+            if (result.items.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        emptyMessage(state.filter, result.changeCount, rememberSay()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MMTheme.colors.textSecondary,
+                        modifier = Modifier.padding(vertical = MMSpacing.lg),
+                    )
+                }
+            }
+            items(result.items, key = { it.key }) { item ->
+                when (item) {
+                    is AccountTimeline.ChangeItem -> ChangeRow(item, result.currencyCode, hidden)
+                    is AccountTimeline.TransactionItem -> TransactionRow(item, result.currencyCode, hidden)
                 }
             }
         }
@@ -208,11 +207,17 @@ internal fun emptyMessage(filter: AccountTimeline.Filter, changeCount: Int, say:
     else -> say("accounts_history_empty_filter", "Nothing under this filter.")
 }
 
+internal fun filterLabel(filter: AccountTimeline.Filter, say: Say = Say.English): String = when (filter) {
+    AccountTimeline.Filter.ALL -> say("accounts_history_filter_all", "Everything")
+    AccountTimeline.Filter.BALANCE -> say("accounts_history_filter_balance", "Balance changes")
+    AccountTimeline.Filter.EDITS -> say("accounts_history_filter_edits", "Edits")
+}
+
 @Composable
-private fun SummaryCard(result: AccountTimeline.Result, hidden: Boolean) {
-    MMCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+private fun SummaryCard(accountName: String, result: AccountTimeline.Result, hidden: Boolean) {
+    MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            MetaLabel(stringResource(R.string.accounts_balance))
+            MetaLabel(joinText(listOf(accountName, stringResource(R.string.accounts_balance))))
             Text(
                 (if (result.mixedCurrency) "≈ " else "") + moneyLabel(result.currentBalance, result.currencyCode, hidden),
                 style = MaterialTheme.typography.titleLarge,
@@ -237,7 +242,7 @@ private fun SummaryCard(result: AccountTimeline.Result, hidden: Boolean) {
 /** Says what the list below is narrowed to: when the books and the bank's balance parted ways. */
 @Composable
 private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summary?, hidden: Boolean) {
-    MMCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+    MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             MetaLabel(stringResource(R.string.accounts_what_changed))
             Text(
@@ -271,11 +276,11 @@ private fun DriftBanner(window: DriftWindow.Window?, summary: DriftWindow.Summar
 @Composable
 private fun FilterRow(selected: AccountTimeline.Filter, onSelect: (AccountTimeline.Filter) -> Unit) {
     FlowRow(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm),
     ) {
         AccountTimeline.Filter.entries.forEach { f ->
-            MMFilterChip(label = f.label, selected = f == selected, onClick = { onSelect(f) })
+            MMFilterChip(label = filterLabel(f, rememberSay()), selected = f == selected, onClick = { onSelect(f) })
         }
     }
 }

@@ -36,11 +36,6 @@ object MerchantTypeRules {
     fun typeLabel(type: MerchantType): String =
         type.name.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }
 
-    fun offerLine(type: MerchantType, categoryName: String, count: Int): String =
-        "You moved ${typeLabel(type).lowercase()} shops to $categoryName $count times. Always file them there?"
-
-    fun ruleLine(type: MerchantType, categoryName: String): String = "${typeLabel(type)} shops → $categoryName"
-
     fun parseRules(stored: String): Map<MerchantType, Long> {
         val out = LinkedHashMap<MerchantType, Long>()
         stored.split(';').forEach { part ->

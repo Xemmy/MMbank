@@ -116,7 +116,7 @@ data class TransactionEditorForm(
         ): TransactionEditorForm {
             val at = existing?.let { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDateTime() } ?: now
             return TransactionEditorForm(
-                amount = existing?.amount?.stripTrailingZeros()?.toPlainString() ?: prefill?.amount?.stripTrailingZeros()?.toPlainString() ?: "",
+                amount = (existing?.amount ?: prefill?.amount)?.let(::amountForField).orEmpty(),
                 currency = existing?.currencyCode ?: prefill?.currency ?: defaultCurrency,
                 kind = existing?.kind ?: TransactionKind.SPEND,
                 merchant = existing?.merchant ?: prefill?.merchant.orEmpty(),
@@ -154,4 +154,10 @@ data class TransactionEditorForm(
             )
         }.getOrNull()
     }
+}
+
+/** [amount] as it is shown in the field: "85", and cents in full ("85.50"); extra decimals are kept. */
+internal fun amountForField(amount: BigDecimal): String {
+    val plain = amount.stripTrailingZeros()
+    return (if (plain.scale() <= 0) plain.setScale(0) else plain.setScale(maxOf(2, plain.scale()))).toPlainString()
 }

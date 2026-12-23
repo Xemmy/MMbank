@@ -273,7 +273,7 @@ fun MonthlyReportScreen(
     }
 
     MMScaffold(
-        title = "Monthly report",
+        title = stringResource(R.string.insights_monthly_report),
         onBack = onBack,
         actions = {
             androidx.compose.material3.TextButton(onClick = onOpenYear) { Text(stringResource(R.string.monthly_report_year_in_review)) }

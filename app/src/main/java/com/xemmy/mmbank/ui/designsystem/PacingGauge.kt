@@ -1,9 +1,10 @@
 package com.xemmy.mmbank.ui.designsystem
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +29,7 @@ import com.xemmy.mmbank.ui.util.AMOUNT_MASK
  *
  * [budgetSet] tells an allowance of 0 because the budget is spent from no budget at all.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PacingGauge(
     spent: Double,
@@ -51,7 +53,7 @@ fun PacingGauge(
         modifier.chartSummary(summary),
         verticalArrangement = Arrangement.spacedBy(MMSpacing.xs),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(title, style = MaterialTheme.typography.labelMedium, color = colors.textSecondary)
             if (!hidden) {
                 Text(
@@ -84,7 +86,7 @@ fun PacingGauge(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             val spentText = when {
                 hidden -> AMOUNT_MASK
                 p.status == PacingStatus.NO_BUDGET || p.status == PacingStatus.USED_UP -> words.spent(valueLabel(p.spent))

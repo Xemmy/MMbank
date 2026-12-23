@@ -80,14 +80,6 @@ class MerchantTypeRulesTest {
         assertEquals("Fast food", MerchantTypeRules.typeLabel(MerchantType.FAST_FOOD))
     }
 
-    @Test fun `offer and rule wording`() {
-        assertEquals(
-            "You moved fast food shops to Coffee 3 times. Always file them there?",
-            MerchantTypeRules.offerLine(MerchantType.FAST_FOOD, "Coffee", 3),
-        )
-        assertEquals("Cafe shops → Coffee", MerchantTypeRules.ruleLine(MerchantType.CAFE, "Coffee"))
-    }
-
     @Test fun `detail button is offered for a known shop type in a real category`() {
         val offer = MerchantTypeRules.detailOffer(MerchantType.CAFE, 12L, "Coffee", "")!!
         assertEquals(MerchantType.CAFE, offer.type)

@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.util
 
+import com.xemmy.mmbank.domain.bills.Repeat
+import com.xemmy.mmbank.domain.model.AssignmentSource
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import com.xemmy.mmbank.R
@@ -61,3 +63,18 @@ fun cadenceLabelRes(cadence: SubscriptionCadence): Int = when (cadence) {
 /** How often a subscription is charged, e.g. "Every 3 months". */
 @Composable
 fun cadenceLabel(cadence: SubscriptionCadence): String = stringResource(cadenceLabelRes(cadence))
+
+/** How often a typed payment repeats; "Never" for none. */
+@Composable
+fun repeatLabel(repeat: Repeat): String =
+    if (repeat.recurrence == null) stringResource(R.string.repeat_never) else stringResource(recurrenceLabelRes(repeat.recurrence))
+
+/** Why a category or person was filled in for the user; null when they chose it themselves or nobody did. */
+fun assignmentReason(source: AssignmentSource, say: Say = Say.English): String? = when (source) {
+    AssignmentSource.DEFAULT, AssignmentSource.USER -> null
+    AssignmentSource.KEYWORD -> say("assigned_by_keyword", "Guessed from the merchant name")
+    AssignmentSource.DIRECTORY -> say("assigned_by_directory", "From the shop list")
+    AssignmentSource.AI -> say("assigned_by_ai", "Suggested by AI")
+    AssignmentSource.LEARNED -> say("assigned_by_learned", "Learned from your earlier choices")
+    AssignmentSource.PLAN -> say("assigned_by_plan", "Follows its Pay Later plan")
+}

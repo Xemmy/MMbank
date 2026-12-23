@@ -83,7 +83,6 @@ class DesignLintTest {
                 "ui/screens/paylater/TabbySplitReview.kt" to 1,
                 "ui/screens/review/ReviewTransactionsScreen.kt" to 1,
                 "ui/screens/review/components/BatchApprovalBanner.kt" to 1,
-                "ui/screens/settings/AiSettingsScreen.kt" to 1,
                 "ui/screens/settings/AppearanceSettingsScreen.kt" to 1,
                 "ui/screens/transactions/CaptureDuplicatesReview.kt" to 1,
                 "ui/screens/transactions/TransactionsScreen.kt" to 1,

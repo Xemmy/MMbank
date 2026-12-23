@@ -78,6 +78,9 @@ class DateText private constructor(private val locale: Locale) {
     /** "Wed". */
     fun weekdayShort(day: DayOfWeek): String = day.getDisplayName(TextStyle.SHORT, locale)
 
+    /** "M", "ن": a calendar's column headings. */
+    fun weekdayNarrow(day: DayOfWeek): String = day.getDisplayName(TextStyle.NARROW_STANDALONE, locale)
+
     private fun localDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
 
     companion object {

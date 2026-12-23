@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.compose.material3.SnackbarHost
+import com.xemmy.mmbank.ui.util.rememberSay
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -79,8 +81,11 @@ fun CategoriesAndPeopleScreen(
     var tab by remember { mutableStateOf(initialTab) }
     var creatingNewCategory by remember { mutableStateOf(false) }
 
+    val snackbar = rememberMessageSnackbar(settingsViewModel.statusMessage, settingsViewModel::clearStatus)
+
     MMScaffold(
-        title = "Categories & People",
+        title = SettingsEntry.CATEGORIES_PEOPLE.title(rememberSay()),
+        snackbarHost = { SnackbarHost(snackbar) },
         onBack = onBack,
         floatingActionButton = {
             // Only Categories has a create action; People adds inline via its own text field.

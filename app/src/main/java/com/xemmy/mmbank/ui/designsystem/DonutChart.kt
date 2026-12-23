@@ -58,9 +58,11 @@ private val CENTER_MIN_SIZE = 9.sp
 
 /**
  * Ring chart with real angular gaps between slices, a centre total and a
- * legend that names every slice with its share, so colour is never the only
- * key. Tap a legend row to show that slice's value in the centre. While
+ * legend that names every slice with its amount and share, so colour is never
+ * the only key. Tap a legend row to show that slice in the centre. While
  * hide-balances is on it draws one flat ring and hides shares and amounts.
+ * [showLegend] false leaves the legend out, for a page that lists the same
+ * slices (keyed by [donutColors]) right below.
  */
 @Composable
 fun DonutChart(
@@ -71,6 +73,7 @@ fun DonutChart(
     modifier: Modifier = Modifier,
     centerCaption: String? = null,
     diameter: Dp = 160.dp,
+    showLegend: Boolean = true,
 ) {
     val colors = MMTheme.colors
     val hidden = LocalHideBalances.current
@@ -78,7 +81,7 @@ fun DonutChart(
     val values = remember(slices) { slices.map { it.value } }
     val arcs = remember(values) { donutArcs(values) }
     val shares = remember(values) { sharePercents(values) }
-    val sliceColors = remember(slices, colors) { colors.seriesColors(slices.map { SeriesTint(it.color, it.neutral) }) }
+    val sliceColors = donutColors(slices)
     // Clockwise sweep from 12 o'clock, once per data set; drawn complete while hidden.
     val reveal = rememberRevealProgress(values.hashCode(), enabled = !hidden)
     val words = rememberChartWords()
@@ -158,7 +161,7 @@ fun DonutChart(
                 }
             }
         }
-        slices.forEachIndexed { i, slice ->
+        if (showLegend) slices.forEachIndexed { i, slice ->
             val isSelected = selected == i
             Row(
                 Modifier
@@ -182,14 +185,30 @@ fun DonutChart(
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (!hidden) {
-                    Text(
-                        text = shareLabel(shares.getOrElse(i) { 0 }, slice.value),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = colors.textSecondary,
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = valueLabel(slice.value),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = shareLabel(shares.getOrElse(i) { 0 }, slice.value),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+/** The colour each of [slices] is drawn in, for a list that serves as the chart's key. */
+@Composable
+fun donutColors(slices: List<DonutSlice>): List<Color> {
+    val colors = MMTheme.colors
+    return remember(slices, colors) { colors.seriesColors(slices.map { SeriesTint(it.color, it.neutral) }) }
 }

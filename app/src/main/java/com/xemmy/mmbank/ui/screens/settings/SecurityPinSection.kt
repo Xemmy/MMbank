@@ -3,11 +3,11 @@ package com.xemmy.mmbank.ui.screens.settings
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.ui.auth.PinPad
@@ -31,6 +30,7 @@ import com.xemmy.mmbank.ui.util.stringResource
  * - **Block screenshots**: `FLAG_SECURE` app-wide, which also blanks MMbank's
  *   thumbnail in Recents.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SecurityPinSection(
     hasAppPin: Boolean,
@@ -42,41 +42,34 @@ fun SecurityPinSection(
     var settingPin by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.security_pin_section_app_pin), style = MaterialTheme.typography.bodyLarge)
-        Text(
-            if (hasAppPin) {
-                "Set. The lock screen offers \"Use app PIN\", and opens with it when this phone has no screen lock."
-            } else {
-                "A 4-8 digit PIN just for MMbank. Lets the app lock work without a phone screen lock, " +
-                    "and keeps you from being locked out if you remove one."
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MMOutlinedButton(onClick = { settingPin = true }) { Text(if (hasAppPin) "Change PIN" else "Set PIN") }
-            if (hasAppPin) {
-                TextButton(onClick = { confirmRemove = true }) { Text(stringResource(R.string.security_pin_section_remove_pin)) }
+    SettingsSection(stringResource(R.string.security_pin_section_app_pin)) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                stringResource(if (hasAppPin) R.string.security_pin_set_about else R.string.security_pin_none_about),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MMOutlinedButton(onClick = { settingPin = true }) {
+                    Text(stringResource(if (hasAppPin) R.string.security_change_pin else R.string.security_set_pin))
+                }
+                if (hasAppPin) {
+                    TextButton(onClick = { confirmRemove = true }) { Text(stringResource(R.string.security_pin_section_remove_pin)) }
+                }
             }
         }
     }
 
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.security_pin_section_block_screenshots), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                "Stops screenshots and screen recording of MMbank and hides it in Recents. " +
-                    "The home-screen widget isn't covered.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = secureScreen, onCheckedChange = onSecureScreen)
+    SettingsSection(stringResource(R.string.security_privacy)) {
+        SettingsSwitchRow(
+            title = stringResource(R.string.security_pin_section_block_screenshots),
+            description = stringResource(R.string.security_screenshots_about),
+            checked = secureScreen,
+            onCheckedChange = onSecureScreen,
+        )
     }
 
     if (settingPin) {
@@ -93,10 +86,7 @@ fun SecurityPinSection(
             onDismissRequest = { confirmRemove = false },
             title = { Text(stringResource(R.string.security_pin_section_remove_the_app_pin)) },
             text = {
-                Text(
-                    "If this phone has no screen lock or biometrics, the app lock will be turned off too, " +
-                        "so you can't be locked out.",
-                )
+                Text(stringResource(R.string.security_remove_pin_about))
             },
             confirmButton = {
                 TextButton(onClick = { confirmRemove = false; onRemovePin() }) { Text(stringResource(R.string.categories_and_people_remove)) }
@@ -111,13 +101,14 @@ fun SecurityPinSection(
 private fun SetPinDialog(onDone: (String) -> Unit, onDismiss: () -> Unit) {
     var first by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
+    val mismatch = stringResource(R.string.security_pin_mismatch)
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
         text = {
             PinPad(
-                title = if (first == null) "Choose a 4-8 digit PIN" else "Enter it again",
+                title = stringResource(if (first == null) R.string.security_choose_pin else R.string.security_enter_again),
                 message = message,
                 messageIsError = message != null,
                 onSubmit = { pin ->
@@ -130,7 +121,7 @@ private fun SetPinDialog(onDone: (String) -> Unit, onDismiss: () -> Unit) {
                         chosen == pin -> onDone(pin)
                         else -> {
                             first = null
-                            message = "The PINs didn't match. Start again."
+                            message = mismatch
                         }
                     }
                 },

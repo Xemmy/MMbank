@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.rules
 
+import com.xemmy.mmbank.ui.screens.settings.title
+import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMTone
@@ -164,7 +167,7 @@ fun RulesScreen(
     val custom = rules.filterNot { it.name.startsWith(SUGGESTED_NAME_PREFIX) }
 
     MMScaffold(
-        title = "Parsing rules",
+        title = SettingsEntry.RULES.title(rememberSay()),
         onBack = onBack,
         floatingActionButton = {
             FloatingActionButton(onClick = onNewRule) {

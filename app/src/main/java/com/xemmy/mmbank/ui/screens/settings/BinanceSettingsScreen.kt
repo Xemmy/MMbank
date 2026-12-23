@@ -26,7 +26,7 @@ fun BinanceSettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    SettingsSubpage(title = "Binance (read-only)", onBack = onBack) {
+    SettingsSubpage(SettingsEntry.BINANCE, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
         Text(
             if (viewModel.hasBinanceKeys) {
                 "API keys are configured and stored encrypted. Only read endpoints are ever called — " +
@@ -65,10 +65,6 @@ fun BinanceSettingsScreen(
             if (viewModel.hasBinanceKeys) {
                 MMOutlinedButton(onClick = viewModel::clearBinanceKeys) { Text(stringResource(R.string.categories_and_people_remove)) }
             }
-        }
-
-        viewModel.statusMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
         }
     }
 }

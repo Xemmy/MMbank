@@ -413,17 +413,6 @@ enum class AssignmentSource {
             else -> USER
         }
     }
-
-    /** One plain sentence for [what] ("category" / "person"), shown next to the value. */
-    fun explain(what: String): String = when (this) {
-        DEFAULT -> "No $what was chosen automatically"
-        KEYWORD -> "Guessed from the merchant name"
-        DIRECTORY -> "From the shop list"
-        AI -> "Suggested by AI"
-        LEARNED -> "Learned from your earlier choices"
-        USER -> "Chosen by you"
-        PLAN -> "Follows its Pay Later plan"
-    }
 }
 
 /**

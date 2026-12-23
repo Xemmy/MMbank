@@ -10,6 +10,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,13 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,7 +49,9 @@ import com.xemmy.mmbank.ui.motion.LocalCelebration
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.mutableIntStateOf
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.MMMotion
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
@@ -91,22 +91,19 @@ fun ReviewTransactionsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-            }
-            Text(stringResource(R.string.review_transactions_screen_review_transactions, state.items.size), style = MaterialTheme.typography.titleLarge)
-        }
-
+    val title = if (state.items.isEmpty()) {
+        stringResource(R.string.review_title)
+    } else {
+        stringResource(R.string.review_title_count, state.items.size.toString())
+    }
+    MMScaffold(title = title, onBack = onBack) { padding ->
         if (state.items.isEmpty()) {
-            ReviewEmptyState(modifier = Modifier.weight(1f).fillMaxWidth())
+            ReviewEmptyState(modifier = Modifier.fillMaxSize().padding(padding))
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(MMSpacing.md),
             ) {
                 if (sortable > 0) {
                     item(key = "sort_with_shop_list") {
@@ -182,7 +179,7 @@ private fun ReviewEmptyState(modifier: Modifier = Modifier) {
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.review_transactions_all_caught_up), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(
-                "Nothing left to review.",
+                stringResource(R.string.review_nothing_left),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -197,7 +194,7 @@ private fun SortWithShopListCard(count: Int, onOpen: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
-                    "Sort with the shop list",
+                    stringResource(R.string.sort_backlog_sort_with_the_shop_list),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )

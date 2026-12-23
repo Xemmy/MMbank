@@ -1,5 +1,9 @@
 package com.xemmy.mmbank.ui.screens.analytics
 
+import org.junit.Assert.assertNull
+import java.time.YearMonth
+import java.time.LocalDate
+import java.time.DayOfWeek
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -58,5 +62,41 @@ class SpendingHeatmapTest {
         val amounts = listOf(10.0, 20.0, 30.0, 40.0)
         // 25 ranks above 10 and 20 (2 of 4 <= 25) -> rank 0.5 -> bucket 2.
         assertEquals(2, spendPercentileBucket(25.0, amounts))
+    }
+
+    private fun days(from: String, count: Int): List<DailySpend> =
+        (0L until count).map { DailySpend(LocalDate.parse(from).plusDays(it), it.toDouble()) }
+
+    @Test
+    fun `no days means no calendar`() {
+        assertEquals(emptyList<CalendarPage>(), calendarPages(emptyList(), DayOfWeek.MONDAY))
+    }
+
+    @Test
+    fun `a month is laid out in whole weeks from the first day of the week`() {
+        // 1 December 2026 is a Tuesday.
+        val page = calendarPages(days("2026-12-01", 31), DayOfWeek.MONDAY).single()
+        assertEquals(YearMonth.of(2026, 12), page.month)
+        assertEquals(5, page.weeks.size)
+        page.weeks.forEach { assertEquals(7, it.size) }
+        assertNull(page.weeks.first()[0])
+        assertEquals(LocalDate.parse("2026-12-01"), page.weeks.first()[1]?.date)
+        assertEquals(31, page.weeks.flatten().filterNotNull().size)
+        val fromSunday = calendarPages(days("2026-12-01", 31), DayOfWeek.SUNDAY).single()
+        assertEquals(LocalDate.parse("2026-12-01"), fromSunday.weeks.first()[2]?.date)
+    }
+
+    @Test
+    fun `a short range over two months stays on one page`() {
+        val page = calendarPages(days("2026-11-28", 7), DayOfWeek.MONDAY).single()
+        assertNull(page.month)
+        assertEquals(7, page.weeks.flatten().filterNotNull().size)
+    }
+
+    @Test
+    fun `a long range gives one page a month, oldest first`() {
+        val pages = calendarPages(days("2026-10-01", 92), DayOfWeek.MONDAY)
+        assertEquals(listOf(10, 11, 12), pages.map { it.month?.monthValue })
+        assertEquals(listOf(31, 30, 31), pages.map { it.weeks.flatten().filterNotNull().size })
     }
 }

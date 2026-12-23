@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import com.xemmy.mmbank.domain.filter.ActivityDrillDown
+import android.net.Uri
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import androidx.compose.foundation.layout.padding
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +43,7 @@ import com.xemmy.mmbank.ui.util.stringResource
 @Composable
 fun CashFlowDetailScreen(
     onBack: () -> Unit,
+    onOpenActivity: (String) -> Unit,
     viewModel: PeriodDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val breakdown by viewModel.breakdown.collectAsStateWithLifecycle()
@@ -105,7 +109,7 @@ fun CashFlowDetailScreen(
                 }
             }
             item {
-                MMCard(Modifier.fillMaxWidth()) {
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
                     ListRow(title = stringResource(R.string.cash_flow_detail_money_in), trailing = { MoneySentenceText(listOf(money(b.incomeTotal, currency)), hidden = hidden, color = MMTheme.colors.moneyIn) })
                     ListRow(title = stringResource(R.string.cash_flow_detail_money_out), trailing = { MoneySentenceText(listOf(money(b.spendTotal, currency)), hidden = hidden, color = MMTheme.colors.moneyOut) })
                 }
@@ -114,7 +118,11 @@ fun CashFlowDetailScreen(
                 item { Text(stringResource(R.string.cash_flow_detail_received_from), style = MaterialTheme.typography.titleSmall) }
                 b.income.forEach { share ->
                     item(key = "in_" + share.category.id + share.category.name) {
-                        CategoryRow(share, currency, hidden) {}
+                        CategoryRow(share, currency, hidden) {
+                            onOpenActivity(
+                                Uri.encode(ActivityDrillDown(categoryIds = share.categoryIds, from = b.window?.start, to = b.window?.end).encode()),
+                            )
+                        }
                     }
                 }
             }

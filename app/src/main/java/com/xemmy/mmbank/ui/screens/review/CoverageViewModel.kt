@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/** One line of the "shop-type rules" card: the type, the user's category, and the sentence to show. */
-data class TypeRuleRow(val type: MerchantType, val categoryId: Long, val line: String)
+/** One line of the "shop-type rules" card: the type, the user's category and, for an offer, how often it was corrected. */
+data class TypeRuleRow(val type: MerchantType, val categoryId: Long, val categoryName: String, val count: Int = 0)
 
 data class CoverageUiState(
     val report: CategoryCoverage.Report = CategoryCoverage.report(emptyList()),
@@ -40,10 +40,10 @@ class CoverageViewModel(private val container: AppContainer) : ViewModel() {
         val names = categories.associate { it.id to it.name }
         val prefs = container.preferences
         val offers = MerchantTypeRules.suggestions(prefs.merchantTypeCorrections, prefs.merchantTypeRules) { it in names }
-            .map { TypeRuleRow(it.type, it.categoryId, MerchantTypeRules.offerLine(it.type, names.getValue(it.categoryId), it.count)) }
+            .map { TypeRuleRow(it.type, it.categoryId, names.getValue(it.categoryId), it.count) }
         val rules = MerchantTypeRules.parseRules(prefs.merchantTypeRules)
             .filterValues { it in names }
-            .map { (type, id) -> TypeRuleRow(type, id, MerchantTypeRules.ruleLine(type, names.getValue(id))) }
+            .map { (type, id) -> TypeRuleRow(type, id, names.getValue(id)) }
         CoverageUiState(CategoryCoverage.report(rows), prefs.defaultCurrency, loaded = true, offers = offers, rules = rules)
     }
         .catch { e ->

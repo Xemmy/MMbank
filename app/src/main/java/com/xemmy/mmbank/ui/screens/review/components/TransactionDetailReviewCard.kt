@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.review.components
 
-import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.util.AmountText
@@ -56,8 +55,6 @@ private fun ConfidenceLevel.color(colors: MMColors): Color = when (this) {
     ConfidenceLevel.MEDIUM -> colors.warning
     ConfidenceLevel.LOW -> colors.danger
 }
-
-private fun confidenceLabel(score: Int?): String = "${score ?: 0}% confident"
 
 /** SMS-style date/time tokens: "12/07/2026", "12-Jul-2026", "10:45". Best-effort, no locale parsing. */
 private val DATE_TOKEN_REGEX = Regex(
@@ -121,8 +118,8 @@ fun TransactionDetailReviewCard(
     val amountDisplay = (if (transaction.direction == TransactionDirection.CREDIT) "+" else "-") +
         moneyLabel(transaction.amount, transaction.currencyCode, hidden)
 
-    MMCard(modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-        Column(Modifier.padding(14.dp)) {
+    MMCard(modifier.fillMaxWidth()) {
+        Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -150,7 +147,8 @@ fun TransactionDetailReviewCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ConfidenceChip(confidenceLevel, transaction.aiConfidence)
+                // No guess was made: "0% confident" would read as a bad one.
+                transaction.aiConfidence?.takeIf { it > 0 }?.let { ConfidenceChip(confidenceLevel, it) }
                 Text(
                     accountLabel ?: stringResource(R.string.transactions_unassigned),
                     style = MaterialTheme.typography.labelMedium,
@@ -171,14 +169,14 @@ fun TransactionDetailReviewCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "Raw message",
+                        stringResource(R.string.review_raw_message),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.weight(1f),
                     )
                     Icon(
                         if (smsExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = if (smsExpanded) "Collapse raw message" else "Expand raw message",
+                        contentDescription = stringResource(if (smsExpanded) R.string.review_raw_hide else R.string.review_raw_show),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -216,10 +214,10 @@ fun TransactionDetailReviewCard(
 }
 
 @Composable
-private fun ConfidenceChip(level: ConfidenceLevel, score: Int?) {
+private fun ConfidenceChip(level: ConfidenceLevel, score: Int) {
     val color = level.color(MMTheme.colors)
     Text(
-        confidenceLabel(score),
+        stringResource(R.string.review_confident, "$score%"),
         style = MaterialTheme.typography.labelMedium,
         color = color,
         modifier = Modifier

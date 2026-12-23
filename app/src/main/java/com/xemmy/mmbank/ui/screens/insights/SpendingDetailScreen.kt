@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.R
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import com.xemmy.mmbank.ui.designsystem.donutColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -83,13 +93,16 @@ fun SpendingDetailScreen(
             if (b.spending.isEmpty()) {
                 item { Text(stringResource(R.string.spending_detail_nothing_spent_in_this_period), color = MMTheme.colors.textSecondary) }
             } else {
+                val slices = b.spending.map { DonutSlice(it.category.name, it.amount, color = colorFromHexOrNull(it.category.colorHex)) }
                 item { ChartToggle(DetailChart.entries, chart) { chart = it } }
                 item {
                     MMCard(Modifier.fillMaxWidth()) {
                         CompositionLocalProvider(LocalHideBalances provides hidden) {
                             when (chart) {
                                 DetailChart.DONUT -> DonutChart(
-                                    slices = b.spending.map { DonutSlice(it.category.name, it.amount, color = colorFromHexOrNull(it.category.colorHex)) },
+                                    slices = slices,
+                                    // The categories below are the key.
+                                    showLegend = false,
                                     title = stringResource(R.string.insights_spending_by_category),
                                     centerLabel = moneyLabel(b.spendTotal, currency, hidden),
                                     valueLabel = { moneyLabel(it, currency, hidden) },
@@ -114,8 +127,9 @@ fun SpendingDetailScreen(
                         }
                     }
                 }
-                items(b.spending, key = { it.category.id.toString() + it.category.name }) { share ->
-                    CategoryRow(share, currency, hidden) {
+                itemsIndexed(b.spending, key = { _, it -> it.category.id.toString() + it.category.name }) { index, share ->
+                    val dot = donutColors(slices).getOrNull(index)?.takeIf { chart == DetailChart.DONUT && !hidden }
+                    CategoryRow(share, currency, hidden, dot) {
                         val range = b.window
                         onOpenActivity(
                             Uri.encode(
@@ -135,7 +149,7 @@ fun SpendingDetailScreen(
                     )
                 }
                 items(b.labels, key = { "label_" + it.label.id }) { share ->
-                    MMCard(Modifier.fillMaxWidth()) {
+                    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
                         ListRow(
                             title = "#" + share.label.name,
                             subtitle = pluralStringResource(R.plurals.transactions_count, share.count.toInt(), share.count.toInt()),
@@ -159,8 +173,8 @@ fun SpendingDetailScreen(
 }
 
 @Composable
-internal fun CategoryRow(share: CategoryShare, currency: String, hidden: Boolean, onClick: () -> Unit) {
-    MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
+internal fun CategoryRow(share: CategoryShare, currency: String, hidden: Boolean, dot: Color? = null, onClick: () -> Unit) {
+    MMCard(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
         ListRow(
             title = share.category.name,
             subtitle = joinText(
@@ -169,7 +183,12 @@ internal fun CategoryRow(share: CategoryShare, currency: String, hidden: Boolean
                     shareLabel(share.share.roundToInt(), share.amount),
                 ),
             ),
-            leading = { Text(share.category.icon) },
+            leading = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    dot?.let { Box(Modifier.size(12.dp).background(it, CircleShape)) }
+                    Text(share.category.icon)
+                }
+            },
             trailing = { MoneySentenceText(listOf(money(share.amount, currency)), hidden = hidden, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary) },
         )
     }

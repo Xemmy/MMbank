@@ -16,7 +16,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.DriveFileRenameOutline
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -26,7 +30,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Savings
@@ -49,15 +52,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.diagnostics.Diagnostics
-import com.xemmy.mmbank.domain.ai.AiPrivacyStatus
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.theme.LedgerColors
-import com.xemmy.mmbank.ui.theme.displayName
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
 // ---------------------------------------------------------------------------
@@ -73,7 +74,27 @@ fun SettingsScreen(
     val context = LocalContext.current
     var captureOk by remember { mutableStateOf(true) }
     var crashRecorded by remember { mutableStateOf(false) }
-    val backgroundStyle by viewModel.backgroundStyle.collectAsStateWithLifecycle()
+    val say = rememberSay()
+    val menu = SettingsMenuState(
+        captureOk = captureOk,
+        crashRecorded = crashRecorded,
+        currency = viewModel.savedCurrency,
+        alerts = listOf(
+            viewModel.subscriptionRemindersEnabled,
+            viewModel.billRemindersEnabled,
+            viewModel.unusualChargeAlertsEnabled,
+            viewModel.newPaymentAlertsEnabled,
+            viewModel.weeklyDigestEnabled,
+            viewModel.spendDayAlertsEnabled,
+            viewModel.paydayRemindersEnabled,
+        ),
+        binanceConnected = viewModel.hasBinanceKeys,
+        aiEnabled = viewModel.aiParsingEnabled,
+        aiMode = viewModel.aiProviderMode,
+        appLockEnabled = viewModel.appLockEnabled,
+        appLockMinutes = viewModel.appLockTimeoutMinutes,
+        demoMode = viewModel.demoModeEnabled,
+    )
 
     LifecycleResumeEffect(Unit) {
         captureOk = isNotificationAccessGranted(context) && isSmsGranted(context) && isBatteryExempt(context)
@@ -99,105 +120,17 @@ fun SettingsScreen(
                 Column {
                     group.entries.forEachIndexed { index, entry ->
                         if (index > 0) HorizontalDivider(Modifier.padding(start = 56.dp))
-                        val row = when (entry) {
-                            SettingsEntry.CAPTURE -> MenuRowSpec(
-                                Icons.Filled.NotificationsActive, "Capture & permissions",
-                                if (captureOk) "All channels enabled" else "Action needed",
-                                if (captureOk) LedgerColors.credit else MaterialTheme.colorScheme.error,
-                            )
-                            SettingsEntry.IMPORT -> MenuRowSpec(
-                                Icons.Filled.ContentPaste, "Import & ignore messages",
-                                "Paste a backlog to import — or an example to stop capturing",
-                            )
-                            SettingsEntry.PREFERENCES -> MenuRowSpec(
-                                Icons.Filled.Tune, "Currency & preferences",
-                                "Currency ${viewModel.defaultCurrency}" +
-                                    (viewModel.defaultPerson.takeIf { it.isNotBlank() }?.let { " · default person $it" } ?: "") +
-                                    " · Forex rates",
-                            )
-                            SettingsEntry.MONEY_PROFILE -> MenuRowSpec(
-                                Icons.Filled.Savings, "Money profile",
-                                "Family, visa and income type tune your advice · payday",
-                            )
-                            SettingsEntry.NOTIFICATIONS -> MenuRowSpec(
-                                Icons.Filled.Notifications, "Notifications",
-                                notificationsSummary(
-                                    listOf(
-                                        viewModel.subscriptionRemindersEnabled,
-                                        viewModel.billRemindersEnabled,
-                                        viewModel.unusualChargeAlertsEnabled,
-                                        viewModel.newPaymentAlertsEnabled,
-                                        viewModel.weeklyDigestEnabled,
-                                        viewModel.spendDayAlertsEnabled,
-                                        viewModel.paydayRemindersEnabled,
-                                    ),
-                                ),
-                            )
-                            SettingsEntry.CATEGORIES_PEOPLE -> MenuRowSpec(
-                                Icons.Filled.PieChart, "Categories & People",
-                                "Manage categories and saved people — add, edit, delete",
-                            )
-                            SettingsEntry.LABELS -> MenuRowSpec(
-                                Icons.Filled.PieChart, "Labels",
-                                "Tags you put on transactions — rename, merge, delete",
-                            )
-                            SettingsEntry.MERCHANT_RENAMES -> MenuRowSpec(
-                                Icons.Filled.Tune, "Merchant renames",
-                                "Names you chose for future messages — review or delete",
-                            )
-                            SettingsEntry.BINANCE -> MenuRowSpec(
-                                Icons.Filled.CurrencyBitcoin, "Binance",
-                                if (viewModel.hasBinanceKeys) "Connected (read-only keys saved)" else "Not configured",
-                            )
-                            SettingsEntry.RULES -> MenuRowSpec(
-                                Icons.Filled.Rule, "Parsing rules", "Teach the app new bank message formats",
-                            )
-                            SettingsEntry.AI -> MenuRowSpec(
-                                Icons.Filled.AutoAwesome, "Local AI parsing",
-                                AiPrivacyStatus.menuSubtitle(viewModel.aiParsingEnabled, viewModel.aiProviderMode),
-                            )
-                            SettingsEntry.APPEARANCE -> MenuRowSpec(
-                                Icons.Filled.Palette, "Appearance & Backgrounds", backgroundStyle.displayName,
-                            )
-                            SettingsEntry.SECURITY -> MenuRowSpec(
-                                Icons.Filled.Lock, "App lock & PIN",
-                                if (viewModel.appLockEnabled) {
-                                    "App lock on · auto-lock ${appLockTimeoutLabel(viewModel.appLockTimeoutMinutes)}"
-                                } else {
-                                    "Biometric app lock (off)"
-                                },
-                            )
-                            SettingsEntry.BACKUP -> MenuRowSpec(
-                                Icons.Filled.Backup, "Backup & restore", "Encrypted export and import",
-                            )
-                            SettingsEntry.INTEGRITY -> MenuRowSpec(
-                                Icons.Filled.VerifiedUser, "Integrity check",
-                                "Compare your books with your bank's balances",
-                            )
-                            SettingsEntry.DATA_HEALTH -> MenuRowSpec(
-                                Icons.Filled.VerifiedUser, "Data health",
-                                "Everything that makes your numbers trustworthy, in one place",
-                            )
-                            SettingsEntry.DIAGNOSTICS -> MenuRowSpec(
-                                Icons.Filled.BugReport, "Diagnostics",
-                                if (crashRecorded) "Crash log recorded — tap to view" else "No problems recorded",
-                                if (crashRecorded) MaterialTheme.colorScheme.error else null,
-                            )
-                            SettingsEntry.DEMO -> MenuRowSpec(
-                                Icons.Filled.Science, "Demo mode",
-                                if (viewModel.demoModeEnabled) {
-                                    "On — real data hidden behind sample data"
-                                } else {
-                                    "Show sample data for demos (your data stays safe)"
-                                },
-                                if (viewModel.demoModeEnabled) MaterialTheme.colorScheme.primary else null,
-                            )
-                        }
                         MenuRow(
-                            icon = row.icon,
-                            title = row.title,
-                            subtitle = row.subtitle,
-                            subtitleColor = row.subtitleColor,
+                            icon = entry.icon(),
+                            title = entry.title(say),
+                            subtitle = entry.about(menu, say),
+                            subtitleColor = when {
+                                entry == SettingsEntry.CAPTURE && captureOk -> LedgerColors.credit
+                                entry == SettingsEntry.CAPTURE -> MaterialTheme.colorScheme.error
+                                entry == SettingsEntry.DIAGNOSTICS && crashRecorded -> MaterialTheme.colorScheme.error
+                                entry == SettingsEntry.DEMO && viewModel.demoModeEnabled -> MaterialTheme.colorScheme.primary
+                                else -> null
+                            },
                             onClick = { onOpen(entry.route) },
                         )
                     }
@@ -212,7 +145,7 @@ fun SettingsScreen(
             }.getOrNull() ?: "—"
         }
         Text(
-            "Version $versionName",
+            stringResource(R.string.settings_version, versionName),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
@@ -223,16 +156,26 @@ fun SettingsScreen(
     }
 }
 
-/** "2 of 4 on" -- the menu's at-a-glance summary of the notification switches. */
-internal fun notificationsSummary(enabled: List<Boolean>): String =
-    if (enabled.none { it }) "All off" else "${enabled.count { it }} of ${enabled.size} on"
-
-private class MenuRowSpec(
-    val icon: ImageVector,
-    val title: String,
-    val subtitle: String,
-    val subtitleColor: Color? = null,
-)
+private fun SettingsEntry.icon(): ImageVector = when (this) {
+    SettingsEntry.CAPTURE -> Icons.Filled.NotificationsActive
+    SettingsEntry.IMPORT -> Icons.Filled.ContentPaste
+    SettingsEntry.RULES -> Icons.Filled.Rule
+    SettingsEntry.AI -> Icons.Filled.AutoAwesome
+    SettingsEntry.PREFERENCES -> Icons.Filled.Tune
+    SettingsEntry.MONEY_PROFILE -> Icons.Filled.Savings
+    SettingsEntry.NOTIFICATIONS -> Icons.Filled.Notifications
+    SettingsEntry.CATEGORIES_PEOPLE -> Icons.Filled.Category
+    SettingsEntry.LABELS -> Icons.AutoMirrored.Filled.Label
+    SettingsEntry.MERCHANT_RENAMES -> Icons.Filled.DriveFileRenameOutline
+    SettingsEntry.APPEARANCE -> Icons.Filled.Palette
+    SettingsEntry.SECURITY -> Icons.Filled.Lock
+    SettingsEntry.BACKUP -> Icons.Filled.Backup
+    SettingsEntry.INTEGRITY -> Icons.Filled.VerifiedUser
+    SettingsEntry.DATA_HEALTH -> Icons.Filled.HealthAndSafety
+    SettingsEntry.BINANCE -> Icons.Filled.CurrencyBitcoin
+    SettingsEntry.DIAGNOSTICS -> Icons.Filled.BugReport
+    SettingsEntry.DEMO -> Icons.Filled.Science
+}
 
 /** The group's heading on screen; [SettingsGroup.title] is its English name for tests. */
 private fun SettingsGroup.titleRes(): Int = when (this) {
@@ -291,42 +234,4 @@ private fun MenuRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/** Shared subpage chrome: the app's top bar (it stays put while the page scrolls), then the content. */
-@Composable
-fun SettingsSubpage(
-    title: String,
-    onBack: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    MMScaffold(title = title, onBack = onBack) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            content()
-        }
-    }
-}
-
-/** Auto-lock grace-window choices, in minutes: 1/2/5/15 min, then 1/6/12 hours. */
-val APP_LOCK_TIMEOUT_OPTIONS_MIN = listOf(1, 2, 5, 15, 60, 360, 720)
-
-/** "15 min" / "6 hr" — whole-hour multiples render in hours, else minutes. */
-fun appLockTimeoutLabel(minutes: Int): String =
-    if (minutes >= 60 && minutes % 60 == 0) "${minutes / 60} hr" else "$minutes min"
-
-/** Retention window choices, in months. `0` means "keep everything forever". */
-val TRANSACTION_RETENTION_OPTIONS_MONTHS = listOf(0, 6, 12, 24, 36)
-
-/** "Forever" / "6 mo" / "1 yr" / "3 yr" — whole-year multiples render in years, else months. */
-fun transactionRetentionLabel(months: Int): String = when {
-    months <= 0 -> "Forever"
-    months % 12 == 0 -> "${months / 12} yr"
-    else -> "$months mo"
 }

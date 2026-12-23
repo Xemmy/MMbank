@@ -124,19 +124,6 @@ object CategoryCoverage {
         val totals = LinkedHashMap<String, BigDecimal>()
     }
 
-    /** "142 of 200 payments (71%) have a category." */
-    fun summaryLine(report: Report): String = when {
-        report.total == 0 -> "No spending to look at yet."
-        else -> {
-            val pct = Math.round(report.sorted * 100.0 / report.total).toInt()
-            "${report.sorted} of ${report.total} payments ($pct%) have a category."
-        }
-    }
-
-    /** "Shop list: 40 (20%)", one line per step. */
-    fun stepLine(report: Report, step: Step): String =
-        "${step.label}: ${report.count(step)} (${report.percent(step)}%)"
-
     /** "Carrefour Hypermarket ×4" or the bare name for one payment. */
     fun shopTitle(u: Unrecognised): String = if (u.count == 1) u.merchant else "${u.merchant} \u00D7${u.count}"
 }

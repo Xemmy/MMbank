@@ -57,7 +57,7 @@ fun ImportMessagesSettingsScreen(
 ) {
     var tab by remember { mutableIntStateOf(0) }
 
-    SettingsSubpage(title = "Import & ignore messages", onBack = onBack) {
+    SettingsSubpage(SettingsEntry.IMPORT, onBack = onBack) {
         MMTabs(
             labels = listOf(stringResource(R.string.backup_diagnostics_import), stringResource(R.string.import_messages_ignored)),
             selected = tab,

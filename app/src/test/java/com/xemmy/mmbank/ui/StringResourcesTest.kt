@@ -250,6 +250,16 @@ class StringResourcesTest {
         assertTrue("Missing Arabic say strings: ${keys - load("values-ar").keys}", load("values-ar").keys.containsAll(keys))
     }
 
+    /** The search builds these keys from the entry's name, so no literal in the source mentions them. */
+    @Test fun everyPlanToolHasItsNameAndLineInBothLanguages() {
+        val keys = com.xemmy.mmbank.ui.screens.plan.PlanEntry.entries.map { "plan_entry_${it.name.lowercase()}" }
+        val needed = (keys + keys.map { "${it}_about" }).toSet()
+        val en = load("values")
+        assertTrue("Missing: ${needed - en.keys}", en.keys.containsAll(needed))
+        assertTrue("Missing in Arabic: ${needed - load("values-ar").keys}", load("values-ar").keys.containsAll(needed))
+        for (e in com.xemmy.mmbank.ui.screens.plan.PlanEntry.entries) assertEquals(e.title, en["plan_entry_${e.name.lowercase()}"])
+    }
+
     /**
      * Ratchet on English text written straight into screens (`Text("…")`, `title = "…"`, `DetailRow("…"` …)
      * instead of a string resource. Lower [MAX_SCREEN_LITERALS] as screens move to strings.xml; never raise it.
@@ -274,7 +284,7 @@ class StringResourcesTest {
     }
 
     companion object {
-        const val MAX_SCREEN_LITERALS = 157
+        const val MAX_SCREEN_LITERALS = 65
 
         private val PLACEHOLDER = Regex("""%(?:(\d+)\$)?[sd]""")
 

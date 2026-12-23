@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +37,6 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.ListRow
 import com.xemmy.mmbank.ui.designsystem.MMBottomSheet
 import com.xemmy.mmbank.ui.designsystem.MMCard
-import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
@@ -60,7 +61,7 @@ fun BudgetsScreen(
     var editing by remember { mutableStateOf<BudgetListRow?>(null) }
     val shown = if (showAll) state.rows else state.rows.take(BudgetListBuilder.TOP_COUNT)
 
-    MMScaffold(title = "Budgets", onBack = onBack) { padding ->
+    MMScaffold(title = stringResource(R.string.plan_entry_budgets), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -68,8 +69,8 @@ fun BudgetsScreen(
         ) {
             item(key = "overall") {
                 BudgetLine(
-                    title = "All",
-                    subtitle = "Everything you spend in a month",
+                    title = stringResource(R.string.budgets_all_spending),
+                    subtitle = stringResource(R.string.budgets_all_spending_about),
                     spent = state.overallSpent,
                     cap = state.overallBudget.takeIf { it > 0.0 },
                     currency = state.currency,
@@ -80,7 +81,7 @@ fun BudgetsScreen(
             if (state.loaded && state.rows.isEmpty()) {
                 item {
                     Text(
-                        "Spending shows up here once you have a few categorised transactions.",
+                        stringResource(R.string.budgets_nothing_yet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MMTheme.colors.textSecondary,
                     )
@@ -115,7 +116,7 @@ fun BudgetsScreen(
 
     if (editingOverall) {
         CapSheet(
-            title = "Monthly budget",
+            title = stringResource(R.string.budgets_all_spending),
             hint = null,
             current = state.overallBudget.takeIf { it > 0.0 }?.let { BigDecimal.valueOf(it) },
             currency = state.currency,
@@ -123,12 +124,13 @@ fun BudgetsScreen(
             onSave = { viewModel.setOverall(it?.toDouble() ?: 0.0); editingOverall = false },
         )
     }
+    val say = rememberSay()
     editing?.let { row ->
         CapSheet(
             title = row.category.name,
             hint = BudgetListBuilder.suggestedCap(row)?.let { suggestion ->
                 val basis = if (row.monthlyAverage.signum() > 0) row.monthlyAverage else row.spent
-                capHint(basis, suggestion, state.currency, hidden)
+                capHint(basis, suggestion, state.currency, hidden, say)
             },
             current = row.cap,
             currency = state.currency,
@@ -141,15 +143,15 @@ fun BudgetsScreen(
 /** Hide balances masks every amount here and draws the bar empty (see [budgetLineText]). */
 @Composable
 private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Double?, currency: String, hidden: Boolean, onClick: () -> Unit) {
-    val text = budgetLineText(spent, cap, currency, hidden)
-    MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
+    val text = budgetLineText(spent, cap, currency, hidden, rememberSay())
+    MMCard(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ListRow(
                 title = title,
                 subtitle = subtitle ?: text.spentSubtitle,
                 trailing = {
                     if (text.capLabel == null) {
-                        MMFilterChip(label = "Set", selected = false, onClick = onClick)
+                        Text(stringResource(R.string.budgets_set), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     } else {
                         Text(text.capLabel, style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
                     }
@@ -165,7 +167,7 @@ private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Dou
                     text.statusLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MMTheme.colors.textSecondary,
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                 )
             }
         }
@@ -175,10 +177,10 @@ private fun BudgetLine(title: String, subtitle: String?, spent: Double, cap: Dou
 /** Read-only: spend with no category has no cap to set; tapping opens the queue that gives it one. */
 @Composable
 private fun UncategorizedLine(spent: Double, currency: String, hidden: Boolean, onClick: () -> Unit) {
-    MMCard(Modifier.fillMaxWidth(), onClick = onClick) {
+    MMCard(Modifier.fillMaxWidth(), onClick = onClick, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
         ListRow(
-            title = "\uD83C\uDFF7\uFE0F No category",
-            subtitle = "Spent ${moneyLabel(spent, currency, hidden)} this month, in none of the budgets above",
+            title = "\uD83C\uDFF7\uFE0F " + stringResource(R.string.budgets_no_category),
+            subtitle = stringResource(R.string.budgets_no_category_about, moneyLabel(spent, currency, hidden)),
             trailing = {
                 Text(stringResource(R.string.budgets_sort), style = MaterialTheme.typography.bodyMedium, color = MMTheme.colors.textPrimary)
             },

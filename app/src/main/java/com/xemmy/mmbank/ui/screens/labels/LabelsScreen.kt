@@ -1,5 +1,12 @@
 package com.xemmy.mmbank.ui.screens.labels
 
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
+import com.xemmy.mmbank.ui.screens.settings.title
+import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
+import com.xemmy.mmbank.ui.util.rememberSay
 import androidx.compose.foundation.layout.padding
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +54,7 @@ fun LabelsScreen(
     var mergeFrom by remember { mutableStateOf<LabelRow?>(null) }
 
     MMScaffold(
-        title = "Labels",
+        title = SettingsEntry.LABELS.title(rememberSay()),
         onBack = onBack,
         actions = { TextButton(onClick = { adding = true }) { Text(stringResource(R.string.categories_and_people_add)) } },
     ) { padding ->
@@ -62,14 +69,14 @@ fun LabelsScreen(
             if (rows.isEmpty()) {
                 item {
                     Text(
-                        "No labels yet. Add one here, or while adding a transaction.",
+                        stringResource(R.string.labels_none_yet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MMTheme.colors.textSecondary,
                     )
                 }
             }
             items(rows, key = { it.label.id }) { row ->
-                MMCard(Modifier.fillMaxWidth(), onClick = { menuFor = row.label.id }) {
+                MMCard(Modifier.fillMaxWidth(), onClick = { menuFor = row.label.id }, contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
                     ListRow(
                         title = row.label.name,
                         subtitle = pluralStringResource(R.plurals.transactions_count, row.uses, row.uses),
@@ -91,8 +98,8 @@ fun LabelsScreen(
         }
     }
 
-    if (adding) NameDialog("New label", "", { adding = false }) { viewModel.create(it); adding = false }
-    renaming?.let { row -> NameDialog("Rename label", row.label.name, { renaming = null }) { viewModel.rename(row.label.id, it); renaming = null } }
+    if (adding) NameDialog(stringResource(R.string.labels_new), "", { adding = false }) { viewModel.create(it); adding = false }
+    renaming?.let { row -> NameDialog(stringResource(R.string.labels_rename), row.label.name, { renaming = null }) { viewModel.rename(row.label.id, it); renaming = null } }
     deleting?.let { row ->
         AlertDialog(
             onDismissRequest = { deleting = null },
@@ -107,7 +114,7 @@ fun LabelsScreen(
             onDismissRequest = { mergeFrom = null },
             title = { Text(stringResource(R.string.labels_screen_merge_into, from.label.name)) },
             text = {
-                androidx.compose.foundation.layout.Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     rows.filter { it.label.id != from.label.id }.forEach { target ->
                         TextButton(onClick = { viewModel.merge(from.label.id, target.label.id); mergeFrom = null }) { Text(target.label.name) }
                     }

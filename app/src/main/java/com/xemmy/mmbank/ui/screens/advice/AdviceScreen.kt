@@ -79,7 +79,7 @@ fun AdviceScreen(
         }
     }
 
-    MMScaffold(title = "Money coach", onBack = onBack) { padding ->
+    MMScaffold(title = stringResource(R.string.insights_money_coach), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(MMSpacing.gutter),

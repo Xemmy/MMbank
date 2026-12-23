@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import com.xemmy.mmbank.ui.screens.settings.title
+import com.xemmy.mmbank.ui.screens.settings.SettingsEntry
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.adviceWording
@@ -27,7 +30,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.advice.AdviceAction
-import com.xemmy.mmbank.domain.advice.AdviceWording
 import com.xemmy.mmbank.domain.advice.Confidence
 import com.xemmy.mmbank.domain.advice.DataHealth
 import com.xemmy.mmbank.domain.advice.DataHealthText
@@ -91,7 +93,7 @@ fun DataHealthScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = MMTheme.colors
-    MMScaffold(title = "Data health", onBack = onBack) { padding ->
+    MMScaffold(title = SettingsEntry.DATA_HEALTH.title(rememberSay()), onBack = onBack) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(MMSpacing.gutter),

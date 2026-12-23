@@ -3,8 +3,9 @@ package com.xemmy.mmbank.ui.screens.analytics
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +27,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +38,7 @@ import com.xemmy.mmbank.ui.designsystem.DonutChart
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.PacingGauge
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.theme.MMTheme
@@ -51,11 +48,13 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 /**
  * Interactive spending analytics: a Daily/Weekly/Monthly/Custom date filter
- * driving a GitHub-style spending heatmap, a category donut and a daily
- * pacing arc gauge. Tapping a heatmap tile filters the transaction list below
+ * driving a spending calendar, a category donut and today's pacing
+ * gauge. Tapping a day in the calendar filters the transaction list below
  * to that exact date.
  */
 @Composable
@@ -65,19 +64,12 @@ fun AnalyticsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
+    MMScaffold(title = stringResource(R.string.analytics_analytics), onBack = onBack) { padding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.fillMaxSize().padding(padding),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "header") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
-                }
-                Text(stringResource(R.string.analytics_analytics), style = MaterialTheme.typography.titleLarge)
-            }
-        }
 
         item(key = "range_selector") {
             AnalyticsDateRangeRow(selected = state.dateRange, onSelect = viewModel::setDateRange)
@@ -87,7 +79,11 @@ fun AnalyticsScreen(
             item(key = "pacing_gauge") { PacingGaugeCard(state) }
         }
 
-        item(key = "heatmap") {
+        // The figures below would read "no spending" until the first read of the ledger is in.
+        if (!state.loaded) return@LazyColumn
+
+        // One day needs no calendar.
+        if (state.dailySpend.size != 1) item(key = "heatmap") {
             MMCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.analytics_daily_spend), style = MaterialTheme.typography.titleSmall)
@@ -99,12 +95,15 @@ fun AnalyticsScreen(
                             color = MMTheme.colors.textSecondary,
                         )
                     } else {
-                        SpendingHeatmap(
+                        CompositionLocalProvider(LocalHideBalances provides state.hideBalances) { SpendingHeatmap(
                             dailySpend = state.dailySpend,
                             selectedDate = state.selectedDate,
+                            today = state.today,
+                            weekStart = WeekFields.of(Locale.getDefault()).firstDayOfWeek,
+                            valueLabel = { moneyLabel(it, state.baseCurrency, state.hideBalances) },
                             onDayTapped = viewModel::selectDate,
                             modifier = Modifier.fillMaxWidth(),
-                        )
+                        ) }
                     }
                 }
             }
@@ -139,30 +138,32 @@ fun AnalyticsScreen(
             }
         }
     }
+    }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AnalyticsDateRangeRow(selected: AnalyticsDateRange, onSelect: (AnalyticsDateRange) -> Unit) {
     var customOpen by remember { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         MMFilterChip(
-            label = "Daily",
+            label = stringResource(R.string.analytics_range_daily),
             selected = selected == AnalyticsDateRange.Daily,
             onClick = { onSelect(AnalyticsDateRange.Daily) },
         )
         MMFilterChip(
-            label = "Weekly",
+            label = stringResource(R.string.analytics_range_weekly),
             selected = selected == AnalyticsDateRange.Weekly,
             onClick = { onSelect(AnalyticsDateRange.Weekly) },
         )
         MMFilterChip(
-            label = "Monthly",
+            label = stringResource(R.string.analytics_range_monthly),
             selected = selected == AnalyticsDateRange.Monthly,
             onClick = { onSelect(AnalyticsDateRange.Monthly) },
         )
         val isCustom = selected is AnalyticsDateRange.Custom
         MMFilterChip(
-            label = "Custom",
+            label = stringResource(R.string.analytics_range_custom),
             selected = isCustom,
             onClick = { customOpen = true },
         )
@@ -229,7 +230,7 @@ private fun PacingGaugeCard(state: AnalyticsUiState) {
                 budget = pacing.allowance,
                 budgetSet = pacing.hasBudget,
                 elapsedFraction = elapsed,
-                title = "Today's pacing",
+                title = stringResource(R.string.analytics_todays_pace),
                 valueLabel = { moneyLabel(it, pacing.currencyCode, state.hideBalances) },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -247,7 +248,7 @@ private fun CategoryDonutCard(state: AnalyticsUiState) {
             CompositionLocalProvider(LocalHideBalances provides state.hideBalances) {
                 DonutChart(
                     slices = slices.map { it.toDonutSlice() },
-                    title = "Spend by category",
+                    title = stringResource(R.string.analytics_spend_by_category),
                     centerLabel = moneyLabel(total, state.baseCurrency, state.hideBalances),
                     valueLabel = { moneyLabel(it, state.baseCurrency, state.hideBalances) },
                     modifier = Modifier.fillMaxWidth(),

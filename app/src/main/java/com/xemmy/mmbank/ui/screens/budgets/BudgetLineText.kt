@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.budgets
 
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import java.math.BigDecimal
@@ -20,16 +21,16 @@ internal data class BudgetLineText(
     val barFraction: Float?,
 )
 
-internal fun budgetLineText(spent: Double, cap: Double?, currency: String, hidden: Boolean): BudgetLineText {
+internal fun budgetLineText(spent: Double, cap: Double?, currency: String, hidden: Boolean, say: Say = Say.English): BudgetLineText {
     val barCap = cap?.takeIf { it > 0.0 }
     return BudgetLineText(
-        spentSubtitle = "Spent ${moneyLabel(spent, currency, hidden)} this month",
+        spentSubtitle = say("budgets_spent_this_month", "Spent %1\$s this month", moneyLabel(spent, currency, hidden)),
         capLabel = cap?.let { moneyLabel(it, currency, hidden) },
         statusLabel = when {
             barCap == null -> null
             hidden -> AMOUNT_MASK
-            spent > barCap -> "${moneyLabel(spent - barCap, currency, hidden)} over"
-            else -> "${moneyLabel(barCap - spent, currency, hidden)} left"
+            spent > barCap -> say("budgets_over", "%1\$s over", moneyLabel(spent - barCap, currency, hidden))
+            else -> say("budgets_left", "%1\$s left", moneyLabel(barCap - spent, currency, hidden))
         },
         barFraction = when {
             barCap == null -> null
@@ -46,8 +47,8 @@ internal data class CapHint(val message: String, val buttonLabel: String, val su
  * [basis] is what the category usually costs a month, [suggestion] the cap to offer. While hidden
  * neither number is printed (the button says "Use suggestion"; tapping it still fills the field).
  */
-internal fun capHint(basis: BigDecimal, suggestion: BigDecimal, currency: String, hidden: Boolean): CapHint = CapHint(
-    message = "You spend about ${moneyLabel(basis, currency, hidden)} a month",
-    buttonLabel = if (hidden) "Use suggestion" else "Use ${suggestion.toPlainString()}",
+internal fun capHint(basis: BigDecimal, suggestion: BigDecimal, currency: String, hidden: Boolean, say: Say = Say.English): CapHint = CapHint(
+    message = say("budgets_cap_basis", "You spend about %1\$s a month", moneyLabel(basis, currency, hidden)),
+    buttonLabel = if (hidden) say("budgets_use_suggestion", "Use suggestion") else say("budgets_use_amount", "Use %1\$s", suggestion.toPlainString()),
     suggestion = suggestion,
 )

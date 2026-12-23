@@ -8,7 +8,6 @@ import com.xemmy.mmbank.domain.budget.DailyBudgetPacing
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.ExchangeRate
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.ui.screens.dashboard.CategorySlice
 import com.xemmy.mmbank.ui.screens.dashboard.CategorySpend
 import com.xemmy.mmbank.ui.screens.dashboard.categorySlicesFrom
@@ -43,6 +42,9 @@ data class DailyPacingState(
 )
 
 data class AnalyticsUiState(
+    /** False until the ledger was read once. */
+    val loaded: Boolean = false,
+    val today: LocalDate = LocalDate.now(),
     val dateRange: AnalyticsDateRange = AnalyticsDateRange.Monthly,
     val baseCurrency: String = "USD",
     val dailySpend: List<DailySpend> = emptyList(),
@@ -175,6 +177,8 @@ private fun computeAnalyticsState(
     }
 
     return AnalyticsUiState(
+        loaded = true,
+        today = today,
         dateRange = range,
         baseCurrency = base,
         dailySpend = dailySpend,

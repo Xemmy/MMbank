@@ -39,8 +39,8 @@ class AdviceRoutesTest {
     fun `the advice screen belongs to Insights and is searchable`() {
         assertEquals(AppTab.INSIGHTS, TabRouting.tabFor(Routes.ADVICE))
         assertEquals(AppTab.INSIGHTS, TabRouting.tabForStack(listOf(null, Routes.HOME, Routes.INSIGHTS, Routes.ADVICE)))
-        assertTrue(SearchDestinations.all.any { it.route == Routes.ADVICE })
-        assertTrue(SearchDestinations.all.any { it.route == SettingsEntry.MONEY_PROFILE.route })
+        assertTrue(SearchDestinations.all().any { it.route == Routes.ADVICE })
+        assertTrue(SearchDestinations.all().any { it.route == SettingsEntry.MONEY_PROFILE.route })
     }
 
     @Test

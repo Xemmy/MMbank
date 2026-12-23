@@ -131,7 +131,7 @@ class TransactionEditorFormTest {
     fun `a bill prefills a new form but never overrides a saved row`() {
         val bill = com.xemmy.mmbank.domain.bills.BillPrefill(BigDecimal("150.50"), "USD", "Gym")
         val f = TransactionEditorForm.initial(null, "AED", zone, now, prefill = bill)
-        assertEquals("150.5", f.amount)
+        assertEquals("150.50", f.amount)
         assertEquals("USD", f.currency)
         assertEquals("Gym", f.merchant)
         val saved = TransactionEditorForm.initial(existing().copy(merchant = "Own"), "AED", zone, now, prefill = bill)
@@ -175,5 +175,14 @@ class TransactionEditorFormTest {
         ).transferDraft(accounts, isEdit = false, zone = zone)!!
         assertEquals("Rent", draft.note)
         assertEquals("rent deposit, refundable", draft.memo)
+    }
+
+    @Test
+    fun `the amount field shows cents in full and nothing extra on whole amounts`() {
+        assertEquals("85.50", amountForField(java.math.BigDecimal("85.5")))
+        assertEquals("85", amountForField(java.math.BigDecimal("85.00")))
+        assertEquals("1200", amountForField(java.math.BigDecimal("1.2E+3")))
+        assertEquals("0.00012345", amountForField(java.math.BigDecimal("0.000123450")))
+        assertEquals("1.234", amountForField(java.math.BigDecimal("1.234")))
     }
 }

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.R
@@ -65,7 +66,7 @@ fun MoneyProfileSettingsScreen(
     var paydayText by rememberSaveable { mutableStateOf(if (payday in 1..31) payday.toString() else "") }
     val colors = MMTheme.colors
 
-    MMScaffold(title = "Money profile", onBack = onBack) { padding ->
+    MMScaffold(title = SettingsEntry.MONEY_PROFILE.title(rememberSay()), onBack = onBack) { padding ->
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(MMSpacing.gutter),
             verticalArrangement = Arrangement.spacedBy(MMSpacing.md),

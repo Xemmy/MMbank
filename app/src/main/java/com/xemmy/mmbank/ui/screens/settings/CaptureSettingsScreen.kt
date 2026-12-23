@@ -56,7 +56,7 @@ fun CaptureSettingsScreen(onBack: () -> Unit) {
         ActivityResultContracts.RequestPermission()
     ) { refreshPermissionState() }
 
-    SettingsSubpage(title = "Capture & permissions", onBack = onBack) {
+    SettingsSubpage(SettingsEntry.CAPTURE, onBack = onBack) {
         PermissionCard(
             title = "Notification access",
             granted = notificationAccessGranted,

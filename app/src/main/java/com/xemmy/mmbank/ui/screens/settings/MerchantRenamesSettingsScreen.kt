@@ -50,7 +50,7 @@ fun MerchantRenamesSettingsScreen(
     viewModel: MerchantRenamesViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val aliases by viewModel.aliases.collectAsStateWithLifecycle()
-    SettingsSubpage(title = "Merchant renames", onBack = onBack) {
+    SettingsSubpage(SettingsEntry.MERCHANT_RENAMES, onBack = onBack) {
         Text(
             "When a new message arrives from one of these names, it is filed under the name you chose. " +
                 "Deleting a rule does not change transactions already renamed.",

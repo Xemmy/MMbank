@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -259,7 +258,7 @@ fun CopilotChatScreen(
         (state.messages.isEmpty() || state.messages.last().isHelp)
 
     MMScaffold(
-        title = "Financial Copilot",
+        title = stringResource(R.string.insights_financial_copilot),
         onBack = onBack,
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {

@@ -1,12 +1,11 @@
 package com.xemmy.mmbank.ui.screens.search
 
+import com.xemmy.mmbank.ui.designsystem.moneyDisplayString
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
-import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
-import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.dates
 import com.xemmy.mmbank.ui.util.join
@@ -23,12 +22,17 @@ sealed interface SearchTarget {
     data class Payment(val transactionId: Long) : SearchTarget
 }
 
-enum class SearchKind(val label: String) {
-    DESTINATION("Go to"),
-    MERCHANT("Merchants"),
-    TRANSACTION("Transactions"),
-    ACCOUNT("Accounts"),
-    RULE("Parsing rules"),
+enum class SearchKind {
+    DESTINATION, MERCHANT, TRANSACTION, ACCOUNT, RULE;
+
+    /** The heading over this kind's results. */
+    fun label(say: Say = Say.English): String = when (this) {
+        DESTINATION -> say("search_kind_destination", "Go to")
+        MERCHANT -> say("search_kind_merchant", "Shops")
+        TRANSACTION -> say("merchant_payments", "Transactions")
+        ACCOUNT -> say("tab_accounts", "Accounts")
+        RULE -> say("settings_row_rules", "Parsing rules")
+    }
 }
 
 data class SearchResult(
@@ -49,15 +53,17 @@ data class SearchDestination(val title: String, val keywords: String, val route:
  *
  * Every word of the query must appear (in any order, as a prefix or inside a
  * word) for a row to match. Ranking: exact title > title starts with the
- * query > every word starts a word of the title > plain contains. Results are
- * ordered by score, then by [SearchKind] (screens first), and each kind is
- * capped so one chatty merchant can't push everything else off the list.
+ * query > every word starts a word of the title > plain contains. Results of one
+ * [SearchKind] stay together under one heading; the kind with the best match
+ * comes first (screens first on a tie), and each kind is capped so one chatty
+ * merchant can't push everything else off the list.
  */
 object GlobalSearch {
 
     const val MIN_QUERY_CHARS = 2
     const val PER_KIND_LIMIT = 5
     const val TOTAL_LIMIT = 30
+    const val RECENT_LIMIT = 5
 
     fun search(
         query: String,
@@ -75,17 +81,30 @@ object GlobalSearch {
 
         val all = buildList {
             addAll(destinationResults(q, words, destinations))
-            addAll(merchantResults(q, words, transactions))
+            addAll(merchantResults(q, words, transactions, say))
             addAll(transactionResults(q, words, transactions, zone, hideAmounts, say))
             addAll(accountResults(q, words, accounts, say))
-            addAll(ruleResults(q, words, rules))
+            addAll(ruleResults(q, words, rules, say))
         }
         return all
             .groupBy { it.kind }
-            .flatMap { (_, rows) -> rows.sortedByDescending { it.score }.take(PER_KIND_LIMIT) }
-            .sortedWith(compareByDescending<SearchResult> { it.score }.thenBy { it.kind.ordinal })
+            .mapValues { (_, rows) -> rows.sortedByDescending { it.score }.take(PER_KIND_LIMIT) }
+            .entries
+            .sortedWith(compareByDescending<Map.Entry<SearchKind, List<SearchResult>>> { it.value.first().score }.thenBy { it.key.ordinal })
+            .flatMap { it.value }
             .take(TOTAL_LIMIT)
     }
+
+    /** The newest payments, offered before anything is typed. */
+    fun recent(
+        transactions: List<Transaction>,
+        zone: ZoneId = ZoneId.systemDefault(),
+        hideAmounts: Boolean = false,
+        say: Say = Say.English,
+    ): List<SearchResult> = transactions
+        .sortedByDescending { it.timestampMillis }
+        .take(RECENT_LIMIT)
+        .map { paymentResult(it, 0, zone, hideAmounts, say) }
 
     private fun normalize(text: String): String = text.trim().lowercase().replace(Regex("\\s+"), " ")
 
@@ -107,7 +126,7 @@ object GlobalSearch {
             if (s == 0) null else SearchResult(SearchKind.DESTINATION, d.title, "", SearchTarget.Route(d.route), s)
         }
 
-    private fun merchantResults(q: String, words: List<String>, transactions: List<Transaction>): List<SearchResult> =
+    private fun merchantResults(q: String, words: List<String>, transactions: List<Transaction>, say: Say): List<SearchResult> =
         transactions
             .filter { !it.merchant.isNullOrBlank() }
             .groupBy { MerchantNormalizer.key(it.merchant).ifEmpty { it.merchant!!.trim().lowercase() } }
@@ -121,7 +140,7 @@ object GlobalSearch {
                 } else {
                     SearchResult(
                         SearchKind.MERCHANT, name,
-                        if (rows.size == 1) "1 transaction" else "${rows.size} transactions",
+                        say("search_payments", "Payments: %1\$s", rows.size.toString()),
                         SearchTarget.Merchant(name), s,
                     )
                 }
@@ -135,7 +154,6 @@ object GlobalSearch {
         hideAmounts: Boolean,
         say: Say,
     ): List<SearchResult> {
-        val dates = say.dates()
         // "1,250" and Arabic digits ("١٢٠٫٥") are amounts too.
         val queryAmount = if (words.size == 1) parseMoneyInput(q)?.takeIf { it.signum() > 0 } else null
         return transactions
@@ -148,23 +166,26 @@ object GlobalSearch {
                 if (s == 0) {
                     null
                 } else {
-                    val date = Instant.ofEpochMilli(tx.timestampMillis).atZone(zone).toLocalDate()
-                    val sign = if (tx.direction == TransactionDirection.CREDIT) "+" else "-"
-                    // Hide balances masks the figure (the row still matches a typed amount).
-                    val amount = if (hideAmounts) "$sign$AMOUNT_MASK" else "$sign${tx.amount.toPlainString()} ${tx.currencyCode}"
-                    SearchResult(
-                        SearchKind.TRANSACTION,
-                        tx.merchant?.takeIf { it.isNotBlank() } ?: "(no merchant)",
-                        say.join(listOf(amount, dates.date(date))),
-                        when {
-                            tx.id > 0 -> SearchTarget.Payment(tx.id)
-                            !tx.merchant.isNullOrBlank() -> SearchTarget.Merchant(tx.merchant.trim())
-                            else -> SearchTarget.Route("transactions")
-                        },
-                        s,
-                    )
+                    paymentResult(tx, s, zone, hideAmounts, say)
                 }
             }
+    }
+
+    private fun paymentResult(tx: Transaction, score: Int, zone: ZoneId, hideAmounts: Boolean, say: Say): SearchResult {
+        val date = Instant.ofEpochMilli(tx.timestampMillis).atZone(zone).toLocalDate()
+        // Hide balances masks the figure (the row still matches a typed amount).
+        val amount = moneyDisplayString(tx.amount.toDouble(), tx.currencyCode, tx.kind, hideAmounts)
+        return SearchResult(
+            SearchKind.TRANSACTION,
+            tx.merchant?.takeIf { it.isNotBlank() } ?: say("no_merchant", "No merchant"),
+            say.join(listOf(amount, say.dates().date(date))),
+            when {
+                tx.id > 0 -> SearchTarget.Payment(tx.id)
+                !tx.merchant.isNullOrBlank() -> SearchTarget.Merchant(tx.merchant.trim())
+                else -> SearchTarget.Route("transactions")
+            },
+            score,
+        )
     }
 
     private fun accountResults(q: String, words: List<String>, accounts: List<Account>, say: Say): List<SearchResult> =
@@ -183,12 +204,12 @@ object GlobalSearch {
             }
         }
 
-    private fun ruleResults(q: String, words: List<String>, rules: List<ParsingRule>): List<SearchResult> =
+    private fun ruleResults(q: String, words: List<String>, rules: List<ParsingRule>, say: Say): List<SearchResult> =
         rules.mapNotNull { r ->
             val s = score(r.name, q, words)
             if (s == 0) null else SearchResult(
                 SearchKind.RULE, r.name,
-                if (r.enabled) "Parsing rule" else "Parsing rule · off",
+                if (r.enabled) say("search_rule_on", "On") else say("search_rule_off", "Off"),
                 SearchTarget.Rule(r.id), s,
             )
         }

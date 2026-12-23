@@ -3,14 +3,15 @@ package com.xemmy.mmbank.ui.screens.search
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
@@ -30,6 +31,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -42,6 +45,7 @@ import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.screens.transactions.TransactionDetailHost
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -54,7 +58,14 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 
-data class SearchUiState(val query: String = "", val results: List<SearchResult> = emptyList())
+data class SearchUiState(
+    /** What [results] answer: the field can already be a letter ahead. */
+    val query: String = "",
+    val results: List<SearchResult> = emptyList(),
+    /** Offered before anything is typed. */
+    val recent: List<SearchResult> = emptyList(),
+    val often: List<SearchDestination> = emptyList(),
+)
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class SearchViewModel(container: AppContainer) : ViewModel() {
@@ -73,8 +84,11 @@ class SearchViewModel(container: AppContainer) : ViewModel() {
         SearchUiState(
             query = q,
             results = GlobalSearch.search(
-                q, d.transactions, d.accounts, d.rules, SearchDestinations.all, hideAmounts = hidden, say = container.say,
+                q, d.transactions, d.accounts, d.rules, SearchDestinations.all(container.say),
+                hideAmounts = hidden, say = container.say,
             ),
+            recent = GlobalSearch.recent(d.transactions, hideAmounts = hidden, say = container.say),
+            often = SearchDestinations.often(container.say),
         )
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
@@ -128,53 +142,94 @@ fun SearchScreen(
             )
         }
 
-        val hint = when {
-            query.trim().length < GlobalSearch.MIN_QUERY_CHARS ->
-                "Type at least ${GlobalSearch.MIN_QUERY_CHARS} letters. A number finds transactions with exactly that amount."
-            state.results.isEmpty() -> "Nothing matches “${query.trim()}”."
-            else -> null
+        val open: (SearchTarget) -> Unit = { target ->
+            if (target is SearchTarget.Payment) openTransactionId = target.transactionId else onOpen(target)
         }
-        if (hint != null) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.TopCenter) {
-                Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val say = rememberSay()
+        val typed = query.trim()
+        if (typed.length < GlobalSearch.MIN_QUERY_CHARS) {
+            SearchStart(state, open)
+        } else if (state.results.isEmpty()) {
+            // Nothing is said until this query was searched, or the message flashes at every letter.
+            if (state.query.trim() == typed) {
+                Text(
+                    stringResource(R.string.search_nothing, typed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 24.dp),
+                )
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 8.dp)) {
-                var previous: SearchKind? = null
-                state.results.forEachIndexed { index, result ->
-                    val showHeader = result.kind != previous
-                    previous = result.kind
-                    item(key = "r$index") {
-                        Column(Modifier.fillMaxWidth()) {
-                            if (showHeader) {
-                                Text(
-                                    result.kind.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                                )
-                            }
-                            Column(
-                                Modifier.fillMaxWidth().clickable {
-                                    val target = result.target
-                                    if (target is SearchTarget.Payment) openTransactionId = target.transactionId else onOpen(target)
-                                }.padding(vertical = 8.dp),
-                            ) {
-                                Text(result.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (result.subtitle.isNotBlank()) {
-                                    Text(
-                                        result.subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
+            val listState = rememberLazyListState()
+            LaunchedEffect(state.query) { listState.scrollToItem(0) }
+            LazyColumn(state = listState, modifier = Modifier.padding(top = 8.dp)) {
+                state.results.groupBy { it.kind }.forEach { (kind, rows) ->
+                    item(key = kind.name) { SearchHeading(kind.label(say)) }
+                    itemsIndexed(rows, key = { index, _ -> "${kind.name}$index" }) { _, row ->
+                        SearchRow(row.title, row.subtitle, onClick = { open(row.target) })
                     }
                 }
             }
+        }
+    }
+}
+
+/** Before anything is typed: what the search can find, the newest payments, and places worth knowing. */
+@Composable
+private fun SearchStart(state: SearchUiState, onOpen: (SearchTarget) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
+        item(key = "about") {
+            Text(
+                stringResource(R.string.search_start_about),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            )
+        }
+        if (state.recent.isNotEmpty()) {
+            item(key = "recent") { SearchHeading(stringResource(R.string.search_recent)) }
+            itemsIndexed(state.recent, key = { index, _ -> "recent$index" }) { _, row ->
+                SearchRow(row.title, row.subtitle, onClick = { onOpen(row.target) })
+            }
+        }
+        if (state.often.isNotEmpty()) {
+            item(key = "often") { SearchHeading(stringResource(R.string.search_often)) }
+            itemsIndexed(state.often, key = { _, place -> place.route }) { _, place ->
+                SearchRow(place.title, "", onClick = { onOpen(SearchTarget.Route(place.route)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHeading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun SearchRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (subtitle.isNotBlank()) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

@@ -1,86 +1,159 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import android.Manifest
+import android.content.Intent
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.NotificationPermission
 
 /**
- * Every phone-notification switch in one place: the on-device alerts that used
- * to be buried in the middle of Preferences, plus the Money coach's nudges.
- * Each is off until turned on here, and asks for notification permission the
- * first time.
+ * Every phone-notification switch in one place, under when it speaks up. Each is off until turned
+ * on here. Turning one on asks for the notification permission (Android 13+) the first time and
+ * only switches it on once that is granted; when the phone blocks MMbank's notifications, one
+ * notice at the top says so and opens the system page. It is re-checked on resume, so allowing
+ * them there clears the notice.
  */
 @Composable
 fun NotificationsSettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    SettingsSubpage(title = "Notifications", onBack = onBack) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    // Asked and refused: before that, a first switch simply asks.
+    var refused by rememberSaveable { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var pending by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val blockedText = stringResource(R.string.settings_alerts_blocked_title)
+
+    LifecycleResumeEffect(Unit) {
+        allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        if (ok) {
+            pending?.invoke(true)
+        } else {
+            refused = true
+            message = blockedText
+        }
+        pending = null
+    }
+
+    fun change(on: Boolean, apply: (Boolean) -> Unit) {
+        when {
+            !on || NotificationManagerCompat.from(context).areNotificationsEnabled() -> apply(on)
+            Build.VERSION.SDK_INT >= 33 && !NotificationPermission.granted(context) -> {
+                pending = apply
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> {
+                refused = true
+                message = blockedText
+            }
+        }
+    }
+
+    val anyOn = with(viewModel) {
+        subscriptionRemindersEnabled || billRemindersEnabled || unusualChargeAlertsEnabled ||
+            newPaymentAlertsEnabled || weeklyDigestEnabled || spendDayAlertsEnabled || paydayRemindersEnabled
+    }
+
+    SettingsSubpage(SettingsEntry.NOTIFICATIONS, onBack = onBack, message = message, onMessageShown = { message = null }) {
+        if (!allowed && (anyOn || refused)) {
+            MMCard(tone = MMTone.DANGER) {
+                Text(blockedText, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.settings_alerts_blocked_about),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                MMOutlinedButton(onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }) { Text(stringResource(R.string.smart_alerts_section_open_settings)) }
+            }
+        }
+
+        SettingsSection(stringResource(R.string.settings_alerts_group_due)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_alert_subscriptions_title),
+                description = stringResource(R.string.settings_alert_subscriptions_about),
+                checked = viewModel.subscriptionRemindersEnabled,
+                onCheckedChange = { change(it, viewModel::updateSubscriptionReminders) },
+            )
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_alert_bills_title),
+                description = stringResource(R.string.settings_alert_bills_about),
+                checked = viewModel.billRemindersEnabled,
+                onCheckedChange = { change(it, viewModel::updateBillReminders) },
+            )
+        }
+
+        SettingsSection(stringResource(R.string.settings_alerts_group_spend)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_new_payment_alerts_title),
+                description = stringResource(R.string.settings_new_payment_alerts_about),
+                checked = viewModel.newPaymentAlertsEnabled,
+                onCheckedChange = { change(it, viewModel::updateNewPaymentAlerts) },
+            )
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_alert_unusual_title),
+                description = stringResource(R.string.settings_alert_unusual_about),
+                checked = viewModel.unusualChargeAlertsEnabled,
+                onCheckedChange = { change(it, viewModel::updateUnusualChargeAlerts) },
+            )
+            SettingsSwitchRow(
+                title = stringResource(R.string.channel_spend_day_name),
+                description = stringResource(R.string.settings_alert_big_day_about),
+                checked = viewModel.spendDayAlertsEnabled,
+                onCheckedChange = { change(it, viewModel::updateSpendDayAlerts) },
+            )
+        }
+
+        SettingsSection(stringResource(R.string.settings_alerts_group_regular)) {
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_alert_digest_title),
+                description = stringResource(R.string.settings_alert_digest_about),
+                checked = viewModel.weeklyDigestEnabled,
+                onCheckedChange = { change(it, viewModel::updateWeeklyDigest) },
+            )
+            SettingsSwitchRow(
+                title = stringResource(R.string.settings_alert_payday_title),
+                description = stringResource(R.string.settings_alert_payday_about),
+                checked = viewModel.paydayRemindersEnabled,
+                onCheckedChange = { change(it, viewModel::updatePaydayReminders) },
+            )
+        }
+
         Text(
-            "Everything here runs on your phone with no network use, and stays off unless you turn it on.",
+            stringResource(R.string.settings_alerts_private),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        AlertToggleRow(
-            title = "Subscription renewal reminders",
-            description = "Notifies you a few days before a detected subscription renews. Checks once a " +
-                "day on-device with no network use, and stays off unless you want it.",
-            checked = viewModel.subscriptionRemindersEnabled,
-            onCheckedChange = viewModel::updateSubscriptionReminders,
-        )
-
-        AlertToggleRow(
-            title = "Bill due-date reminders",
-            description = "Notifies you a few days before a manually tracked bill is due. Checks once a " +
-                "day on-device with no network use, and stays off unless you want it.",
-            checked = viewModel.billRemindersEnabled,
-            onCheckedChange = viewModel::updateBillReminders,
-        )
-
-        AlertToggleRow(
-            title = "Unusual charge alerts",
-            description = "Notifies you when a new charge is far above what that merchant usually costs " +
-                "you (e.g. 3× your usual taxi fare). Unusual charges always show in Smart insights; " +
-                "this only adds a phone notification.",
-            checked = viewModel.unusualChargeAlertsEnabled,
-            onCheckedChange = viewModel::updateUnusualChargeAlerts,
-        )
-
-        AlertToggleRow(
-            title = stringResource(R.string.settings_new_payment_alerts_title),
-            description = stringResource(R.string.settings_new_payment_alerts_about),
-            checked = viewModel.newPaymentAlertsEnabled,
-            onCheckedChange = viewModel::updateNewPaymentAlerts,
-        )
-
-        AlertToggleRow(
-            title = "Weekly digest",
-            description = "Once a week, a notification with what you spent and what changed: caps " +
-                "crossed, unusual charges, payments due, new subscriptions, a warning if capture " +
-                "has gone quiet, and the Money coach's top tip. Home's \"This week\" card always shows it.",
-            checked = viewModel.weeklyDigestEnabled,
-            onCheckedChange = viewModel::updateWeeklyDigest,
-        )
-
-        AlertToggleRow(
-            title = "Big spending day alerts",
-            description = "Notifies you when today's spending passes twice your usual daily spending " +
-                "over the last year. At most once a day, and only after two months of history.",
-            checked = viewModel.spendDayAlertsEnabled,
-            onCheckedChange = viewModel::updateSpendDayAlerts,
-        )
-
-        AlertToggleRow(
-            title = "Payday reminders",
-            description = "On payday, a reminder to move your savings first, with a suggested amount. " +
-                "Payday is the day your salary arrives, or the payday set in your Money profile.",
-            checked = viewModel.paydayRemindersEnabled,
-            onCheckedChange = viewModel::updatePaydayReminders,
         )
     }
 }

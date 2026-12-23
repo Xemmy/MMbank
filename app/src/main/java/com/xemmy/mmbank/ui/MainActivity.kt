@@ -714,7 +714,12 @@ private fun AppNavHost(
                 onOpenActivity = { drill -> navController.navigate(Routes.activityDrill(drill)) },
             )
         }
-        composable(Routes.CASH_FLOW_DETAIL) { CashFlowDetailScreen(onBack = { navController.goBack() }) }
+        composable(Routes.CASH_FLOW_DETAIL) {
+            CashFlowDetailScreen(
+                onBack = { navController.goBack() },
+                onOpenActivity = { drill -> navController.navigate(Routes.activityDrill(drill)) },
+            )
+        }
         composable(Routes.PLAN) {
             PlanScreen(onOpen = { route -> navController.navigate(route) })
         }

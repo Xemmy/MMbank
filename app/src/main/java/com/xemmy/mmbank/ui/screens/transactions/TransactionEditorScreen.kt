@@ -1,12 +1,16 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import androidx.compose.foundation.layout.PaddingValues
+import com.xemmy.mmbank.ui.util.assignmentReason
+import com.xemmy.mmbank.ui.util.repeatLabel
+import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.util.joinText
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.util.messageText
-
 import com.xemmy.mmbank.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
@@ -259,7 +263,7 @@ private fun EditorBody(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 editorKindsFor(existing?.kind).forEach { entry ->
-                    MMFilterChip(label = entry.label, selected = form.kind == entry, onClick = { form = form.copy(kind = entry) })
+                    MMFilterChip(label = kindLabel(entry), selected = form.kind == entry, onClick = { form = form.copy(kind = entry) })
                 }
             }
             Text(kindHint(form.kind, transferMode, rememberSay()), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
@@ -315,7 +319,7 @@ private fun EditorBody(
                 )
             }
 
-            MMCard(Modifier.fillMaxWidth()) {
+            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
                 if (!transferMode) {
                     PickerRow(
                         title = stringResource(R.string.transaction_detail_account),
@@ -340,9 +344,9 @@ private fun EditorBody(
                 if (!isEdit && !transferMode) {
                     PickerRow(
                         title = stringResource(R.string.activity_repeat),
-                        value = form.repeat.label,
+                        value = repeatLabel(form.repeat),
                         options = com.xemmy.mmbank.domain.bills.Repeat.entries,
-                        label = { it.label },
+                        label = { repeatLabel(it) },
                         onPick = { form = form.copy(repeat = it) },
                     )
                 }
@@ -360,10 +364,14 @@ private fun EditorBody(
                 TextButton(onClick = { form = form.copy(categoryOverride = null) }) { Text(stringResource(R.string.transaction_editor_reset_category_to_auto)) }
             }
             if (existing != null && existing.categoryId != null && form.categoryOverride == existing.categoryId) {
-                Text(existing.categorySource.explain("category"), style = MaterialTheme.typography.labelSmall, color = MMTheme.colors.textSecondary)
+                assignmentReason(existing.categorySource, rememberSay())?.let {
+                    Text(stringResource(R.string.editor_category_reason, it), style = MaterialTheme.typography.labelSmall, color = MMTheme.colors.textSecondary)
+                }
             }
             if (existing != null && form.person != null && form.person == existing.person) {
-                Text(existing.personSource.explain("person"), style = MaterialTheme.typography.labelSmall, color = MMTheme.colors.textSecondary)
+                assignmentReason(existing.personSource, rememberSay())?.let {
+                    Text(stringResource(R.string.editor_person_reason, it), style = MaterialTheme.typography.labelSmall, color = MMTheme.colors.textSecondary)
+                }
             }
             if (existing != null && existing.refundOfId != null && existing.kind == TransactionKind.REFUND) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,14 +17,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.auth.BiometricAuthManagerImpl
+import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.launch
 
@@ -37,8 +38,8 @@ fun SecuritySettingsScreen(
     onBack: () -> Unit,
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    SettingsSubpage(title = "Security", onBack = onBack) {
-        AppLockSection(viewModel)
+    SettingsSubpage(SettingsEntry.SECURITY, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
+        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) { AppLockSection(viewModel) }
         SecurityPinSection(
             hasAppPin = viewModel.hasAppPin,
             secureScreen = viewModel.secureScreen,
@@ -46,9 +47,6 @@ fun SecuritySettingsScreen(
             onRemovePin = viewModel::removeAppPin,
             onSecureScreen = viewModel::updateSecureScreen,
         )
-        viewModel.statusMessage?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.tertiary)
-        }
     }
 }
 
@@ -70,72 +68,57 @@ private fun AppLockSection(viewModel: SettingsViewModel) {
     val lockUsable = canAuthenticate || viewModel.hasAppPin
     var enabling by remember { mutableStateOf(false) }
 
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.security_app_lock), style = MaterialTheme.typography.bodyLarge)
+    val promptTitle = stringResource(R.string.security_prompt_title)
+    val promptSubtitle = stringResource(R.string.security_prompt_subtitle)
+    SettingsSwitchRow(
+        title = stringResource(R.string.security_app_lock),
+        description = when {
+            canAuthenticate -> stringResource(R.string.security_app_lock_about)
+            viewModel.hasAppPin -> stringResource(R.string.security_app_lock_about_pin)
+            else -> stringResource(R.string.security_app_lock_unavailable)
+        },
+        checked = viewModel.appLockEnabled,
+        enabled = lockUsable && !enabling && activity != null,
+        onCheckedChange = { wantEnabled ->
+            if (!wantEnabled) {
+                viewModel.updateAppLockEnabled(false)
+            } else if (!canAuthenticate && viewModel.hasAppPin) {
+                // No system prompt on this phone: the app PIN set below opens the lock.
+                viewModel.updateAppLockEnabled(true)
+            } else if (activity != null) {
+                enabling = true
+                scope.launch {
+                    try {
+                        val ok = BiometricAuthManagerImpl(activity).promptAuth(title = promptTitle, subtitle = promptSubtitle)
+                        if (ok) viewModel.updateAppLockEnabled(true)
+                    } finally {
+                        enabling = false
+                    }
+                }
+            }
+        },
+    )
+
+    if (viewModel.appLockEnabled) {
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(stringResource(R.string.security_ask_again), style = MaterialTheme.typography.bodyLarge)
             Text(
-                when {
-                    canAuthenticate ->
-                        "Require your fingerprint, face, or device PIN once the app has " +
-                            "been closed or idle beyond the auto-lock time below. " +
-                            "MMbank alerts stay off the lock screen while this is on."
-                    viewModel.hasAppPin ->
-                        "Require your app PIN once the app has been closed or idle beyond the auto-lock time below. " +
-                            "MMbank alerts stay off the lock screen while this is on."
-                    else -> "Unavailable: set an app PIN below, or a screen lock or biometrics on this device."
-                },
+                stringResource(R.string.security_ask_again_about),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        Switch(
-            checked = viewModel.appLockEnabled,
-            enabled = lockUsable && !enabling && activity != null,
-            onCheckedChange = { wantEnabled ->
-                if (!wantEnabled) {
-                    viewModel.updateAppLockEnabled(false)
-                } else if (!canAuthenticate && viewModel.hasAppPin) {
-                    // No system prompt on this phone: the app PIN set below opens the lock.
-                    viewModel.updateAppLockEnabled(true)
-                } else if (activity != null) {
-                    enabling = true
-                    scope.launch {
-                        try {
-                            val ok = BiometricAuthManagerImpl(activity).promptAuth(
-                                title = "Enable app lock",
-                                subtitle = "Confirm it's you — this prompt will guard the app",
-                            )
-                            if (ok) viewModel.updateAppLockEnabled(true)
-                        } finally {
-                            enabling = false
-                        }
-                    }
+            val say = rememberSay()
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                APP_LOCK_TIMEOUT_OPTIONS_MIN.forEach { minutes ->
+                    MMFilterChip(
+                        label = appLockTimeoutLabel(minutes, say),
+                        selected = viewModel.appLockTimeoutMinutes == minutes,
+                        onClick = { viewModel.updateAppLockTimeout(minutes) },
+                    )
                 }
-            },
-        )
-    }
-
-    if (viewModel.appLockEnabled) {
-        Text(
-            "Ask again after inactivity",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            "Switching away and back within this window won't ask again.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            APP_LOCK_TIMEOUT_OPTIONS_MIN.forEach { minutes ->
-                MMFilterChip(
-                    label = appLockTimeoutLabel(minutes),
-                    selected = viewModel.appLockTimeoutMinutes == minutes,
-                    onClick = { viewModel.updateAppLockTimeout(minutes) },
-                )
             }
         }
     }

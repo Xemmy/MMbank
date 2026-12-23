@@ -3,24 +3,19 @@ package com.xemmy.mmbank.ui.screens.statement
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -32,9 +27,17 @@ import com.xemmy.mmbank.domain.ledger.StatementCsvParser
 import com.xemmy.mmbank.domain.ledger.StatementReconciler
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.screens.accounts.signedMoney
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,7 +101,7 @@ class StatementReconcileViewModel(private val container: AppContainer) : ViewMod
 
     fun compare() {
         val selected = uiState.value.accountId ?: run {
-            outcome.value = Outcome(null, emptyList(), 0, "Add an account first.")
+            outcome.value = Outcome(null, emptyList(), 0, container.say("statement_add_account", "Add an account first."))
             return
         }
         viewModelScope.launch {
@@ -107,7 +110,7 @@ class StatementReconcileViewModel(private val container: AppContainer) : ViewMod
                 if (parsed.lines.isEmpty()) {
                     outcome.value = Outcome(
                         null, parsed.skipped, 0,
-                        "No statement lines could be read. Paste the CSV rows, including the date and amount columns.",
+                        container.say("statement_no_lines", "No statement lines could be read. Paste the CSV rows, including the date and amount columns."),
                     )
                     return@runCatching
                 }
@@ -118,7 +121,7 @@ class StatementReconcileViewModel(private val container: AppContainer) : ViewMod
                 )
             }.onFailure {
                 container.recordError("StatementReconcileViewModel.compare", it)
-                outcome.value = Outcome(null, emptyList(), 0, "Couldn't compare: ${it.message}")
+                outcome.value = Outcome(null, emptyList(), 0, container.say("statement_failed", "Couldn't compare: %1\$s", it.message.orEmpty()))
             }
         }
     }
@@ -132,17 +135,18 @@ fun StatementReconcileScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currency = state.accounts.firstOrNull { it.id == state.accountId }?.currencyCode.orEmpty()
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back)) }
-            Text(stringResource(R.string.integrity_compare_with_a_bank_statement), style = MaterialTheme.typography.titleLarge)
-        }
+    val hidden = LocalHideBalances.current
+    val say = rememberSay()
 
-        LazyColumn(Modifier.weight(1f).padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    MMScaffold(title = stringResource(R.string.integrity_compare_with_a_bank_statement), onBack = onBack) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.xl),
+            verticalArrangement = Arrangement.spacedBy(MMSpacing.sm),
+        ) {
             item(key = "intro") {
                 Text(
-                    "Paste the rows of a statement exported as CSV. MMbank pairs each line with a captured transaction " +
-                        "(same amount, within 3 days) and shows what is missing on either side. Nothing is changed.",
+                    stringResource(R.string.statement_intro),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -180,37 +184,32 @@ fun StatementReconcileScreen(
             state.result?.let { result ->
                 item(key = "summary") {
                     Text(
-                        if (result.isClean) {
-                            "Everything matches: all ${result.matched.size} statement lines are in MMbank."
-                        } else {
-                            "${result.matched.size} matched · ${result.missing.size} on the statement but not in MMbank · " +
-                                "${result.extra.size} in MMbank but not on the statement"
-                        },
+                        statementSummary(result.matched.size, result.missing.size, result.extra.size, say),
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
                 if (state.skipped.isNotEmpty()) {
                     item(key = "skipped") {
                         Text(
-                            "${state.skipped.size} line(s) could not be read and were not compared.",
+                            pluralStringResource(R.plurals.statement_lines_skipped, state.skipped.size, state.skipped.size.toString()),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 if (result.missing.isNotEmpty()) {
-                    item(key = "missing_h") { SectionHeader("On the statement, not in MMbank (capture missed these)") }
+                    item(key = "missing_h") { SectionHeader(stringResource(R.string.statement_missing_title)) }
                     result.missing.forEachIndexed { i, line ->
                         item(key = "missing_$i") {
                             LineRow(
                                 joinText(listOf(rememberDateText().date(line.date), line.description.ifBlank { stringResource(R.string.no_description) })),
-                                "${line.amount.toPlainString()} $currency",
+                                signedMoney(line.amount, hidden) { moneyLabel(it, currency, hidden) },
                             )
                         }
                     }
                 }
                 if (result.extra.isNotEmpty()) {
-                    item(key = "extra_h") { SectionHeader("In MMbank, not on the statement (duplicate, mis-parse or still pending)") }
+                    item(key = "extra_h") { SectionHeader(stringResource(R.string.statement_extra_title)) }
                     result.extra.forEachIndexed { i, tx ->
                         item(key = "extra_$i") {
                             LineRow(
@@ -220,7 +219,7 @@ fun StatementReconcileScreen(
                                         tx.merchant?.takeIf { it.isNotBlank() } ?: stringResource(R.string.no_merchant),
                                     ),
                                 ),
-                                "${StatementReconciler.signedAmount(tx).toPlainString()} ${tx.currencyCode}",
+                                signedMoney(StatementReconciler.signedAmount(tx), hidden) { moneyLabel(it, tx.currencyCode, hidden) },
                             )
                         }
                     }
@@ -229,6 +228,17 @@ fun StatementReconcileScreen(
         }
     }
 }
+
+/** What the comparison found, in one line. */
+internal fun statementSummary(matched: Int, missing: Int, extra: Int, say: Say = Say.English): String =
+    if (missing == 0 && extra == 0) {
+        say("statement_all_match", "Everything matches. Statement lines in MMbank: %1\$s", matched.toString())
+    } else {
+        say(
+            "statement_summary", "Matched: %1\$s · Only on the statement: %2\$s · Only in MMbank: %3\$s",
+            matched.toString(), missing.toString(), extra.toString(),
+        )
+    }
 
 @Composable
 private fun SectionHeader(text: String) {

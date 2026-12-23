@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.search
 
+import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.ParsingRule
@@ -42,7 +43,7 @@ class GlobalSearchTest {
         txs: List<Transaction> = emptyList(),
         accounts: List<Account> = emptyList(),
         rules: List<ParsingRule> = emptyList(),
-        destinations: List<SearchDestination> = SearchDestinations.all,
+        destinations: List<SearchDestination> = SearchDestinations.all(),
         hidden: Boolean = false,
     ) = GlobalSearch.search(query, txs, accounts, rules, destinations, utc, hideAmounts = hidden)
 
@@ -56,7 +57,7 @@ class GlobalSearchTest {
     fun `merchants are grouped by brand with a count and open the merchant screen`() {
         val result = run("carrefour", txs = listOf(tx("CARREFOUR DUBAI"), tx("Carrefour"), tx("Noon")))
             .single { it.kind == SearchKind.MERCHANT }
-        assertEquals("2 transactions", result.subtitle)
+        assertEquals("Payments: 2", result.subtitle)
         assertTrue(result.target is SearchTarget.Merchant)
     }
 
@@ -101,7 +102,7 @@ class GlobalSearchTest {
         val rows = run("adcb", rules = listOf(rule(7, "ADCB debit card", enabled = false)))
             .filter { it.kind == SearchKind.RULE }
         assertEquals(SearchTarget.Rule(7), rows.single().target)
-        assertTrue(rows.single().subtitle.endsWith("off"))
+        assertEquals("Off", rows.single().subtitle)
     }
 
     @Test
@@ -130,7 +131,7 @@ class GlobalSearchTest {
     @Test
     fun `every settings row and plan tool is searchable`() {
         assertEquals(SettingsEntry.entries.toSet(), SearchDestinations.settingsEntriesCovered)
-        val routes = SearchDestinations.all.map { it.route }
+        val routes = SearchDestinations.all().map { it.route }
         PlanEntry.entries.forEach { assertTrue(it.route, it.route in routes) }
         SettingsEntry.entries.forEach { assertTrue(it.route, it.route in routes) }
     }
@@ -155,7 +156,60 @@ class GlobalSearchTest {
             .single { it.kind == SearchKind.TRANSACTION }
         assertFalse(row.subtitle, row.subtitle.contains("12.5"))
         assertFalse(row.subtitle, row.subtitle.contains("AED"))
-        assertTrue(row.subtitle, row.subtitle.startsWith("-••••••"))
+        assertTrue(row.subtitle, row.subtitle.startsWith("••••••"))
         assertTrue(row.subtitle, row.subtitle.endsWith("14 Nov 2023"))
+    }
+
+    @Test
+    fun `results of one kind stay together, the kind with the best match first`() {
+        val rows = run(
+            "noon",
+            txs = listOf(tx("Noon"), tx("Afternoon Cafe"), tx("Noon Food")),
+            accounts = listOf(account("Afternoon savings")),
+            rules = listOf(rule(1, "Noon refunds")),
+        )
+        val kinds = rows.map { it.kind }
+        assertEquals("kinds are mixed: $kinds", kinds.distinct().size, kinds.zipWithNext().count { (a, b) -> a != b } + 1)
+        assertEquals(SearchKind.MERCHANT, kinds.first())
+        assertEquals(SearchKind.ACCOUNT, kinds.last())
+        val best = rows.groupBy { it.kind }.values.map { group -> group.maxOf { it.score } }
+        assertEquals(best.sortedDescending(), best)
+    }
+
+    @Test
+    fun `before anything is typed the newest five payments are offered`() {
+        val txs = (1L..8L).map { tx("Shop $it", id = it) }
+        val rows = GlobalSearch.recent(txs.shuffled(java.util.Random(1)), utc)
+        assertEquals(listOf("Shop 8", "Shop 7", "Shop 6", "Shop 5", "Shop 4"), rows.map { it.title })
+        assertEquals(SearchTarget.Payment(8), rows.first().target)
+        assertTrue(GlobalSearch.recent(emptyList(), utc).isEmpty())
+        val masked = GlobalSearch.recent(txs, utc, hideAmounts = true).first().subtitle
+        assertFalse(masked, masked.contains("50"))
+    }
+
+    @Test
+    fun `every place offered before typing exists and is offered once`() {
+        val often = SearchDestinations.often().map { it.route }
+        assertEquals(6, often.size)
+        assertEquals(often.distinct(), often)
+    }
+
+    @Test
+    fun `no two places share a name or a route`() {
+        val all = SearchDestinations.all()
+        assertEquals(all.map { it.route }.distinct().size, all.size)
+        assertEquals(all.map { it.title }.distinct().size, all.size)
+    }
+
+    @Test
+    fun `in Arabic a place answers to its Arabic and its English name`() {
+        val arabic = object : Say {
+            override fun invoke(key: String, english: String, vararg args: Any?): String =
+                if (key == "plan_entry_budgets") "الميزانيات" else english
+        }
+        val places = SearchDestinations.all(arabic)
+        fun first(q: String) = run(q, destinations = places).first { it.kind == SearchKind.DESTINATION }.title
+        assertEquals("الميزانيات", first("الميز"))
+        assertTrue(run("budgets", destinations = places).any { it.title == "الميزانيات" })
     }
 }
