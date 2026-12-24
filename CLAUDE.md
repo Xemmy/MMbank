@@ -46,6 +46,7 @@ by CI" in the feature log.
   Any field added to one must be added to all three, with a mapper
   round-trip unit test.
 - Every new piece of logic gets a pure-JVM unit test in the same commit.
+  Tests of suspend code use `runBlocking`: `kotlinx-coroutines-test` is not a dependency of the project.
 - Bump the app version on every functional update: `versionCode`/`versionName`
   in app/build.gradle.kts. Increment `versionCode` by 1 each time; move
   `versionName` by patch for fixes (0.3.0 -> 0.3.1), minor for new features

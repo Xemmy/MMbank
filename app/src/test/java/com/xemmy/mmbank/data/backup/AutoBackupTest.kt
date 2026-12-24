@@ -6,7 +6,7 @@ import com.xemmy.mmbank.domain.backup.SaveFailure
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
-import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,7 +48,7 @@ class AutoBackupTest {
     private suspend fun failure(block: suspend () -> Unit): Throwable? =
         try { block(); null } catch (e: Throwable) { e }
 
-    @Test fun savesWhenDueAndRemembersIt() = runTest {
+    @Test fun savesWhenDueAndRemembersIt() = runBlocking {
         assertTrue(backup.run())
         assertEquals(1, folder.saved.size)
         assertEquals(now, memory.autoBackupLastAt)
@@ -61,14 +61,14 @@ class AutoBackupTest {
         assertEquals(2, folder.saved.size)
     }
 
-    @Test fun nothingIsSavedWhileItIsOff() = runTest {
+    @Test fun nothingIsSavedWhileItIsOff() = runBlocking {
         memory.autoBackupEnabled = false
         assertFalse(backup.run(force = true))
         backup.runIfOverdue()
         assertTrue(folder.saved.isEmpty())
     }
 
-    @Test fun aFailureIsRememberedAndTheNextGoodOneClearsIt() = runTest {
+    @Test fun aFailureIsRememberedAndTheNextGoodOneClearsIt() = runBlocking {
         folder.saving = { throw PlaceGoneException() }
         assertTrue(failure { backup.run() } is PlaceGoneException)
         assertEquals(SaveFailure.PLACE_GONE, backup.state.value.failure)
@@ -79,20 +79,20 @@ class AutoBackupTest {
         assertNull(backup.state.value.failure)
     }
 
-    @Test fun aMissingPasswordIsAFailureThatSaysSo() = runTest {
+    @Test fun aMissingPasswordIsAFailureThatSaysSo() = runBlocking {
         password = null
         failure { backup.run() }
         assertEquals(SaveFailure.NOT_SET_UP, backup.state.value.failure)
     }
 
-    @Test fun beingStoppedByAndroidIsNoFailure() = runTest {
+    @Test fun beingStoppedByAndroidIsNoFailure() = runBlocking {
         folder.saving = { throw CancellationException("stopped") }
         assertTrue(failure { backup.run() } is CancellationException)
         assertNull(backup.state.value.failure)
         assertFalse(backup.state.value.running)
     }
 
-    @Test fun aSavedBackupStaysSavedWhenTheOldOnesCannotBeRemoved() = runTest {
+    @Test fun aSavedBackupStaysSavedWhenTheOldOnesCannotBeRemoved() = runBlocking {
         folder.pruning = { throw IOException("no list") }
         assertTrue(backup.run())
         assertEquals(now, memory.autoBackupLastAt)
@@ -100,14 +100,14 @@ class AutoBackupTest {
         assertEquals(listOf("AutoBackup.prune"), logged)
     }
 
-    @Test fun twoAtOnceSaveOne() = runTest {
+    @Test fun twoAtOnceSaveOne() = runBlocking {
         folder.saving = { yield() }
         val both = listOf(async { backup.run() }, async { backup.run() }).map { it.await() }
         assertEquals(listOf(true, false), both)
         assertEquals(1, folder.saved.size)
     }
 
-    @Test fun openingTheAppMakesUpForALateOneAndDoesNotKeepTrying() = runTest {
+    @Test fun openingTheAppMakesUpForALateOneAndDoesNotKeepTrying() = runBlocking {
         memory.autoBackupLastAt = now - 7 * day
         backup.runIfOverdue()
         assertTrue("the background work still has a day", folder.saved.isEmpty())
