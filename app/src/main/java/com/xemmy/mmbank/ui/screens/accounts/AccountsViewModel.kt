@@ -122,8 +122,8 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
                 entryCount = AccountBalanceCalculator.unassignedCount(entries),
             ),
         )
-    }.flowOn(Dispatchers.Default).onEach { loadError.value = null }.recoverAndRetry("AccountsViewModel", container) { e ->
-        loadError.value = container.say("vm_couldn_t_load_accounts", "Couldn't load accounts: %1\$s", e.message)
+    }.flowOn(Dispatchers.Default).onEach { loadError.value = null }.recoverAndRetry("AccountsViewModel", container) {
+        loadError.value = container.say("vm_couldn_t_load_accounts", "Your accounts couldn't be loaded. Trying again…")
         AccountsUiState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountsUiState())
 

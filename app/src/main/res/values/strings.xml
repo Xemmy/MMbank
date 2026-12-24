@@ -766,7 +766,6 @@
     <string name="vm_is_the_default_person_so_they_stay_activ">%1$s is the default person, so they stay active</string>
     <string name="vm_is_offered_when_assigning_again">%1$s is offered when assigning again</string>
     <string name="vm_is_no_longer_offered_when_assigning">%1$s is no longer offered when assigning</string>
-    <string name="vm_failed">Failed: %1$s</string>
     <string name="vm_removed_from_the_list">%1$s removed from the list</string>
     <string name="vm_renamed_to_everywhere">Renamed %1$s to %2$s everywhere</string>
     <string name="vm_monthly_budget_cleared">Monthly budget cleared</string>
@@ -798,12 +797,12 @@
     <string name="vm_encrypting_backup">Encrypting backup…</string>
     <string name="backup_password_again">The app was closed while you were choosing the file, so the password is gone. Type it again, then try once more.</string>
     <string name="vm_backup_exported_encrypted">Backup exported (encrypted)</string>
-    <string name="vm_export_failed">Export failed: %1$s</string>
+    <string name="vm_export_failed">Couldn\'t save the file. %1$s</string>
     <string name="vm_exporting_csv">Exporting CSV…</string>
     <string name="vm_transactions_exported_to_csv">Transactions exported to CSV</string>
     <string name="vm_restoring_backup">Restoring backup…</string>
     <string name="vm_backup_restored_accounts_transactions">Backup restored: %1$s, %2$s</string>
-    <string name="vm_import_failed">Import failed: %1$s</string>
+    <string name="vm_import_failed">The import stopped before the end. What was added is kept. Run it again to add the rest: nothing is added twice.</string>
     <string name="vm_reading_your_messages">Reading your messages…</string>
     <string name="vm_no_bank_messages_found_in_the_last_90_da">No bank messages found in the last 90 days</string>
     <string name="vm_removed_messages_like_it_will_be_capture">Removed — messages like it will be captured again</string>
@@ -826,18 +825,15 @@
     <string name="vm_that_sample_has_no_words_to_match_on_pas">That sample has no words to match on — paste the message text itself</string>
     <string name="vm_enter_a_name">Enter a name</string>
     <string name="vm_that_name_is_empty_or_already_used">That name is empty or already used</string>
-    <string name="vm_couldn_t_load_accounts">Couldn\'t load accounts: %1$s</string>
+    <string name="vm_couldn_t_load_accounts">Your accounts couldn\'t be loaded. Trying again…</string>
     <string name="vm_saved_endpoint_completed_to">Saved — endpoint completed to %1$s</string>
     <string name="vm_saved">Saved</string>
     <string name="vm_testing">Testing…</string>
     <string name="vm_sending">Sending…</string>
-    <string name="vm_dashboard_couldn_t_load">Dashboard couldn\'t load: %1$s</string>
+    <string name="vm_dashboard_couldn_t_load">Home couldn\'t be loaded. Trying again…</string>
     <string name="vm_connected_ai_server_is_reachable">Connected — AI server is reachable</string>
-    <string name="vm_unreachable">unreachable</string>
     <string name="vm_test_sent_parsed">Test sent — parsed %1$s %2$s at %3$s. See the log below.</string>
     <string name="vm_test_sent_unparsed">Test sent — response logged below, but it didn\'t parse as a transaction.</string>
-    <string name="vm_test_failed">Test failed: %1$s</string>
-    <string name="vm_unknown_error">unknown error</string>
     <string name="tab_home">Home</string>
     <string name="tab_activity">Activity</string>
     <string name="tab_insights">Insights</string>
@@ -1497,7 +1493,7 @@
     <string name="restore_newer_version">Nothing was changed. This backup was made by a newer version of MMbank: update the app, then restore it.</string>
     <string name="restore_failed">Nothing was changed. The backup couldn\'t be restored.</string>
     <string name="auto_backup_saved">Saved %1$s</string>
-    <string name="auto_backup_failed">Last attempt failed: %1$s</string>
+    <string name="auto_backup_failed">The last backup failed. %1$s</string>
     <string name="cd_mark_paid">Mark %1$s as paid, %2$s</string>
     <string name="cd_action_about">%1$s: %2$s</string>
     <string name="cd_add_pay_later">Add Pay Later purchase</string>
@@ -1619,7 +1615,7 @@
     <string name="statement_extra_title">In MMbank, not on the statement (duplicate, misread or still pending)</string>
     <string name="statement_add_account">Add an account first.</string>
     <string name="statement_no_lines">No statement lines could be read. Paste the CSV rows, including the date and amount columns.</string>
-    <string name="statement_failed">Couldn\'t compare: %1$s</string>
+    <string name="statement_failed">Couldn\'t compare these rows. Check what you pasted and try again.</string>
     <plurals name="statement_lines_skipped">
         <item quantity="one">%s line could not be read and was not compared.</item>
         <item quantity="other">%s lines could not be read and were not compared.</item>
@@ -1836,7 +1832,6 @@
     <string name="ai_send_test_about">Sends a made-up payment to the AI, so you can see it working below. Nothing is saved as a payment or a rule.</string>
     <string name="ai_no_requests">No requests yet.</string>
     <string name="ai_recent_requests">Recent requests, newest first</string>
-    <string name="backup_cant_open_file">Couldn\'t open the file you chose</string>
     <string name="backup_cant_read_file">Couldn\'t read the file you chose</string>
     <string name="backup_about">Puts your accounts, transactions, rules and settings into one encrypted file, protected by the password below. Without the password nobody can open it, not even you. Binance keys are never included.</string>
     <string name="backup_replace_about">Everything in the app now is replaced by what is in the backup: accounts, transactions and settings. This can\'t be undone.</string>
@@ -1991,7 +1986,7 @@
     <string name="categories_spent_of_cap">%1$s of %2$s</string>
     <string name="refresh_wallets_unread">Couldn\'t read: %1$s (check API key permissions)</string>
     <string name="refresh_done">Refreshed</string>
-    <string name="copilot_no_answer">Sorry, I couldn\'t get an answer: %1$s</string>
+    <string name="copilot_no_answer">Sorry, I couldn\'t get an answer. %1$s</string>
     <string name="copilot_converted">%1$s is about %2$s.</string>
     <string name="copilot_no_ai">Everyday questions are answered right here on your phone. For open-ended ones, set up AI in Settings &gt; Local AI parsing.</string>
     <string name="copilot_empty">Ask about your money, e.g. \"How much did I spend on groceries last month?\" or \"Compare this month with last month\".</string>
@@ -2650,4 +2645,23 @@
         <item quantity="one">%s wallet</item>
         <item quantity="other">%s wallets</item>
     </plurals>
+    <string name="save_failed_space">There isn\'t enough free space. Free some up, or choose another place.</string>
+    <string name="save_failed_access">MMbank isn\'t allowed to write there. Choose the place again.</string>
+    <string name="save_failed_gone">The place you chose can\'t be opened any more. Choose another one.</string>
+    <string name="save_failed_setup">The folder or the password is missing. Switch it off and on again.</string>
+    <string name="save_failed_other">Try again, or choose another place.</string>
+    <string name="ai_error_key">The AI service didn\'t accept the API key. Check that it is complete and still valid.</string>
+    <string name="ai_error_refused">The AI server refused the request (error %1$s).</string>
+    <string name="ai_error_not_found">The AI server doesn\'t know this address or model. Check both.</string>
+    <string name="ai_error_limit">The AI service\'s limit is used up for now. Try again later.</string>
+    <string name="ai_error_server">The AI server has a problem of its own. Try again later.</string>
+    <string name="ai_error_with_answer">%1$s Its answer: “%2$s”</string>
+    <string name="ai_error_no_text">The AI server answered without any text. Try again, or use another model.</string>
+    <string name="ai_error_setup_online">An online AI service needs its address and an API key.</string>
+    <string name="ai_error_setup_local">An AI server on this phone has an address that starts with http://127.0.0.1 or http://localhost.</string>
+    <string name="ai_error_slow">The AI server took too long to answer. Try again.</string>
+    <string name="ai_error_https">The address has to start with https://.</string>
+    <string name="ai_error_address">The address can\'t be read. Check how it is written.</string>
+    <string name="ai_error_offline">The AI service can\'t be reached. Check your internet connection and the address.</string>
+    <string name="ai_error_not_running">No AI server answers on this phone. Check that it is running, and the address.</string>
 </resources>

@@ -93,7 +93,6 @@ fun DiagnosticsSettingsScreen(onBack: () -> Unit) {
 @Composable
 private fun BackupSection(viewModel: SettingsViewModel) {
     val context = LocalContext.current
-    val cantOpen = stringResource(R.string.backup_cant_open_file)
     val cantRead = stringResource(R.string.backup_cant_read_file)
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -101,7 +100,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.exportBackup { bytes ->
-                if (!context.contentResolver.replaceDocument(uri, bytes)) error(cantOpen)
+                context.contentResolver.replaceDocument(uri, bytes)
             }
         }
     }
@@ -120,7 +119,7 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.exportCsv { text ->
-                if (!context.contentResolver.replaceDocument(uri, text.toByteArray(Charsets.UTF_8))) error(cantOpen)
+                context.contentResolver.replaceDocument(uri, text.toByteArray(Charsets.UTF_8))
             }
         }
     }

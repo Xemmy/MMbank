@@ -2,15 +2,15 @@ package com.xemmy.mmbank.util
 
 import android.content.ContentResolver
 import android.net.Uri
+import com.xemmy.mmbank.domain.backup.PlaceGoneException
 
 /**
- * Makes [bytes] the whole content of the document the user chose; false when it can't be opened. Plain
+ * Makes [bytes] the whole content of the document the user chose, or throws [PlaceGoneException]. Plain
  * "w" keeps the end of a longer old file on Android 10 and later, which spoils a backup saved over one.
  */
-fun ContentResolver.replaceDocument(uri: Uri, bytes: ByteArray): Boolean {
-    val stream = openToReplace { mode -> openOutputStream(uri, mode) } ?: return false
+fun ContentResolver.replaceDocument(uri: Uri, bytes: ByteArray) {
+    val stream = openToReplace { mode -> openOutputStream(uri, mode) } ?: throw PlaceGoneException()
     stream.use { it.write(bytes) }
-    return true
 }
 
 /** Opens for writing from an empty file, or plainly where the storage app doesn't know how to empty one. */

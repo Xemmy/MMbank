@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -202,7 +203,7 @@ fun TabbySplitListDialog(
 ) {
     val hidden = LocalHideBalances.current
     val dates = rememberDateText()
-    var mode by remember { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
+    var mode by rememberSaveable { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
     MMAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.tabby_split_review_tabby_splits_found)) },
@@ -268,11 +269,11 @@ fun TabbySplitReviewDialog(
     val now = System.currentTimeMillis()
     val purchase = candidate.purchase
     val currency = purchase.currencyCode
-    var count by remember(candidate.purchase.id) { mutableStateOf(candidate.count) }
-    var mode by remember(candidate.purchase.id) { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
-    var markMissingPaid by remember(candidate.purchase.id) { mutableStateOf(true) }
+    var count by rememberSaveable(candidate.purchase.id) { mutableStateOf(candidate.count) }
+    var mode by rememberSaveable(candidate.purchase.id) { mutableStateOf(TabbySplitPlan.Mode.PER_PAYMENT) }
+    var markMissingPaid by rememberSaveable(candidate.purchase.id) { mutableStateOf(true) }
     // The card that paid. Tabby's own messages never name it, so payments with no card SMS use this.
-    var paidFrom by remember(candidate.purchase.id) { mutableStateOf(TabbySplitPlan.defaultPaidFrom(candidate, plans)) }
+    var paidFrom by rememberSaveable(candidate.purchase.id) { mutableStateOf(TabbySplitPlan.defaultPaidFrom(candidate, plans)) }
     var pickerOpen by remember { mutableStateOf(false) }
 
     val match = remember(candidate, count) { TabbySplitDetector.matchFor(candidate, count, zone) }

@@ -383,11 +383,6 @@ class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPr
         get() = prefs.getLong(KEY_CAPTURE_DISCONNECTED, 0L)
         set(value) = prefs.edit().putLong(KEY_CAPTURE_DISCONNECTED, value).apply()
 
-    /** Last time an SMS reached the receiver (any SMS, bank or not). */
-    var captureLastSmsAt: Long
-        get() = prefs.getLong(KEY_CAPTURE_LAST_SMS, 0L)
-        set(value) = prefs.edit().putLong(KEY_CAPTURE_LAST_SMS, value).apply()
-
     /** Home's capture-health banner stays hidden until this time ("Snooze 24h"). */
     var captureHealthSnoozedUntil: Long
         get() = prefs.getLong(KEY_CAPTURE_SNOOZED_UNTIL, 0L)
@@ -496,7 +491,6 @@ class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPr
         const val KEY_CAPTURE_LAST_EVENT = "capture_last_event_at"
         const val KEY_CAPTURE_CONNECTED = "capture_listener_connected_at"
         const val KEY_CAPTURE_DISCONNECTED = "capture_listener_disconnected_at"
-        const val KEY_CAPTURE_LAST_SMS = "capture_last_sms_at"
         const val KEY_CAPTURE_SNOOZED_UNTIL = "capture_health_snoozed_until"
         const val KEY_WEEKLY_DIGEST_ENABLED = "weekly_digest_notifications_enabled"
         const val KEY_WEEKLY_DIGEST_LAST_SENT = "weekly_digest_last_sent"

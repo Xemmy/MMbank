@@ -565,20 +565,12 @@ class TransactionRepositoryImpl(
      */
     private suspend fun insertManual(transaction: Transaction, reason: String?, note: String?): Long =
         database.withTransaction {
-            val id = dao.insert(
-                transaction.copy(
-                    isDemo = transaction.isDemo || demoMode.value,
-                    categorySource = if (transaction.categoryId != null && transaction.categorySource == AssignmentSource.DEFAULT) {
-                        AssignmentSource.USER
-                    } else {
-                        transaction.categorySource
-                    },
-                ).toEntity(),
-            )
+            val typed = typedRow(transaction, demo = demoMode.value)
+            val id = dao.insert(typed.toEntity())
             // An ordinary new row is the ledger itself and needs no log entry; a balance adjustment
             // is the one manual row whose whole purpose is to move a balance, so it gets one.
             if (transaction.kind == TransactionKind.ADJUSTMENT) {
-                changeLog.recordAdjustment(transaction.copy(id = id), reason, note?.trim()?.takeIf { it.isNotEmpty() })
+                changeLog.recordAdjustment(typed.copy(id = id), reason, note?.trim()?.takeIf { it.isNotEmpty() })
             }
             id
         }
@@ -784,3 +776,13 @@ class TransactionRepositoryImpl(
         private const val SQL_ID_CHUNK = 500
     }
 }
+
+/** The row a typed payment is stored as; the account history is written from this one, never from what was typed. */
+internal fun typedRow(transaction: Transaction, demo: Boolean): Transaction = transaction.copy(
+    isDemo = transaction.isDemo || demo,
+    categorySource = if (transaction.categoryId != null && transaction.categorySource == AssignmentSource.DEFAULT) {
+        AssignmentSource.USER
+    } else {
+        transaction.categorySource
+    },
+)

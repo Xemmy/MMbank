@@ -23,7 +23,9 @@ class MessageImports(
         /** [total] is 0 while the messages are still being collected. */
         data class Running(val done: Int = 0, val total: Int = 0) : State
         data class Done(val summary: Summary) : State
-        data class Failed(val reason: String?) : State
+        
+        /** It stopped before the end; what was added until then stays. The error itself is in the log. */
+        data object Failed : State
     }
 
     private val _state = MutableStateFlow<State>(State.None)
@@ -38,7 +40,7 @@ class MessageImports(
                 onSuccess = { State.Done(it) },
                 onFailure = {
                     recordError(tag, it)
-                    State.Failed(it.message)
+                    State.Failed
                 },
             )
             val unseen = _state.subscriptionCount.value == 0

@@ -104,6 +104,14 @@ class AccountRepositoryImplChangeLogTest {
     }
 
     @Test
+    fun `an account added in Demo mode leaves a line that goes with the sample data`() = runBlocking {
+        val demo = AccountRepositoryImpl(accounts, NoRulesDao(), MutableStateFlow(true), changes = log, clock = { 1234L })
+        demo.save(draft("300"))
+        assertTrue(accounts.rows.single().isDemo)
+        assertTrue(log.rows.single().isDemo)
+    }
+
+    @Test
     fun `editing an account logs only what changed`() = runBlocking {
         val id = repo.save(draft("500"))
         log.rows.clear()

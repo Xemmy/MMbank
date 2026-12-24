@@ -7,6 +7,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.xemmy.mmbank.MMBankApp
 import com.xemmy.mmbank.domain.backup.AutoBackupPolicy
+import com.xemmy.mmbank.domain.backup.BackupNotSetUpException
+import com.xemmy.mmbank.domain.backup.PlaceGoneException
+import com.xemmy.mmbank.domain.backup.SaveFailure
 import java.time.ZoneId
 
 /**
@@ -25,15 +28,15 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         if (!AutoBackupPolicy.isDue(prefs.autoBackupLastAt, now)) return Result.success()
         runCatching {
             val password = container.credentialStore.autoBackupPassword
-            check(AutoBackupPolicy.canEnable(prefs.autoBackupFolderUri, password.orEmpty())) { "Folder or password missing" }
+            if (!AutoBackupPolicy.canEnable(prefs.autoBackupFolderUri, password.orEmpty())) throw BackupNotSetUpException()
             val tree = Uri.parse(prefs.autoBackupFolderUri)
             val blob = container.backupManager.export(password!!.toCharArray())
             val name = AutoBackupPolicy.fileName(now, ZoneId.systemDefault())
             val resolver = applicationContext.contentResolver
             val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
             val created = DocumentsContract.createDocument(resolver, parent, "application/octet-stream", name)
-                ?: error("Couldn't create the file in the chosen folder")
-            runCatching { resolver.openOutputStream(created)?.use { it.write(blob) } ?: error("Couldn't write the backup file") }
+                ?: throw PlaceGoneException()
+            runCatching { resolver.openOutputStream(created)?.use { it.write(blob) } ?: throw PlaceGoneException() }
                 .onFailure {
                     // Half a file can't be restored, yet it would count as the newest one kept.
                     runCatching { DocumentsContract.deleteDocument(resolver, created) }
@@ -44,7 +47,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             prefs.lastBackupAt = now
             prefs.autoBackupStatus = AutoBackupPolicy.SAVED + name
         }.onFailure {
-            prefs.autoBackupStatus = AutoBackupPolicy.FAILED + (it.message ?: it.javaClass.simpleName)
+            prefs.autoBackupStatus = AutoBackupPolicy.FAILED + SaveFailure.of(it).name
             container.recordError("AutoBackupWorker", it)
         }
         return Result.success()

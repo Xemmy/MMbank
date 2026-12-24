@@ -17,7 +17,7 @@ object AutoBackupPolicy {
     const val KEEP = 4
     const val MIN_PASSWORD_LENGTH = 6
 
-    /** How the last attempt went is stored in English, one of these and then the file name or the reason. */
+    /** How the last attempt went is stored in English, one of these and then the file name or a [SaveFailure] by name. */
     const val SAVED = "Saved "
     const val FAILED = "Last attempt failed: "
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
@@ -44,7 +44,9 @@ object AutoBackupPolicy {
     /** The stored outcome of the last attempt, in the app's language. */
     fun statusText(stored: String, say: Say = Say.English): String = when {
         stored.startsWith(SAVED) -> say("auto_backup_saved", "Saved %1\$s", stored.removePrefix(SAVED))
-        stored.startsWith(FAILED) -> say("auto_backup_failed", "Last attempt failed: %1\$s", stored.removePrefix(FAILED))
+        stored.startsWith(FAILED) -> say(
+            "auto_backup_failed", "The last backup failed. %1\$s", SaveFailure.fromStored(stored.removePrefix(FAILED)).text(say),
+        )
         else -> stored
     }
 

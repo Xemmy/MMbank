@@ -247,4 +247,11 @@ class UpcomingPaymentsTest {
         val items = build(bills = listOf(bill("Gym membership", 3, amount = "30").copy(payee = "Fitness Time")), subs = listOf(sub("Fitness Time", 3)))
         assertEquals(listOf("Gym membership"), items.map { it.name })
     }
+
+    @Test
+    fun `without the bills, a subscription a bill speaks for is in the list itself`() {
+        val netflix = sub("Netflix", 3)
+        assertEquals(listOf(Kind.BILL), build(listOf(bill("Netflix", 3, amount = "30")), listOf(netflix)).map { it.kind })
+        assertEquals(listOf(Kind.SUBSCRIPTION), build(subs = listOf(netflix)).map { it.kind })
+    }
 }

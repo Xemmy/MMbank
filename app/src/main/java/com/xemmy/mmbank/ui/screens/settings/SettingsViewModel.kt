@@ -742,7 +742,7 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
             aiTestStatus = container.say("vm_testing", "Testing…")
             aiTestStatus = container.localAiManager.testConnection().fold(
                 onSuccess = { container.say("vm_connected_ai_server_is_reachable", "Connected — AI server is reachable") },
-                onFailure = { container.say("vm_failed", "Failed: %1\$s", it.message ?: container.say("vm_unreachable", "unreachable")) },
+                onFailure = { container.aiFailed("SettingsViewModel.testAiConnection", it) },
             )
             aiTesting = false
         }
@@ -775,7 +775,7 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
                         container.say("vm_test_sent_unparsed", "Test sent — response logged below, but it didn't parse as a transaction.")
                     }
                 },
-                onFailure = { container.say("vm_test_failed", "Test failed: %1\$s", it.message ?: container.say("vm_unknown_error", "unknown error")) },
+                onFailure = { container.aiFailed("SettingsViewModel.sendTestAiMessage", it) },
             )
             sendingTestAiMessage = false
         }

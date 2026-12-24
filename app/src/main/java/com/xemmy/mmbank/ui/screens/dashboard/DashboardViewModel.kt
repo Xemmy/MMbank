@@ -373,10 +373,10 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             unassigned = unassigned,
         )
     }.flowOn(Dispatchers.Default)
-        .recoverAndRetry("DashboardViewModel", container) { e ->
+        .recoverAndRetry("DashboardViewModel", container) {
         // Never let a bad row (or a rates/DB hiccup) take the whole app down —
         // show a dismissible message, then resubscribe so balances stay live.
-        DashboardUiState(message = container.say("vm_dashboard_couldn_t_load", "Dashboard couldn't load: %1\$s", e.message))
+        DashboardUiState(message = container.say("vm_dashboard_couldn_t_load", "Home couldn't be loaded. Trying again…"))
     }
 
     private val senderLabels = container.senderLabelRepository.observeLabels()
@@ -757,11 +757,6 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
         val next = com.xemmy.mmbank.domain.ReorderList.move(ids, account.id, direction)
         if (next == ids) return
         container.userAction("DashboardViewModel.moveAccount") { container.accountRepository.setOrder(next) }
-    }
-
-    /** Changes the period stats/insights are computed over; the 6-month trend chart is unaffected. */
-    fun setDateRange(range: DashboardDateRange) {
-        dateRange.value = range
     }
 
     /** The period the Insights [PeriodBar] shows; its unit is remembered between launches. */

@@ -49,7 +49,9 @@ class AutoBackupPolicyTest {
             override fun invoke(key: String, english: String, vararg args: Any?): String = key + args.joinToString("") { ":$it" }
         }
         assertEquals("auto_backup_saved:a.mmb", AutoBackupPolicy.statusText(AutoBackupPolicy.SAVED + "a.mmb", arabic))
-        assertEquals("auto_backup_failed:No space", AutoBackupPolicy.statusText(AutoBackupPolicy.FAILED + "No space", arabic))
+        assertEquals("auto_backup_failed:save_failed_space", AutoBackupPolicy.statusText(AutoBackupPolicy.FAILED + "NO_SPACE", arabic))
+        // Text stored before 0.202.1 was the storage app's own; it is never shown.
+        assertEquals("auto_backup_failed:save_failed_other", AutoBackupPolicy.statusText(AutoBackupPolicy.FAILED + "ENOENT x", arabic))
         assertEquals("Saved a.mmb", AutoBackupPolicy.statusText("Saved a.mmb"))
         assertEquals("", AutoBackupPolicy.statusText("", arabic))
     }

@@ -315,14 +315,13 @@ fun MonthlyReportScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val cantOpen = stringResource(R.string.backup_cant_open_file)
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/html")
     ) { uri ->
         if (uri != null) {
             viewModel.export { html ->
-                if (!context.contentResolver.replaceDocument(uri, html.toByteArray(Charsets.UTF_8))) error(cantOpen)
+                context.contentResolver.replaceDocument(uri, html.toByteArray(Charsets.UTF_8))
             }
         }
     }

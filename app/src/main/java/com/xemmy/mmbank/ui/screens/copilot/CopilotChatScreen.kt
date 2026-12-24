@@ -149,7 +149,10 @@ class CopilotChatViewModel(savedState: SavedStateHandle, private val container: 
         viewModelScope.launch {
             sending.value = true
             val reply = runCatching { reply(clean) }
-                .getOrElse { e -> ChatMessage(fromUser = false, text = container.say("copilot_no_answer", "Sorry, I couldn't get an answer: %1\$s", e.message.orEmpty())) }
+                .getOrElse { e ->
+                    val why = container.aiFailed("CopilotChatViewModel.ask", e)
+                    ChatMessage(fromUser = false, text = container.say("copilot_no_answer", "Sorry, I couldn't get an answer. %1\$s", why))
+                }
             messages.value = messages.value + reply
             sending.value = false
         }

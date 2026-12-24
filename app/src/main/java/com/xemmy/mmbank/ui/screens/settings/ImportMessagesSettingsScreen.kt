@@ -142,8 +142,8 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         when (val state = importing) {
             is MessageImports.State.Running -> ImportProgressCard(state)
             is MessageImports.State.Done -> if (state.summary.total > 0) ImportSummaryCard(state.summary)
-            is MessageImports.State.Failed -> Text(
-                stringResource(R.string.vm_import_failed, state.reason.orEmpty()),
+            MessageImports.State.Failed -> Text(
+                stringResource(R.string.vm_import_failed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MMTheme.colors.danger,
             )

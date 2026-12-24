@@ -997,7 +997,10 @@ class AppContainer(context: Context) {
                     val added = end.summary.imported
                     counted("import_finished", added, "Import finished: %1\$s payment added", "Import finished: %1\$s payments added", added.toString())
                 }
-                is MessageImports.State.Failed -> say("vm_import_failed", "Import failed: %1\$s", end.reason)
+                MessageImports.State.Failed -> say(
+                    "vm_import_failed",
+                    "The import stopped before the end. What was added is kept. Run it again to add the rest: nothing is added twice.",
+                )
                 else -> null
             }
             notice?.let { ledgerNotices.tryEmit(it) }
@@ -1712,10 +1715,16 @@ class AppContainer(context: Context) {
     /** What a page says when [pageWork] is still busy with something else. */
     fun stillBusy(): String = say("work_still_busy", "Still busy with something else. Try again in a moment.")
 
-    /** Why a file couldn't be saved; the reason is the storage app's own ("No space left on device"). */
-    fun exportFailed(e: Throwable): String = e.message
-        ?.let { say("vm_export_failed", "Export failed: %1\$s", it) }
-        ?: say("action_failed", "That didn't work. Please try again.")
+    /** Why a file couldn't be saved, and what to do; the storage app's own words are in the error log. */
+    fun exportFailed(e: Throwable): String =
+        say("vm_export_failed", "Couldn't save the file. %1\$s", com.xemmy.mmbank.domain.backup.SaveFailure.of(e).text(say))
+
+    /** Why the AI server gave no answer, and what to do; its raw error is in the error log. */
+    fun aiFailed(what: String, e: Throwable): String {
+        recordError(what, e)
+        val online = preferences.aiProviderMode == com.xemmy.mmbank.domain.ai.AiProviderMode.ONLINE
+        return com.xemmy.mmbank.ui.util.aiErrorText(e, online, say)
+    }
 
     /** Records a non-fatal exception (e.g. one caught instead of crashing a screen). */
     fun recordError(tag: String, throwable: Throwable) = Diagnostics.recordError(appContext, tag, throwable)
@@ -1736,6 +1745,11 @@ class AppContainer(context: Context) {
      */
     private suspend fun realUpcomingPayments(
         transactions: List<Transaction>? = null,
+        /**
+         * False while the reminders for bills and loans are switched off. A subscription that is also a
+         * bill is listed once, as the bill, so without this nobody would remind of it.
+         */
+        withBillsAndLoans: Boolean = true,
     ): List<com.xemmy.mmbank.domain.intelligence.UpcomingPayments.Item> {
         val rows = transactions ?: transactionRepository.getAllReal()
         val accounts = accountRepository.observeActiveReal().first()
@@ -1743,7 +1757,7 @@ class AppContainer(context: Context) {
         val zone = ZoneId.systemDefault()
         val fx = realLedgerFx()
         return com.xemmy.mmbank.domain.intelligence.UpcomingPayments.build(
-            bills = billRepository.observeAllReal().first(),
+            bills = if (withBillsAndLoans) billRepository.observeAllReal().first() else emptyList(),
             subscriptions = subscriptionRepository.observeActiveReal().first(),
             cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, rows, fxLedgerEntries(rows, fx), today, fx, zone),
             today = today,
@@ -1754,7 +1768,7 @@ class AppContainer(context: Context) {
                 today,
                 zone,
             ),
-            loans = com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, rows, today, zone),
+            loans = if (withBillsAndLoans) com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, rows, today, zone) else emptyList(),
         )
     }
 
@@ -1762,7 +1776,7 @@ class AppContainer(context: Context) {
     val paymentAlerts: com.xemmy.mmbank.data.notify.PaymentAlerts by lazy {
         com.xemmy.mmbank.data.notify.PaymentAlerts(
             appContext, preferences,
-            upcoming = { realUpcomingPayments() },
+            upcoming = { realUpcomingPayments(withBillsAndLoans = preferences.billRemindersEnabled) },
             transactions = { transactionRepository.getAllReal() },
         )
     }

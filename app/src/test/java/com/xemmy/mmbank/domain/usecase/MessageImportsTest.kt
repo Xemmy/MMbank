@@ -60,7 +60,7 @@ class MessageImportsTest {
     @Test
     fun `a failure ends it, is recorded, and another can start`() {
         imports.start("broken") { error("no more room") }
-        assertEquals(State.Failed("no more room"), imports.state.value)
+        assertEquals(State.Failed, imports.state.value)
         assertEquals(listOf("broken"), errors)
         assertTrue(imports.start("again") { Summary() })
     }

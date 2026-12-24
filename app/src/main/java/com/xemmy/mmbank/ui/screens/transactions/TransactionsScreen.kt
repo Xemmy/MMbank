@@ -243,7 +243,6 @@ fun TransactionsScreen(
     // Export: the dialog (null = closed, else "selected rows only?"), then the system save
     // dialog. The choice is parked in saveable state because the picker is another activity.
     val exportContext = androidx.compose.ui.platform.LocalContext.current
-    val cantOpenExport = stringResource(R.string.backup_cant_open_file)
     val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
     var exportDialogSelectedOnly by remember { mutableStateOf<Boolean?>(null) }
     var pendingExportFormat by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
@@ -253,7 +252,7 @@ fun TransactionsScreen(
         pendingExportFormat = null
         if (uri != null && format != null) {
             viewModel.exportTransactions(format, pendingExportSelectedOnly) { text ->
-                if (!exportContext.contentResolver.replaceDocument(uri, text.toByteArray(Charsets.UTF_8))) error(cantOpenExport)
+                exportContext.contentResolver.replaceDocument(uri, text.toByteArray(Charsets.UTF_8))
             }
         }
     }

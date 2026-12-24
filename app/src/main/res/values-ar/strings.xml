@@ -866,7 +866,6 @@
     <string name="vm_is_the_default_person_so_they_stay_activ">%1$s هو الشخص الافتراضي، لذا يبقى نشطًا</string>
     <string name="vm_is_offered_when_assigning_again">%1$s متاح عند التعيين مجددًا</string>
     <string name="vm_is_no_longer_offered_when_assigning">%1$s لم يعد متاحًا عند التعيين</string>
-    <string name="vm_failed">فشل: %1$s</string>
     <string name="vm_removed_from_the_list">تمت إزالة %1$s من القائمة</string>
     <string name="vm_renamed_to_everywhere">تمت إعادة تسمية %1$s إلى %2$s في كل مكان</string>
     <string name="vm_monthly_budget_cleared">تم مسح الميزانية الشهرية</string>
@@ -898,12 +897,12 @@
     <string name="vm_encrypting_backup">جارٍ تشفير النسخة الاحتياطية…</string>
     <string name="backup_password_again">أُغلق التطبيق أثناء اختيارك للملف فلم تعد كلمة المرور محفوظة. اكتبها من جديد ثم أعد المحاولة.</string>
     <string name="vm_backup_exported_encrypted">تم تصدير النسخة الاحتياطية (مشفّرة)</string>
-    <string name="vm_export_failed">فشل التصدير: %1$s</string>
+    <string name="vm_export_failed">تعذّر حفظ الملف. %1$s</string>
     <string name="vm_exporting_csv">جارٍ تصدير CSV…</string>
     <string name="vm_transactions_exported_to_csv">تم تصدير المعاملات إلى CSV</string>
     <string name="vm_restoring_backup">جارٍ استعادة النسخة الاحتياطية…</string>
     <string name="vm_backup_restored_accounts_transactions">تمت استعادة النسخة الاحتياطية: %1$s، %2$s</string>
-    <string name="vm_import_failed">فشل الاستيراد: %1$s</string>
+    <string name="vm_import_failed">توقّف الاستيراد قبل أن ينتهي. ما أُضيف محفوظ. شغّله مرة أخرى لإضافة الباقي: لا يُضاف شيء مرتين.</string>
     <string name="vm_reading_your_messages">جارٍ قراءة رسائلك…</string>
     <string name="vm_no_bank_messages_found_in_the_last_90_da">لم يتم العثور على رسائل بنكية في آخر 90 يومًا</string>
     <string name="vm_removed_messages_like_it_will_be_capture">تمت الإزالة — ستُلتقط الرسائل المشابهة مجددًا</string>
@@ -926,18 +925,15 @@
     <string name="vm_that_sample_has_no_words_to_match_on_pas">لا توجد كلمات في هذه العينة للمطابقة — الصق نص الرسالة نفسه</string>
     <string name="vm_enter_a_name">أدخل اسمًا</string>
     <string name="vm_that_name_is_empty_or_already_used">الاسم فارغ أو مستخدم بالفعل</string>
-    <string name="vm_couldn_t_load_accounts">تعذّر تحميل الحسابات: %1$s</string>
+    <string name="vm_couldn_t_load_accounts">تعذّر تحميل حساباتك. تجري المحاولة مرة أخرى…</string>
     <string name="vm_saved_endpoint_completed_to">تم الحفظ — اكتمل العنوان إلى %1$s</string>
     <string name="vm_saved">تم الحفظ</string>
     <string name="vm_testing">جارٍ الاختبار…</string>
     <string name="vm_sending">جارٍ الإرسال…</string>
-    <string name="vm_dashboard_couldn_t_load">تعذّر تحميل الرئيسية: %1$s</string>
+    <string name="vm_dashboard_couldn_t_load">تعذّر تحميل الرئيسية. تجري المحاولة مرة أخرى…</string>
     <string name="vm_connected_ai_server_is_reachable">تم الاتصال — خادم الذكاء الاصطناعي متاح</string>
-    <string name="vm_unreachable">غير متاح</string>
     <string name="vm_test_sent_parsed">تم إرسال الاختبار — حُلّل %1$s %2$s لدى %3$s. راجع السجل أدناه.</string>
     <string name="vm_test_sent_unparsed">تم إرسال الاختبار — سُجّلت الاستجابة أدناه، لكنها لم تُحلَّل كمعاملة.</string>
-    <string name="vm_test_failed">فشل الاختبار: %1$s</string>
-    <string name="vm_unknown_error">خطأ غير معروف</string>
     <string name="tab_home">الرئيسية</string>
     <string name="tab_activity">النشاط</string>
     <string name="tab_insights">الرؤى</string>
@@ -1625,7 +1621,7 @@
     <string name="restore_newer_version">لم يتغيّر شيء. أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من MMbank: حدّث التطبيق ثم استعدها.</string>
     <string name="restore_failed">لم يتغيّر أي شيء. تعذّرت استعادة النسخة الاحتياطية.</string>
     <string name="auto_backup_saved">تم حفظ %1$s</string>
-    <string name="auto_backup_failed">فشلت المحاولة الأخيرة: %1$s</string>
+    <string name="auto_backup_failed">فشل آخر نسخ احتياطي. %1$s</string>
     <string name="cd_mark_paid">تعليم %1$s كمدفوعة، %2$s</string>
     <string name="cd_action_about">%1$s: %2$s</string>
     <string name="cd_add_pay_later">إضافة عملية شراء بالدفع لاحقًا</string>
@@ -1767,7 +1763,7 @@
     <string name="statement_extra_title">في MMbank وليست في الكشف (مكررة أو قُرئت خطأ أو ما زالت معلّقة)</string>
     <string name="statement_add_account">أضف حساباً أولاً.</string>
     <string name="statement_no_lines">تعذّرت قراءة أي سطر من الكشف. الصق أسطر CSV مع عمودي التاريخ والمبلغ.</string>
-    <string name="statement_failed">تعذّرت المقارنة: %1$s</string>
+    <string name="statement_failed">تعذّرت مقارنة هذه الأسطر. راجع ما ألصقته وحاول مرة أخرى.</string>
     <plurals name="statement_lines_skipped">
         <item quantity="zero">لم يتعذّر أي سطر.</item>
         <item quantity="one">تعذّرت قراءة سطر واحد ولم يُقارَن.</item>
@@ -1996,7 +1992,6 @@
     <string name="ai_send_test_about">يرسل دفعة غير حقيقية إلى الذكاء الاصطناعي لترى أنه يعمل أدناه. لا يُحفظ شيء كدفعة أو قاعدة.</string>
     <string name="ai_no_requests">لا طلبات بعد.</string>
     <string name="ai_recent_requests">الطلبات الأخيرة، الأحدث أولاً</string>
-    <string name="backup_cant_open_file">تعذّر فتح الملف الذي اخترته</string>
     <string name="backup_cant_read_file">تعذّرت قراءة الملف الذي اخترته</string>
     <string name="backup_about">يضع حساباتك ومعاملاتك وقواعدك وإعداداتك في ملف مشفّر واحد تحميه كلمة المرور أدناه. بدونها لا يستطيع أحد فتحه، ولا حتى أنت. مفاتيح Binance لا تُضمَّن أبداً.</string>
     <string name="backup_replace_about">سيُستبدل كل ما في التطبيق الآن بمحتوى النسخة: الحسابات والمعاملات والإعدادات. لا يمكن التراجع عن ذلك.</string>
@@ -2155,7 +2150,7 @@
     <string name="categories_spent_of_cap">%1$s من %2$s</string>
     <string name="refresh_wallets_unread">تعذّرت قراءة: %1$s (تحقق من صلاحيات مفتاح API)</string>
     <string name="refresh_done">تم التحديث</string>
-    <string name="copilot_no_answer">عذراً، تعذّر الحصول على إجابة: %1$s</string>
+    <string name="copilot_no_answer">عذراً، تعذّر الحصول على إجابة. %1$s</string>
     <string name="copilot_converted">%1$s تعادل تقريباً %2$s.</string>
     <string name="copilot_no_ai">تُجاب الأسئلة اليومية هنا على هاتفك. أما الأسئلة المفتوحة فيلزمها إعداد الذكاء الاصطناعي من الإعدادات &gt; القراءة بالذكاء الاصطناعي.</string>
     <string name="copilot_empty">اسأل عن أموالك، مثل \"How much did I spend on groceries last month?\" أو \"Compare this month with last month\". تُفهم الأسئلة المكتوبة بالإنجليزية.</string>
@@ -2914,4 +2909,23 @@
         <item quantity="many">%s محفظة</item>
         <item quantity="other">%s محفظة</item>
     </plurals>
+    <string name="save_failed_space">لا توجد مساحة خالية كافية. وفّر مساحة أو اختر مكاناً آخر.</string>
+    <string name="save_failed_access">لا يُسمح لتطبيق MMbank بالكتابة هناك. اختر المكان مرة أخرى.</string>
+    <string name="save_failed_gone">لم يعد بالإمكان فتح المكان الذي اخترته. اختر مكاناً آخر.</string>
+    <string name="save_failed_setup">المجلد أو كلمة المرور غير موجودة. أوقفه ثم شغّله مرة أخرى.</string>
+    <string name="save_failed_other">حاول مرة أخرى أو اختر مكاناً آخر.</string>
+    <string name="ai_error_key">لم تقبل خدمة الذكاء الاصطناعي مفتاح API. تأكّد من أنه كامل وما زال صالحاً.</string>
+    <string name="ai_error_refused">رفض خادم الذكاء الاصطناعي الطلب (الخطأ %1$s).</string>
+    <string name="ai_error_not_found">لا يعرف خادم الذكاء الاصطناعي هذا العنوان أو النموذج. راجع الاثنين.</string>
+    <string name="ai_error_limit">استُنفد حدّ خدمة الذكاء الاصطناعي حالياً. حاول لاحقاً.</string>
+    <string name="ai_error_server">لدى خادم الذكاء الاصطناعي مشكلة. حاول لاحقاً.</string>
+    <string name="ai_error_with_answer">%1$s كان ردّه: «%2$s»</string>
+    <string name="ai_error_no_text">ردّ خادم الذكاء الاصطناعي من دون أي نص. حاول مرة أخرى أو استخدم نموذجاً آخر.</string>
+    <string name="ai_error_setup_online">تحتاج خدمة الذكاء الاصطناعي عبر الإنترنت إلى عنوانها ومفتاح API.</string>
+    <string name="ai_error_setup_local">يبدأ عنوان خادم الذكاء الاصطناعي على هذا الهاتف بـ http://127.0.0.1 أو http://localhost.</string>
+    <string name="ai_error_slow">تأخّر خادم الذكاء الاصطناعي في الرد. حاول مرة أخرى.</string>
+    <string name="ai_error_https">يجب أن يبدأ العنوان بـ https://.</string>
+    <string name="ai_error_address">تعذّرت قراءة العنوان. راجع طريقة كتابته.</string>
+    <string name="ai_error_offline">تعذّر الوصول إلى خدمة الذكاء الاصطناعي. تحقّق من اتصالك بالإنترنت ومن العنوان.</string>
+    <string name="ai_error_not_running">لا يردّ أي خادم ذكاء اصطناعي على هذا الهاتف. تأكّد من أنه يعمل ومن العنوان.</string>
 </resources>

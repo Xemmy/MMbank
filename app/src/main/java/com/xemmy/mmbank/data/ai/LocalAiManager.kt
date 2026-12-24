@@ -5,6 +5,7 @@ import android.content.Context
 import com.xemmy.mmbank.domain.ai.AiCapabilityChecker
 import com.xemmy.mmbank.domain.ai.AiConfigValidator
 import com.xemmy.mmbank.domain.ai.AiProviderMode
+import com.xemmy.mmbank.domain.ai.AiSetupException
 import com.xemmy.mmbank.domain.ai.LocalAiEngine
 import com.xemmy.mmbank.domain.ai.LocalAiEngineCache
 import com.xemmy.mmbank.domain.ai.LoggingLocalAiEngine
@@ -112,7 +113,7 @@ class LocalAiManager(
             AiProviderMode.LOCAL -> "Endpoint must be a loopback address (127.0.0.1 or localhost)"
             AiProviderMode.ONLINE -> "Endpoint and API key are both required for an online provider"
         }
-        return SecurityException(reason)
+        return AiSetupException(reason)
     }
 
     private fun createEngine(): LocalAiEngine {

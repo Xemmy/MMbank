@@ -5,6 +5,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /**
  * Minimal OpenAI-compatible /v1/chat/completions wire format, enough to drive
@@ -54,4 +58,18 @@ object OpenAiChatProtocol {
         val parsed = json.decodeFromString<ChatResponse>(responseBody)
         parsed.choices.firstOrNull()?.message?.content?.takeIf { it.isNotBlank() }
     }.getOrNull()
+
+    /**
+     * The server's own reason in an error reply: `{"error":{"message":"…"}}`, the same inside a list (Gemini),
+     * or `{"error":"…"}` (Ollama). Null for anything else, such as a web page.
+     */
+    fun extractError(responseBody: String): String? = runCatching {
+        val root = json.parseToJsonElement(responseBody)
+        val reply = if (root is JsonArray) root.firstOrNull() else root
+        val error = (reply as? JsonObject)?.get("error")
+        val words = if (error is JsonObject) error["message"] else error
+        (words as? JsonPrimitive)?.contentOrNull?.replace(WHITESPACE, " ")?.trim()?.takeIf { it.isNotEmpty() }
+    }.getOrNull()
+
+    private val WHITESPACE = Regex("\\s+")
 }

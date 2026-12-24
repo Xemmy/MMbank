@@ -50,4 +50,14 @@ class OpenAiChatProtocolTest {
         assertNull(OpenAiChatProtocol.extractContent("not json"))
         assertNull(OpenAiChatProtocol.extractContent(""))
     }
+
+    @Test
+    fun `extractError reads the server's own reason in each shape it comes in`() {
+        assertEquals("Bad key", OpenAiChatProtocol.extractError("""{"error":{"code":401,"message":"Bad\n key"}}"""))
+        assertEquals("Quota", OpenAiChatProtocol.extractError("""[{"error":{"message":"Quota"}}]"""))
+        assertEquals("model not found", OpenAiChatProtocol.extractError("""{"error":"model not found"}"""))
+        assertNull(OpenAiChatProtocol.extractError("<html>502 Bad Gateway</html>"))
+        assertNull(OpenAiChatProtocol.extractError("""{"error":{}}"""))
+        assertNull(OpenAiChatProtocol.extractError(""))
+    }
 }

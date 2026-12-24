@@ -6878,3 +6878,21 @@ Tests:
 
 Not covered by CI:
 - Turning Demo mode on and off on a phone with a long history; the update of the user's own encrypted database.
+- CI: runs 51557305782 (push) and 51557315495 (pull request) green; dev APK published.
+
+## 0.202.1 — Error messages say what to do, and sample accounts leave nothing behind
+
+- **Sample accounts leave nothing in your history.** Correcting a balance or adding an account in Demo mode wrote a line into the real account history, which stayed (and went into backups) after Demo mode was turned off. The line now belongs to the sample data and goes with it.
+- **AI errors in plain words.** "Failed: HTTP 401 — {…}" and "Unable to resolve host" are gone. The connection test, the test message and the Copilot say what is wrong: the key, the address or model, the limit, the internet connection, or a server on the phone that isn't running. The server's own reason follows when it gave one.
+- **A file that can't be saved says why:** no free space, no permission, or a place that is gone. The same goes for the automatic backup's status line.
+- **An import that stops half-way** says that what was added is kept and that running it again adds nothing twice.
+- **Accounts, Home and statement comparison** no longer show an exception's text.
+- **A subscription that is also a bill gets its reminder** when only the subscription reminders are switched on. The bill used to speak for it, and its reminders were off.
+- **Reviewing a Tabby split** keeps the choices made when Android closes the app in the background.
+
+Tests:
+- `TypedRowTest`, `AccountRepositoryImplChangeLogTest` (sample accounts' lines), `FetchErrorTextTest` (each AI failure), `OpenAiChatProtocolTest` (the server's reason in three shapes), `SaveFailureTest`, `AutoBackupPolicyTest`, `MessageImportsTest`, `UpcomingPaymentsTest`.
+
+Not covered by CI:
+- Real answers of the user's own AI service; the errors of the user's own storage app.
+- Lines about sample accounts written by earlier versions stay in the database; no page shows them, because their account is gone.

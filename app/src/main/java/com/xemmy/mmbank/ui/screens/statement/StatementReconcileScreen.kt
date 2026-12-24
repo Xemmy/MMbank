@@ -128,7 +128,7 @@ class StatementReconcileViewModel(savedState: SavedStateHandle, private val cont
                 outcome.value = Outcome(result, parsed.skipped, parsed.lines.size, null)
             }.onFailure {
                 container.recordError("StatementReconcileViewModel.compare", it)
-                outcome.value = Outcome(null, emptyList(), 0, container.say("statement_failed", "Couldn't compare: %1\$s", it.message.orEmpty()))
+                outcome.value = Outcome(null, emptyList(), 0, container.say("statement_failed", "Couldn't compare these rows. Check what you pasted and try again."))
             }
         }
     }

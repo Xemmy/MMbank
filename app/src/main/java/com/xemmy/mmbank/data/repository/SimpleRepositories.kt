@@ -122,8 +122,10 @@ class AccountRepositoryImpl(
             // A new account goes to the end of the list unless the caller chose a position.
             val order = if (account.sortOrder == 0) dao.maxSortOrder() + 1 else account.sortOrder
             // An account added while Demo mode is on belongs to the sample data and goes with it.
-            val id = dao.insert(account.copy(sortOrder = order, isDemo = account.isDemo || demoMode.value).toEntity())
-            log(AccountChangeDiff.created(account.copy(id = id), clock()))
+            val added = account.copy(sortOrder = order, isDemo = account.isDemo || demoMode.value)
+            val id = dao.insert(added.toEntity())
+            // Logged as it was stored, or the line about a sample account stays among the real ones.
+            log(AccountChangeDiff.created(added.copy(id = id), clock()))
             id
         } else {
             val old = dao.getById(account.id)?.toDomain()

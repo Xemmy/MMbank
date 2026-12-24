@@ -1,6 +1,9 @@
 package com.xemmy.mmbank.data.ai
 
+import com.xemmy.mmbank.domain.ai.AiNoAnswerException
 import com.xemmy.mmbank.domain.ai.AiPayloadRedactor
+import com.xemmy.mmbank.domain.ai.AiServerException
+import com.xemmy.mmbank.domain.ai.AiSetupException
 import com.xemmy.mmbank.domain.ai.LocalAiEngine
 import com.xemmy.mmbank.domain.ai.LoopbackGuard
 import com.xemmy.mmbank.domain.ai.OpenAiChatProtocol
@@ -76,7 +79,7 @@ class OpenAiCompatibleEngine(
                     }
                     val payload = response.body?.string().orEmpty()
                     OpenAiChatProtocol.extractContent(payload)
-                        ?: throw IOException("AI response had no usable content")
+                        ?: throw AiNoAnswerException()
                 }
             }
         }
@@ -91,17 +94,19 @@ class OpenAiCompatibleEngine(
      * ever reaches the on-device log.
      */
     private fun httpError(prefix: String, response: okhttp3.Response): IOException {
-        val detail = runCatching { response.body?.string() }.getOrNull()
-            ?.replace(Regex("\\s+"), " ")?.trim()?.take(300)
-        return IOException(
-            if (detail.isNullOrBlank()) "$prefix: HTTP ${response.code}" else "$prefix: HTTP ${response.code} — $detail"
+        val body = runCatching { response.body?.string() }.getOrNull().orEmpty()
+        val detail = body.replace(Regex("\\s+"), " ").trim().take(300)
+        return AiServerException(
+            message = if (detail.isBlank()) "$prefix: HTTP ${response.code}" else "$prefix: HTTP ${response.code} — $detail",
+            code = response.code,
+            serverWords = OpenAiChatProtocol.extractError(body),
         )
     }
 
     private fun loopbackFailure(): SecurityException? {
         if (!requireLoopback) return null
         if (LoopbackGuard.isLoopbackUrl(chatCompletionsUrl)) return null
-        return SecurityException("AI endpoint is not a loopback address: $chatCompletionsUrl")
+        return AiSetupException("AI endpoint is not a loopback address: $chatCompletionsUrl")
     }
 
     private fun authorizedRequestBuilder(url: String): Request.Builder {
