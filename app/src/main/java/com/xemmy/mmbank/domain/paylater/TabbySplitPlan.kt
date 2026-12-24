@@ -71,7 +71,7 @@ object TabbySplitPlan {
         val purchase = candidate.purchase
         val match = TabbySplitDetector.matchFor(candidate, count, zone)
         val firstDay = Instant.ofEpochMilli(purchase.timestampMillis).atZone(zone).toLocalDate()
-        val schedule = PayLaterSchedule.generate(purchase.amount, count, firstDay, PayLaterCadence.MONTHLY, zone)
+        val schedule = PayLaterSchedule.generate(purchase.amount, purchase.currencyCode, count, firstDay, PayLaterCadence.MONTHLY, zone)
         val installments = schedule.mapIndexed { i, inst ->
             val payment = match.payments.getOrNull(i)
             when {

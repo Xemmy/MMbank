@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.model
 
+import java.math.BigDecimal
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -112,5 +113,17 @@ class CurrenciesTest {
         assertNull("already in the list", offered("AED"))
         assertNull("a word that finds something", offered("euro"))
         assertNull("not a code", offered("zz"))
+    }
+
+    @Test
+    fun `an amount keeps the decimals its currency has`() {
+        fun kept(amount: String, code: String) = Currencies.rounded(BigDecimal(amount), code).toPlainString()
+        assertEquals("10.26", kept("10.255", "AED"))
+        assertEquals("10.255", kept("10.255", "KWD"))
+        assertEquals("0.005", kept("0.005", "OMR"))
+        assertEquals("0.00012345", kept("0.00012345", "BTC"))
+        // Yen have no cents, but a message that prints them isn't cut short either.
+        assertEquals("1500.50", kept("1500.5", "JPY"))
+        assertEquals("a code nobody knows", "3.13", kept("3.125", "ZZZZ"))
     }
 }

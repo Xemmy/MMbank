@@ -1060,6 +1060,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M29 | Home-screen widgets cut text in half, squeezed amounts and always opened Home; a widget tap opened a second copy of the app and an alert tap lost a half-typed form; the Daily budget widget, Insights and the alert each had their own sum, and many small payments never set the alert off | 0.200.0 | ✅ |
 | M30 | Reminders came at any hour, also at night; bills and cards were mentioned once and never on their day, Pay Later and loan payments not at all; a reminder stayed after paying, two could replace each other, and a tap opened only the list; "This week" listed only bills and cards | 0.201.0 | ✅ |
 | M31 | After Android closed the app in the background, a page came back without what was chosen on it (filters, ticked payments, month, year, search, conversation, half-written rule); past net worth silently left crypto out; another app could name the page MMbank opens on | 0.201.1 | ✅ |
+| M32 | A payment in most foreign currencies was not read (seven separate lists of codes), "50 دولار" was saved as dirhams, news that somebody received a transfer was saved as income; the third decimal of dinars and rials was rounded away | 0.201.2 | ✅ |
 
 ## Where things stand after 0.99.0
 

@@ -53,7 +53,7 @@ object BuiltInFill {
     private fun sentenceWithAmount(parsed: ParsedTransaction, text: String): String? =
         text.split(SENTENCE_END).firstOrNull { GenericExtractors.extractAmount(it)?.amount?.compareTo(parsed.amount) == 0 }
 
-    private val SENTENCE_END = Regex("(?<=[\\p{L}\\d)])[.!?؟](?=\\s|$)(?<!\\b(?:Trx|Txn|No|Ref|Avl|Amt)\\.)|\\n")
+    private val SENTENCE_END = Regex("(?<=[\\p{L}\\d)])[.!?؟](?=\\s|$)(?<!\\b(?:Trx|Txn|No|Ref|Avl|Amt|Dhs|Dh|Rs)\\.)|\\n")
 
     private val ENDING = Regex(
         "(?:\\bending(?:\\s+(?:in|with|no\\.?))?\\s+|\\b(?:account|a/c|acct|card)\\s+(?:no\\.?\\s*|number\\s+)?)[Xx*•]*(?<=[Xx*•\\s])(\\d{3,20})\\b|" +
@@ -73,7 +73,8 @@ object BuiltInFill {
         RegexOption.IGNORE_CASE,
     )
 
-    private val OWN_CARD = Regex("^(?:ال)?(?:بطاق|حساب)")
+    /** "to your account" (its last word already cut off) and Arabic "بطاقتك", taken for a shop. */
+    private val OWN_CARD = Regex("^(?:ال)?(?:بطاق|حساب)|^your\\b", RegexOption.IGNORE_CASE)
 
     private val NOT_A_SHOP = Regex("^(?:your|our|the|any|an?|all|least|most|once|this|that|time|card|account|www|https?)\\b", RegexOption.IGNORE_CASE)
 

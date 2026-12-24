@@ -106,7 +106,7 @@ class TransactionParser(
             }
             // A built-in rule that found no currency must not guess one when the
             // "amount" is really a card ending, or the real currency is a code
-            // the rules don't know ("THB 1,500.00" would otherwise save as the
+            // the rules don't know ("XYZ 1,500.00" would otherwise save as the
             // default currency).
             if (builtIn && matchedCurrency == null) {
                 val range = match.groups[RuleCompiler.AMOUNT_GROUP]?.range
@@ -151,6 +151,9 @@ class TransactionParser(
                 } else {
                     rule.direction
                 }
+
+            // News about a transfer the user sent ("Ali has received AED 500 in their account") is not income.
+            if (builtIn && direction == TransactionDirection.CREDIT && ParseGuards.isSomeoneElsesMoney(text)) continue
 
             val result = ParsedTransaction(
                 amount = amount,

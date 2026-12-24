@@ -29,15 +29,8 @@ object MessageAmountMask {
 
     private const val INTEGER = AmountPatterns.INTEGER
 
-    // Known codes, symbols and Arabic names only, letter-fenced so a word that
-    // merely contains a code ("Mrs", "hours") is never a currency. "TRY" is
-    // left out on purpose: "try 2 hours later" would lose its "2".
-    private const val CURRENCY =
-        "(?:(?<![A-Za-z])(?:USDT|USDC|USD|EUR|GBP|SAR|AED|DHS|DH|EGP|KWD|QAR|OMR|BHD|JOD|LBP|IQD|INR|RS|PKR|PHP" +
-            "|JPY|CNY|CHF|CAD|AUD|THB|MYR|SGD|HKD|NZD|SEK|NOK|DKK|ZAR|RUB|KRW|IDR|VND|BDT|LKR|NPR|PLN|CZK|BRL|MXN" +
-            "|BTC|ETH)(?![A-Za-z])" +
-            "|[$€£₹₺¥]|ر\\.\\s?س|د\\.\\s?إ|ج\\.\\s?م|د\\.\\s?ك|ر\\.\\s?ق|ر\\.\\s?ع|د\\.\\s?ب|د\\.\\s?ا|ل\\.\\s?ل" +
-            "|ريال|درهم|دراهم|جنيه|دينار|دولار)"
+    // Letter-fenced, so a word that merely contains a code ("Mrs", "hours") is never a currency.
+    private val CURRENCY = "(?:(?:${MessageCurrencies.ANY_IN_PROSE}|(?<![A-Za-z])(?:RS|BTC|ETH))(?![A-Za-z])|دراهم|دينار)"
 
     // A card ending or an id right after its marker is never a figure.
     private const val NOT_AN_ID =

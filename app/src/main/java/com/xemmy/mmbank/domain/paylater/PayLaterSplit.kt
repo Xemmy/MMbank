@@ -38,7 +38,7 @@ object PayLaterSplit {
         require(count in PayLaterSchedule.MIN_COUNT..PayLaterSchedule.MAX_COUNT) { "count out of range" }
         val total = total(charge, count, chargeIsInstallment)
         val chargeDate = Instant.ofEpochMilli(charge.timestampMillis).atZone(zone).toLocalDate()
-        val generated = PayLaterSchedule.generate(total, count, chargeDate, cadence, zone, firstPaid = true)
+        val generated = PayLaterSchedule.generate(total, charge.currencyCode, count, chargeDate, cadence, zone, firstPaid = true)
         val installments = generated.mapIndexed { i, inst ->
             if (i == 0) {
                 inst.copy(

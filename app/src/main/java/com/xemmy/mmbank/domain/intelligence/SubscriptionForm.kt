@@ -6,7 +6,6 @@ import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.SubscriptionLink
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.Instant
 import java.time.ZoneId
 
@@ -23,7 +22,7 @@ object SubscriptionForm {
         val value = AmountInput.parse(amount)?.takeIf { it.signum() > 0 }
         val code = Currencies.codeIn(currency)
         if (cleanName.isEmpty() || value == null || code == null) return null
-        return Parsed(cleanName, value.setScale(2, RoundingMode.HALF_UP), code)
+        return Parsed(cleanName, Currencies.rounded(value, code), code)
     }
 
     /**

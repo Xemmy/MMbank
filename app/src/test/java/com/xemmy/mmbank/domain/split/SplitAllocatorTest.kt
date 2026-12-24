@@ -178,4 +178,21 @@ class SplitAllocatorTest {
         val result = SplitAllocator.deriveAdjustments(BigDecimal("30.00"), participants, equalShares)
         participants.forEach { assertEquals(0, result.getValue(it).compareTo(BigDecimal.ZERO)) }
     }
+
+    // -- other currencies -------------------------------------------------------
+
+    @Test
+    fun `dinars are shared to the fils and yen in whole`() {
+        val three = listOf("a", "b", "c")
+        assertEquals(listOf("3.334", "3.333", "3.333"), SplitAllocator.splitEqually(BigDecimal("10"), three, 3).values.map { it.toPlainString() })
+        assertEquals(listOf("334", "333", "333"), SplitAllocator.splitEqually(BigDecimal("1000"), three, 0).values.map { it.toPlainString() })
+        val percent = SplitAllocator.splitByPercentages(BigDecimal("10"), mapOf("a" to 12.5, "b" to 87.5), 3)!!
+        assertEquals(listOf("1.250", "8.750"), percent.values.map { it.setScale(3).toPlainString() })
+    }
+
+    @Test
+    fun `a total with more decimals than its currency still adds up`() {
+        val shares = SplitAllocator.splitEqually(BigDecimal("10.005"), listOf("a", "b", "c")).values
+        assertEquals(0, BigDecimal("10.005").compareTo(shares.fold(BigDecimal.ZERO) { sum, share -> sum + share }))
+    }
 }

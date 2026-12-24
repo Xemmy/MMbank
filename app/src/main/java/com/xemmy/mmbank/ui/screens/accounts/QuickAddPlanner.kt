@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.join
 import com.xemmy.mmbank.util.Digits
@@ -8,7 +9,6 @@ import com.xemmy.mmbank.domain.account.AccountUpsertResolver
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import java.math.BigDecimal
-import java.math.RoundingMode
 
 /** What the quick-add form collects, as typed. */
 internal data class QuickAddInput(
@@ -54,7 +54,8 @@ internal sealed interface QuickAddPlan {
         val archived: Boolean get() = existing.archived
 
         val balanceDiffers: Boolean
-            get() = enteredBalance != null && enteredBalance.money() != currentBalance.money()
+            get() = enteredBalance != null &&
+                Currencies.rounded(enteredBalance, existing.currencyCode) != Currencies.rounded(currentBalance, existing.currencyCode)
     }
 
     /** Several accounts fit equally well; the user picks one. */
@@ -64,8 +65,6 @@ internal sealed interface QuickAddPlan {
         val draft: Account,
     ) : QuickAddPlan
 }
-
-private fun BigDecimal.money(): BigDecimal = setScale(2, RoundingMode.HALF_UP)
 
 internal object QuickAddPlanner {
 

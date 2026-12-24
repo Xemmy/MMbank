@@ -164,7 +164,7 @@ fun PayLaterEditorScreen(
             )
             viewModel.createPlan(
                 plan,
-                PayLaterSchedule.generate(amount, n, LocalDate.ofEpochDay(firstDueDay), cadenceValue, zone, firstPaid),
+                PayLaterSchedule.generate(amount, currency, n, LocalDate.ofEpochDay(firstDueDay), cadenceValue, zone, firstPaid),
             )
         }
         saving = true

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
@@ -45,7 +46,8 @@ fun MoneyField(
     modifier: Modifier = Modifier,
     label: String = stringResource(R.string.subscription_manual_ui_amount),
     currencyCode: String? = null,
-    maxFractionDigits: Int = 2,
+    /** As many as [currencyCode] is written with, and at least cents: 1.250 is an amount in Kuwaiti dinars. */
+    maxFractionDigits: Int = maxOf(2, currencyCode?.let(::fractionDigitsFor) ?: 2),
     required: Boolean = false,
     showRequiredError: Boolean = false,
     /** Whether 0 is an answer (a person who owes nothing) rather than a mistake. */

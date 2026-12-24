@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.ledger
 
+import com.xemmy.mmbank.domain.parser.MessageCurrencies
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -126,8 +127,8 @@ object StatementCsvParser {
         return null
     }
 
-    private const val CURRENCY = "(?:AED|USD|EUR|GBP|SAR|QAR|KWD|BHD|OMR|EGP|INR|PKR|JOD|[$€£])"
-    private val LEADING_CURRENCY = Regex("^$CURRENCY\\s?", RegexOption.IGNORE_CASE)
+    private val CURRENCY = "(?:${MessageCurrencies.ANY})"
+    private val LEADING_CURRENCY = Regex("^$CURRENCY(?![A-Za-z])\\s?", RegexOption.IGNORE_CASE)
     private val TRAILING_CURRENCY = Regex("\\s?$CURRENCY$", RegexOption.IGNORE_CASE)
     private val PLAIN_NUMBER = Regex("^\\d+(\\.\\d+)?$")
 

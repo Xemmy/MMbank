@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.domain.model
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.Normalizer
 import java.util.Currency
 import java.util.Locale
@@ -19,6 +21,23 @@ object Currencies {
     val CRYPTO: Set<String> = linkedSetOf(
         "USDT", "USDC", "BTC", "ETH", "BNB", "SOL", "XRP", "ADA", "DOGE", "MATIC", "BUSD", "DOT", "LTC", "TRX",
     )
+
+    /** Decimals of an amount in [code]: 2 for most money, 3 for the Kuwaiti dinar, none for the yen, 8 for a coin. */
+    fun decimals(code: String): Int {
+        if (code in CRYPTO) return 8
+        return try {
+            Currency.getInstance(code).defaultFractionDigits.let { if (it < 0) 2 else it }
+        } catch (_: IllegalArgumentException) {
+            2
+        }
+    }
+
+    /**
+     * [amount] as it is kept in [code]: never cut shorter than the currency itself is (1.255 KWD stays
+     * 1.255), and never shorter than cents, which some messages print even for a currency without them.
+     */
+    fun rounded(amount: BigDecimal, code: String): BigDecimal =
+        amount.setScale(maxOf(2, decimals(code)), RoundingMode.HALF_UP)
 
     /** Coins kept at one US dollar, so the dollar's exchange rate is theirs too. */
     val DOLLAR_COINS: Set<String> = setOf("USDT", "USDC", "BUSD")

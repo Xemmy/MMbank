@@ -170,7 +170,7 @@ object TabbySplitDetector {
 
     private fun assign(purchase: Transaction, count: Int, evidence: List<Transaction>, zone: ZoneId): Match {
         val firstDay = Instant.ofEpochMilli(purchase.timestampMillis).atZone(zone).toLocalDate()
-        val amounts = PayLaterSchedule.splitAmounts(purchase.amount, count)
+        val amounts = PayLaterSchedule.splitAmounts(purchase.amount, count, purchase.currencyCode)
         val taken = mutableSetOf<Long>()
         val duplicates = mutableListOf<Transaction>()
         val payments = (0 until count).map { i ->

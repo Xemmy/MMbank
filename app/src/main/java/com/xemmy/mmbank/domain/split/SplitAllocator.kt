@@ -15,31 +15,34 @@ import java.math.RoundingMode
  * don't net to zero) returns null on failure rather than throwing -- the
  * caller is a form the user is actively filling in, where "not valid yet" is
  * routine, not exceptional.
+ *
+ * Shares are whole numbers of the currency's smallest coin: `decimals` is 2 for cents, 3 for the fils
+ * of a Kuwaiti dinar, 0 for yen. A total typed with more decimals than that keeps them.
  */
 object SplitAllocator {
-
-    private val CENT = BigDecimal("0.01")
 
     /** "33.33" three times is 99.99, and "14.3" seven times is 100.1. */
     private val PERCENT_TOLERANCE = BigDecimal("0.1")
 
     /**
-     * Equal shares, each rounded down to the cent, with the leftover cents
+     * Equal shares, each rounded down to the smallest coin, with the leftover coins
      * from that rounding (there's always at most [participantIds].size - 1 of
      * them) handed one at a time to the first participants in iteration
      * order -- so the shares always sum back to exactly [totalAmount], never
-     * a cent under or over.
+     * one under or over.
      */
-    fun <T> splitEqually(totalAmount: BigDecimal, participantIds: List<T>): Map<T, BigDecimal> {
+    fun <T> splitEqually(totalAmount: BigDecimal, participantIds: List<T>, decimals: Int = 2): Map<T, BigDecimal> {
         require(participantIds.isNotEmpty()) { "at least one participant is required" }
         val count = participantIds.size
-        val base = totalAmount.divide(BigDecimal(count), 2, RoundingMode.DOWN)
+        val digits = digitsFor(totalAmount, decimals)
+        val coin = BigDecimal.ONE.movePointLeft(digits)
+        val base = totalAmount.divide(BigDecimal(count), digits, RoundingMode.DOWN)
         var remainder = totalAmount - (base * BigDecimal(count))
         val result = LinkedHashMap<T, BigDecimal>(count)
         for (id in participantIds) {
             if (remainder.signum() > 0) {
-                result[id] = base + CENT
-                remainder -= CENT
+                result[id] = base + coin
+                remainder -= coin
             } else {
                 result[id] = base
             }
@@ -58,14 +61,15 @@ object SplitAllocator {
      * Percentage shares (0-100 each), accepted only if they sum to 100
      * within a tenth of a percent, which is what thirds and sevenths typed
      * with a decimal or two leave over. Every share but the last is rounded to
-     * the cent; the last absorbs whatever's left so the total always lands
+     * the smallest coin; the last absorbs whatever's left so the total always lands
      * on exactly [totalAmount] instead of drifting from independent rounding.
      */
-    fun <T> splitByPercentages(totalAmount: BigDecimal, percentages: Map<T, Double>): Map<T, BigDecimal>? {
+    fun <T> splitByPercentages(totalAmount: BigDecimal, percentages: Map<T, Double>, decimals: Int = 2): Map<T, BigDecimal>? {
         if (percentages.isEmpty()) return null
         val totalPercent = percentages.values.fold(BigDecimal.ZERO) { sum, percent -> sum + BigDecimal.valueOf(percent) }
         if ((totalPercent - BigDecimal(100)).abs() > PERCENT_TOLERANCE) return null
 
+        val digits = digitsFor(totalAmount, decimals)
         val entries = percentages.entries.toList()
         val result = LinkedHashMap<T, BigDecimal>(entries.size)
         var allocated = BigDecimal.ZERO
@@ -73,7 +77,7 @@ object SplitAllocator {
             val share = if (index == entries.lastIndex) {
                 totalAmount - allocated
             } else {
-                (totalAmount * BigDecimal(percent)).divide(BigDecimal(100), 2, RoundingMode.HALF_UP)
+                (totalAmount * BigDecimal(percent)).divide(BigDecimal(100), digits, RoundingMode.HALF_UP)
             }
             result[id] = share
             allocated += share
@@ -92,12 +96,13 @@ object SplitAllocator {
         totalAmount: BigDecimal,
         participantIds: List<T>,
         adjustments: Map<T, BigDecimal>,
+        decimals: Int = 2,
     ): Map<T, BigDecimal>? {
         require(participantIds.isNotEmpty()) { "at least one participant is required" }
         val adjustmentSum = participantIds.fold(BigDecimal.ZERO) { acc, id -> acc + (adjustments[id] ?: BigDecimal.ZERO) }
         if (adjustmentSum.signum() != 0) return null
 
-        val equalShares = splitEqually(totalAmount, participantIds)
+        val equalShares = splitEqually(totalAmount, participantIds, decimals)
         return participantIds.associateWith { id -> equalShares.getValue(id) + (adjustments[id] ?: BigDecimal.ZERO) }
     }
 
@@ -120,8 +125,15 @@ object SplitAllocator {
      * [amounts], for pre-filling an edit form from a previously saved split.
      * A participant missing from [amounts] gets no adjustment (zero).
      */
-    fun <T> deriveAdjustments(totalAmount: BigDecimal, participantIds: List<T>, amounts: Map<T, BigDecimal>): Map<T, BigDecimal> {
-        val equalShares = splitEqually(totalAmount, participantIds)
+    fun <T> deriveAdjustments(
+        totalAmount: BigDecimal,
+        participantIds: List<T>,
+        amounts: Map<T, BigDecimal>,
+        decimals: Int = 2,
+    ): Map<T, BigDecimal> {
+        val equalShares = splitEqually(totalAmount, participantIds, decimals)
         return participantIds.associateWith { id -> (amounts[id] ?: BigDecimal.ZERO) - equalShares.getValue(id) }
     }
+
+    private fun digitsFor(total: BigDecimal, decimals: Int): Int = maxOf(decimals, total.stripTrailingZeros().scale())
 }

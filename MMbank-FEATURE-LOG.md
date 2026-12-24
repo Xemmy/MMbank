@@ -6786,3 +6786,23 @@ Tests:
 Not covered by CI:
 - The same on a real phone under memory pressure.
 - An app update throws the saved pages away; that is Android's rule.
+
+CI: runs 51537768266 (push) and 51537775855 (pull request) green; dev APK published.
+
+## 0.201.2 — Payments in other currencies, read and counted right
+
+Found while checking amounts with three decimals: every part of the app that reads a message had its own list of currencies, seven in all, and none was complete.
+
+- **A payment abroad is read in any currency the app offers.** One in Georgian lari, Philippine pesos, Azerbaijani manat, Hungarian forint and some hundred others was not recorded at all, and a purchase in Thai baht was left out when messages were imported from the inbox. Codes that are also words (ALL, TOP, PEN…) stay out, and the unusual ones count only in capitals.
+- **"Dhs. 500", "S$ 50", "US$ 12.99"** and Arabic names such as "دولار" and "دينار كويتي" are read as the money they are. "50 دولار" used to be saved as 50 dirhams, and "S$ 50" as US dollars.
+- **Money somebody else received is not income.** "Manielyn has received … in their GCash account" and "your transfer … has been credited to the beneficiary account" were saved as money in.
+- **"Your account" is no longer taken for a shop** ("received AED 500.00 in your account" was filed under "your").
+- **Currencies with three decimals** (Kuwaiti, Bahraini and Jordanian dinar, Omani rial) keep the third one everywhere: typed amounts, balance corrections, subscription prices, bills, reports. Splitting a purchase or a group expense works in the currency's own smallest coin. Dirham amounts are as before.
+- **Bank details pasted into an account:** "Currency: UAE Dirham (AED)" is AED, not "UAE".
+
+Tests:
+- `MessageCurrenciesTest` (every currency the app offers, codes that are words, capitals only, three decimals, the dirham's spellings, signs and Arabic names with a country, whose money it is, the import, the mask and a statement), `UnmatchedExplainerTest`, `CurrenciesTest`, `BalanceAdjustmentTest`, `PayLaterScheduleTest`, `SplitAllocatorTest`, `GroupExpenseFormTest`, `SubscriptionFormTest`.
+- In the scratch harness: reading a message takes as long as before.
+
+Not covered by CI:
+- The wording of the user's real foreign and transfer messages; the ones tested are typical bank wordings.

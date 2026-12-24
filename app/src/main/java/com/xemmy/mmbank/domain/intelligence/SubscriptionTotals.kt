@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Subscription
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -25,10 +26,10 @@ object SubscriptionTotals {
         val charge = perCharge(subscription)
         val months = subscription.cadence.months
         return if (months != null) {
-            charge.divide(BigDecimal(months), 2, RoundingMode.HALF_UP)
+            charge.divide(BigDecimal(months), decimalsOf(subscription), RoundingMode.HALF_UP)
         } else {
             charge.multiply(BigDecimal(DAYS_PER_YEAR))
-                .divide(BigDecimal(subscription.cadence.nominalDays * 12), 2, RoundingMode.HALF_UP)
+                .divide(BigDecimal(subscription.cadence.nominalDays * 12), decimalsOf(subscription), RoundingMode.HALF_UP)
         }
     }
 
@@ -40,11 +41,14 @@ object SubscriptionTotals {
         val charge = perCharge(subscription)
         val months = subscription.cadence.months
         return if (months != null) {
-            charge.multiply(BigDecimal(12)).divide(BigDecimal(months), 2, RoundingMode.HALF_UP)
+            charge.multiply(BigDecimal(12)).divide(BigDecimal(months), decimalsOf(subscription), RoundingMode.HALF_UP)
         } else {
-            charge.multiply(BigDecimal(DAYS_PER_YEAR)).divide(BigDecimal(subscription.cadence.nominalDays), 2, RoundingMode.HALF_UP)
+            charge.multiply(BigDecimal(DAYS_PER_YEAR))
+                .divide(BigDecimal(subscription.cadence.nominalDays), decimalsOf(subscription), RoundingMode.HALF_UP)
         }
     }
+
+    private fun decimalsOf(subscription: Subscription): Int = maxOf(2, Currencies.decimals(subscription.currencyCode))
 
     private const val DAYS_PER_YEAR = 365
 

@@ -2,6 +2,7 @@ package com.xemmy.mmbank.domain.intelligence
 
 import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.BillRecurrence
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
@@ -9,7 +10,6 @@ import com.xemmy.mmbank.domain.parser.TextNormalizer
 import com.xemmy.mmbank.util.Digits
 import com.xemmy.mmbank.util.Remembered
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -176,9 +176,9 @@ object BillDetector {
             displayName = latest.merchant!!.trim(),
             accountRef = ref,
             currencyCode = currency,
-            typicalAmount = median(totals).setScale(2, RoundingMode.HALF_UP),
-            minAmount = totals.min().setScale(2, RoundingMode.HALF_UP),
-            maxAmount = totals.max().setScale(2, RoundingMode.HALF_UP),
+            typicalAmount = Currencies.rounded(median(totals), currency),
+            minAmount = Currencies.rounded(totals.min(), currency),
+            maxAmount = Currencies.rounded(totals.max(), currency),
             paymentsPerMonth = medianInt(byMonth.values.map { it.size }),
             typicalDay = medianInt(firstDays),
             lastPaidMillis = latest.timestampMillis,
@@ -187,7 +187,7 @@ object BillDetector {
 
     private fun median(values: List<BigDecimal>): BigDecimal {
         val s = values.sorted()
-        return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]).divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
+        return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]).divide(BigDecimal(2))
     }
 
     /** Lower median, so "1 or 2 payments" reads as the smaller, safer number. */
@@ -322,7 +322,7 @@ object BillAutoMatch {
         if (ref == null && sameProvider.any { b ->
                 b.accountRef != null && b.lastPaidMillis != null &&
                     kotlin.math.abs(tx.timestampMillis - b.lastPaidMillis) <= DAY_MILLIS &&
-                    b.amount.compareTo(tx.amount.setScale(2, RoundingMode.HALF_UP)) == 0
+                    b.amount.compareTo(Currencies.rounded(tx.amount, tx.currencyCode)) == 0
             }
         ) return null
 
@@ -333,7 +333,7 @@ object BillAutoMatch {
             .minByOrNull { (_, due) -> kotlin.math.abs(due.nextDueDateMillis - tx.timestampMillis) }
             ?.let { (_, due) ->
                 val advanced = BillAdvancer.advance(due, zone) ?: return null
-                advanced.copy(amount = tx.amount.setScale(2, RoundingMode.HALF_UP), lastPaidMillis = tx.timestampMillis)
+                advanced.copy(amount = Currencies.rounded(tx.amount, tx.currencyCode), lastPaidMillis = tx.timestampMillis)
             }
     }
 

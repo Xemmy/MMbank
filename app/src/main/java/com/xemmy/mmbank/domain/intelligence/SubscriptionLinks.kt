@@ -1,12 +1,12 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
 import com.xemmy.mmbank.domain.model.SubscriptionLink
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
-import java.math.RoundingMode
 import java.time.Instant
 import java.time.ZoneId
 
@@ -116,7 +116,7 @@ object SubscriptionLinks {
         val day = Instant.ofEpochMilli(charge.timestampMillis).atZone(zone).toLocalDate()
         return Subscription(
             merchant = charge.merchant?.trim()?.takeIf { it.isNotBlank() } ?: "Subscription",
-            averageAmount = charge.amount.setScale(2, RoundingMode.HALF_UP),
+            averageAmount = Currencies.rounded(charge.amount, charge.currencyCode.uppercase()),
             currencyCode = charge.currencyCode.uppercase(),
             cadence = SubscriptionCadence.MONTHLY,
             nextDueDateMillis = day.plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli(),

@@ -7,13 +7,13 @@ import com.xemmy.mmbank.domain.intelligence.PaymentFinder
 import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.Bill
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.paylater.PayLaterSummary
 import com.xemmy.mmbank.domain.repository.PayLaterRepository.PayResult
 import com.xemmy.mmbank.ui.util.UndoEvent
 import com.xemmy.mmbank.ui.util.offMain
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -137,7 +137,7 @@ class PaidFlow(private val container: AppContainer) {
             return
         }
         // A phone or power bill costs what was last paid; a bill the user priced keeps its price.
-        val amount: BigDecimal? = tx?.takeIf { before.providerKey != null }?.amount?.setScale(2, RoundingMode.HALF_UP)
+        val amount: BigDecimal? = tx?.takeIf { before.providerKey != null }?.amount?.let { Currencies.rounded(it, before.currencyCode) }
         val line = before.accountRef?.takeIf { tx != null && BillDetector.lineOf(tx) == null }
         if (tx != null && line != null) container.transactionRepository.setBillRef(tx.id, line)
         repo.markPaid(before.id, paidAtMillis, amount)

@@ -40,6 +40,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.di.AppContainer
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.ExpenseSplit
 import com.xemmy.mmbank.domain.model.Friend
 import com.xemmy.mmbank.domain.model.GroupExpense
@@ -482,7 +483,7 @@ private fun ExpenseDialog(
             val shown = when (splitType) {
                 SplitType.PERCENTAGE -> SplitAllocator.derivePercentages(existing.amount, owed).mapValues { AmountInput.fieldText(it.value) }
                 SplitType.ADJUSTMENT ->
-                    SplitAllocator.deriveAdjustments(existing.amount, participants, owed).mapValues { AmountInput.fieldText(it.value) }
+                    SplitAllocator.deriveAdjustments(existing.amount, participants, owed, Currencies.decimals(currency)).mapValues { AmountInput.fieldText(it.value) }
                 else -> owed.mapValues { AmountInput.fieldText(it.value) }
             }
             participants.associateWith { shown[it].orEmpty() }
@@ -499,7 +500,7 @@ private fun ExpenseDialog(
     val shares = if (sharesUntouched) {
         GroupExpenseForm.Shares.Ready(existingSplitByParticipant.mapValues { it.value.owedAmount })
     } else {
-        GroupExpenseForm.shares(splitType, amount, participants, includedInEqual, fieldValues)
+        GroupExpenseForm.shares(splitType, amount, currency, participants, includedInEqual, fieldValues)
     }
     val splits = (shares as? GroupExpenseForm.Shares.Ready)?.owed
 

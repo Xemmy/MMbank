@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
@@ -228,7 +229,7 @@ object SubscriptionRadarEngine {
                     lines = k,
                     occurrenceCount = cluster.size,
                     lastSeenMillis = last.timestampMillis,
-                    averageAmount = (averageOf(cluster) ?: found.subscription.averageAmount).setScale(2, RoundingMode.HALF_UP),
+                    averageAmount = Currencies.rounded(averageOf(cluster) ?: found.subscription.averageAmount, found.subscription.currencyCode),
                 ),
                 cluster,
             )
@@ -297,7 +298,7 @@ object SubscriptionRadarEngine {
                     verdicts += Verdict(
                         merchant = sorted.last().merchant!!.trim(),
                         currencyCode = sorted.last().currencyCode.uppercase(),
-                        amount = (averageOf(sorted) ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP),
+                        amount = Currencies.rounded(averageOf(sorted) ?: BigDecimal.ZERO, sorted.last().currencyCode.uppercase()),
                         charges = sorted.size,
                         outcome = Outcome.Rejected(Reason.NOT_A_SUBSCRIPTION, blocked),
                     )
@@ -316,7 +317,7 @@ object SubscriptionRadarEngine {
                 verdicts += Verdict(
                     merchant = sorted.last().merchant!!.trim(),
                     currencyCode = sorted.last().currencyCode.uppercase(),
-                    amount = (averageOf(sorted) ?: BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP),
+                    amount = Currencies.rounded(averageOf(sorted) ?: BigDecimal.ZERO, sorted.last().currencyCode.uppercase()),
                     charges = sorted.size,
                     outcome = Outcome.Rejected(Reason.PRICE_VARIES, say("verdict_amounts", "amounts differ by up to %1\$s", "${maxDeviation.toInt()}%")),
                 )
@@ -347,7 +348,7 @@ object SubscriptionRadarEngine {
                 verdicts += Verdict(
                     merchant = cluster.last().merchant!!.trim(),
                     currencyCode = cluster.last().currencyCode.uppercase(),
-                    amount = avg.setScale(2, RoundingMode.HALF_UP),
+                    amount = Currencies.rounded(avg, cluster.last().currencyCode.uppercase()),
                     charges = cluster.size,
                     outcome = outcome,
                 )
@@ -561,13 +562,13 @@ object SubscriptionRadarEngine {
         val last = sorted.last()
         return Subscription(
             merchant = last.merchant!!.trim(),
-            averageAmount = price.setScale(2, RoundingMode.HALF_UP),
+            averageAmount = Currencies.rounded(price, last.currencyCode.uppercase()),
             currencyCode = last.currencyCode.uppercase(),
             cadence = cadence,
             nextDueDateMillis = nextDue(sorted, cadence, zone),
             lastSeenMillis = last.timestampMillis,
             occurrenceCount = sorted.size,
-            previousAmount = previousPrice?.setScale(2, RoundingMode.HALF_UP),
+            previousAmount = previousPrice?.let { Currencies.rounded(it, last.currencyCode.uppercase()) },
         )
     }
 

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.parser
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.ParsedBankDetails
 
 /**
@@ -10,10 +11,13 @@ import com.xemmy.mmbank.domain.model.ParsedBankDetails
  */
 object BankDetailsParser {
 
-    private val KNOWN_CURRENCIES = setOf(
+    /** The few that are looked for in small letters too, where "mad" or "all" is a word. */
+    private val USUAL_CURRENCIES = setOf(
         "AED", "USD", "EUR", "GBP", "SAR", "QAR", "KWD", "BHD", "OMR", "EGP",
-        "INR", "PKR", "JPY", "CNY", "CHF", "CAD", "AUD", "TRY",
+        "INR", "PKR", "JPY", "CNY", "CHF", "CAD", "AUD",
     )
+
+    private val CODE = Regex("\\b[A-Z]{3}\\b")
 
     // AE + 2 check digits + up to 30 alphanumerics (UAE IBANs are 23 chars, but
     // stay permissive for other countries too).
@@ -44,7 +48,7 @@ object BankDetailsParser {
                 label.contains("swift") || label.contains("bic") ->
                     swift = swift ?: value.replace(" ", "").uppercase()
                 label.contains("currency") || label == "ccy" ->
-                    currency = currency ?: value.uppercase().take(3).takeIf { it.length == 3 }
+                    currency = currency ?: currencyIn(value)
                 label.contains("accountnumber") || label.contains("accountno") ||
                     label.contains("accno") || label.contains("acno") || label == "account" ->
                     accountNumber = accountNumber ?: value.replace(" ", "")
@@ -66,9 +70,8 @@ object BankDetailsParser {
                 .firstOrNull { candidate -> iban == null || !iban!!.contains(candidate) }
         }
         if (currency == null) {
-            currency = Regex("\\b([A-Z]{3})\\b").findAll(upper)
-                .map { it.groupValues[1] }
-                .firstOrNull { it in KNOWN_CURRENCIES }
+            currency = CODE.findAll(text).map { it.value }.firstOrNull { it in MessageCurrencies.CODES }
+                ?: CODE.findAll(upper).map { it.value }.firstOrNull { it in USUAL_CURRENCIES }
         }
 
         return ParsedBankDetails(
@@ -80,6 +83,11 @@ object BankDetailsParser {
             currencyCode = currency,
         )
     }
+
+    /** "AED", "aed" or "UAE Dirham (AED)"; null for a name alone, never its first letters ("UAE"). */
+    private fun currencyIn(value: String): String? =
+        Currencies.codeIn(value)?.takeIf { it in Currencies.MONEY || it in Currencies.CRYPTO }
+            ?: CODE.findAll(value).map { it.value }.firstOrNull { it in MessageCurrencies.CODES }
 
     private fun normalizeLabel(label: String): String =
         label.lowercase().filter { it.isLetterOrDigit() }

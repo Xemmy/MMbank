@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.report
 
+import com.xemmy.mmbank.domain.model.Currencies
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Locale
@@ -173,7 +174,7 @@ object MonthlyReportHtmlFormatter {
     }
 
     private fun money(amount: BigDecimal, currency: String): String =
-        "${String.format(Locale.US, "%,.2f", amount.setScale(2, RoundingMode.HALF_UP))} ${currency.uppercase()}"
+        "${String.format(Locale.US, "%,.${Currencies.decimals(currency.uppercase()).coerceAtMost(3)}f", amount)} ${currency.uppercase()}"
 
     private fun Double.roundToWhole(): Long =
         BigDecimal(this).setScale(0, RoundingMode.HALF_UP).toLong()

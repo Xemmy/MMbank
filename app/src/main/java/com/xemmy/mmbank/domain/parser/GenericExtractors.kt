@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.parser
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import java.math.BigDecimal
 
@@ -17,17 +18,17 @@ object GenericExtractors {
     /** Amount plus the currency token found next to it (null if unrecognizable). */
     data class ExtractedAmount(val amount: BigDecimal, val currencyCode: String?)
 
-    // Same restricted currency vocabulary as BuiltInRules: known ISO codes,
-    // symbols and Arabic abbreviations only, so stray 3-letter words are never
-    // mistaken for a currency under IGNORE_CASE.
-    internal const val CUR =
-        "USD|USDT|EUR|GBP|SAR|AED|EGP|KWD|QAR|OMR|BHD|JOD|LBP|IQD|TRY|INR|PKR|JPY|CNY|CHF|CAD|AUD" +
-            "|[$€£₹₺¥]|ر\\.\\s?س|د\\.\\s?إ|ج\\.\\s?م|د\\.\\s?ك|ر\\.\\s?ق|ر\\.\\s?ع|د\\.\\s?ب|د\\.\\s?ا|ل\\.\\s?ل|ريال|درهم|جنيه"
+    internal val CUR = MessageCurrencies.ANY
 
-    // "Plausible" number: optional thousands separators, at most 2 decimals.
-    // The (?!\.?\d) guard after each use rejects longer decimal tails
-    // (46.123) instead of silently truncating them to 46.12.
-    internal const val NUM = "${AmountPatterns.INTEGER}(?:\\.\\d{1,2})?"
+    // "Plausible" number: optional thousands separators, at most 3 decimals.
+    // The (?!\.?\d) guard after each use rejects longer decimal tails instead
+    // of silently truncating them, and [hasItsDecimals] the third decimal of a
+    // currency that has two ("AED 46.123" is a rate, "KWD 46.123" an amount).
+    internal const val NUM = "${AmountPatterns.INTEGER}(?:\\.\\d{1,3})?"
+
+    /** Whether [number] has no more decimals than an amount in [currencyCode] can have. */
+    internal fun hasItsDecimals(number: BigDecimal, currencyCode: String?): Boolean =
+        number.scale() <= maxOf(2, currencyCode?.let(Currencies::decimals) ?: 2)
 
     // One flexible pattern for every currency-adjacent layout seen in the
     // reference notifications: "AED 46.12", "AED229.59" (non-spaced),
@@ -35,7 +36,7 @@ object GenericExtractors {
     // with no adjacent currency is deliberately NOT plausible — signature
     // routing must never guess.
     private val AMOUNT = Regex(
-        "(?<![A-Za-z])(?<cur1>$CUR)(?![A-Za-z])\\s?(?<amt1>$NUM)(?!\\.?\\d)" +
+        "(?<cur1>$CUR)(?![A-Za-z])\\s?(?<amt1>$NUM)(?!\\.?\\d)" +
             "|(?<amt2>$NUM)(?!\\.?\\d)\\s?(?<cur2>$CUR)(?![A-Za-z])",
         RegexOption.IGNORE_CASE,
     )
@@ -53,6 +54,7 @@ object GenericExtractors {
             if (amount.signum() <= 0) continue
             val currency = (match.groupOrNull("cur1") ?: match.groupOrNull("cur2"))
                 ?.let(CurrencyNormalizer::normalize)
+            if (!hasItsDecimals(amount, currency)) continue
             return ExtractedAmount(amount, currency)
         }
         return null

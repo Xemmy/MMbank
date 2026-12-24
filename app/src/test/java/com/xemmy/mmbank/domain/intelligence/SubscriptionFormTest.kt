@@ -93,4 +93,11 @@ class SubscriptionFormTest {
         val parsed = SubscriptionForm.validate("Rent", "10", "AED")!!
         assertEquals(31, SubscriptionForm.build(null, parsed, SubscriptionCadence.MONTHLY, ms(2026, 1, 31), utc).anchorDay)
     }
+
+    @Test fun `a price in dinars keeps its fils`() {
+        assertEquals(BigDecimal("1.255"), SubscriptionForm.validate("OSN", "1.255", "KWD")!!.amount)
+        val row = existing.copy(averageAmount = BigDecimal("10.000"), currencyCode = "OMR", cadence = SubscriptionCadence.QUARTERLY)
+        assertEquals("3.333", SubscriptionTotals.monthly(row).toPlainString())
+        assertEquals("40.000", SubscriptionTotals.yearly(row).toPlainString())
+    }
 }

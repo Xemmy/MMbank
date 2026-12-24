@@ -278,7 +278,7 @@ fun TabbySplitReviewDialog(
     val match = remember(candidate, count) { TabbySplitDetector.matchFor(candidate, count, zone) }
     val firstDay = Instant.ofEpochMilli(purchase.timestampMillis).atZone(zone).toLocalDate()
     val schedule = remember(candidate, count) {
-        PayLaterSchedule.generate(purchase.amount, count, firstDay, PayLaterCadence.MONTHLY, zone)
+        PayLaterSchedule.generate(purchase.amount, purchase.currencyCode, count, firstDay, PayLaterCadence.MONTHLY, zone)
     }
     val each = schedule.first().amount
     val missingPast = schedule.indices.count { i -> match.payments.getOrNull(i) == null && TabbySplitPlan.isOverdue(schedule[i], now) }

@@ -25,7 +25,7 @@ object BalanceExtractor {
 
     data class ReportedBalance(val value: BigDecimal, val kind: ReportedBalanceKind)
 
-    private const val CUR = GenericExtractors.CUR
+    private val CUR = GenericExtractors.CUR
     private const val NUM = GenericExtractors.NUM
 
     // "Available [Tabby Card|account|card] balance|limit [is|:] [now] [AED] 1,234.56"
@@ -67,6 +67,7 @@ object BalanceExtractor {
         if (currency != null && !currency.equals(transactionCurrency, ignoreCase = true)) return null
 
         val magnitude = best.groupOrNull("num")?.replace(",", "")?.toBigDecimalOrNull() ?: return null
+        if (!GenericExtractors.hasItsDecimals(magnitude, transactionCurrency)) return null
         val negative = best.groupOrNull("neg") != null || best.groupOrNull("neg2") != null
         val value = if (negative && magnitude.signum() != 0) magnitude.negate() else magnitude
         val kind = if (CREDIT_WORDS.containsMatchIn(best.groupOrNull("kw").orEmpty())) {

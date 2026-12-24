@@ -6,7 +6,6 @@ import com.xemmy.mmbank.domain.parser.MessageAmountMask
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Currency
 import java.util.Locale
 
 /**
@@ -14,14 +13,7 @@ import java.util.Locale
  * KWD 3), up to 8 for crypto tickers (trailing zeros trimmed by [asMoney]),
  * 2 for anything unrecognised.
  */
-fun fractionDigitsFor(currencyCode: String): Int {
-    if (currencyCode in Currencies.CRYPTO) return 8
-    return try {
-        Currency.getInstance(currencyCode).defaultFractionDigits.let { if (it < 0) 2 else it }
-    } catch (_: IllegalArgumentException) {
-        2
-    }
-}
+fun fractionDigitsFor(currencyCode: String): Int = Currencies.decimals(currencyCode)
 
 
 fun Double.asMoney(currencyCode: String): String {

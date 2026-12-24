@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.filter.ActivityFilters
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
 import com.xemmy.mmbank.ui.util.Say
@@ -361,7 +362,7 @@ object CopilotAnswerEngine {
     private const val UNCATEGORIZED = "Uncategorized"
 
     fun defaultMoney(currencyCode: String, amount: Double): String =
-        "${currencyCode.uppercase()} " + String.format(Locale.US, "%,.2f", amount)
+        "${currencyCode.uppercase()} " + String.format(Locale.US, "%,.${Currencies.decimals(currencyCode.uppercase()).coerceAtMost(3)}f", amount)
 
     private fun percent(value: Double): String = String.format(Locale.US, "%.0f%%", value)
 

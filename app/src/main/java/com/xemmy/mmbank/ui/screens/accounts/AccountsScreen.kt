@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialogShape
@@ -88,7 +89,6 @@ import com.xemmy.mmbank.ui.theme.rowEdgeGlow
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
-import java.math.RoundingMode
 import com.xemmy.mmbank.domain.account.HistoryOnlyPlanner
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
 import com.xemmy.mmbank.domain.account.BalanceChangeReason
@@ -794,13 +794,13 @@ private fun AdjustBalanceDialog(
     val hidden = LocalHideBalances.current
     val account = row.account
     // With Hide balances on, the field starts empty: the figure in it is the one being hidden.
-    var text by rememberSaveable { mutableStateOf(if (hidden) "" else AmountInput.fieldText(row.balance.setScale(2, RoundingMode.HALF_UP))) }
+    var text by rememberSaveable { mutableStateOf(if (hidden) "" else AmountInput.fieldText(Currencies.rounded(row.balance, account.currencyCode))) }
     // The reason is required: it is what the account's history says about this correction.
     var reason by rememberSaveable { mutableStateOf<BalanceChangeReason?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
     val target = parseMoneyInput(text)
-    val current = row.balance.setScale(2, RoundingMode.HALF_UP)
-    val delta = target?.setScale(2, RoundingMode.HALF_UP)?.subtract(current)
+    val current = Currencies.rounded(row.balance, account.currencyCode)
+    val delta = target?.let { Currencies.rounded(it, account.currencyCode) }?.subtract(current)
 
     MMAlertDialog(
         onDismissRequest = onDismiss,

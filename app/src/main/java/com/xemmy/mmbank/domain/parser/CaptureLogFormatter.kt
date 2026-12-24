@@ -17,8 +17,7 @@ object CaptureLogFormatter {
     const val MAX_SNIPPET = 90
     const val MAX_LOG_CHARS = 60_000
 
-    private const val CURRENCY_TOKEN =
-        "(?:AED|USD|EUR|GBP|SAR|INR|PKR|QAR|KWD|BHD|OMR|EGP|JOD|د\\.إ|درهم|\\$|€|£)"
+    private val CURRENCY_TOKEN = "(?:${MessageCurrencies.ANY_IN_PROSE})"
     private val currencyBeforeDigits = Regex("$CURRENCY_TOKEN\\s?\\d", RegexOption.IGNORE_CASE)
     private val currencyAfterDigits = Regex("\\d\\s?$CURRENCY_TOKEN(?![A-Za-z])", RegexOption.IGNORE_CASE)
     private val standaloneDigitRun = Regex("(?<![\\d.,*])\\d{4,8}(?!\\d|[.,]\\d)")

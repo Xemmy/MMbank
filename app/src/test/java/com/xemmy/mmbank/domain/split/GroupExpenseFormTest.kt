@@ -63,7 +63,7 @@ class GroupExpenseFormTest {
 
     private val three = listOf<Long?>(null, 2L, 3L)
     private fun shares(type: SplitType, total: String?, included: Set<Long?> = three.toSet(), vararg typed: Pair<Long?, String>) =
-        GroupExpenseForm.shares(type, total?.let(::BigDecimal), three, included, mapOf(*typed))
+        GroupExpenseForm.shares(type, total?.let(::BigDecimal), "AED", three, included, mapOf(*typed))
 
     private fun assertOwed(expected: Map<Long?, String>, actual: GroupExpenseForm.Shares) {
         val owed = (actual as GroupExpenseForm.Shares.Ready).owed

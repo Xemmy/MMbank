@@ -99,4 +99,20 @@ class BalanceAdjustmentTest {
             )
         )
     }
+
+    @Test
+    fun `a balance in dinars is corrected to the fils`() {
+        val kuwait = account.copy(currencyCode = "KWD")
+        val adjustment = buildBalanceAdjustment(kuwait, computedBalance = BigDecimal("10.255"), targetBalance = BigDecimal("10.250"))!!
+        assertEquals(BigDecimal("0.005"), adjustment.amount)
+        assertEquals(TransactionDirection.DEBIT, adjustment.direction)
+        assertNull(buildBalanceAdjustment(kuwait, BigDecimal("10.255"), BigDecimal("10.255")))
+    }
+
+    @Test
+    fun `a small balance in a coin is not rounded away`() {
+        val wallet = account.copy(currencyCode = "BTC")
+        val adjustment = buildBalanceAdjustment(wallet, computedBalance = BigDecimal("0.0051"), targetBalance = BigDecimal("0.0062"))!!
+        assertEquals(0, BigDecimal("0.0011").compareTo(adjustment.amount))
+    }
 }

@@ -4,7 +4,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 
 /**
  * Says *why* a message that looks financial produced no transaction (backlog
- * B.3 #13), so a miss reads as "THB isn't a currency I know yet" instead of a
+ * B.3 #13), so a miss reads as "XYZ isn't a currency I know yet" instead of a
  * bare "no match". Pure and best-effort: it re-runs the same cheap checks the
  * parser's guards use on the text, and never decides anything -- the parser's
  * verdict stands; this only describes it.
@@ -12,7 +12,8 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
  * Reasons, most specific first:
  *  - [Reason.NOT_A_PAYMENT]: declined / blocked / one-time-code wording, which
  *    built-in rules skip on purpose.
- *  - [Reason.UNKNOWN_CURRENCY]: a `ABC 1,500.00` shape whose code isn't one
+ *  - [Reason.NOT_YOUR_MONEY]: somebody else received it (the news about a transfer sent).
+ *  - [Reason.UNKNOWN_CURRENCY]: a `XYZ 1,500.00` shape whose code isn't one
  *    the extractor knows.
  *  - [Reason.NO_AMOUNT]: no amount sits next to a currency.
  *  - [Reason.NO_RULE_MATCHES]: a clear amount, but no rule's wording fits --
@@ -20,15 +21,15 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
  */
 object UnmatchedExplainer {
 
-    enum class Reason { NOT_A_PAYMENT, UNKNOWN_CURRENCY, NO_AMOUNT, NO_RULE_MATCHES }
+    enum class Reason { NOT_A_PAYMENT, NOT_YOUR_MONEY, UNKNOWN_CURRENCY, NO_AMOUNT, NO_RULE_MATCHES }
 
     data class Explanation(val reason: Reason, val headline: String)
 
     private val KNOWN_CURRENCY = Regex("^(?:${GenericExtractors.CUR})$", RegexOption.IGNORE_CASE)
 
-    /** `THB 1,500.00` / `THB1500` -- an upper-case 3-letter token glued to a number. */
+    /** `XYZ 1,500.00` / `XYZ1500` -- an upper-case 3-letter token glued to a number. */
     private val CODE_THEN_NUMBER = Regex(
-        "(?<![A-Za-z])([A-Z]{3})\\s?(${AmountPatterns.INTEGER}(?:\\.\\d{1,2})?)(?![\\d.]*[A-Za-z])",
+        "(?<![A-Za-z])([A-Z]{3})\\s?(${AmountPatterns.INTEGER}(?:\\.\\d{1,3})?)(?![\\d.]*[A-Za-z])",
     )
 
     /** Null when there is nothing to explain (blank text). */
@@ -53,6 +54,13 @@ object UnmatchedExplainer {
                 )
             }
             return Explanation(Reason.NO_AMOUNT, "no amount next to a currency was found")
+        }
+
+        if (ParseGuards.isSomeoneElsesMoney(text)) {
+            return Explanation(
+                Reason.NOT_YOUR_MONEY,
+                "says somebody else received the money, so it is not income",
+            )
         }
 
         val shown = (amount.currencyCode?.let { "$it " } ?: "") + amount.amount.toPlainString()

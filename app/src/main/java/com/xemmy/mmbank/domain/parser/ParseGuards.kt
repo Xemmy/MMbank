@@ -126,6 +126,25 @@ object ParseGuards {
         RegexOption.IGNORE_CASE,
     )
 
+    private val REACHED_OTHER = Regex(
+        "\\b(?:in|into|to|on)\\s+(?:their|his|her)\\s+(?:[^\\s.,;]+\\s+){0,3}?(?:account|a/c|wallet|card)\\b|" +
+            "\\bcredited\\s+(?:in|into|to)\\s+(?:the\\s+|your\\s+)?(?:beneficiary|recipient|receiver)|" +
+            "\\b(?:beneficiary|recipient|receiver)\\s+(?:has\\s+|have\\s+)?(?:been\\s+credited|received)\\b|" +
+            "\\btransfer\\b(?:[^.!?\\n]|\\.(?=\\d)){0,80}\\breceived\\s+by\\s+(?!you\\b|us\\b)",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "Manielyn has received ..."; "has received your payment" is a shop's receipt. */
+    private val NAME_RECEIVED = Regex("(?<![\\p{L}*•\\d])(\\p{Lu}\\p{L}+)\\s+has\\s+(?:successfully\\s+|just\\s+)?received\\b(?!\\s+(?:your|a)\\s+(?:\\w+\\s+){0,2}?payment\\b)")
+    private val NOT_A_NAME = setOf("account", "acct", "acc", "card", "wallet", "salary", "bank", "it")
+
+    /** "You have received", "to your account"; "from your account" is the side that paid. */
+    private val REACHED_USER = Regex(
+        "\\byou(?:\\s+have|'ve|’ve)?\\s+received\\b|" +
+            "(?<!\\bfrom\\s)\\byour\\s+(?!transfer\\b|beneficiary\\b)(?:[^\\s.,;]+\\s+){0,3}?(?:account|acct?|a/c|card|wallet)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
     /** An uppercase 3-letter token right before the amount: an unrecognised currency code ("THB 1,500.00"). */
     private val CODE_BEFORE = Regex("(?<![A-Za-z])[A-Z]{3}\\s?$")
 
@@ -148,6 +167,15 @@ object ParseGuards {
         val movedMoney = MONEY_MOVED.containsMatchIn(rest) || BALANCE_WORDS.containsMatchIn(rest)
         return NON_TRANSACTION.containsMatchIn(rest) || CODE_SIGNS.containsMatchIn(rest) || !movedMoney
     }
+
+    /**
+     * True when the message says that somebody else got the money: "Manielyn has received the amount
+     * of PHP 22,574.63 in their GCash account", "credited to the beneficiary account". The news about
+     * a transfer the user sent is not the user's income.
+     */
+    fun isSomeoneElsesMoney(text: String): Boolean =
+        !REACHED_USER.containsMatchIn(text) &&
+            (REACHED_OTHER.containsMatchIn(text) || NAME_RECEIVED.findAll(text).any { it.groupValues[1].lowercase() !in NOT_A_NAME })
 
     /** True for a card statement or amount-due notice. Only for text no payment wording was found in. */
     fun isStatementNotice(text: String): Boolean = STATEMENT_NOTICE.containsMatchIn(text)

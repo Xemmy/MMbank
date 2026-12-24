@@ -17,20 +17,16 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
  */
 object BuiltInRules {
 
-    // Restricted to known codes/symbols so stray 3-letter words are never
-    // mistaken for a currency under IGNORE_CASE. The body is separate from the
-    // named group so a pattern can also match a *second* currency token
-    // (e.g. a trailing cashback figure) without a duplicate group name.
-    private const val CUR_BODY =
-        "(?<![A-Za-z])(?:USD|USDT|EUR|GBP|SAR|AED|EGP|KWD|QAR|OMR|BHD|JOD|LBP|IQD|TRY|INR|PKR|JPY|CNY|CHF|CAD|AUD" +
-            "|THB|MYR|SGD|HKD|NZD|SEK|NOK|DKK|ZAR|RUB|KRW|IDR|VND|BDT|LKR|NPR|PLN|CZK|BRL|MXN|DHS)" +
-            "|[$€£₹₺¥]|ر\\.\\s?س|د\\.\\s?إ|ج\\.\\s?م|د\\.\\s?ك|ر\\.\\s?ق|ر\\.\\s?ع|د\\.\\s?ب|د\\.\\s?ا|ل\\.\\s?ل|ريال|درهم|جنيه"
+    // Known codes, symbols and names only (see [MessageCurrencies]). The body is
+    // separate from the named group so a pattern can also match a *second*
+    // currency token (e.g. a trailing cashback figure) without a duplicate name.
+    private val CUR_BODY = MessageCurrencies.ANY
     // Trailing guard so "USD" can never be mistaken for a truncated prefix of
     // "USDT" (or any other longer token) — without it, alternation matches
     // the first alternative that lets the rest of the pattern succeed, not
     // the longest one, so "USD" would win over "USDT" and silently drop the
     // "T". Mirrors the \b guard the priority-8 af rules already rely on.
-    private const val CUR = "(?<currency>$CUR_BODY)(?![A-Za-z])"
+    private val CUR = "(?<currency>$CUR_BODY)(?![A-Za-z])"
 
     // The ungrouped (no thousands separator) alternative is capped at 9 digits
     // and fenced with (?<!\d)/(?!\d) so it can only ever match a WHOLE

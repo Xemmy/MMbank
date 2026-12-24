@@ -31,14 +31,21 @@ class UnmatchedExplainerTest {
 
     @Test
     fun `an unknown currency code is named`() {
-        val e = explain("Spent THB 1,500.00 at Phuket Cafe")!!
+        val e = explain("Spent XYZ 1,500.00 at Phuket Cafe")!!
         assertEquals(Reason.UNKNOWN_CURRENCY, e.reason)
-        assertTrue(e.headline, e.headline.contains("THB"))
+        assertTrue(e.headline, e.headline.contains("XYZ"))
+    }
+
+    @Test
+    fun `money somebody else received is explained as that`() {
+        val e = explain("Manielyn has received the amount of PHP 22,574.63 in their GCash account.")!!
+        assertEquals(Reason.NOT_YOUR_MONEY, e.reason)
     }
 
     @Test
     fun `a known currency is never reported as unknown`() {
         assertEquals(Reason.NO_RULE_MATCHES, explain("Spent AED 1,500.00 somewhere odd")!!.reason)
+        assertEquals(Reason.NO_RULE_MATCHES, explain("Card used for THB 1,500.00 somewhere odd")!!.reason)
     }
 
     @Test

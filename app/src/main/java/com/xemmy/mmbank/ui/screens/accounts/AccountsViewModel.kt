@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -16,7 +17,6 @@ import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import com.xemmy.mmbank.domain.account.AccountBalanceCalculator
 import com.xemmy.mmbank.domain.account.AccountUpsertResolver
@@ -285,8 +285,8 @@ internal fun buildBalanceAdjustment(
     targetBalance: BigDecimal,
     nowMillis: Long = System.currentTimeMillis(),
 ): Transaction? {
-    val current = computedBalance.setScale(2, RoundingMode.HALF_UP)
-    val delta = targetBalance.setScale(2, RoundingMode.HALF_UP).subtract(current)
+    val current = Currencies.rounded(computedBalance, account.currencyCode)
+    val delta = Currencies.rounded(targetBalance, account.currencyCode).subtract(current)
     if (delta.signum() == 0) return null
     return Transaction(
         accountId = account.id,

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.split
 
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.GroupExpense
 import com.xemmy.mmbank.domain.model.SplitType
 import com.xemmy.mmbank.util.AmountInput
@@ -56,14 +57,16 @@ object GroupExpenseForm {
     fun shares(
         type: SplitType,
         total: BigDecimal?,
+        currency: String,
         participants: List<Long?>,
         included: Set<Long?>,
         fields: Map<Long?, String>,
     ): Shares {
         if (total == null || total.signum() <= 0) return Shares.NoAmount
+        val decimals = Currencies.decimals(currency)
         if (type == SplitType.EQUAL) {
             val chosen = participants.filter { it in included }
-            return if (chosen.isEmpty()) Shares.Nobody else Shares.Ready(SplitAllocator.splitEqually(total, chosen))
+            return if (chosen.isEmpty()) Shares.Nobody else Shares.Ready(SplitAllocator.splitEqually(total, chosen, decimals))
         }
         val typed = parseFields(fields) ?: return Shares.Unreadable
         val parts = typed.filterValues { it.signum() > 0 }
@@ -75,11 +78,11 @@ object GroupExpenseForm {
             }
             SplitType.PERCENTAGE -> when {
                 parts.isEmpty() -> Shares.Nobody
-                else -> SplitAllocator.splitByPercentages(total, parts.mapValues { it.value.toDouble() })?.let { Shares.Ready(it) }
+                else -> SplitAllocator.splitByPercentages(total, parts.mapValues { it.value.toDouble() }, decimals)?.let { Shares.Ready(it) }
                     ?: Shares.PercentOff(sum)
             }
             SplitType.ADJUSTMENT -> {
-                val owed = SplitAllocator.splitByAdjustments(total, participants, typed)
+                val owed = SplitAllocator.splitByAdjustments(total, participants, typed, decimals)
                 when {
                     owed == null -> Shares.ChangesOff(sum)
                     owed.values.any { it.signum() < 0 } -> Shares.BelowZero
