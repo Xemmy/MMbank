@@ -126,7 +126,7 @@ fun TransactionDetailReviewCard(
                             ?: stringResource(R.string.unknown_name),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(

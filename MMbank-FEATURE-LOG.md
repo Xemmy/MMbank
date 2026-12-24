@@ -6930,3 +6930,16 @@ Tests:
 
 Not covered by CI:
 - How the screens look and the size of what is tapped.
+- CI: runs 51581340584 (push) and 51581348600 (pull request) green; dev APK published.
+
+## 0.203.2 — long names get a third line (24 Dec 2026)
+Found by random use in Arabic on a small phone with large text (three runs of 300 steps, no crash).
+- Shop names in Activity, To review and Search, account names on Home's cards, and the rows of lists and Settings take up to three lines before they are cut. With normal text nothing changes.
+- The note under Home's net worth about what is left out is always shown whole.
+
+Tests:
+- No new logic; the pages were drawn in the scratch harness with long names on a small phone with large text.
+- The automatic backup of 0.203.0 was run in the scratch harness against a stand-in for Android's folder storage: it saves, keeps the newest four automatic copies, leaves other files alone, restores every payment, and says why when the storage is full or the folder is gone.
+
+Not covered by CI:
+- How the screens look; a backup into a real phone's folder or a cloud app's.

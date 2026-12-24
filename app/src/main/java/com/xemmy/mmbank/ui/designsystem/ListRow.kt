@@ -80,7 +80,7 @@ private fun ListRowLayout(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.textPrimary,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {
@@ -88,7 +88,7 @@ private fun ListRowLayout(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

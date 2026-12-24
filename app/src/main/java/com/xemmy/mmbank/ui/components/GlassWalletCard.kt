@@ -149,7 +149,8 @@ fun GlassWalletCard(
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
+                // "Still owed" takes the third line's room.
+                maxLines = if (headline.stillOwed) 2 else 3,
                 overflow = TextOverflow.Ellipsis,
                 // The tick of the chosen card stands in this corner.
                 modifier = Modifier.padding(end = 16.dp),

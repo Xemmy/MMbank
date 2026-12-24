@@ -231,7 +231,7 @@ private fun MenuRow(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = subtitleColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }

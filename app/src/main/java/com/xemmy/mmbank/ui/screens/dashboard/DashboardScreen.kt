@@ -699,7 +699,6 @@ private fun NetWorthCard(
                         note,
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
-                        maxLines = 2,
                     )
                 }
             }

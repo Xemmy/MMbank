@@ -502,7 +502,7 @@ private fun AmountRow(
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Normal,
                 color = MMTheme.colors.textPrimary,
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
             // A delta only means something with a direction: more income is

@@ -265,7 +265,7 @@ internal fun ActivityRow(
                             textDecoration = if (tx.excludeFromStats) TextDecoration.LineThrough else TextDecoration.None,
                         ),
                         color = colors.textPrimary,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }, end = {
