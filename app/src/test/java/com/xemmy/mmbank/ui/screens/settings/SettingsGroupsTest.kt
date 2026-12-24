@@ -75,6 +75,19 @@ class SettingsGroupsTest {
     }
 
     @Test
+    fun theBackupLineSaysWhetherThereIsACopy() {
+        val at = java.time.LocalDate.of(2026, 12, 3).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val saved = SettingsMenuState(lastBackupAt = at)
+        assertEquals("No backup yet. Save an encrypted copy", SettingsEntry.BACKUP.about(SettingsMenuState()))
+        assertEquals("Last backup: 3 Dec 2026", SettingsEntry.BACKUP.about(saved))
+        assertEquals("The automatic backup isn't working. Tap to fix", SettingsEntry.BACKUP.about(saved.copy(autoBackupFailed = true)))
+        assertEquals(
+            "Save an encrypted copy, or restore one",
+            SettingsEntry.BACKUP.about(saved.copy(autoBackupFailed = true, demoMode = true)),
+        )
+    }
+
+    @Test
     fun onlineAiIsNeverDescribedAsLocal() {
         fun line(on: Boolean, mode: AiProviderMode) = SettingsEntry.AI.about(SettingsMenuState(aiEnabled = on, aiMode = mode))
         assertEquals("On, online: message text leaves your phone", line(true, AiProviderMode.ONLINE))

@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.domain.backup.AutoBackupState
 import com.xemmy.mmbank.domain.account.CardPaymentReminders
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
 import com.xemmy.mmbank.domain.intelligence.WhatChangedWording
@@ -138,6 +139,7 @@ fun DashboardScreen(
     val adviceViewModel: AdviceViewModel = viewModel(factory = AppViewModelProvider.Factory)
     val advice = adviceViewModel.uiState.collectAsStateWithLifecycle().value
     val captureHealth = viewModel.captureHealth.collectAsStateWithLifecycle().value
+    val backupTrouble = viewModel.backupTrouble.collectAsStateWithLifecycle().value
     val onboarding = viewModel.onboarding.collectAsStateWithLifecycle().value
     val context = LocalContext.current
     // Permissions can change in system settings while we're away.
@@ -199,6 +201,7 @@ fun DashboardScreen(
         // Every card that can appear late; without this Home opened scrolled past the setup card.
         val listState = com.xemmy.mmbank.ui.util.rememberTopPinnedListState(
             captureHealth?.showBanner == true,
+            backupTrouble != null,
             onboarding != null,
             pendingReviewCount > 0,
             weeklyDigest != null,
@@ -227,6 +230,12 @@ fun DashboardScreen(
                         onFix = onOpenCaptureSettings,
                         onSnooze = viewModel::snoozeCaptureHealth,
                     )
+                }
+            }
+
+            backupTrouble?.let { trouble ->
+                revealItem("backup_trouble", reveal) {
+                    BackupTroubleBanner(trouble, onFix = onOpenBackup, onSnooze = viewModel::snoozeBackupTrouble)
                 }
             }
 
@@ -510,6 +519,21 @@ private fun CaptureHealthBanner(
             if (health.state != CaptureHealthEvaluator.State.NO_ACCESS) {
                 TextButton(onClick = onSnooze) { Text(stringResource(R.string.dashboard_snooze_24h)) }
             }
+            TextButton(onClick = onFix) { Text(stringResource(R.string.dashboard_fix)) }
+        },
+    )
+}
+
+/** The weekly backup keeps failing, which nobody would notice until the day they need the copy (0.203.0). */
+@Composable
+private fun BackupTroubleBanner(trouble: AutoBackupState, onFix: () -> Unit, onSnooze: () -> Unit) {
+    Banner(
+        tone = MMTone.WARNING,
+        title = stringResource(R.string.home_backup_not_working),
+        body = trouble.failureText(rememberSay()).orEmpty(),
+        modifier = Modifier.fillMaxWidth(),
+        actions = {
+            TextButton(onClick = onSnooze) { Text(stringResource(R.string.dashboard_snooze_24h)) }
             TextButton(onClick = onFix) { Text(stringResource(R.string.dashboard_fix)) }
         },
     )

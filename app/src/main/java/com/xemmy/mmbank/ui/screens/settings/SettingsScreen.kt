@@ -77,6 +77,7 @@ fun SettingsScreen(
     var crashRecorded by remember { mutableStateOf(false) }
     val say = rememberSay()
     val currency by viewModel.defaultCurrency.collectAsStateWithLifecycle()
+    val backup by viewModel.autoBackup.collectAsStateWithLifecycle()
     val menu = SettingsMenuState(
         captureOk = captureOk,
         crashRecorded = crashRecorded,
@@ -96,6 +97,8 @@ fun SettingsScreen(
         appLockEnabled = viewModel.appLockEnabled,
         appLockMinutes = viewModel.appLockTimeoutMinutes,
         demoMode = viewModel.demoModeEnabled,
+        lastBackupAt = backup.lastAnyAt,
+        autoBackupFailed = backup.failure != null,
     )
 
     LifecycleResumeEffect(Unit) {
@@ -130,6 +133,8 @@ fun SettingsScreen(
                                 entry == SettingsEntry.CAPTURE && captureOk -> LedgerColors.credit
                                 entry == SettingsEntry.CAPTURE -> MaterialTheme.colorScheme.error
                                 entry == SettingsEntry.DIAGNOSTICS && crashRecorded -> MaterialTheme.colorScheme.error
+                                entry == SettingsEntry.BACKUP && backup.failure != null && !viewModel.demoModeEnabled ->
+                                    MaterialTheme.colorScheme.error
                                 entry == SettingsEntry.DEMO && viewModel.demoModeEnabled -> MaterialTheme.colorScheme.primary
                                 else -> null
                             },

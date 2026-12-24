@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.domain.backup
 
-import com.xemmy.mmbank.ui.util.Say
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -24,7 +23,8 @@ object AutoBackupPolicy {
     private const val PREFIX = "mmbank-auto-"
     private const val SUFFIX = ".mmb"
     private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")
-    private val NAME = Regex("""^mmbank-auto-\d{8}-\d{4}\.mmb$""")
+    /** Storage apps add " (1)" when the name is taken. */
+    private val NAME = Regex("""^mmbank-auto-\d{8}-\d{4}( \(\d+\))?\.mmb$""")
 
     /** Never backed up (0), or the last one is a full interval old. A clock that moved backwards backs up again. */
     fun isDue(lastAutoBackupAt: Long, nowMillis: Long, intervalDays: Int = INTERVAL_DAYS): Boolean =
@@ -40,15 +40,6 @@ object AutoBackupPolicy {
     /** The automatic files to delete so that only the newest [keep] remain (names sort by date). */
     fun toDelete(names: List<String>, keep: Int = KEEP): List<String> =
         names.filter(::isAutoFile).sortedDescending().drop(keep.coerceAtLeast(1))
-
-    /** The stored outcome of the last attempt, in the app's language. */
-    fun statusText(stored: String, say: Say = Say.English): String = when {
-        stored.startsWith(SAVED) -> say("auto_backup_saved", "Saved %1\$s", stored.removePrefix(SAVED))
-        stored.startsWith(FAILED) -> say(
-            "auto_backup_failed", "The last backup failed. %1\$s", SaveFailure.fromStored(stored.removePrefix(FAILED)).text(say),
-        )
-        else -> stored
-    }
 
     /** Whether auto backup can be switched on: a folder and a password long enough. */
     fun canEnable(folderUri: String?, password: String): Boolean =

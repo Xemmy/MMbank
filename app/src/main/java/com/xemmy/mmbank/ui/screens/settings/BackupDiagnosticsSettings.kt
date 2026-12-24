@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,11 +37,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.xemmy.mmbank.data.backup.BackupPasswordRules
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.xemmy.mmbank.domain.backup.AutoBackupPolicy
 import com.xemmy.mmbank.diagnostics.Diagnostics
 import com.xemmy.mmbank.domain.parser.CaptureSenderStats
 import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.Banner
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
@@ -48,6 +50,7 @@ import com.xemmy.mmbank.ui.designsystem.MMDialog
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
@@ -124,6 +127,38 @@ private fun BackupSection(viewModel: SettingsViewModel) {
         }
     }
 
+    val folderLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+            viewModel.chooseAutoBackupFolder(uri.toString())
+        }
+    }
+    val auto by viewModel.autoBackup.collectAsStateWithLifecycle()
+    // First on the page: Home's "Fix" and the red line in the Settings menu lead here.
+    auto.failureText(rememberSay())?.takeIf { !auto.running }?.let { why ->
+        Banner(
+            tone = MMTone.WARNING,
+            title = stringResource(R.string.home_backup_not_working),
+            body = why,
+            modifier = Modifier.fillMaxWidth(),
+            actions = {
+                TextButton(onClick = { folderLauncher.launch(null) }, enabled = !viewModel.busy) {
+                    Text(stringResource(R.string.auto_backup_change_folder))
+                }
+                TextButton(onClick = viewModel::backUpNow, enabled = !viewModel.busy) {
+                    Text(stringResource(R.string.auto_backup_now))
+                }
+            },
+        )
+    }
+
     Text(
         stringResource(R.string.backup_about),
         style = MaterialTheme.typography.bodySmall,
@@ -186,48 +221,38 @@ private fun BackupSection(viewModel: SettingsViewModel) {
     }
 
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    val folderLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-                )
-            }
-            viewModel.chooseAutoBackupFolder(uri.toString())
-        }
-    }
     Text(stringResource(R.string.auto_backup_title), style = MaterialTheme.typography.titleSmall)
     Text(
         stringResource(R.string.auto_backup_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    val canTurnOn = AutoBackupPolicy.canEnable(viewModel.autoBackupFolder, viewModel.backupPassword)
+    val canTurnOn = viewModel.canTurnOnAutoBackup
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = 4.dp)) {
         SettingsSwitchRow(
             title = stringResource(R.string.auto_backup_every_week),
-            description = if (viewModel.autoBackupEnabled || canTurnOn) null else stringResource(R.string.auto_backup_needs),
-            checked = viewModel.autoBackupEnabled,
+            description = if (auto.enabled || canTurnOn) null else stringResource(R.string.auto_backup_needs),
+            checked = auto.enabled,
             onCheckedChange = { viewModel.setAutoBackup(it) },
-            enabled = viewModel.autoBackupEnabled || canTurnOn,
+            enabled = !viewModel.busy && (auto.enabled || canTurnOn),
         )
     }
-    MMOutlinedButton(onClick = { folderLauncher.launch(null) }) {
-        Text(
-            stringResource(
-                if (viewModel.autoBackupFolder.isBlank()) R.string.auto_backup_choose_folder else R.string.auto_backup_change_folder,
-            ),
-        )
+    auto.line(rememberSay())?.let { line ->
+        Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    if (viewModel.autoBackupStatus.isNotBlank()) {
-        Text(
-            AutoBackupPolicy.statusText(viewModel.autoBackupStatus, rememberSay()),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    MMButtonRow {
+        if (auto.enabled) {
+            MMOutlinedButton(onClick = viewModel::backUpNow, enabled = !viewModel.busy && !auto.running) {
+                Text(stringResource(R.string.auto_backup_now))
+            }
+        }
+        MMOutlinedButton(onClick = { folderLauncher.launch(null) }, enabled = !viewModel.busy) {
+            Text(
+                stringResource(
+                    if (viewModel.autoBackupFolder.isBlank()) R.string.auto_backup_choose_folder else R.string.auto_backup_change_folder,
+                ),
+            )
+        }
     }
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
     Text(

@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.data.backup.NewerBackupException
 import com.xemmy.mmbank.data.backup.NotABackupException
 import com.xemmy.mmbank.data.backup.WrongBackupPasswordException
+import com.xemmy.mmbank.domain.backup.AutoBackupPolicy
 import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
 import com.xemmy.mmbank.domain.ai.RetentionBackupGate
 import com.xemmy.mmbank.domain.ai.RetentionPreview
@@ -856,26 +857,42 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
     }
 
     var backupPassword by mutableStateOf("")
-    var autoBackupEnabled by mutableStateOf(container.preferences.autoBackupEnabled)
     var autoBackupFolder by mutableStateOf(container.preferences.autoBackupFolderUri)
-    var autoBackupStatus by mutableStateOf(container.preferences.autoBackupStatus)
+        private set
 
-    /** Remembers the chosen folder (it only counts once auto backup is switched on). */
+    /** Whether the weekly backup is on and how the last one went; the menu and the backup page read it. */
+    val autoBackup = container.autoBackup.state
+
+    /** Remembers the chosen folder. While the weekly backup is on, one is saved there at once, so a bad folder shows. */
     fun chooseAutoBackupFolder(uri: String) {
         autoBackupFolder = uri
         container.preferences.autoBackupFolderUri = uri
+        if (autoBackup.value.enabled) backUpNow()
+    }
+
+    /** Whether the weekly backup can be switched on: a folder, and a password typed the same way twice. */
+    val canTurnOnAutoBackup: Boolean
+        get() = AutoBackupPolicy.canEnable(autoBackupFolder, backupPassword) &&
+            BackupPasswordRules.canExport(backupPassword, backupPasswordConfirm)
+
+    /** Saves an automatic backup right now and says how it went. */
+    fun backUpNow() {
+        if (busy) return
+        workOnAllData("backUpNow", container.say("auto_backup_running", "Saving a backup…"), container::exportFailed) {
+            container.autoBackup.run(force = true)
+            container.say("auto_backup_done", "Backup saved")
+        }
     }
 
     /** Switches the weekly automatic backup on with the password typed above, or off (forgetting that password). */
     fun setAutoBackup(on: Boolean) {
         if (on) {
-            if (!com.xemmy.mmbank.domain.backup.AutoBackupPolicy.canEnable(autoBackupFolder, backupPassword)) return
+            if (!canTurnOnAutoBackup) return
             container.setAutoBackup(true, autoBackupFolder, backupPassword)
+            backUpNow()
         } else {
             container.setAutoBackup(false)
         }
-        autoBackupEnabled = on
-        autoBackupStatus = container.preferences.autoBackupStatus
     }
     var backupPasswordConfirm by mutableStateOf("")
 
@@ -889,6 +906,7 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
             withContext(Dispatchers.IO) { writeBytes(blob) }
             // A restorable backup now exists, which is what lets the retention prune run.
             container.preferences.lastBackupAt = System.currentTimeMillis()
+            container.autoBackup.refresh()
             container.say("vm_backup_exported_encrypted", "Backup exported (encrypted)")
         }
     }

@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.settings
 
 import com.xemmy.mmbank.domain.ai.AiProviderMode
 import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.dates
 
 /**
  * The one name of each Settings page: its row in the menu, its own title bar and its line in the
@@ -41,6 +42,9 @@ internal data class SettingsMenuState(
     val appLockEnabled: Boolean = false,
     val appLockMinutes: Int = 5,
     val demoMode: Boolean = false,
+    /** When a backup of any kind was last saved (0 = never). */
+    val lastBackupAt: Long = 0L,
+    val autoBackupFailed: Boolean = false,
 )
 
 /** The line under a page's name in the menu: how it is set, or what it is for. */
@@ -72,7 +76,13 @@ internal fun SettingsEntry.about(state: SettingsMenuState, say: Say = Say.Englis
         } else {
             say("settings_about_security_off", "Off. Anyone who opens your phone can open MMbank")
         }
-    SettingsEntry.BACKUP -> say("settings_about_backup", "Save an encrypted copy, or restore one")
+    SettingsEntry.BACKUP -> when {
+        // The page is about the user's own data, which Demo mode hides.
+        state.demoMode -> say("settings_about_backup", "Save an encrypted copy, or restore one")
+        state.autoBackupFailed -> say("settings_about_backup_failed", "The automatic backup isn't working. Tap to fix")
+        state.lastBackupAt > 0L -> say("settings_about_backup_last", "Last backup: %1\$s", say.dates().date(state.lastBackupAt))
+        else -> say("settings_about_backup_none", "No backup yet. Save an encrypted copy")
+    }
     SettingsEntry.INTEGRITY -> say("settings_about_integrity", "Compare your accounts with your bank's balances")
     SettingsEntry.DATA_HEALTH -> say("settings_about_data_health", "What is missing or needs checking, in one place")
     SettingsEntry.BINANCE ->

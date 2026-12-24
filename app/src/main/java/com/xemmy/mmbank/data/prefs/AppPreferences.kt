@@ -9,7 +9,9 @@ import com.xemmy.mmbank.domain.model.MotionLevel
 import com.xemmy.mmbank.domain.model.ThemeMode
 
 /** Non-sensitive app settings, and the user's own [PersonalPreferences]. */
-class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPreferences(FILE, Context.MODE_PRIVATE)) {
+class AppPreferences(context: Context) :
+    PersonalPreferences(context.getSharedPreferences(FILE, Context.MODE_PRIVATE)),
+    com.xemmy.mmbank.domain.backup.AutoBackupMemory {
 
     /** Currency assumed when a bank message carries an amount but no currency token. */
     var defaultCurrency: String
@@ -47,7 +49,7 @@ class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPr
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_DISMISSED, value).apply()
 
     /** When an encrypted backup was last exported (millis; 0 = never). The retention prune needs a recent one. */
-    var lastBackupAt: Long
+    override var lastBackupAt: Long
         get() = prefs.getLong(KEY_LAST_BACKUP_AT, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_BACKUP_AT, value).apply()
 
@@ -347,22 +349,22 @@ class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPr
         set(value) = prefs.edit().putLong(KEY_PAYDAY_REMINDER_LAST_SENT, value).apply()
 
     /** Opt-in weekly encrypted backup into [autoBackupFolderUri] (see AutoBackupWorker). Off by default, not in backups. */
-    var autoBackupEnabled: Boolean
+    override var autoBackupEnabled: Boolean
         get() = prefs.getBoolean(KEY_AUTO_BACKUP, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_BACKUP, value).apply()
 
     /** The folder (a persisted SAF tree URI) automatic backups are written to; "" = none chosen. */
-    var autoBackupFolderUri: String
+    override var autoBackupFolderUri: String
         get() = prefs.getString(KEY_AUTO_BACKUP_FOLDER, "") ?: ""
         set(value) = prefs.edit().putString(KEY_AUTO_BACKUP_FOLDER, value).apply()
 
     /** When the last automatic backup was written (millis; 0 = never). */
-    var autoBackupLastAt: Long
+    override var autoBackupLastAt: Long
         get() = prefs.getLong(KEY_AUTO_BACKUP_LAST, 0L)
         set(value) = prefs.edit().putLong(KEY_AUTO_BACKUP_LAST, value).apply()
 
     /** One line about the last automatic attempt ("Saved mmbank-auto-….mmb", or why it failed); "" = none yet. */
-    var autoBackupStatus: String
+    override var autoBackupStatus: String
         get() = prefs.getString(KEY_AUTO_BACKUP_STATUS, "") ?: ""
         set(value) = prefs.edit().putString(KEY_AUTO_BACKUP_STATUS, value).apply()
 
@@ -387,6 +389,11 @@ class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPr
     var captureHealthSnoozedUntil: Long
         get() = prefs.getLong(KEY_CAPTURE_SNOOZED_UNTIL, 0L)
         set(value) = prefs.edit().putLong(KEY_CAPTURE_SNOOZED_UNTIL, value).apply()
+
+    /** Home's "Automatic backup isn't working" stays hidden until this time ("Snooze 24h"). */
+    var backupWarningSnoozedUntil: Long
+        get() = prefs.getLong(KEY_BACKUP_SNOOZED_UNTIL, 0L)
+        set(value) = prefs.edit().putLong(KEY_BACKUP_SNOOZED_UNTIL, value).apply()
 
     /**
      * Opt-in weekly "what changed" notification (see
@@ -492,6 +499,7 @@ class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPr
         const val KEY_CAPTURE_CONNECTED = "capture_listener_connected_at"
         const val KEY_CAPTURE_DISCONNECTED = "capture_listener_disconnected_at"
         const val KEY_CAPTURE_SNOOZED_UNTIL = "capture_health_snoozed_until"
+        const val KEY_BACKUP_SNOOZED_UNTIL = "backup_warning_snoozed_until"
         const val KEY_WEEKLY_DIGEST_ENABLED = "weekly_digest_notifications_enabled"
         const val KEY_WEEKLY_DIGEST_LAST_SENT = "weekly_digest_last_sent"
         const val KEY_PIN_FAILED_ATTEMPTS = "pin_failed_attempts"

@@ -40,6 +40,7 @@ class MMBankApp : Application() {
                 container.refreshLockAvailability()
                 container.appLock.onAppForegrounded()
                 container.ratesUpdater.start()
+                container.launchInApp("AutoBackup.overdue") { container.autoBackup.runIfOverdue() }
             }
             override fun onStop(owner: LifecycleOwner) {
                 container.appLock.onAppBackgrounded()

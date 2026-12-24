@@ -1065,6 +1065,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M34 | "Allow SMS" and "Import from my SMS inbox" did nothing once Android had stopped asking; allowing the import left new messages unrecorded; the steps for a greyed-out switch missed the one that makes the option appear; a page a phone lacks closed the app; an old inbox read in one go upset the "no messages lately" check | 0.201.4 | ✅ |
 | M35 | Demo mode mixed the user's own subscriptions, bills, goals, friends, monthly budget and people with the sample data, and what was tried there stayed; Quick add and "Add transaction" ignored the category taught for a shop; Home and six other pages could open scrolled past their first cards; wallet cards hid the account's own name | 0.202.0 | ✅ |
 | M36 | Lines about sample accounts stayed in the real account history; AI, export, import and backup failures showed raw technical text; a subscription also listed as a bill got no reminder with bill reminders off | 0.202.1 | ✅ |
+| M37 | The weekly automatic backup could fail for months with only a small grey line in Settings; its password was never confirmed | 0.203.0 | ✅ |
 
 ## Where things stand after 0.99.0
 

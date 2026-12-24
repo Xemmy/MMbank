@@ -5,6 +5,7 @@ import com.xemmy.mmbank.ui.util.Say
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xemmy.mmbank.domain.backup.AutoBackupState
 import com.xemmy.mmbank.domain.account.CardPaymentReminders
 import com.xemmy.mmbank.domain.layout.HomeSections
 import com.xemmy.mmbank.domain.layout.InsightsSections
@@ -495,6 +496,26 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
         val until = System.currentTimeMillis() + 24L * 60 * 60 * 1000
         container.preferences.captureHealthSnoozedUntil = until
         captureSnoozedUntil.value = until
+    }
+
+    private val backupSnoozedUntil = MutableStateFlow(container.preferences.backupWarningSnoozedUntil)
+
+    /** The automatic backup that has stopped working, for Home's banner; null when it is fine, off, or in Demo mode. */
+    val backupTrouble: StateFlow<AutoBackupState?> = combine(
+        container.autoBackup.state,
+        backupSnoozedUntil,
+        container.demoModeEnabled,
+        // A copy gets too old while the app stays in memory.
+        container.today,
+    ) { state, snoozedUntil, demo, _ ->
+        state.takeIf { !demo && it.needsAttention(System.currentTimeMillis(), snoozedUntil) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** "Snooze 24h" on the backup banner. */
+    fun snoozeBackupTrouble() {
+        val until = System.currentTimeMillis() + 24L * 60 * 60 * 1000
+        container.preferences.backupWarningSnoozedUntil = until
+        backupSnoozedUntil.value = until
     }
 
     private val digestSources = combine(

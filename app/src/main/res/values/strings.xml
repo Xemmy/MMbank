@@ -19,7 +19,7 @@
     <string name="preferences_monthly_spend_budget">Monthly spend budget</string>
     <string name="preferences_carry_unspent_budget_forward">Carry unspent budget forward</string>
     <string name="backup_diagnostics_backup_password">Backup password</string>
-    <string name="backup_diagnostics_confirm_password_for_export">Confirm password (for export)</string>
+    <string name="backup_diagnostics_confirm_password_for_export">Confirm password (to save a copy)</string>
     <string name="backup_diagnostics_replace_all_data">Replace all data?</string>
     <string name="backup_diagnostics_choose_backup">Choose backup</string>
     <string name="backup_diagnostics_cancel">Cancel</string>
@@ -1492,8 +1492,6 @@
     <string name="restore_not_a_backup">Nothing was changed. That file isn\'t an MMbank backup.</string>
     <string name="restore_newer_version">Nothing was changed. This backup was made by a newer version of MMbank: update the app, then restore it.</string>
     <string name="restore_failed">Nothing was changed. The backup couldn\'t be restored.</string>
-    <string name="auto_backup_saved">Saved %1$s</string>
-    <string name="auto_backup_failed">The last backup failed. %1$s</string>
     <string name="cd_mark_paid">Mark %1$s as paid, %2$s</string>
     <string name="cd_action_about">%1$s: %2$s</string>
     <string name="cd_add_pay_later">Add Pay Later purchase</string>
@@ -1839,7 +1837,7 @@
     <string name="backup_csv_about">Every transaction as a CSV file for a spreadsheet. This file is not encrypted: anyone who has it can read it.</string>
     <string name="backup_retention_about">Older payments are removed once a week, on this phone. Income and unusually large amounts are always kept. Make a backup first if you may want them back.</string>
     <string name="auto_backup_every_week">Back up every week</string>
-    <string name="auto_backup_needs">First type the password above and choose a folder.</string>
+    <string name="auto_backup_needs">First type the password above twice and choose a folder.</string>
     <string name="diagnostics_nothing">Nothing recorded. If the app crashes or a screen fails to load, the details appear here.</string>
     <string name="diagnostics_last_crash">Last crash</string>
     <string name="diagnostics_senders_about">From the log below. A sender with unmatched messages needs a parsing rule.</string>
@@ -2664,4 +2662,14 @@
     <string name="ai_error_address">The address can\'t be read. Check how it is written.</string>
     <string name="ai_error_offline">The AI service can\'t be reached. Check your internet connection and the address.</string>
     <string name="ai_error_not_running">No AI server answers on this phone. Check that it is running, and the address.</string>
+    <string name="auto_backup_last_good">Last one saved: %1$s.</string>
+    <string name="auto_backup_none_yet">None has been saved yet.</string>
+    <string name="auto_backup_running">Saving a backup…</string>
+    <string name="auto_backup_last">Last automatic backup: %1$s</string>
+    <string name="auto_backup_done">Backup saved</string>
+    <string name="auto_backup_now">Back up now</string>
+    <string name="home_backup_not_working">Automatic backup isn\'t working</string>
+    <string name="settings_about_backup_failed">The automatic backup isn\'t working. Tap to fix</string>
+    <string name="settings_about_backup_last">Last backup: %1$s</string>
+    <string name="settings_about_backup_none">No backup yet. Save an encrypted copy</string>
 </resources>

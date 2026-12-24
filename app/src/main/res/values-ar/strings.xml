@@ -19,7 +19,7 @@
     <string name="preferences_monthly_spend_budget">ميزانية الإنفاق الشهرية</string>
     <string name="preferences_carry_unspent_budget_forward">ترحيل الميزانية غير المصروفة</string>
     <string name="backup_diagnostics_backup_password">كلمة مرور النسخة الاحتياطية</string>
-    <string name="backup_diagnostics_confirm_password_for_export">تأكيد كلمة المرور (للتصدير)</string>
+    <string name="backup_diagnostics_confirm_password_for_export">تأكيد كلمة المرور (لحفظ نسخة)</string>
     <string name="backup_diagnostics_replace_all_data">استبدال جميع البيانات؟</string>
     <string name="backup_diagnostics_choose_backup">اختيار النسخة الاحتياطية</string>
     <string name="backup_diagnostics_cancel">إلغاء</string>
@@ -1620,8 +1620,6 @@
     <string name="restore_not_a_backup">لم يتغيّر أي شيء. هذا الملف ليس نسخة احتياطية من MMbank.</string>
     <string name="restore_newer_version">لم يتغيّر شيء. أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من MMbank: حدّث التطبيق ثم استعدها.</string>
     <string name="restore_failed">لم يتغيّر أي شيء. تعذّرت استعادة النسخة الاحتياطية.</string>
-    <string name="auto_backup_saved">تم حفظ %1$s</string>
-    <string name="auto_backup_failed">فشل آخر نسخ احتياطي. %1$s</string>
     <string name="cd_mark_paid">تعليم %1$s كمدفوعة، %2$s</string>
     <string name="cd_action_about">%1$s: %2$s</string>
     <string name="cd_add_pay_later">إضافة عملية شراء بالدفع لاحقًا</string>
@@ -1999,7 +1997,7 @@
     <string name="backup_csv_about">كل المعاملات في ملف CSV لجداول البيانات. هذا الملف غير مشفّر: يستطيع كل من يملكه قراءته.</string>
     <string name="backup_retention_about">تُحذف المدفوعات الأقدم مرة في الأسبوع على هذا الهاتف. يبقى الدخل والمبالغ الكبيرة غير المعتادة دائماً. احفظ نسخة احتياطية أولاً إن كنت قد تحتاج إليها.</string>
     <string name="auto_backup_every_week">نسخ احتياطي كل أسبوع</string>
-    <string name="auto_backup_needs">اكتب أولاً كلمة المرور أعلاه واختر مجلداً.</string>
+    <string name="auto_backup_needs">اكتب أولاً كلمة المرور أعلاه مرتين واختر مجلداً.</string>
     <string name="diagnostics_nothing">لم يُسجَّل شيء. إذا تعطّل التطبيق أو تعذّر تحميل شاشة فستظهر التفاصيل هنا.</string>
     <string name="diagnostics_last_crash">آخر تعطّل</string>
     <string name="diagnostics_senders_about">من السجل أدناه. المرسل الذي لديه رسائل غير مفهومة يحتاج إلى قاعدة قراءة.</string>
@@ -2928,4 +2926,14 @@
     <string name="ai_error_address">تعذّرت قراءة العنوان. راجع طريقة كتابته.</string>
     <string name="ai_error_offline">تعذّر الوصول إلى خدمة الذكاء الاصطناعي. تحقّق من اتصالك بالإنترنت ومن العنوان.</string>
     <string name="ai_error_not_running">لا يردّ أي خادم ذكاء اصطناعي على هذا الهاتف. تأكّد من أنه يعمل ومن العنوان.</string>
+    <string name="auto_backup_last_good">آخر نسخة محفوظة: %1$s.</string>
+    <string name="auto_backup_none_yet">لم تُحفظ أي نسخة بعد.</string>
+    <string name="auto_backup_running">جارٍ حفظ نسخة احتياطية…</string>
+    <string name="auto_backup_last">آخر نسخ احتياطي تلقائي: %1$s</string>
+    <string name="auto_backup_done">تم حفظ النسخة الاحتياطية</string>
+    <string name="auto_backup_now">نسخ احتياطي الآن</string>
+    <string name="home_backup_not_working">النسخ الاحتياطي التلقائي لا يعمل</string>
+    <string name="settings_about_backup_failed">النسخ الاحتياطي التلقائي لا يعمل. اضغط للإصلاح</string>
+    <string name="settings_about_backup_last">آخر نسخة احتياطية: %1$s</string>
+    <string name="settings_about_backup_none">لا توجد نسخة احتياطية بعد. احفظ نسخة مشفّرة</string>
 </resources>

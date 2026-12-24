@@ -6896,3 +6896,21 @@ Tests:
 Not covered by CI:
 - Real answers of the user's own AI service; the errors of the user's own storage app.
 - Lines about sample accounts written by earlier versions stay in the database; no page shows them, because their account is gone.
+- CI: runs 51577401542 (push) and 51577408382 (pull request) green; dev APK published.
+
+## 0.203.0 — The automatic backup can no longer fail without you knowing
+
+- **Home says when the weekly backup has stopped working:** why, which copy was saved last, "Fix" and "Snooze 24h". One failed try is not reported; it speaks up when the newest copy is nine days old, or when there never was one.
+- **Backup & restore starts with the problem** and its two buttons, "Change folder" and "Back up now". When all is well it says when the last automatic backup was saved.
+- **"Back up now"**, and a first backup right after switching it on or changing the folder, so a folder that doesn't work shows at once and not a week later.
+- **The password must be typed twice** before the weekly backup can be switched on. Before, one slip gave weekly files nobody could open.
+- **A late backup is made when you open the app.** Some phones never let the background work run.
+- **The Settings menu** says when the last backup was saved, that there is none, or that the automatic one isn't working.
+- A backup that was saved but whose old files couldn't be tidied up counts as saved; it was called a failure and repeated every day.
+
+Tests:
+- `AutoBackupTest` (due, forced, off, failure and recovery, stopped by Android, two at once, late ones), `AutoBackupStateTest` (when Home speaks and what it says), `AutoBackupPolicyTest`, `SettingsGroupsTest`.
+- In the scratch harness: Home, Settings and Backup were drawn with a failing backup, in English and Arabic, in Dark and Light mode (Light: Backup only) and with large text on a small phone.
+
+Not covered by CI:
+- Writing into a real folder (phone storage, memory card, a cloud app's folder), and Android's background work.

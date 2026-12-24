@@ -871,6 +871,17 @@ class AppContainer(context: Context) {
         BackupManager(database, preferences)
     }
 
+    /** The opt-in weekly backup: who starts it, how it went, and what the pages show of it. */
+    val autoBackup: com.xemmy.mmbank.data.backup.AutoBackup by lazy {
+        com.xemmy.mmbank.data.backup.AutoBackup(
+            memory = preferences,
+            password = { credentialStore.autoBackupPassword },
+            export = { backupManager.export(it) },
+            folder = com.xemmy.mmbank.data.backup.BackupFolderFiles(appContext),
+            log = ::recordError,
+        )
+    }
+
     /**
      * Executes a retention prune without moving a balance (see
      * [RetentionPruner]). Held here rather than behind `TransactionRepository`
@@ -1573,6 +1584,7 @@ class AppContainer(context: Context) {
                 WorkManager.getInstance(appContext).cancelUniqueWork(com.xemmy.mmbank.data.backup.AutoBackupWorker.WORK_NAME)
             }.onFailure { recordError("AppContainer.setAutoBackup", it) }
         }
+        autoBackup.refresh()
     }
 
     /** Re-arms the daily automatic-backup check if it's on. Idempotent (unique work with KEEP). */
