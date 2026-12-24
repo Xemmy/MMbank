@@ -6943,3 +6943,14 @@ Tests:
 
 Not covered by CI:
 - How the screens look; a backup into a real phone's folder or a cloud app's.
+- CI: runs 51582465891 (push) and 51582476326 (pull request) green; dev APK published.
+
+## 0.203.3 — several backups in one day keep the older weeks (24 Dec 2026)
+- Tapping "Back up now" four times in a day left only that day's copies in the folder. Now the newest four copies and the newest copy of each of the last four days with one are kept (at most seven files).
+
+Tests:
+- `AutoBackupPolicyTest.severalCopiesInOneDayDoNotPushOutTheOlderWeeks`.
+- In the scratch harness: the backup against a stand-in for Android's folder storage, and random use with the phone on its side (three runs of 300 steps, one in Demo mode, no crash).
+
+Not covered by CI:
+- A backup into a real phone's folder or a cloud app's.

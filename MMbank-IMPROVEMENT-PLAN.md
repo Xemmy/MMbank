@@ -1068,6 +1068,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M37 | The weekly automatic backup could fail for months with only a small grey line in Settings; its password was never confirmed | 0.203.0 | ✅ |
 | M38 | Small phone with large text: search hints, the exchange-rate note and account names cut short; Activity's search field and the shop name in a payment were small to tap | 0.203.1 | ✅ |
 | M39 | Long shop and account names still lost their end in Activity, To review and Home's cards with large text | 0.203.2 | ✅ |
+| M40 | Tapping "Back up now" a few times in one day deleted the older weekly copies | 0.203.3 | ✅ |
 
 ## Where things stand after 0.99.0
 

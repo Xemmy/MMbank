@@ -38,6 +38,12 @@ class AutoBackupPolicyTest {
         assertEquals(listOf("mmbank-auto-20260101-1000.mmb"), AutoBackupPolicy.toDelete(names))
     }
 
+    @Test fun severalCopiesInOneDayDoNotPushOutTheOlderWeeks() {
+        val weeks = listOf("20260101", "20260108", "20260115").map { "mmbank-auto-$it-1000.mmb" }
+        val today = listOf("0900", "1000", "1100", "1200", "1300").map { "mmbank-auto-20260122-$it.mmb" }
+        assertEquals(listOf(today.first()), AutoBackupPolicy.toDelete(weeks + today))
+    }
+
     @Test fun keepIsAtLeastOne() {
         val names = listOf("mmbank-auto-20260101-1000.mmb", "mmbank-auto-20260108-1000.mmb")
         assertEquals(listOf("mmbank-auto-20260101-1000.mmb"), AutoBackupPolicy.toDelete(names, keep = 0))

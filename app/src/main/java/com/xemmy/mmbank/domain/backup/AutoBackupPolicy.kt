@@ -22,6 +22,7 @@ object AutoBackupPolicy {
     private const val DAY_MILLIS = 24L * 60 * 60 * 1000
     private const val PREFIX = "mmbank-auto-"
     private const val SUFFIX = ".mmb"
+    private const val DAY_LENGTH = 8
     private val STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm")
     /** Storage apps add " (1)" when the name is taken. */
     private val NAME = Regex("""^mmbank-auto-\d{8}-\d{4}( \(\d+\))?\.mmb$""")
@@ -37,9 +38,18 @@ object AutoBackupPolicy {
 
     fun isAutoFile(name: String): Boolean = NAME.matches(name)
 
-    /** The automatic files to delete so that only the newest [keep] remain (names sort by date). */
-    fun toDelete(names: List<String>, keep: Int = KEEP): List<String> =
-        names.filter(::isAutoFile).sortedDescending().drop(keep.coerceAtLeast(1))
+    /**
+     * The automatic files to delete. Kept are the newest [keep] files, and the newest file of each of the
+     * newest [keep] days: tapping "Back up now" a few times must not push out the older weeks.
+     */
+    fun toDelete(names: List<String>, keep: Int = KEEP): List<String> {
+        val count = keep.coerceAtLeast(1)
+        val newestFirst = names.filter(::isAutoFile).sortedDescending()
+        val kept = newestFirst.take(count) + newestFirst.distinctBy(::dayOf).take(count)
+        return newestFirst - kept.toSet()
+    }
+
+    private fun dayOf(name: String): String = name.removePrefix(PREFIX).take(DAY_LENGTH)
 
     /** Whether auto backup can be switched on: a folder and a password long enough. */
     fun canEnable(folderUri: String?, password: String): Boolean =
