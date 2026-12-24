@@ -6763,3 +6763,5 @@ Tests:
 Not covered by CI:
 - When a real phone in deep sleep delivers the 9:00 check (Android may hold it back a little).
 - Tapping a reminder on a real phone.
+
+CI: runs 51532056744 (push) and 51532062893 (pull request) green; dev APK published.
