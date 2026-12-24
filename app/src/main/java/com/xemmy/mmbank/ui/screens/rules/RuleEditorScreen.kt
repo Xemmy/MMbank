@@ -94,9 +94,9 @@ class RuleEditorViewModel(
 
     init {
         viewModelScope.launch {
-            // Real accounts only: a rule pinned to a demo account would dangle
-            // when Demo mode is switched off and its accounts are deleted.
-            runCatching { accounts = container.accountRepository.observeActiveReal().first() }
+            // The accounts on this side of Demo mode: a rule saved here belongs to the same side
+            // (saveFromScreen), so neither is left pointing at an account of the other.
+            runCatching { accounts = container.accountRepository.observeActive().first() }
             if (isEditing) {
                 container.parsingRuleRepository.getById(ruleId)?.let { rule ->
                     original = rule
@@ -121,7 +121,7 @@ class RuleEditorViewModel(
     fun save(onDone: () -> Unit) {
         val rule = draft.toRule(original, id = if (isEditing) ruleId else 0) ?: return
         write("save", onDone) {
-            container.parsingRuleRepository.save(rule)
+            container.parsingRuleRepository.saveFromScreen(rule)
             // Pin the account onto the transactions this rule already captured
             // but left unassigned (e.g. Tabby messages carry no card number),
             // so setting "Assign matches to" fixes history, not just new capture.

@@ -66,13 +66,13 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** What is stored, so a field offers Save only while it says something else. */
-    var savedPerson by mutableStateOf(container.preferences.defaultPerson.orEmpty())
+    var savedPerson by mutableStateOf(container.shownPreferences.defaultPerson.orEmpty())
         private set
     var savedBudgetInput by mutableStateOf(budgetFieldText())
         private set
 
     private fun budgetFieldText(): String =
-        container.preferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
+        container.shownPreferences.monthlySpendBudget.takeIf { it > 0.0 }?.let(AmountInput::fieldText).orEmpty()
 
     // The monthly budget Activity and Home measure this month against. <= 0 (or blank)
     // means no budget is set; the input mirrors aiDailyRequestLimitInput's
@@ -192,24 +192,24 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
     /** What work on all of the data may have changed, except a field the user is typing in. */
     private fun readAgain() {
         demoModeEnabled = container.preferences.demoModeEnabled
-        persons = container.preferences.persons
-        inactivePersons = container.preferences.inactivePersons
-        if (defaultPerson == savedPerson) defaultPerson = container.preferences.defaultPerson.orEmpty()
-        savedPerson = container.preferences.defaultPerson.orEmpty()
+        persons = container.shownPreferences.persons
+        inactivePersons = container.shownPreferences.inactivePersons
+        if (defaultPerson == savedPerson) defaultPerson = container.shownPreferences.defaultPerson.orEmpty()
+        savedPerson = container.shownPreferences.defaultPerson.orEmpty()
         if (monthlySpendBudgetInput == savedBudgetInput) monthlySpendBudgetInput = budgetFieldText()
         savedBudgetInput = budgetFieldText()
         recomputeUnlisted()
         refreshRetentionPreview()
     }
 
-    var defaultPerson by savedState.keptState("person", container.preferences.defaultPerson.orEmpty())
+    var defaultPerson by savedState.keptState("person", container.shownPreferences.defaultPerson.orEmpty())
 
     /** Saved people list — the person menu's source, editable here, exported in backups. */
-    var persons by mutableStateOf(container.preferences.persons)
+    var persons by mutableStateOf(container.shownPreferences.persons)
         private set
 
     /** Saved people marked inactive: kept in filters and on old rows, not offered when assigning (see [PersonLists]). */
-    var inactivePersons by mutableStateOf(container.preferences.inactivePersons)
+    var inactivePersons by mutableStateOf(container.shownPreferences.inactivePersons)
         private set
 
     fun isPersonActive(name: String): Boolean = !PersonLists.isInactive(name, inactivePersons)
@@ -217,7 +217,7 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
     /** The default person receives every new capture, so it has to stay active. */
     fun isDefaultPerson(name: String): Boolean {
         // The saved default, not the text field being typed into.
-        val saved = container.preferences.defaultPerson ?: return false
+        val saved = container.shownPreferences.defaultPerson ?: return false
         return PersonCounts.key(name) == PersonCounts.key(saved)
     }
 
@@ -226,8 +226,8 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
             statusMessage = container.say("vm_is_the_default_person_so_they_stay_activ", "%1\$s is the default person, so they stay active", name)
             return
         }
-        container.preferences.setPersonActive(name, active)
-        inactivePersons = container.preferences.inactivePersons
+        container.shownPreferences.setPersonActive(name, active)
+        inactivePersons = container.shownPreferences.inactivePersons
         statusMessage = if (active) container.say("vm_is_offered_when_assigning_again", "%1\$s is offered when assigning again", name) else container.say("vm_is_no_longer_offered_when_assigning", "%1\$s is no longer offered when assigning", name)
     }
 
@@ -313,11 +313,11 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
         val ids = noPersonIds
         if (clean.isEmpty() || ids.isEmpty()) return
         change("fillMissingPerson", {
-            container.preferences.addPerson(clean)
+            container.shownPreferences.addPerson(clean)
             // Chunked: one statement binds every id, and old SQLite builds cap that at 999.
             ids.chunked(500).sumOf { container.transactionRepository.bulkSetPerson(it, clean) }
         }) { changed ->
-            persons = container.preferences.persons
+            persons = container.shownPreferences.persons
             statusMessage = container.counted("assigned_person", changed, "Assigned %1\$s to %2\$d transaction", "Assigned %1\$s to %2\$d transactions", clean, changed)
         }
     }
@@ -325,20 +325,20 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
     fun addPersonToList(name: String) {
         val clean = name.trim()
         if (clean.isEmpty()) return
-        container.preferences.addPerson(clean)
-        persons = container.preferences.persons
-        inactivePersons = container.preferences.inactivePersons
+        container.shownPreferences.addPerson(clean)
+        persons = container.shownPreferences.persons
+        inactivePersons = container.shownPreferences.inactivePersons
         recomputeUnlisted()
     }
 
     fun removePersonFromList(name: String) {
-        container.preferences.persons = container.preferences.persons - name
-        if (container.preferences.defaultPerson == name) {
-            container.preferences.defaultPerson = null
+        container.shownPreferences.persons = container.shownPreferences.persons - name
+        if (container.shownPreferences.defaultPerson == name) {
+            container.shownPreferences.defaultPerson = null
             defaultPerson = ""
             savedPerson = ""
         }
-        persons = container.preferences.persons
+        persons = container.shownPreferences.persons
         recomputeUnlisted()
         statusMessage = container.say("vm_removed_from_the_list", "%1\$s removed from the list", name)
     }
@@ -352,22 +352,22 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
         if (clean.isEmpty() || clean == from) return
         change("renamePerson", {
             container.transactionRepository.renamePerson(from, clean)
-            container.preferences.persons =
-                container.preferences.persons.map { if (it == from) clean else it }
+            container.shownPreferences.persons =
+                container.shownPreferences.persons.map { if (it == from) clean else it }
             // The inactive mark follows the person to their new name.
-            val wasInactive = PersonLists.isInactive(from, container.preferences.inactivePersons)
-            container.preferences.inactivePersons =
-                PersonLists.renamed(container.preferences.inactivePersons, from, clean)
-            container.preferences.addPerson(clean)
-            if (wasInactive) container.preferences.setPersonActive(clean, false)
-            if (container.preferences.defaultPerson == from) container.preferences.defaultPerson = clean
+            val wasInactive = PersonLists.isInactive(from, container.shownPreferences.inactivePersons)
+            container.shownPreferences.inactivePersons =
+                PersonLists.renamed(container.shownPreferences.inactivePersons, from, clean)
+            container.shownPreferences.addPerson(clean)
+            if (wasInactive) container.shownPreferences.setPersonActive(clean, false)
+            if (container.shownPreferences.defaultPerson == from) container.shownPreferences.defaultPerson = clean
         }) {
-            inactivePersons = container.preferences.inactivePersons
+            inactivePersons = container.shownPreferences.inactivePersons
             if (savedPerson == from) {
                 defaultPerson = clean
                 savedPerson = clean
             }
-            persons = container.preferences.persons
+            persons = container.shownPreferences.persons
             recomputeUnlisted()
             statusMessage = container.say("vm_renamed_to_everywhere", "Renamed %1\$s to %2\$s everywhere", from, clean)
         }
@@ -383,14 +383,14 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
         val target = reassignTo?.trim()?.takeIf { it.isNotEmpty() }
         change("deletePerson", {
             container.transactionRepository.renamePerson(name, target)
-            container.preferences.persons = container.preferences.persons - name
-            if (container.preferences.defaultPerson == name) container.preferences.defaultPerson = target
+            container.shownPreferences.persons = container.shownPreferences.persons - name
+            if (container.shownPreferences.defaultPerson == name) container.shownPreferences.defaultPerson = target
         }) {
             if (savedPerson == name) {
                 defaultPerson = target.orEmpty()
                 savedPerson = defaultPerson
             }
-            persons = container.preferences.persons
+            persons = container.shownPreferences.persons
             recomputeUnlisted()
             statusMessage = if (target != null) {
                 container.say("vm_moved_s_transactions_to", "Moved %1\$s's transactions to %2\$s", name, target)
@@ -401,14 +401,14 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
     }
 
     fun saveDefaultPerson() {
-        container.preferences.defaultPerson = defaultPerson
-        defaultPerson = container.preferences.defaultPerson.orEmpty()
+        container.shownPreferences.defaultPerson = defaultPerson
+        defaultPerson = container.shownPreferences.defaultPerson.orEmpty()
         savedPerson = defaultPerson
         // The default person gets every new capture: make sure it is not left marked inactive.
-        if (defaultPerson.isNotBlank() && PersonLists.isInactive(defaultPerson, container.preferences.inactivePersons)) {
-            container.preferences.setPersonActive(defaultPerson, true)
+        if (defaultPerson.isNotBlank() && PersonLists.isInactive(defaultPerson, container.shownPreferences.inactivePersons)) {
+            container.shownPreferences.setPersonActive(defaultPerson, true)
         }
-        inactivePersons = container.preferences.inactivePersons
+        inactivePersons = container.shownPreferences.inactivePersons
         statusMessage = if (defaultPerson.isBlank()) {
             container.say("vm_new_transactions_start_unassigned", "New transactions start unassigned")
         } else {
@@ -421,7 +421,7 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
         if (code == defaultCurrency.value) return
         container.userAction("SettingsViewModel.chooseDefaultCurrency") {
             container.changeDefaultCurrency(code)
-            val budgeted = container.preferences.monthlySpendBudget > 0.0 ||
+            val budgeted = container.shownPreferences.monthlySpendBudget > 0.0 ||
                 container.categoryRepository.observeAll().first().any { it.monthlyCap != null }
             statusMessage = if (budgeted) {
                 container.say("vm_totals_now_in_check_budgets", "Totals are now shown in %1\$s. Check your budgets: their amounts did not change.", code)
@@ -636,9 +636,9 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
         appLockTimeoutMinutes = container.preferences.appLockTimeoutMinutes
     }
 
-    /** Re-snapshots the Demo mode flag (separate VM instances per nav destination). */
+    /** Another page can have switched Demo mode (separate VM instances per nav destination): then everything here is the other side's. */
     fun refreshDemoState() {
-        demoModeEnabled = container.preferences.demoModeEnabled
+        if (demoModeEnabled != container.preferences.demoModeEnabled) readAgain()
     }
 
     // --- AI parsing settings (local loopback, or an explicit online provider) ---

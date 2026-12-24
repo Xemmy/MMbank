@@ -61,13 +61,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.domain.categorize.TypedCategory
 import com.xemmy.mmbank.domain.ledger.TransferLegs
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
-import com.xemmy.mmbank.domain.model.CategoryMigrationMapping
+import com.xemmy.mmbank.domain.model.AssignmentSource
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionKind
-import com.xemmy.mmbank.domain.parser.MerchantCategorizer
 import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.AiParsingIndicator
@@ -149,6 +149,7 @@ private fun EditorBody(
             existing, viewModel.defaultCurrency, zone, LocalDateTime.now(), existingLabelIds,
             prefill = bill?.let(com.xemmy.mmbank.domain.bills.RepeatPlanner::prefillFor),
             defaultAccountId = defaultAccountId,
+            defaultPerson = viewModel.defaultPerson,
         )
     }
     var form by rememberSaveable(
@@ -173,12 +174,10 @@ private fun EditorBody(
     val dirty = form != initial
     val persons = if (existing != null) PersonLists.withCurrent(state.people, existing.person) else state.people
 
-    val suggestedCategory = remember(form.merchant, state.categories) {
-        val enumGuess = MerchantCategorizer.categorize(form.merchant.takeIf { it.isNotBlank() })
-        val name = CategoryMigrationMapping.ENUM_TO_CATEGORY_NAME[enumGuess]
-        state.categories.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    val suggestedCategory by produceState<TypedCategory.Found?>(null, form.merchant, state.categories) {
+        value = viewModel.categoryFor(form.merchant)
     }
-    val effectiveCategoryId = form.categoryOverride ?: suggestedCategory?.id
+    val effectiveCategoryId = form.categoryOverride ?: suggestedCategory?.categoryId
     val effectiveCategory = state.categories.firstOrNull { it.id == effectiveCategoryId }
 
     fun close() {
@@ -200,22 +199,26 @@ private fun EditorBody(
         saving = true
         val value = form.amountValue ?: return
         scope.launch {
+            // Asked again rather than read off the page: Save can come right after the last letter.
+            val suggested = if (form.categoryOverride == null) viewModel.categoryFor(form.merchant) else null
+            val categoryId = form.categoryOverride ?: suggested?.categoryId
             val draft = form.transferDraft(accounts, isEdit, zone)
             val write = if (transferMode && draft != null) {
                 viewModel.addTransfer(draft)
             } else if (existing != null) {
                 viewModel.updateTransaction(
                     existing, value, form.currency.trim().uppercase(), form.direction(existing),
-                    form.merchant.trim().takeIf { it.isNotBlank() }, form.accountId, form.person, effectiveCategoryId,
+                    form.merchant.trim().takeIf { it.isNotBlank() }, form.accountId, form.person, categoryId,
                     form.timestamp(zone), form.excludeFromStats, form.kind,
                     form.note, form.labelIds,
                 )
             } else {
                 viewModel.addManual(
                     value, form.currency.trim().uppercase(), form.direction(null),
-                    form.merchant.trim().takeIf { it.isNotBlank() }, form.accountId, form.person, effectiveCategoryId,
+                    form.merchant.trim().takeIf { it.isNotBlank() }, form.accountId, form.person, categoryId,
                     form.timestamp(zone), form.excludeFromStats, form.kind,
                     form.note, form.labelIds,
+                    categorySource = suggested?.source ?: AssignmentSource.USER,
                 )
             }
             if (write.await().isFailure) {

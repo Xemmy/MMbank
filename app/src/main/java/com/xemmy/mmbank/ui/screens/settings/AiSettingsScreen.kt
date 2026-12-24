@@ -3,6 +3,7 @@ package com.xemmy.mmbank.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import com.xemmy.mmbank.ui.designsystem.MMButtonRow
+import com.xemmy.mmbank.ui.designsystem.LocalDemoMode
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMFilterChip
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
@@ -268,7 +269,14 @@ private fun AiTestAndLog(viewModel: SettingsViewModel, logText: String?, logCoun
         viewModel.aiTestMessageStatus?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
         }
-        if (logText.isNullOrBlank()) {
+        if (LocalDemoMode.current) {
+            // The log holds the user's real messages.
+            Text(
+                stringResource(R.string.demo_hidden_title),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else if (logText.isNullOrBlank()) {
             Text(
                 stringResource(R.string.ai_no_requests),
                 style = MaterialTheme.typography.bodySmall,

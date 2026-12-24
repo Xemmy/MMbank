@@ -16,7 +16,7 @@ import java.time.ZoneId
 /**
  * Sorts the payments that were captured with no category, using the shop list. Pure.
  *
- * It only reads rows that are plainly waiting: real (not Demo), no category, no AI suggestion
+ * It only reads rows that are plainly waiting: no category, no AI suggestion
  * waiting for a yes, a debit that is not a transfer, card payment or balance correction, not part
  * of a Pay Later split (those take the purchase's category) and not in a month the user closed.
  * Rows are grouped by shop, so the user decides once per shop, not once per payment.
@@ -53,8 +53,7 @@ object BacklogSorter {
 
     /** Rows this sorter may look at, before the shop list is asked. */
     fun isWaiting(tx: Transaction): Boolean =
-        !tx.isDemo &&
-            tx.categoryId == null &&
+        tx.categoryId == null &&
             !tx.needsCategoryApproval &&
             tx.direction == TransactionDirection.DEBIT &&
             tx.kind != TransactionKind.TRANSFER &&

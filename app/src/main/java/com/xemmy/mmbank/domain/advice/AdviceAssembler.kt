@@ -203,7 +203,7 @@ object AdviceAssembler {
             incomeSources = IncomeSources.compute(i.transactions, toBaseTx, i.today, i.zone),
             learning = LearningAccuracy.compute(i.transactions, byId, i.today, i.zone),
             monthToClose = MonthlyClose.reminderMonth(i.today, i.closedMonths) { month ->
-                i.transactions.any { !it.isDemo && MonthlyClose.inMonth(it.timestampMillis, month, i.zone) }
+                i.transactions.any { MonthlyClose.inMonth(it.timestampMillis, month, i.zone) }
             },
             weekday = WeekdayPattern.of(i.transactions, toBaseTx, i.today, i.zone),
         )

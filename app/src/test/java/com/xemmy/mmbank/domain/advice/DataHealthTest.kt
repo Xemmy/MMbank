@@ -80,7 +80,7 @@ class DataHealthTest {
     }
 
     @Test
-    fun `to review counts uncategorised and unapproved rows, never moves, adjustments or demo rows`() {
+    fun `to review counts uncategorised and unapproved rows, never moves or adjustments`() {
         val rows = listOf(
             debit("10", 2026, 11),
             debit("10", 2026, 11, categoryId = 1).copy(needsCategoryApproval = true),
@@ -88,7 +88,6 @@ class DataHealthTest {
             debit("10", 2026, 11, kind = TransactionKind.TRANSFER),
             debit("10", 2026, 11, kind = TransactionKind.CARD_PAYMENT),
             debit("10", 2026, 11, kind = TransactionKind.ADJUSTMENT),
-            debit("10", 2026, 11).copy(isDemo = true),
             credit("10", 2026, 11),
         )
         // The uncategorised spend, the unapproved one and the uncategorised income.

@@ -66,9 +66,12 @@ fun BackupSettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     SettingsSubpage(SettingsEntry.BACKUP, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
-        BackupSection(viewModel)
-        HorizontalDivider(Modifier.padding(vertical = 4.dp))
-        RetentionSection(viewModel)
+        // A backup file holds the real data, and restoring one would end Demo mode without asking who it is.
+        HiddenInDemo {
+            BackupSection(viewModel)
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            RetentionSection(viewModel)
+        }
     }
 }
 
@@ -79,7 +82,7 @@ fun BackupSettingsScreen(
 @Composable
 fun DiagnosticsSettingsScreen(onBack: () -> Unit) {
     SettingsSubpage(SettingsEntry.DIAGNOSTICS, onBack = onBack) {
-        DiagnosticsSection()
+        HiddenInDemo { DiagnosticsSection() }
     }
 }
 

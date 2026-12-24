@@ -65,7 +65,7 @@ class PaidFlow(private val container: AppContainer) {
         val bill = bills.firstOrNull { it.id == billId } ?: return@run
         _question.value = PaidQuestion.ForBill(
             bill = bill,
-            candidates = offMain { PaymentFinder.forBill(bill, bills, container.transactionRepository.getAllReal(), System.currentTimeMillis()) },
+            candidates = offMain { PaymentFinder.forBill(bill, bills, container.transactionRepository.getAllShown(), System.currentTimeMillis()) },
             accounts = accounts(),
         )
     }
@@ -75,11 +75,7 @@ class PaidFlow(private val container: AppContainer) {
         val installments = container.payLaterRepository.observeInstallments().first()
         val row = PayLaterSummary.unpaid(plans, installments, LocalDate.now(), ZoneId.systemDefault())
             .firstOrNull { it.installment.id == installmentId } ?: return@run
-        val ledger = if (row.plan.isDemo) {
-            container.transactionRepository.observeTransactions().first()
-        } else {
-            container.transactionRepository.getAllReal()
-        }
+        val ledger = container.transactionRepository.getAllShown()
         _question.value = PaidQuestion.ForInstallment(
             row = row,
             candidates = offMain {

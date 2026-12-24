@@ -45,7 +45,7 @@ internal suspend fun loadDailyWidget(container: AppContainer): WidgetState<Daily
     val daily = DailyBudgetPacing.measure(
         transactions = container.transactionRepository.observeTransactions().first(),
         monthlyBudget = BigDecimal.valueOf(container.monthlySpendBudget.value),
-        fixedExpenses = BigDecimal.valueOf(container.preferences.fixedMonthlyExpenses),
+        fixedExpenses = BigDecimal.valueOf(container.shownPreferences.fixedMonthlyExpenses),
         convert = CategoryBudgetCalculator.converter(base, ratesOf(container, base)),
         today = LocalDate.now(zone),
         zone = zone,

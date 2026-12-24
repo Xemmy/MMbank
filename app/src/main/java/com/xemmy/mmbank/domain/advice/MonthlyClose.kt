@@ -70,7 +70,7 @@ object MonthlyClose {
         YearMonth.from(Instant.ofEpochMilli(millis).atZone(zone)) == month
 
     fun toReview(transactions: List<Transaction>, month: YearMonth, zone: ZoneId): Int =
-        transactions.count { !it.isDemo && inMonth(it.timestampMillis, month, zone) && DataHealth.needsReview(it) }
+        transactions.count { inMonth(it.timestampMillis, month, zone) && DataHealth.needsReview(it) }
 
     /**
      * A bill still due on or before the month's end that was not paid for that due date. Paying a

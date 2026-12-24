@@ -40,13 +40,13 @@ class CoverageViewModel(private val container: AppContainer) : ViewModel() {
         rulesTick,
     ) { rows, categories, _ ->
         val names = categories.associate { it.id to it.name }
-        val prefs = container.preferences
+        val prefs = container.shownPreferences
         val offers = MerchantTypeRules.suggestions(prefs.merchantTypeCorrections, prefs.merchantTypeRules) { it in names }
             .map { TypeRuleRow(it.type, it.categoryId, names.getValue(it.categoryId), it.count) }
         val rules = MerchantTypeRules.parseRules(prefs.merchantTypeRules)
             .filterValues { it in names }
             .map { (type, id) -> TypeRuleRow(type, id, names.getValue(id)) }
-        CoverageUiState(CategoryCoverage.report(rows), prefs.defaultCurrency, loaded = true, offers = offers, rules = rules)
+        CoverageUiState(CategoryCoverage.report(rows), container.preferences.defaultCurrency, loaded = true, offers = offers, rules = rules)
     }
         .flowOn(Dispatchers.Default)
         .catch { e ->
@@ -57,7 +57,7 @@ class CoverageViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Take the offer: from now on this kind of shop is filed under [row]'s category. */
     fun acceptOffer(row: TypeRuleRow) {
-        val prefs = container.preferences
+        val prefs = container.shownPreferences
         prefs.merchantTypeRules = MerchantTypeRules.withRule(prefs.merchantTypeRules, row.type, row.categoryId)
         prefs.merchantTypeCorrections = MerchantTypeRules.clearCorrections(prefs.merchantTypeCorrections, row.type)
         rulesTick.value++
@@ -65,13 +65,13 @@ class CoverageViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Decline: forget the counts so the same offer does not come straight back. */
     fun dismissOffer(row: TypeRuleRow) {
-        val prefs = container.preferences
+        val prefs = container.shownPreferences
         prefs.merchantTypeCorrections = MerchantTypeRules.clearCorrections(prefs.merchantTypeCorrections, row.type)
         rulesTick.value++
     }
 
     fun removeRule(row: TypeRuleRow) {
-        val prefs = container.preferences
+        val prefs = container.shownPreferences
         prefs.merchantTypeRules = MerchantTypeRules.withoutRule(prefs.merchantTypeRules, row.type)
         rulesTick.value++
     }

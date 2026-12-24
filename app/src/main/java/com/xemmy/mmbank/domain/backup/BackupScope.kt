@@ -9,13 +9,6 @@ package com.xemmy.mmbank.domain.backup
  */
 object BackupScope {
 
-    /**
-     * The saved-people list to export. Demo mode swaps the user's people for demo names and
-     * keeps the real list in `demoPersonsBackup`, so a backup made during Demo mode takes that.
-     */
-    fun personsRaw(demoMode: Boolean, personsRaw: String, demoPersonsBackup: String): String =
-        if (demoMode) demoPersonsBackup else personsRaw
-
     /** [items] whose reference ([ref]) is null or one of the [exported] ids. */
     fun <T> referencingExported(items: List<T>, exported: Set<Long>, ref: (T) -> Long?): List<T> =
         items.filter { item -> ref(item)?.let { it in exported } ?: true }

@@ -13,7 +13,11 @@ import com.xemmy.mmbank.domain.model.AssetBalance
 import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.domain.repository.PortfolioRepository
 import java.math.BigDecimal
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 class PortfolioRepositoryImpl(
@@ -23,15 +27,21 @@ class PortfolioRepositoryImpl(
     private val walletDao: WalletBalanceDao,
     /** Per-asset Spot + Funding + Earn fetcher (each endpoint independently safe). */
     private val walletAssets: BinanceWalletAssetsService,
+    /** Whether "Demo mode" is on: the exchange balances are the user's own, so the sample data shows none. */
+    private val demoMode: StateFlow<Boolean>,
     /** Records a partial-endpoint failure without failing the whole sync. */
     private val recordError: (String, Throwable) -> Unit = { _, _ -> },
 ) : PortfolioRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeBalances(): Flow<List<AssetBalance>> =
-        dao.observeAll().map { list -> list.map(AssetBalanceEntity::toDomain) }
+        demoMode.flatMapLatest { demo -> if (demo) flowOf(emptyList()) else dao.observeAll() }
+            .map { list -> list.map(AssetBalanceEntity::toDomain) }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeWallets(): Flow<List<WalletBalance>> =
-        walletDao.observeAll().map { list -> list.map(WalletBalanceEntity::toDomain) }
+        demoMode.flatMapLatest { demo -> if (demo) flowOf(emptyList()) else walletDao.observeAll() }
+            .map { list -> list.map(WalletBalanceEntity::toDomain) }
 
     /**
      * Pulls the full picture, not just Spot: per-asset balances are collected

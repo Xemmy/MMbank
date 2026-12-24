@@ -47,30 +47,32 @@ fun MerchantRenamesSettingsScreen(
 ) {
     val aliases by viewModel.aliases.collectAsStateWithLifecycle()
     SettingsSubpage(SettingsEntry.MERCHANT_RENAMES, onBack = onBack) {
-        Text(
-            stringResource(R.string.renames_about),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (aliases.isEmpty()) {
+        HiddenInDemo {
             Text(
-                stringResource(R.string.renames_empty),
-                style = MaterialTheme.typography.bodyMedium,
+                stringResource(R.string.renames_about),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        aliases.forEach { alias ->
-            MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
-                Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(alias.toName, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            stringResource(R.string.renames_from, alias.fromKey),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = { viewModel.delete(alias) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_rename_of, alias.fromKey))
+            if (aliases.isEmpty()) {
+                Text(
+                    stringResource(R.string.renames_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            aliases.forEach { alias ->
+                MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 14.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(alias.toName, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                stringResource(R.string.renames_from, alias.fromKey),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = { viewModel.delete(alias) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.cd_delete_rename_of, alias.fromKey))
+                        }
                     }
                 }
             }

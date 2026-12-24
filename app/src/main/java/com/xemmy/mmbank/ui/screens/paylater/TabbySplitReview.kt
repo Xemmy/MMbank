@@ -69,7 +69,7 @@ import kotlinx.coroutines.flow.stateIn
  */
 class TabbySplitReviewViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val dismissed = MutableStateFlow(container.preferences.dismissedPayLaterSplitIds)
+    private val dismissed = MutableStateFlow(container.shownPreferences.dismissedPayLaterSplitIds)
 
     val candidates: StateFlow<List<TabbySplitDetector.Candidate>> = combine(
         container.transactionRepository.observeTransactions(),
@@ -125,8 +125,8 @@ class TabbySplitReviewViewModel(private val container: AppContainer) : ViewModel
 
     /** "Not a split": never offer this purchase again. */
     fun dismiss(candidate: TabbySplitDetector.Candidate) {
-        val next = container.preferences.dismissedPayLaterSplitIds + candidate.purchase.id
-        container.preferences.dismissedPayLaterSplitIds = next
+        val next = container.shownPreferences.dismissedPayLaterSplitIds + candidate.purchase.id
+        container.shownPreferences.dismissedPayLaterSplitIds = next
         dismissed.value = next
     }
 }

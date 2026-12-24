@@ -94,13 +94,16 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
     /**
      * What the app learned from the user's corrections, so they can see and
      * undo it: merchant -> kind ("Remember for this merchant") and merchant ->
-     * account (assigning a transaction to an account).
+     * account (assigning a transaction to an account). Nothing is learned in
+     * Demo mode, so there it stays empty instead of naming the user's real shops.
      */
     val learned: StateFlow<LearnedRules> = combine(
         container.ledgerRepository.observeMerchantKinds(),
         container.merchantAccountRepository.observeMappings(),
-        container.accountRepository.observeActiveReal(),
-    ) { kinds, accounts, accountList ->
+        container.accountRepository.observeActive(),
+        container.demoModeEnabled,
+    ) { kinds, accounts, accountList, demo ->
+        if (demo) return@combine LearnedRules()
         val names = accountList.associate { it.id to it.name }
         LearnedRules(
             kinds = kinds.map { it.merchantPattern to it.kind },
@@ -122,7 +125,7 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun toggleEnabled(rule: ParsingRule) {
-        container.userAction("RulesViewModel.toggleEnabled") { container.parsingRuleRepository.save(rule.copy(enabled = !rule.enabled)) }
+        container.userAction("RulesViewModel.toggleEnabled") { container.parsingRuleRepository.saveFromScreen(rule.copy(enabled = !rule.enabled)) }
     }
 
     /** How many already-recorded transactions this candidate's pattern would also match. */
@@ -137,7 +140,7 @@ class RulesViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Turns a suggested candidate into an active rule -- the only path that ever enables AI-generated output. */
     fun approve(rule: ParsingRule) {
-        container.userAction("RulesViewModel.approve") { container.parsingRuleRepository.save(rule.copy(enabled = true)) }
+        container.userAction("RulesViewModel.approve") { container.parsingRuleRepository.saveFromScreen(rule.copy(enabled = true)) }
     }
 
     /** Rejects a suggestion outright, removing it from the candidate queue. */

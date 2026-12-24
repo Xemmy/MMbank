@@ -113,7 +113,7 @@ class ImportMessagesViewModel(savedState: SavedStateHandle, private val containe
             }
             val summary = container.importPastedMessages.importInbox(picked, onProgress)
             if (summary.imported > 0) {
-                container.subscriptionRepository.rescan(container.transactionRepository.getAllReal())
+                container.subscriptionRepository.rescan(container.transactionRepository.getAllReal(), demo = false)
             }
             summary
         }

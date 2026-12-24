@@ -124,7 +124,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
 
     /** "Never" merchants, brand key to the name the bank writes. */
     val neverNames: StateFlow<Map<String, String>> = actions.neverKeys
-        .map { keys -> if (keys.isEmpty()) emptyMap() else SubscriptionLinks.readableNames(keys, container.transactionRepository.getAllReal()) }
+        .map { keys -> if (keys.isEmpty()) emptyMap() else SubscriptionLinks.readableNames(keys, container.transactionRepository.getAllShown()) }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
@@ -138,7 +138,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     }
 
     /**
-     * Re-checks every merchant in the real ledger. A captured payment already re-checks its own merchant;
+     * Re-checks every merchant in the ledger on screen. A captured payment already re-checks its own merchant;
      * this picks up older history. [announce] false: the check on opening the screen, which speaks only
      * when a subscription came or went.
      */
@@ -147,7 +147,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         viewModelScope.launch {
             _scanning.value = true
             val check: suspend () -> Unit = {
-                val counts = container.subscriptionRepository.rescan(container.transactionRepository.getAllReal())
+                val counts = container.rescanShownSubscriptions()
                 if (announce || counts.changedTheList) actions.say(scanMessage(counts, container.say))
             }
             if (announce) {
@@ -167,8 +167,8 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
         container.userAction("SubscriptionsViewModel.openExplain") {
             _verdicts.value = offMain {
                 SubscriptionRadarEngine.explain(
-                    container.transactionRepository.getAllReal(),
-                    never = container.preferences.neverSubscriptionKeys,
+                    container.transactionRepository.getAllShown(),
+                    never = container.shownPreferences.neverSubscriptionKeys,
                     nowMillis = System.currentTimeMillis(),
                     say = container.say,
                 )
@@ -187,7 +187,7 @@ class SubscriptionsViewModel(private val container: AppContainer) : ViewModel() 
     fun openPicker() {
         container.userAction("SubscriptionsViewModel.openPicker") {
             _pickable.value = offMain {
-                val all = container.transactionRepository.getAllReal()
+                val all = container.transactionRepository.getAllShown()
                 SubscriptionLinks.pickable(all, container.subscriptionRepository.links(), limit = Int.MAX_VALUE)
             }
         }
@@ -214,11 +214,11 @@ fun SubscriptionsScreen(
     onOpen: (Long) -> Unit,
     viewModel: SubscriptionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val scanning by viewModel.scanning.collectAsStateWithLifecycle()
-    val neverNames by viewModel.neverNames.collectAsStateWithLifecycle()
-    val pickable by viewModel.pickable.collectAsStateWithLifecycle()
-    val verdicts by viewModel.verdicts.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    val scanning = viewModel.scanning.collectAsStateWithLifecycle().value
+    val neverNames = viewModel.neverNames.collectAsStateWithLifecycle().value
+    val pickable = viewModel.pickable.collectAsStateWithLifecycle().value
+    val verdicts = viewModel.verdicts.collectAsStateWithLifecycle().value
     val actions = viewModel.actions
     val snackbar = rememberUndoSnackbar(actions.events)
     var chooserOpen by remember { mutableStateOf(false) }

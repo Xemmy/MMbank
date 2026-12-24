@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -23,10 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.R
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LocalDemoMode
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMScaffold
 import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
 import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.stringResource
 
 /**
  * Shared subpage chrome: the app's top bar with [entry]'s name (it stays put while the page
@@ -58,6 +64,23 @@ internal fun SettingsSubpage(
         ) {
             content()
         }
+    }
+}
+
+/**
+ * [content] works with the user's own messages, names or backups, which Demo mode can't
+ * replace with made-up ones: while it is on, the page says so instead of showing them.
+ */
+@Composable
+internal fun HiddenInDemo(content: @Composable () -> Unit) {
+    if (LocalDemoMode.current) {
+        EmptyState(
+            title = stringResource(R.string.demo_hidden_title),
+            body = stringResource(R.string.demo_hidden_body),
+            icon = Icons.Filled.VisibilityOff,
+        )
+    } else {
+        content()
     }
 }
 

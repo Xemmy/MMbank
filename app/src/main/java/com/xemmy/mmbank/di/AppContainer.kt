@@ -151,7 +151,28 @@ class AppContainer(context: Context) {
     /** App-lifetime scope for hot flows like the rule cache; never cancelled. */
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    val preferences by lazy { AppPreferences(appContext) }
+    val preferences by lazy {
+        AppPreferences(appContext).also { own ->
+            if (own.demoModeEnabled && demoPreferences.takeOver(own, own.demoPersonsBackup, DemoDataGenerator.DEMO_PEOPLE)) {
+                own.demoPersonsBackup = ""
+            }
+        }
+    }
+
+    /** The people, money profile, budget and choices of the sample data ([shownPreferences]). */
+    private val demoPreferences by lazy {
+        com.xemmy.mmbank.data.prefs.DemoPreferences(
+            appContext.getSharedPreferences(com.xemmy.mmbank.data.prefs.DemoPreferences.FILE, Context.MODE_PRIVATE),
+        )
+    }
+
+    /**
+     * What the user told the app about their money, as the screens show it: a set of its own while Demo mode
+     * is on. Screens and widgets read and write these; what runs by itself on the real ledger (capture,
+     * reminders, the digest, backups) reads [preferences].
+     */
+    val shownPreferences: com.xemmy.mmbank.data.prefs.PersonalPreferences
+        get() = if (demoModeEnabled.value) demoPreferences else preferences
 
     /** Words one sentence in the app language for a view model or an alert, like `rememberSay()` on a screen. */
     val say: Say = Say.of(appContext)
@@ -190,52 +211,52 @@ class AppContainer(context: Context) {
 
     // Integrity hints the user muted: read by both the Accounts badge and the
     // Integrity screen, so it's a container-level flow (see hideBalances).
-    private val _integrityMuted by lazy { MutableStateFlow(preferences.integrityMutedKeys) }
+    private val _integrityMuted by lazy { MutableStateFlow(shownPreferences.integrityMutedKeys) }
     val integrityMuted: StateFlow<Set<String>> by lazy { _integrityMuted.asStateFlow() }
 
     fun setIntegrityMuted(keys: Set<String>) {
-        preferences.integrityMutedKeys = keys
+        shownPreferences.integrityMutedKeys = keys
         _integrityMuted.value = keys
     }
 
     // The money profile and the advice cards the user waved away: read by Home, Insights, the Advice
     // screen and the profile page, so they are container-level flows (see hideBalances).
     private val _adviceProfile by lazy {
-        MutableStateFlow(com.xemmy.mmbank.domain.advice.AdviceProfile.decode(preferences.adviceProfileRaw))
+        MutableStateFlow(com.xemmy.mmbank.domain.advice.AdviceProfile.decode(shownPreferences.adviceProfileRaw))
     }
     val adviceProfile: StateFlow<com.xemmy.mmbank.domain.advice.AdviceProfile> by lazy { _adviceProfile.asStateFlow() }
 
     fun setAdviceProfile(profile: com.xemmy.mmbank.domain.advice.AdviceProfile) {
-        preferences.adviceProfileRaw = profile.encode()
+        shownPreferences.adviceProfileRaw = profile.encode()
         _adviceProfile.value = profile
     }
 
     private val _adviceDismissals by lazy {
-        MutableStateFlow(com.xemmy.mmbank.domain.advice.AdviceDismissals.decode(preferences.adviceDismissalsRaw))
+        MutableStateFlow(com.xemmy.mmbank.domain.advice.AdviceDismissals.decode(shownPreferences.adviceDismissalsRaw))
     }
     val adviceDismissals: StateFlow<Map<String, Long>> by lazy { _adviceDismissals.asStateFlow() }
 
     fun setAdviceDismissals(map: Map<String, Long>) {
-        preferences.adviceDismissalsRaw = com.xemmy.mmbank.domain.advice.AdviceDismissals.encode(map)
+        shownPreferences.adviceDismissalsRaw = com.xemmy.mmbank.domain.advice.AdviceDismissals.encode(map)
         _adviceDismissals.value = map
     }
 
     /** The manual payday (1-31, 0 = auto-detect); a flow because Home's safe-to-spend and the advice both read it. */
-    private val _paydayOfMonth by lazy { MutableStateFlow(preferences.paycheckDayOfMonth) }
+    private val _paydayOfMonth by lazy { MutableStateFlow(shownPreferences.paycheckDayOfMonth) }
     val paydayOfMonth: StateFlow<Int> by lazy { _paydayOfMonth.asStateFlow() }
 
     fun setPaydayOfMonth(day: Int) {
-        preferences.paycheckDayOfMonth = day
-        _paydayOfMonth.value = preferences.paycheckDayOfMonth
+        shownPreferences.paycheckDayOfMonth = day
+        _paydayOfMonth.value = shownPreferences.paycheckDayOfMonth
     }
 
     /** The whole-month budget (0 = none): set on Budgets and in Preferences, read by Budgets, Activity and Analytics. */
-    private val _monthlySpendBudget by lazy { MutableStateFlow(preferences.monthlySpendBudget) }
+    private val _monthlySpendBudget by lazy { MutableStateFlow(shownPreferences.monthlySpendBudget) }
     val monthlySpendBudget: StateFlow<Double> by lazy { _monthlySpendBudget.asStateFlow() }
 
     fun setMonthlySpendBudget(amount: Double) {
-        preferences.monthlySpendBudget = amount.coerceAtLeast(0.0)
-        _monthlySpendBudget.value = preferences.monthlySpendBudget
+        shownPreferences.monthlySpendBudget = amount.coerceAtLeast(0.0)
+        _monthlySpendBudget.value = shownPreferences.monthlySpendBudget
     }
 
     /**
@@ -260,11 +281,18 @@ class AppContainer(context: Context) {
         _defaultCurrency.value = preferences.defaultCurrency
     }
 
-    /** After a restore wrote the preferences directly, bring the live flows back in line with them. */
+    /**
+     * After a restore wrote the preferences directly, or Demo mode changed which ones are shown, bring the
+     * live flows back in line with them.
+     */
     fun reloadAdviceSettings() {
-        _adviceProfile.value = com.xemmy.mmbank.domain.advice.AdviceProfile.decode(preferences.adviceProfileRaw)
-        _paydayOfMonth.value = preferences.paycheckDayOfMonth
-        _monthlySpendBudget.value = preferences.monthlySpendBudget
+        val shown = shownPreferences
+        _adviceProfile.value = com.xemmy.mmbank.domain.advice.AdviceProfile.decode(shown.adviceProfileRaw)
+        _adviceDismissals.value = com.xemmy.mmbank.domain.advice.AdviceDismissals.decode(shown.adviceDismissalsRaw)
+        _paydayOfMonth.value = shown.paycheckDayOfMonth
+        _monthlySpendBudget.value = shown.monthlySpendBudget
+        _closedMonths.value = shown.closedMonths
+        _integrityMuted.value = shown.integrityMutedKeys
         _defaultCurrency.value = preferences.defaultCurrency
     }
 
@@ -318,18 +346,16 @@ class AppContainer(context: Context) {
 
     /**
      * Turns Demo mode ON: replaces any stale demo rows with a fresh random batch
-     * (accounts + transactions, all tagged isDemo=1), then flips the flag so the
-     * UI shows only that batch. Real rows are never read or written. Call only
-     * after the biometric prompt has succeeded (the Settings UI enforces that).
+     * (accounts, transactions, subscriptions, bills, goals, a split group, all
+     * tagged isDemo=1), then flips the flag so the UI shows only that batch and
+     * the demo's own [shownPreferences]. Real rows are never read or written.
+     * Call only after the biometric prompt has succeeded (the Settings UI
+     * enforces that).
      */
     suspend fun enableDemoMode() {
         database.withTransaction {
             // Fresh batch each time: clear any leftover demo rows first.
-            database.payLaterDao().deleteDemo()
-            database.transactionDao().deleteDemo()
-            database.accountChangeDao().deleteDemo()
-            database.accountDao().deleteDemo()
-            database.parsingRuleDao().deleteDemo()
+            deleteDemoRows()
 
             val batch = DemoDataGenerator.generate(currency = preferences.defaultCurrency)
             val idByKey = batch.accounts.associate { seed ->
@@ -340,48 +366,72 @@ class AppContainer(context: Context) {
             val categoryIdByEnum = CategoryMigrationMapping.ENUM_TO_CATEGORY_NAME.mapNotNull { (enumValue, name) ->
                 database.categoryDao().getByName(name)?.id?.let { enumValue to it }
             }.toMap()
-            database.transactionDao().insertAll(batch.transactions(idByKey, categoryIdByEnum))
+            val rows = batch.transactions(idByKey, categoryIdByEnum)
+            val ids = rows.map { database.transactionDao().insert(it) }
+            batch.moves.forEach { (a, b) ->
+                database.transactionDao().linkAsTransfer(ids[a], ids[b], rows[a].kind, rows[a].spendingCategory)
+                database.transactionDao().linkAsTransfer(ids[b], ids[a], rows[b].kind, rows[b].spendingCategory)
+            }
             database.parsingRuleDao().insertAll(batch.rules)
+            batch.bills.forEach { database.billDao().insert(it) }
+            batch.goals.forEach { database.savingsGoalDao().insert(it) }
+            insertDemoGroup(batch.group)
         }
-        // Stash the real saved-people list and show demo people instead. Real
-        // rules/accounts/transactions are only hidden (isDemo filter); people
-        // live in a single pref string, so we swap it and keep the original safe.
-        preferences.demoPersonsBackup = preferences.personsRaw
-        preferences.persons = DemoDataGenerator.DEMO_PEOPLE
+        demoPreferences.reset(DemoDataGenerator.DEMO_PEOPLE)
+        demoPreferences.monthlySpendBudget = DemoDataGenerator.DEMO_MONTHLY_BUDGET
+        // The sample subscriptions are found in the sample payments, like the user's own in theirs.
+        subscriptionRepository.rescan(database.transactionDao().getAllOf(demo = true).map { it.toDomain() }, demo = true)
         preferences.demoModeEnabled = true
         _demoModeEnabled.value = true
+        reloadAdviceSettings()
     }
 
-    /**
-     * Turns Demo mode OFF: reveals the real data first (flip the flag), then
-     * deletes the disposable demo rows — transactions before accounts, so the
-     * accounts' ON DELETE SET_NULL never has to touch a row we're about to drop.
-     */
-    suspend fun disableDemoMode() {
-        preferences.demoModeEnabled = false
-        _demoModeEnabled.value = false
-        // Restore the real saved-people list.
-        preferences.personsRaw = preferences.demoPersonsBackup
-        preferences.demoPersonsBackup = ""
-        database.withTransaction {
-            database.payLaterDao().deleteDemo()
-            database.transactionDao().deleteDemo()
-            database.accountChangeDao().deleteDemo()
-            database.accountDao().deleteDemo()
-            database.parsingRuleDao().deleteDemo()
+    private suspend fun insertDemoGroup(group: DemoDataGenerator.SeedGroup) {
+        val friendIds = group.friends.map { database.friendDao().insert(it) }
+        val groupId = database.splitGroupDao().insert(group.entity)
+        database.splitGroupDao().insertMembers(friendIds.map { com.xemmy.mmbank.data.local.entity.SplitGroupMemberEntity(groupId, it) })
+        group.expenses.forEach { expense ->
+            val id = database.groupExpenseDao().insert(expense.toEntity(groupId, friendIds, preferences.defaultCurrency))
+            database.groupExpenseDao().insertSplits(expense.shares(id, friendIds, preferences.defaultCurrency))
         }
     }
 
+    /** Transactions before accounts, so the accounts' ON DELETE SET_NULL never touches a row about to go. */
+    private suspend fun deleteDemoRows() {
+        database.payLaterDao().deleteDemo()
+        database.transactionDao().deleteDemo()
+        database.accountChangeDao().deleteDemo()
+        database.accountDao().deleteDemo()
+        database.parsingRuleDao().deleteDemo()
+        // Links to subscriptions have no foreign key, so they go first.
+        database.subscriptionDao().deleteDemoLinks()
+        database.subscriptionDao().deleteDemoRows()
+        database.billDao().deleteDemo()
+        database.savingsGoalDao().deleteDemo()
+        // A group takes its members, expenses and shares with it.
+        database.splitGroupDao().deleteDemo()
+        database.friendDao().deleteDemo()
+    }
+
     /**
-     * Forces Demo mode off without touching the DB — used after a backup import,
-     * which clears every table (demo rows included) and restores real data +
-     * the real people list, so the flag/backup must not be left pointing at a
-     * now-gone demo state. (The import already set the real personsRaw.)
+     * Turns Demo mode OFF: reveals the real data and settings first (flip the flag),
+     * then deletes the disposable demo rows and the demo's own settings.
+     */
+    suspend fun disableDemoMode() {
+        forceDemoModeOff()
+        database.withTransaction { deleteDemoRows() }
+    }
+
+    /**
+     * Demo mode off without touching the DB — used after a backup import, which
+     * clears every table (demo rows included) and restores the real data, so the
+     * flag must not be left pointing at a now-gone demo state.
      */
     fun forceDemoModeOff() {
         preferences.demoModeEnabled = false
         _demoModeEnabled.value = false
-        preferences.demoPersonsBackup = ""
+        reloadAdviceSettings()
+        demoPreferences.clear()
     }
 
     /**
@@ -712,6 +762,16 @@ class AppContainer(context: Context) {
         CategoryRepositoryImpl(database, isDemoMode = { demoModeEnabled.value })
     }
 
+    /** The category of a payment typed in by hand. The made-up shops of Demo mode know nothing of what the user taught. */
+    val typedCategory: com.xemmy.mmbank.domain.categorize.TypedCategory by lazy {
+        com.xemmy.mmbank.domain.categorize.TypedCategory(
+            taught = { if (demoModeEnabled.value) null else categoryRepository.findCategoryForMerchant(it) },
+            typeRules = { com.xemmy.mmbank.domain.categorize.MerchantTypeRules.parseRules(preferences.merchantTypeRules) },
+            idByName = { categoryRepository.findCategoryIdByName(it) },
+            nameById = { categoryRepository.getById(it)?.name },
+        )
+    }
+
     /**
      * Learned merchant -> account rules, written when the user assigns a
      * transaction by hand and read back at capture time. Lazy over [database]
@@ -743,13 +803,15 @@ class AppContainer(context: Context) {
             database = database,
             transactionDao = database.transactionDao(),
             dao = database.merchantAliasDao(),
-            afterRename = { subscriptionRepository.rescan(transactionRepository.getAllReal()) },
+            demoMode = demoModeEnabled,
+            afterRename = { demo -> subscriptionRepository.rescan(ledgerSide(demo).transactions(), demo) },
         )
     }
     val subscriptionRepository: SubscriptionRepository by lazy {
         SubscriptionRepositoryImpl(
             database.subscriptionDao(),
-            neverKeys = { preferences.neverSubscriptionKeys },
+            demoModeEnabled,
+            neverKeys = { demo -> (if (demo) demoPreferences else preferences).neverSubscriptionKeys },
             fxTolerances = {
                 database.accountDao().getWithFxTolerance().associate {
                     it.id to com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine.fxToleranceFraction(it.fxTolerancePercent)
@@ -758,7 +820,7 @@ class AppContainer(context: Context) {
         )
     }
     val savingsGoalRepository: SavingsGoalRepository by lazy {
-        SavingsGoalRepositoryImpl(database.savingsGoalDao())
+        SavingsGoalRepositoryImpl(database.savingsGoalDao(), demoModeEnabled)
     }
     val payLaterRepository: com.xemmy.mmbank.domain.repository.PayLaterRepository by lazy {
         com.xemmy.mmbank.data.repository.PayLaterRepositoryImpl(
@@ -769,17 +831,17 @@ class AppContainer(context: Context) {
             accountDao = database.accountDao(),
             transactions = transactionRepository,
             onBalanceKept = ::noteBalanceKept,
-            defaultPersonProvider = { preferences.defaultPerson },
+            defaultPersonProvider = { shownPreferences.defaultPerson },
         )
     }
     val billRepository: BillRepository by lazy {
-        BillRepositoryImpl(database.billDao())
+        BillRepositoryImpl(database.billDao(), demoModeEnabled)
     }
     val friendRepository: FriendRepository by lazy {
-        FriendRepositoryImpl(database.friendDao())
+        FriendRepositoryImpl(database.friendDao(), demoModeEnabled)
     }
     val splitGroupRepository: SplitGroupRepository by lazy {
-        SplitGroupRepositoryImpl(database.splitGroupDao(), database.groupExpenseDao())
+        SplitGroupRepositoryImpl(database.splitGroupDao(), database.groupExpenseDao(), demoModeEnabled)
     }
     /** Logic-only Spot/Funding/Earn per-asset fetcher (zero balances filtered). */
     val binanceWalletAssets: BinanceWalletAssetsService by lazy {
@@ -792,6 +854,7 @@ class AppContainer(context: Context) {
             dao = database.assetBalanceDao(),
             walletDao = database.walletBalanceDao(),
             walletAssets = binanceWalletAssets,
+            demoMode = demoModeEnabled,
             recordError = { tag, t -> Diagnostics.recordError(appContext, tag, t) },
         )
     }
@@ -828,6 +891,32 @@ class AppContainer(context: Context) {
         rates = ratesRepository.observeRates().first(),
         accountCurrencies = database.accountDao().getAll().filter { !it.isDemo }.associate { it.id to it.currencyCode },
     )
+
+    /**
+     * Everything one report reads, from one side only: the user's own rows and settings, or the samples Demo
+     * mode shows. A page asks for the side that is [shown]; a reminder or the digest always for the real one.
+     */
+    private inner class LedgerSide(val demo: Boolean) {
+        val personal get() = if (demo) demoPreferences else preferences
+        suspend fun transactions() = if (demo) transactionRepository.getAllShown() else transactionRepository.getAllReal()
+        suspend fun accounts() = (if (demo) accountRepository.observeActive() else accountRepository.observeActiveReal()).first()
+        suspend fun bills() = (if (demo) billRepository.observeAll() else billRepository.observeAllReal()).first()
+        suspend fun subscriptions() =
+            (if (demo) subscriptionRepository.observeActive() else subscriptionRepository.observeActiveReal()).first()
+        suspend fun goals() = (if (demo) savingsGoalRepository.observeActive() else savingsGoalRepository.observeActiveReal()).first()
+        suspend fun plans() = (if (demo) payLaterRepository.observePlans() else payLaterRepository.observePlansReal()).first()
+        suspend fun installments() =
+            (if (demo) payLaterRepository.observeInstallments() else payLaterRepository.observeInstallmentsReal()).first()
+        suspend fun fx() = if (demo) ledgerFxFlow.first() else realLedgerFx()
+    }
+
+    /** Finds the subscriptions in the ledger on screen again: the user's own, or the samples of Demo mode. */
+    suspend fun rescanShownSubscriptions(): com.xemmy.mmbank.domain.repository.RescanCounts =
+        with(shownSide()) { subscriptionRepository.rescan(transactions(), demo) }
+
+    private fun ledgerSide(demo: Boolean) = LedgerSide(demo)
+    private fun shownSide() = LedgerSide(demoModeEnabled.value)
+    private fun realSide() = LedgerSide(demo = false)
 
     private val compiledRuleCache by lazy {
         CompiledRuleCache(parsingRuleRepository, applicationScope)
@@ -1010,9 +1099,10 @@ class AppContainer(context: Context) {
             .match(transaction.merchant, transaction.rawMessage)
             ?.takeIf { it.confidence != com.xemmy.mmbank.domain.categorize.DirectoryConfidence.LOW }
             ?.type ?: return
+        val personal = if (transaction.isDemo) demoPreferences else preferences
         runCatching {
-            preferences.merchantTypeCorrections = com.xemmy.mmbank.domain.categorize.MerchantTypeRules
-                .recordCorrection(preferences.merchantTypeCorrections, type, newCategoryId)
+            personal.merchantTypeCorrections = com.xemmy.mmbank.domain.categorize.MerchantTypeRules
+                .recordCorrection(personal.merchantTypeCorrections, type, newCategoryId)
         }
     }
 
@@ -1032,7 +1122,7 @@ class AppContainer(context: Context) {
         AiSelfHealingRuleGenerator.generate(rawMessage, result)?.let { candidate ->
             applicationScope.launch {
                 runCatching {
-                    val existing = parsingRuleRepository.observeAll().first()
+                    val existing = parsingRuleRepository.observeAllReal().first()
                     if (existing.none { it.pattern == candidate.pattern }) {
                         parsingRuleRepository.save(candidate)
                     }
@@ -1368,13 +1458,12 @@ class AppContainer(context: Context) {
         subscriptionRescanRequests.trySend(Unit)
     }
 
-    /** A captured du / e& / DEWA... payment marks its tracked bill paid (see BillAutoMatch). */
     /** Marks the bill this payment pays, by its company or by the payee the user once picked. */
     private fun matchBill(transaction: Transaction) {
         if (transaction.isDemo || transaction.merchant.isNullOrBlank()) return
         applicationScope.launch {
             runCatching {
-                val bills = billRepository.observeAll().first()
+                val bills = billRepository.observeAllReal().first()
                 com.xemmy.mmbank.domain.intelligence.BillAutoMatch.match(bills, transaction)?.let { billRepository.save(it) }
             }.onFailure { recordError("AppContainer.matchBill", it) }
         }
@@ -1384,7 +1473,7 @@ class AppContainer(context: Context) {
     private fun reassignProviderBill(transaction: Transaction) {
         applicationScope.launch {
             runCatching {
-                val bills = billRepository.observeAll().first()
+                val bills = billRepository.observeAllReal().first()
                 com.xemmy.mmbank.domain.intelligence.BillAutoMatch.reassign(bills, transaction).forEach { billRepository.save(it) }
             }.onFailure { recordError("AppContainer.reassignProviderBill", it) }
         }
@@ -1418,7 +1507,7 @@ class AppContainer(context: Context) {
                 for (request in requests) {
                     kotlinx.coroutines.delay(RESCAN_SETTLE_MILLIS)
                     runCatching {
-                        subscriptionRepository.rescan(transactionRepository.getAllReal())
+                        subscriptionRepository.rescan(transactionRepository.getAllReal(), demo = false)
                     }.onFailure { recordError("AppContainer.refreshSubscriptionForMerchant", it) }
                 }
             }
@@ -1510,7 +1599,7 @@ class AppContainer(context: Context) {
         )
         val landed = pattern?.lastFullPayMillis?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
         val payday = reminder.due(today, preferences.paycheckDayOfMonth.takeIf { it in 1..31 }, landed, lastSent) ?: return null
-        val amount = runCatching { reminder.suggestedAmount(buildAdviceSnapshot(adviceProfile.value)) }
+        val amount = runCatching { reminder.suggestedAmount(adviceSnapshot(realSide())) }
             .onFailure { recordError("AppContainer.paydayReminderDue", it) }
             .getOrNull()
         return com.xemmy.mmbank.domain.advice.PaydayReminder.Due(payday, amount)
@@ -1535,10 +1624,9 @@ class AppContainer(context: Context) {
      */
     private suspend fun digestTopAdvice(): String? = runCatching {
         val base = preferences.defaultCurrency
-        val snapshot = buildAdviceSnapshot(adviceProfile.value)
         val advice = com.xemmy.mmbank.domain.advice.AdviceEngine.forDigest(
-            snapshot,
-            adviceDismissals.value,
+            adviceSnapshot(realSide()),
+            com.xemmy.mmbank.domain.advice.AdviceDismissals.decode(preferences.adviceDismissalsRaw),
             System.currentTimeMillis(),
         ) ?: return@runCatching null
         appContext.adviceWording { it.asMoney(base) }.render(advice).title
@@ -1561,7 +1649,7 @@ class AppContainer(context: Context) {
         val digest = WhatChangedDigest.build(
             transactions = transactions,
             categories = categoryRepository.observeAll().first(),
-            subscriptions = subscriptionRepository.observeActive().first(),
+            subscriptions = subscriptionRepository.observeActiveReal().first(),
             upcoming = realUpcomingPayments(transactions),
             toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
             baseCurrency = base,
@@ -1655,8 +1743,8 @@ class AppContainer(context: Context) {
         val zone = ZoneId.systemDefault()
         val fx = realLedgerFx()
         return com.xemmy.mmbank.domain.intelligence.UpcomingPayments.build(
-            bills = billRepository.observeAll().first(),
-            subscriptions = subscriptionRepository.observeActive().first(),
+            bills = billRepository.observeAllReal().first(),
+            subscriptions = subscriptionRepository.observeActiveReal().first(),
             cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, rows, fxLedgerEntries(rows, fx), today, fx, zone),
             today = today,
             zone = zone,
@@ -1691,8 +1779,8 @@ class AppContainer(context: Context) {
                 .onFailure { recordError("AppContainer.refreshNames", it) }
             kotlinx.coroutines.flow.combine(
                 transactionRepository.observeChanges(),
-                billRepository.observeAll(),
-                subscriptionRepository.observeActive(),
+                billRepository.observeAllReal(),
+                subscriptionRepository.observeActiveReal(),
                 accountRepository.observeActiveReal(),
                 payLaterRepository.observeInstallmentsReal(),
             ) { _, _, _, _, _ -> }
@@ -1736,19 +1824,26 @@ class AppContainer(context: Context) {
         )
 
     /**
-     * Gathers everything the advice rules read and joins it ([com.xemmy.mmbank.domain.advice.AdviceAssembler]).
-     * Real accounts and rows only; balances come from the same ledger every screen uses.
+     * Gathers everything the advice rules read and joins it ([com.xemmy.mmbank.domain.advice.AdviceAssembler])
+     * for the pages: over the samples while Demo mode is on. Balances come from the same ledger every screen
+     * uses. [profile] lets the profile page show what a change would do before it is saved.
      */
     suspend fun buildAdviceSnapshot(
         profile: com.xemmy.mmbank.domain.advice.AdviceProfile,
+    ): com.xemmy.mmbank.domain.advice.AdviceSnapshot = adviceSnapshot(shownSide(), profile)
+
+    private suspend fun adviceSnapshot(
+        side: LedgerSide,
+        profile: com.xemmy.mmbank.domain.advice.AdviceProfile =
+            com.xemmy.mmbank.domain.advice.AdviceProfile.decode(side.personal.adviceProfileRaw),
     ): com.xemmy.mmbank.domain.advice.AdviceSnapshot {
         val now = System.currentTimeMillis()
         val today = LocalDate.now()
         val zone = ZoneId.systemDefault()
         val base = preferences.defaultCurrency
-        val transactions = transactionRepository.getAllReal()
-        val accounts = accountRepository.observeActiveReal().first()
-        val fx = realLedgerFx()
+        val transactions = side.transactions()
+        val accounts = side.accounts()
+        val fx = side.fx()
         val entries = fxLedgerEntries(transactions, fx)
         val net = com.xemmy.mmbank.domain.account.AccountBalanceCalculator.netByAccount(entries)
         val ratesFromBase = ratesRepository.observeRates().first()
@@ -1766,36 +1861,33 @@ class AppContainer(context: Context) {
                     )
                 },
                 cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, transactions, entries, today, fx),
-                bills = billRepository.observeAll().first(),
-                subscriptions = subscriptionRepository.observeActive().first(),
-                payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
-                    payLaterRepository.observePlansReal().first(),
-                    payLaterRepository.observeInstallmentsReal().first(),
-                    today,
-                    zone,
-                ),
-                goals = savingsGoalRepository.observeActive().first(),
+                bills = side.bills(),
+                subscriptions = side.subscriptions(),
+                payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(side.plans(), side.installments(), today, zone),
+                goals = side.goals(),
                 baseCurrency = base,
                 toBase = { amount, currency -> CurrencyMath.toBase(amount, currency, base, ratesFromBase) },
                 profile = profile,
-                manualPaydayOfMonth = preferences.paycheckDayOfMonth.takeIf { it in 1..31 },
-                captureHealthy = captureHealthNow(transactions, now).state == CaptureHealthEvaluator.State.HEALTHY,
+                manualPaydayOfMonth = side.personal.paycheckDayOfMonth.takeIf { it in 1..31 },
+                // The samples were not captured, so nothing can be missing from them.
+                captureHealthy = side.demo || captureHealthNow(transactions, now).state == CaptureHealthEvaluator.State.HEALTHY,
                 daysSinceBackup = if (lastBackup > 0L) (now - lastBackup) / (24L * 60 * 60 * 1000) else null,
                 today = today,
                 zone = zone,
-                closedMonths = preferences.closedMonths,
+                closedMonths = side.personal.closedMonths,
             ),
         )
     }
 
     /**
-     * Everything the Data-health page shows (Money coach H4), real rows only: the advice's own
+     * Everything the Data-health page shows (Money coach H4), over the rows on screen: the advice's own
      * confidence and learning plus the checks that live on other screens. One source, so the page,
      * the counts on Activity, Bills and the Integrity check never disagree on what is counted.
      */
     suspend fun buildDataHealth(): com.xemmy.mmbank.domain.advice.DataHealth.Report {
-        val snapshot = buildAdviceSnapshot(adviceProfile.value)
-        val transactions = transactionRepository.getAllReal()
+        val side = shownSide()
+        val snapshot = adviceSnapshot(side)
+        val transactions = side.transactions()
         val fixes = snapshot.confidence.fixes
         val lastBackup = preferences.lastBackupAt
         val now = System.currentTimeMillis()
@@ -1804,32 +1896,34 @@ class AppContainer(context: Context) {
             rowsNeedingAccount = transactions.count { it.needsAccount },
             toReview = com.xemmy.mmbank.domain.advice.DataHealth.toReviewCount(transactions),
             captureDuplicates = com.xemmy.mmbank.domain.ledger.CaptureDuplicateFinder
-                .find(transactions, preferences.dismissedCaptureDuplicateKeys).size,
+                .find(transactions, side.personal.dismissedCaptureDuplicateKeys).size,
             billDuplicates = com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.pairs(transactions).size,
-            integrityIssues = integrityReportReal(transactions, now).actionableCount,
+            integrityIssues = integrityReport(side, transactions, now).actionableCount,
             unconvertedRows = fixes.firstOrNull { it.kind == com.xemmy.mmbank.domain.advice.FixKind.UNCONVERTED }?.count ?: 0,
             daysSinceBackup = if (lastBackup > 0L) (now - lastBackup) / (24L * 60 * 60 * 1000) else null,
         )
         return com.xemmy.mmbank.domain.advice.DataHealth.build(inputs, snapshot.confidence.level, snapshot.learning)
     }
 
-    /** The Integrity check's report over real accounts and rows, with the user's mutes and retention cutoff. */
-    private suspend fun integrityReportReal(
+    /** The Integrity check's report over [side]'s accounts and rows, with the user's mutes and retention cutoff. */
+    private suspend fun integrityReport(
+        side: LedgerSide,
         transactions: List<com.xemmy.mmbank.domain.model.Transaction>,
         now: Long,
     ): com.xemmy.mmbank.domain.ledger.IntegrityChecker.Report {
         val months = preferences.transactionRetentionMonths
         val cutoff = if (months > 0) com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner.cutoffMillis(now, months) else null
         return com.xemmy.mmbank.domain.ledger.IntegrityChecker.check(
-            accountRepository.observeActiveReal().first(), transactions, now, cutoff, integrityMuted.value,
+            side.accounts(), transactions, now, cutoff, side.personal.integrityMutedKeys,
         )
     }
 
     /** What is left to do before [month] can be closed ([com.xemmy.mmbank.domain.advice.MonthlyClose]). */
     suspend fun buildMonthlyCloseInputs(month: java.time.YearMonth, reportSeen: Boolean): com.xemmy.mmbank.domain.advice.MonthlyClose.Inputs {
         val zone = ZoneId.systemDefault()
-        val transactions = transactionRepository.getAllReal()
-        val report = integrityReportReal(transactions, System.currentTimeMillis())
+        val side = shownSide()
+        val transactions = side.transactions()
+        val report = integrityReport(side, transactions, System.currentTimeMillis())
         val close = com.xemmy.mmbank.domain.advice.MonthlyClose
         return com.xemmy.mmbank.domain.advice.MonthlyClose.Inputs(
             toReview = close.toReview(transactions, month, zone),
@@ -1837,18 +1931,18 @@ class AppContainer(context: Context) {
                 .filter { it.severity != com.xemmy.mmbank.domain.ledger.IntegrityChecker.Severity.INFO }
                 .mapNotNull { it.accountId }
                 .distinct().size,
-            billsOpen = close.billsOpen(billRepository.observeAll().first(), month, zone),
-            subscriptionsOpen = close.subscriptionsOpen(subscriptionRepository.observeActive().first(), month, zone),
+            billsOpen = close.billsOpen(side.bills(), month, zone),
+            subscriptionsOpen = close.subscriptionsOpen(side.subscriptions(), month, zone),
             reportSeen = reportSeen,
         )
     }
 
-    private val _closedMonths by lazy { MutableStateFlow(preferences.closedMonths) }
+    private val _closedMonths by lazy { MutableStateFlow(shownPreferences.closedMonths) }
     val closedMonths: StateFlow<Set<String>> by lazy { _closedMonths.asStateFlow() }
 
     fun closeMonth(month: java.time.YearMonth) {
-        val keys = preferences.closedMonths + com.xemmy.mmbank.domain.advice.MonthlyClose.key(month)
-        preferences.closedMonths = keys
+        val keys = shownPreferences.closedMonths + com.xemmy.mmbank.domain.advice.MonthlyClose.key(month)
+        shownPreferences.closedMonths = keys
         _closedMonths.value = keys
     }
 

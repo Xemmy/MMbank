@@ -39,6 +39,15 @@ class TransactionEditorFormTest {
     }
 
     @Test
+    fun `a new entry belongs to the person new transactions belong to, an edit keeps its own`() {
+        assertEquals("Sara", TransactionEditorForm.initial(null, "AED", zone, now, defaultPerson = "Sara").person)
+        assertNull(blank().person)
+        assertNull(TransactionEditorForm.initial(existing(), "AED", zone, now, defaultPerson = "Sara").person)
+        val omars = existing().copy(person = "Omar")
+        assertEquals("Omar", TransactionEditorForm.initial(omars, "AED", zone, now, defaultPerson = "Sara").person)
+    }
+
+    @Test
     fun `amount and currency decide validity for an ordinary entry`() {
         val f = blank().copy(amount = "12.50")
         assertTrue(f.valid(accounts, false, zone))

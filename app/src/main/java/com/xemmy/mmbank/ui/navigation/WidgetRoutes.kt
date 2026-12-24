@@ -25,11 +25,20 @@ object WidgetRoutes {
 /**
  * A screen something outside the app asked for: a tapped alert or widget. Compared by identity,
  * so a second tap on the same one counts as a new request.
+ *
+ * [aboutOwnData]: an alert is always about the user's own payments, also while the app shows the
+ * Demo mode data, where its screen would be empty or about something else ([opensIn]). A widget
+ * shows the same side as the app.
  */
-class OpenRequest(val route: String) {
+class OpenRequest(val route: String, val aboutOwnData: Boolean = false) {
+
+    /** False when the screen can't show what was tapped, because the app shows the Demo mode data. */
+    fun opensIn(demo: Boolean): Boolean = !(demo && aboutOwnData)
+
     companion object {
         /** From the extras of the intent that opened the app; null opens it where it is. */
         fun from(alertKind: String?, alertId: Long?, widgetTap: String?): OpenRequest? =
-            (WidgetRoutes.routeFor(widgetTap) ?: AlertRoutes.routeFor(alertKind, alertId))?.let(::OpenRequest)
+            WidgetRoutes.routeFor(widgetTap)?.let { OpenRequest(it) }
+                ?: AlertRoutes.routeFor(alertKind, alertId)?.let { OpenRequest(it, aboutOwnData = true) }
     }
 }

@@ -49,7 +49,7 @@ class AdviceViewModel(private val container: AppContainer) : ViewModel() {
     private val dueSources = combine(
         container.billRepository.observeAll(),
         container.subscriptionRepository.observeActive(),
-        container.payLaterRepository.observeInstallmentsReal(),
+        container.payLaterRepository.observeInstallments(),
     ) { bills, subscriptions, installments -> bills.size + subscriptions.size + installments.size }
 
     // Closed months are part of the snapshot (the "Close November" card), so closing one refreshes the coach.

@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.flowOn
 internal fun backlogPlanFlow(container: AppContainer): Flow<BacklogSorter.Plan> = combine(
     container.transactionRepository.observeUncategorized(),
     container.categoryRepository.observeAll(),
-    container.payLaterRepository.observePlansReal(),
-    container.payLaterRepository.observeInstallmentsReal(),
+    container.payLaterRepository.observePlans(),
+    container.payLaterRepository.observeInstallments(),
     container.closedMonths,
 ) { transactions, categories, plans, installments, closed ->
     val splitIds = plans.flatMap { plan ->

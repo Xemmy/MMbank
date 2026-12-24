@@ -11,7 +11,7 @@ import java.math.BigDecimal
  * "How well is sorting working": which step put each payment in its category, and which shops
  * nobody recognised. Pure.
  *
- * It reads real (not Demo) spending: debits that are not transfers, card payments or balance
+ * It reads spending: debits that are not transfers, card payments or balance
  * corrections. Rows are counted by who decided their category, not by what the category is.
  */
 object CategoryCoverage {
@@ -67,8 +67,7 @@ object CategoryCoverage {
 
     /** Rows this report looks at. */
     fun isSpending(tx: Transaction): Boolean =
-        !tx.isDemo &&
-            tx.direction == TransactionDirection.DEBIT &&
+        tx.direction == TransactionDirection.DEBIT &&
             tx.kind != TransactionKind.TRANSFER &&
             tx.kind != TransactionKind.CARD_PAYMENT &&
             tx.kind != TransactionKind.ADJUSTMENT

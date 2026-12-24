@@ -1,7 +1,9 @@
 package com.xemmy.mmbank.domain.usecase
 
+import com.xemmy.mmbank.domain.categorize.TypedCategory
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.domain.model.AssignmentSource
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
@@ -99,8 +101,45 @@ class QuickAddTest {
     }
 
     @Test
-    fun `a known merchant gets a spending category guess`() {
-        assertEquals(SpendingCategory.DINING, ok("5", "Starbucks").spendingCategory)
-        assertEquals(SpendingCategory.UNCATEGORIZED, ok("5", "").spendingCategory)
+    fun `it takes the category found for the shop, as a guess that can still be corrected`() {
+        val coffee = TypedCategory.Found(7L, "Coffee", AssignmentSource.LEARNED, SpendingCategory.UNCATEGORIZED)
+        val tx = (QuickAdd.build("5", "Starbucks", "AED", emptyList(), 1L, category = coffee) as Result.Ok).transaction
+        assertEquals(7L, tx.categoryId)
+        assertEquals(AssignmentSource.LEARNED, tx.categorySource)
+        val plain = ok("5", "Zxqv")
+        assertNull(plain.categoryId)
+        assertEquals(AssignmentSource.DEFAULT, plain.categorySource)
+        assertEquals(SpendingCategory.UNCATEGORIZED, plain.spendingCategory)
+    }
+
+    @Test
+    fun `it belongs to the person new transactions belong to`() {
+        fun personOf(default: String?) =
+            (QuickAdd.build("5", "", "AED", emptyList(), 1L, person = default) as Result.Ok).transaction
+        assertEquals("Sara", personOf(" Sara ").person)
+        assertEquals("nobody chose it for this payment", AssignmentSource.DEFAULT, personOf("Sara").personSource)
+        assertNull(personOf("  ").person)
+        assertNull(personOf(null).person)
+    }
+
+    @Test
+    fun `three decimals where the currency has them`() {
+        assertEquals(0, ok("1.255", currency = "KWD").amount.compareTo(BigDecimal("1.255")))
+        assertTrue(invalid("1.2555", currency = "KWD").contains("3 decimals"))
+        assertEquals("zeros at the end change nothing", 0, ok("5.000").amount.compareTo(BigDecimal("5")))
+        assertEquals("100", ok("100").amount.toPlainString())
+        assertEquals("a yen has none, two are still let through", 0, ok("5.5", currency = "JPY").amount.compareTo(BigDecimal("5.5")))
+    }
+
+    @Test
+    fun `Arabic digits are read like the others`() {
+        assertEquals(0, ok("١٢٫٥").amount.compareTo(BigDecimal("12.5")))
+    }
+
+    @Test
+    fun `the goodbye says where the spend went`() {
+        assertEquals("Saved under Coffee", QuickAdd.savedText("Coffee", demo = false))
+        assertEquals("Saved", QuickAdd.savedText(null, demo = false))
+        assertEquals("Saved with the Demo mode data", QuickAdd.savedText("Coffee", demo = true))
     }
 }

@@ -134,11 +134,11 @@ fun DashboardScreen(
     onOpenActivity: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val adviceViewModel: AdviceViewModel = viewModel(factory = AppViewModelProvider.Factory)
-    val advice by adviceViewModel.uiState.collectAsStateWithLifecycle()
-    val captureHealth by viewModel.captureHealth.collectAsStateWithLifecycle()
-    val onboarding by viewModel.onboarding.collectAsStateWithLifecycle()
+    val advice = adviceViewModel.uiState.collectAsStateWithLifecycle().value
+    val captureHealth = viewModel.captureHealth.collectAsStateWithLifecycle().value
+    val onboarding = viewModel.onboarding.collectAsStateWithLifecycle().value
     val context = LocalContext.current
     // Permissions can change in system settings while we're away.
     LifecycleResumeEffect(Unit) {
@@ -149,16 +149,16 @@ fun DashboardScreen(
         )
         onPauseOrDispose { }
     }
-    val weeklyDigest by viewModel.weeklyDigest.collectAsStateWithLifecycle()
-    val financialHealth by viewModel.financialHealth.collectAsStateWithLifecycle()
-    val dayTotals by viewModel.dayTotals.collectAsStateWithLifecycle()
-    val pendingReviewCount by viewModel.pendingReviewCount.collectAsStateWithLifecycle()
-    val cardsDue by viewModel.cardsDue.collectAsStateWithLifecycle()
+    val weeklyDigest = viewModel.weeklyDigest.collectAsStateWithLifecycle().value
+    val financialHealth = viewModel.financialHealth.collectAsStateWithLifecycle().value
+    val dayTotals = viewModel.dayTotals.collectAsStateWithLifecycle().value
+    val pendingReviewCount = viewModel.pendingReviewCount.collectAsStateWithLifecycle().value
+    val cardsDue = viewModel.cardsDue.collectAsStateWithLifecycle().value
     val snackbar = remember { SnackbarHostState() }
     val hidden = state.hideBalances
     var showManageAccounts by remember { mutableStateOf(false) }
     var showCustomize by remember { mutableStateOf(false) }
-    val layout by viewModel.homeLayout.collectAsStateWithLifecycle()
+    val layout = viewModel.homeLayout.collectAsStateWithLifecycle().value
 
     LaunchedEffect(state.message) {
         state.message?.let {

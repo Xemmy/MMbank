@@ -98,6 +98,7 @@ import com.xemmy.mmbank.ui.theme.LocalMotion
 import com.xemmy.mmbank.ui.motion.CelebrationState
 import com.xemmy.mmbank.ui.motion.ConfettiOverlay
 import com.xemmy.mmbank.ui.motion.LocalCelebration
+import com.xemmy.mmbank.ui.designsystem.LocalDemoMode
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.motion.rememberSelectionPop
 import androidx.navigation.NavType
@@ -274,9 +275,11 @@ class MainActivity : FragmentActivity() {
                 // Hide balances reaches every screen, sheet and dialog, not just the cards that
                 // provided it themselves (screens still pass it to plain moneyLabel text).
                 val hideBalances by container.hideBalances.collectAsStateWithLifecycle()
+                val demoMode by container.demoModeEnabled.collectAsStateWithLifecycle()
                 CompositionLocalProvider(
                     LocalCelebration provides celebration,
                     LocalHideBalances provides hideBalances,
+                    LocalDemoMode provides demoMode,
                 ) {
                 Box {
                     // While locked, hide the ledger from TalkBack as well as from touch.
@@ -422,7 +425,13 @@ fun MMbankApp(
 
     // A tapped alert or widget opens the screen it is about, on top of whatever is open.
     LaunchedEffect(openRequest) {
-        openRequest?.let { navController.navigateOnceReady(it.route) }
+        val request = openRequest ?: return@LaunchedEffect
+        val container = (context.applicationContext as MMBankApp).container
+        if (request.opensIn(demo = container.demoModeEnabled.value)) {
+            navController.navigateOnceReady(request.route)
+        } else {
+            container.ledgerNotices.tryEmit(container.say("demo_alert", "This alert is about your own data. Turn Demo mode off to see it."))
+        }
     }
 
     val chrome = AdaptiveLayout.chrome(LocalConfiguration.current.screenWidthDp)

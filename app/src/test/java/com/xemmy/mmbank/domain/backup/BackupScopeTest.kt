@@ -6,11 +6,6 @@ import org.junit.Test
 
 class BackupScopeTest {
 
-    @Test fun aBackupMadeInDemoModeKeepsTheRealPeople() {
-        assertEquals("Mom|Ali", BackupScope.personsRaw(demoMode = true, personsRaw = "Alex Rivera|Sam Carter", demoPersonsBackup = "Mom|Ali"))
-        assertEquals("Mom|Ali", BackupScope.personsRaw(demoMode = false, personsRaw = "Mom|Ali", demoPersonsBackup = ""))
-    }
-
     private data class Link(val transactionId: Long?, val labelId: Long)
 
     @Test fun linksToRowsOutsideTheExportAreDropped() {

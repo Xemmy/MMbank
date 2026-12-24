@@ -55,6 +55,7 @@ import com.xemmy.mmbank.ui.theme.MMMotion
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.stringResource
 
 /**
@@ -74,8 +75,8 @@ fun ReviewTransactionsScreen(
     onSortWithShopList: () -> Unit = {},
     viewModel: ReviewViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val sortable by viewModel.sortableCount.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    val sortable = viewModel.sortableCount.collectAsStateWithLifecycle().value
     var pickerFor by remember { mutableStateOf<Transaction?>(null) }
     // Confetti (Motion Full) and a confirm tick once, when a queue worked through on this visit reaches zero.
     var peak by remember { mutableIntStateOf(0) }
@@ -97,6 +98,8 @@ fun ReviewTransactionsScreen(
     } else {
         stringResource(R.string.review_title_count, state.items.size.toString())
     }
+    // Both cards are worked out after the list itself, and stand above it.
+    val listState = rememberTopPinnedListState(sortable > 0, state.batchApprovableCount > 0)
     MMScaffold(title = title, onBack = onBack) { padding ->
         if (!state.loaded) {
             LoadingState(Modifier.padding(padding))
@@ -104,6 +107,7 @@ fun ReviewTransactionsScreen(
             ReviewEmptyState(modifier = Modifier.fillMaxSize().padding(padding))
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentPadding = PaddingValues(start = MMSpacing.gutter, end = MMSpacing.gutter, top = MMSpacing.sm, bottom = MMSpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(MMSpacing.md),

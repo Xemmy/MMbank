@@ -14,6 +14,10 @@ import androidx.compose.runtime.remember
  *
  * [topCards] says which cards show now, e.g. `showBanner, setup != null`: pass every flag that
  * can add or remove a card.
+ *
+ * What the list shows must be plain values on such a screen (`val state = ….collectAsState().value`,
+ * never `by`): a delegate is read again when the list is measured, so a card could be in the list
+ * before this function had heard of it, and Home now and then opened scrolled down (0.202.0).
  */
 @Composable
 fun rememberTopPinnedListState(vararg topCards: Any?): LazyListState {

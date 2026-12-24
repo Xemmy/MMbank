@@ -83,12 +83,12 @@ data class RealCashbackUiState(
 class CashbackViewModel(private val container: AppContainer) : ViewModel() {
 
     fun loadSpendText(): Map<String, String> =
-        CashbackSpendCodec.decode(container.preferences.cashbackSpendRaw)
+        CashbackSpendCodec.decode(container.shownPreferences.cashbackSpendRaw)
             .mapValues { it.value.toPlainString() }
 
     fun persist(spendText: Map<String, String>) {
         val decoded = spendText.mapNotNull { (k, v) -> parseMoneyInput(v)?.let { k to it } }.toMap()
-        container.preferences.cashbackSpendRaw = CashbackSpendCodec.encode(decoded)
+        container.shownPreferences.cashbackSpendRaw = CashbackSpendCodec.encode(decoded)
     }
 
     /** What each bucket costs in a normal month, from the user's own payments; a typed figure wins over it. */

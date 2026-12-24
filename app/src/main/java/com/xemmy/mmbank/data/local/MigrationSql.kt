@@ -121,6 +121,15 @@ object MigrationSql {
     )
 
     /**
+     * v55 (from v54): Demo mode keeps its own subscriptions, bills, goals and split groups, so the user's
+     * own are hidden and safe while it is on (every row so far is the user's).
+     */
+    val MIGRATION_54_55_SQL: List<String> =
+        listOf("subscriptions", "bills", "savings_goals", "friends", "split_groups").map { table ->
+            "ALTER TABLE `$table` ADD COLUMN `isDemo` INTEGER NOT NULL DEFAULT 0"
+        }
+
+    /**
      * v54 (from v53): when the user said a subscription ended, and who a bill is really paid to
      * (additive, nullable: empty = still running / no payee known).
      */

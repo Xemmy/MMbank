@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.moneyDisplayString
@@ -30,6 +31,22 @@ class AccountsFormatTest {
     fun `hidden balance shows only the mask`() {
         val b = BigDecimal("-99")
         assertEquals(AMOUNT_MASK, moneyDisplayString(balanceMagnitude(b), "USD", balanceKind(b), hidden = true))
+    }
+
+    private fun account(name: String, bank: String?, number: String?, type: AccountType = AccountType.CREDIT_CARD) = Account(
+        id = 1, name = name, type = type, currencyCode = "AED", openingBalance = BigDecimal.ZERO, createdAt = 0, bankName = bank, accountNumber = number,
+    )
+
+    @Test
+    fun `an account is described by its bank, its kind and its last digits`() {
+        assertEquals(listOf("Emirates NBD", "Credit card", "••4821"), accountDetails(account("Skywards", "Emirates NBD", "5432 1098 4821")))
+        assertEquals(listOf("Credit card", "••21"), accountDetails(account("Skywards", " ", " 21 ")))
+    }
+
+    @Test
+    fun `a bank already in the name is not said twice`() {
+        assertEquals(listOf("Credit card"), accountDetails(account("FAB platinum", "fab", null)))
+        assertEquals(listOf("Cash wallet"), accountDetails(account("Wallet", null, null, AccountType.CASH)))
     }
 
     @Test

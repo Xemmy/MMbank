@@ -107,12 +107,12 @@ class SubscriptionDetailViewModel(savedState: SavedStateHandle, container: AppCo
     val uiState: StateFlow<SubscriptionDetailState> = combine(
         container.subscriptionRepository.observe(id),
         container.subscriptionRepository.observeLinks(),
-        // Only a signal that a payment changed: subscriptions always read the real ledger, whatever Demo says.
+        // Only a signal that a payment changed; the charges are read below.
         container.transactionRepository.observeChanges(),
     ) { row, links, _ -> row to links }
         .mapLatest { (row, links) ->
             if (row == null) return@mapLatest SubscriptionDetailState(loaded = true)
-            val ledger = container.transactionRepository.getAllReal()
+            val ledger = container.transactionRepository.getAllShown()
             val charges = container.subscriptionRepository.chargesOf(row, ledger)
             val shown = charges.map { it.id }.toSet()
             SubscriptionDetailState(

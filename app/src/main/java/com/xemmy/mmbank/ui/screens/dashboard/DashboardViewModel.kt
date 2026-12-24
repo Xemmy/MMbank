@@ -286,8 +286,8 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
     private fun readPrefs() = PrefsSnapshot(
         hideBalances = container.preferences.hideBalances,
         goal = GoalState(
-            targetAmount = container.preferences.goalTargetAmount,
-            monthlySaving = container.preferences.goalMonthlySaving,
+            targetAmount = container.shownPreferences.goalTargetAmount,
+            monthlySaving = container.shownPreferences.goalMonthlySaving,
         ),
     )
 
@@ -587,7 +587,7 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             bills = bills,
             rates = rates,
             baseCurrency = container.preferences.defaultCurrency,
-            fixedMonthlyExpenses = container.preferences.fixedMonthlyExpenses,
+            fixedMonthlyExpenses = container.shownPreferences.fixedMonthlyExpenses,
             manualPaydayOfMonth = payday.takeIf { it in 1..31 },
             payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
                 plans, installments, LocalDate.now(), ZoneId.systemDefault(),
@@ -807,8 +807,8 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
     }
 
     fun saveGoal(targetAmount: Double, monthlySaving: Double) {
-        container.preferences.goalTargetAmount = targetAmount.coerceAtLeast(0.0)
-        container.preferences.goalMonthlySaving = monthlySaving.coerceAtLeast(0.0)
+        container.shownPreferences.goalTargetAmount = targetAmount.coerceAtLeast(0.0)
+        container.shownPreferences.goalMonthlySaving = monthlySaving.coerceAtLeast(0.0)
         prefsState.value = readPrefs()
     }
 

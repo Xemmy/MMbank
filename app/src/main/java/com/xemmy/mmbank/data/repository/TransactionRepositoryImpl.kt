@@ -498,6 +498,7 @@ class TransactionRepositoryImpl(
             direction = inserted.direction,
             timestamp = inserted.timestamp,
             windowMillis = TransferMatcher.MAX_WINDOW_MILLIS,
+            demo = inserted.isDemo,
         )
         if (candidates.isEmpty()) return
         val accountTypes = accountTypes()
@@ -557,12 +558,21 @@ class TransactionRepositoryImpl(
     override suspend fun recordAdjustment(transaction: Transaction, reason: String?, note: String?): Long =
         insertManual(transaction, reason, note)
 
+    /**
+     * What is typed while Demo mode is on belongs to the sample data, like everything else on the screen
+     * then. Who chose the category and the person is the caller's to say; a category without a word
+     * about it is the user's own.
+     */
     private suspend fun insertManual(transaction: Transaction, reason: String?, note: String?): Long =
         database.withTransaction {
             val id = dao.insert(
                 transaction.copy(
-                    categorySource = if (transaction.categoryId != null) AssignmentSource.USER else transaction.categorySource,
-                    personSource = if (!transaction.person.isNullOrBlank()) AssignmentSource.USER else transaction.personSource,
+                    isDemo = transaction.isDemo || demoMode.value,
+                    categorySource = if (transaction.categoryId != null && transaction.categorySource == AssignmentSource.DEFAULT) {
+                        AssignmentSource.USER
+                    } else {
+                        transaction.categorySource
+                    },
                 ).toEntity(),
             )
             // An ordinary new row is the ledger itself and needs no log entry; a balance adjustment
@@ -577,8 +587,9 @@ class TransactionRepositoryImpl(
 
     override suspend fun recordTransfer(draft: TransferLegs.Draft): Int = database.withTransaction {
         val (out, inn) = TransferLegs.build(draft, label = MANUAL_TRANSFER_LABEL)
-        val outId = out?.let { dao.insert(it.toEntity()) }
-        val inId = inn?.let { dao.insert(it.toEntity()) }
+        val demo = demoMode.value
+        val outId = out?.let { dao.insert(it.copy(isDemo = demo).toEntity()) }
+        val inId = inn?.let { dao.insert(it.copy(isDemo = demo).toEntity()) }
         if (outId != null && inId != null) {
             val kind = TransferLegs.kindFor(draft)
             dao.linkAsTransfer(outId, inId, kind, SpendingCategory.TRANSFERS)
@@ -612,7 +623,8 @@ class TransactionRepositoryImpl(
             if (newKind.isInternalMove && updated.linkedTransactionId == null) tryLinkTransfer(updated)
 
             val merchant = row.merchant?.trim()?.takeIf { it.isNotEmpty() }
-            if (!rememberForMerchant || merchant == null) return@withTransaction 0
+            // A sample row teaches nothing: the rule would sort the user's own payments.
+            if (!rememberForMerchant || merchant == null || row.isDemo) return@withTransaction 0
             database.merchantKindDao().upsert(
                 MerchantKindMappingEntity(merchantPattern = merchant, kind = newKind),
             )
@@ -660,8 +672,9 @@ class TransactionRepositoryImpl(
     }
 
     override suspend fun assignAccountForRule(ruleName: String, accountId: Long): Int = database.withTransaction {
-        val moving = dao.getUnassignedByRuleName(ruleName).map(TransactionEntity::toDomain)
-        val moved = dao.assignAccountByRuleName(ruleName, accountId)
+        val demo = demoMode.value
+        val moving = dao.getUnassignedByRuleName(ruleName, demo).map(TransactionEntity::toDomain)
+        val moved = dao.assignAccountByRuleName(ruleName, accountId, demo)
         changeLog.recordEdits(moving.map { it to it.copy(accountId = accountId) })
         moved
     }
@@ -712,8 +725,12 @@ class TransactionRepositoryImpl(
     override suspend fun bulkSetPerson(ids: List<Long>, person: String?): Int =
         dao.bulkSetPerson(ids, person?.trim()?.takeIf { it.isNotBlank() })
 
-    override suspend fun getAllReal(): List<Transaction> {
-        val rows = dao.getAll()
+    override suspend fun getAllReal(): List<Transaction> = allOf(demo = false)
+
+    override suspend fun getAllShown(): List<Transaction> = allOf(demoMode.value)
+
+    private suspend fun allOf(demo: Boolean): List<Transaction> {
+        val rows = dao.getAllOf(demo)
         return withContext(Dispatchers.Default) { rows.map(TransactionEntity::toDomain) }
     }
 

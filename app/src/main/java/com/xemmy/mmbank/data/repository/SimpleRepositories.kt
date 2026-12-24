@@ -121,7 +121,8 @@ class AccountRepositoryImpl(
         if (account.id == 0L) {
             // A new account goes to the end of the list unless the caller chose a position.
             val order = if (account.sortOrder == 0) dao.maxSortOrder() + 1 else account.sortOrder
-            val id = dao.insert(account.copy(sortOrder = order).toEntity())
+            // An account added while Demo mode is on belongs to the sample data and goes with it.
+            val id = dao.insert(account.copy(sortOrder = order, isDemo = account.isDemo || demoMode.value).toEntity())
             log(AccountChangeDiff.created(account.copy(id = id), clock()))
             id
         } else {
@@ -181,6 +182,9 @@ class ParsingRuleRepositoryImpl(
     override suspend fun getById(id: Long): ParsingRule? = dao.getById(id)?.toDomain()
 
     override suspend fun save(rule: ParsingRule): Long = dao.upsert(rule.toEntity())
+
+    override suspend fun saveFromScreen(rule: ParsingRule): Long =
+        save(if (rule.id == 0L) rule.copy(isDemo = rule.isDemo || demoMode.value) else rule)
 
     override suspend fun delete(id: Long) = dao.deleteById(id)
 }
@@ -329,7 +333,10 @@ class RatesRepositoryImpl(
 
 class SubscriptionRepositoryImpl(
     private val dao: SubscriptionDao,
-    private val neverKeys: () -> Set<String> = { emptySet() },
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
+    /** The shops the user said are never a subscription; the sample data has its own. */
+    private val neverKeys: (demo: Boolean) -> Set<String> = { emptySet() },
     /** Account id -> its own foreign-currency price tolerance (a fraction); accounts without one are absent. */
     private val fxTolerances: suspend () -> Map<Long, Double> = { emptyMap() },
 ) : SubscriptionRepository {
@@ -342,11 +349,17 @@ class SubscriptionRepositoryImpl(
      */
     private val writeLock = kotlinx.coroutines.sync.Mutex()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeActive(): Flow<List<Subscription>> =
-        dao.observeActive().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { demo -> dao.observeActive(demo) }.map { list -> list.map { it.toDomain() } }
 
+    override fun observeActiveReal(): Flow<List<Subscription>> =
+        dao.observeActive(false).map { list -> list.map { it.toDomain() } }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeLists(): Flow<SubscriptionLists> =
-        dao.observeAll().map { list -> SubscriptionLists.of(list.map { it.toDomain() }) }
+        demoMode.flatMapLatest { demo -> dao.observeAll(demo) }
+            .map { list -> SubscriptionLists.of(list.map { it.toDomain() }) }
 
     override suspend fun chargesOf(row: Subscription, ledger: List<Transaction>): List<Transaction> {
         val links = links()
@@ -373,7 +386,8 @@ class SubscriptionRepositoryImpl(
 
     override suspend fun dismiss(id: Long): Unit = writeLock.withLock { dao.dismiss(id) }
 
-    override fun observe(id: Long): Flow<Subscription?> = dao.observeById(id).map { it?.toDomain() }
+    override fun observe(id: Long): Flow<Subscription?> =
+        dao.observeById(id).combine(demoMode) { row, demo -> row?.takeIf { it.isDemo == demo }?.toDomain() }
 
     override suspend fun end(id: Long, atMillis: Long, charges: List<Transaction>): Unit = writeLock.withLock {
         dao.getAll().firstOrNull { it.id == id }?.let { linkBehind(id, it.lines, charges) }
@@ -384,6 +398,7 @@ class SubscriptionRepositoryImpl(
 
     override suspend fun saveManual(subscription: Subscription): Long = writeLock.withLock {
         val row = subscription.copy(
+            isDemo = if (subscription.id == 0L) demoMode.value else dao.isDemo(subscription.id) ?: subscription.isDemo,
             isManual = true,
             dismissed = false,
             merchantKey = SubscriptionRescan.keyOf(subscription.merchant),
@@ -411,23 +426,24 @@ class SubscriptionRepositoryImpl(
 
     override suspend fun unlink(transactionId: Long): Unit = writeLock.withLock { dao.deleteLink(transactionId) }
 
-    override suspend fun rescan(transactions: List<Transaction>): RescanCounts = writeLock.withLock {
-        val stored = dao.getAll().map { it.toDomain() }
-        val links = links()
+    override suspend fun rescan(transactions: List<Transaction>, demo: Boolean): RescanCounts = writeLock.withLock {
+        val (stored, others) = dao.getAll().map { it.toDomain() }.partition { it.isDemo == demo }
+        val otherIds = others.mapTo(HashSet()) { it.id }
+        val links = links().filter { it.subscriptionId !in otherIds }
         val fxTolerance = fxTolerance()
         // Goes over the whole ledger: never on the caller's thread, which is often the one that draws.
         val plan = withContext(Dispatchers.Default) {
             SubscriptionRescan.plan(
                 stored = stored,
                 links = links,
-                ledger = transactions,
+                ledger = transactions.filter { it.isDemo == demo },
                 nowMillis = System.currentTimeMillis(),
-                never = neverKeys(),
+                never = neverKeys(demo),
                 fxTolerance = fxTolerance,
             )
         }
         plan.newLinks.forEach { dao.upsertLink(it.toEntity()) }
-        plan.upserts.forEach { dao.upsert(it.toEntity()) }
+        plan.upserts.forEach { dao.upsert(it.copy(isDemo = demo).toEntity()) }
         if (plan.deleteIds.isNotEmpty()) {
             dao.deleteAll(plan.deleteIds)
             plan.deleteIds.forEach { dao.deleteLinksFor(it) }
@@ -450,46 +466,58 @@ class MerchantAliasRepositoryImpl(
     private val database: com.xemmy.mmbank.data.local.AppDatabase,
     private val transactionDao: com.xemmy.mmbank.data.local.dao.TransactionDao,
     private val dao: com.xemmy.mmbank.data.local.dao.MerchantAliasDao,
-    /** Re-evaluates subscriptions after a rename (wired to the subscription rescan by AppContainer). */
-    private val afterRename: suspend () -> Unit = {},
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
+    /** Re-evaluates the subscriptions of the renamed side (wired to the subscription rescan by AppContainer). */
+    private val afterRename: suspend (demo: Boolean) -> Unit = {},
 ) : com.xemmy.mmbank.domain.repository.MerchantAliasRepository {
 
     override fun observeAll(): Flow<List<com.xemmy.mmbank.domain.model.MerchantAlias>> =
         dao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun countMerchant(name: String): Int = transactionDao.countByMerchant(name)
+    override suspend fun countMerchant(name: String): Int = transactionDao.countByMerchant(name, demoMode.value)
 
     override suspend fun renameMerchant(from: String, to: String, alsoFuture: Boolean): Int {
         val target = to.trim()
         if (target.isEmpty()) return 0
+        val demo = demoMode.value
         val count = database.withTransaction {
-            val renamed = transactionDao.renameMerchant(from, target)
+            val renamed = transactionDao.renameMerchant(from, target, demo)
             // What follows this merchant's payments has to follow its new name.
-            database.subscriptionDao().renameMerchant(from, target, SubscriptionRescan.keyOf(target))
-            database.billDao().renamePayee(from, target)
+            database.subscriptionDao().renameMerchant(from, target, SubscriptionRescan.keyOf(target), demo)
+            database.billDao().renamePayee(from, target, demo)
             val key = com.xemmy.mmbank.domain.intelligence.MerchantAliases.keyOf(from)
-            if (alsoFuture && key.isNotEmpty() && key != com.xemmy.mmbank.domain.intelligence.MerchantAliases.keyOf(target)) {
+            // Future messages are the user's own: a sample shop's new name must not rename them.
+            if (alsoFuture && !demo && key.isNotEmpty() && key != com.xemmy.mmbank.domain.intelligence.MerchantAliases.keyOf(target)) {
                 dao.upsert(com.xemmy.mmbank.data.local.entity.MerchantAliasEntity(key, target))
             }
             renamed
         }
-        afterRename()
+        afterRename(demo)
         return count
     }
 
     override suspend fun delete(fromKey: String) = dao.delete(fromKey)
 }
 
-class BillRepositoryImpl(private val dao: BillDao) : BillRepository {
+class BillRepositoryImpl(
+    private val dao: BillDao,
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
+) : BillRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeAll(): Flow<List<Bill>> =
-        dao.observeAll().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { demo -> dao.observeAll(demo) }.map { list -> list.map { it.toDomain() } }
+
+    override fun observeAllReal(): Flow<List<Bill>> =
+        dao.observeAll(false).map { list -> list.map { it.toDomain() } }
 
     override suspend fun save(bill: Bill): Long =
         if (bill.id == 0L) {
-            dao.insert(bill.toEntity())
+            dao.insert(bill.copy(isDemo = demoMode.value).toEntity())
         } else {
-            dao.update(bill.toEntity())
+            dao.update(bill.copy(isDemo = dao.isDemo(bill.id) ?: bill.isDemo).toEntity())
             bill.id
         }
 
@@ -511,16 +539,24 @@ class BillRepositoryImpl(private val dao: BillDao) : BillRepository {
     override suspend fun delete(billId: Long) = dao.delete(billId)
 }
 
-class SavingsGoalRepositoryImpl(private val dao: SavingsGoalDao) : SavingsGoalRepository {
+class SavingsGoalRepositoryImpl(
+    private val dao: SavingsGoalDao,
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
+) : SavingsGoalRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeActive(): Flow<List<SavingsGoal>> =
-        dao.observeActive().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { demo -> dao.observeActive(demo) }.map { list -> list.map { it.toDomain() } }
+
+    override fun observeActiveReal(): Flow<List<SavingsGoal>> =
+        dao.observeActive(false).map { list -> list.map { it.toDomain() } }
 
     override suspend fun save(goal: SavingsGoal): Long =
         if (goal.id == 0L) {
-            dao.insert(goal.toEntity())
+            dao.insert(goal.copy(isDemo = demoMode.value).toEntity())
         } else {
-            dao.update(goal.toEntity())
+            dao.update(goal.copy(isDemo = dao.isDemo(goal.id) ?: goal.isDemo).toEntity())
             goal.id
         }
 
@@ -534,16 +570,21 @@ class SavingsGoalRepositoryImpl(private val dao: SavingsGoalDao) : SavingsGoalRe
     override suspend fun delete(goalId: Long) = dao.delete(goalId)
 }
 
-class FriendRepositoryImpl(private val dao: FriendDao) : FriendRepository {
+class FriendRepositoryImpl(
+    private val dao: FriendDao,
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
+) : FriendRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeActive(): Flow<List<Friend>> =
-        dao.observeActive().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { demo -> dao.observeActive(demo) }.map { list -> list.map { it.toDomain() } }
 
     override suspend fun save(friend: Friend): Long =
         if (friend.id == 0L) {
-            dao.insert(friend.toEntity())
+            dao.insert(friend.copy(isDemo = demoMode.value).toEntity())
         } else {
-            dao.update(friend.toEntity())
+            dao.update(friend.copy(isDemo = dao.isDemo(friend.id) ?: friend.isDemo).toEntity())
             friend.id
         }
 
@@ -553,10 +594,13 @@ class FriendRepositoryImpl(private val dao: FriendDao) : FriendRepository {
 class SplitGroupRepositoryImpl(
     private val groupDao: SplitGroupDao,
     private val expenseDao: GroupExpenseDao,
+    /** Whether "Demo mode" is on; see TransactionRepositoryImpl. */
+    private val demoMode: StateFlow<Boolean>,
 ) : SplitGroupRepository {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeActive(): Flow<List<SplitGroup>> =
-        combine(groupDao.observeActive(), groupDao.observeAllMemberships()) { groups, memberships ->
+        combine(demoMode.flatMapLatest { groupDao.observeActive(it) }, groupDao.observeAllMemberships()) { groups, memberships ->
             val membersByGroup = memberships.groupBy { it.groupId }
             groups.map { group -> group.toDomain(membersByGroup[group.id].orEmpty().map { it.friendId }) }
         }
@@ -564,9 +608,9 @@ class SplitGroupRepositoryImpl(
     /** Member list is replaced wholesale on every save -- simpler than diffing adds/removes for a handful of friends. */
     override suspend fun save(group: SplitGroup): Long {
         val id = if (group.id == 0L) {
-            groupDao.insert(group.toEntity())
+            groupDao.insert(group.copy(isDemo = demoMode.value).toEntity())
         } else {
-            groupDao.update(group.toEntity())
+            groupDao.update(group.copy(isDemo = groupDao.isDemo(group.id) ?: group.isDemo).toEntity())
             group.id
         }
         groupDao.clearMembers(id)
@@ -578,11 +622,13 @@ class SplitGroupRepositoryImpl(
 
     override suspend fun archive(groupId: Long) = groupDao.archive(groupId)
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeAllExpenses(): Flow<List<GroupExpense>> =
-        expenseDao.observeAll().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { expenseDao.observeAll(it) }.map { list -> list.map { it.toDomain() } }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun observeAllSplits(): Flow<List<ExpenseSplit>> =
-        expenseDao.observeAllSplits().map { list -> list.map { it.toDomain() } }
+        demoMode.flatMapLatest { expenseDao.observeAllSplits(it) }.map { list -> list.map { it.toDomain() } }
 
     override suspend fun saveExpense(expense: GroupExpense, splits: List<ExpenseSplit>): Long {
         val expenseId = if (expense.id == 0L) {

@@ -1,7 +1,9 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.ui.util.Say
 import java.math.BigDecimal
 
 /**
@@ -14,6 +16,16 @@ fun balanceKind(balance: BigDecimal): TransactionKind =
 
 /** The unsigned amount handed to MoneyText alongside [balanceKind]. */
 fun balanceMagnitude(balance: BigDecimal): Double = balance.abs().toDouble()
+
+/**
+ * What stands under an account's name wherever it is listed: the bank, where the name doesn't say it
+ * already, the kind of account, and the last digits of its number.
+ */
+fun accountDetails(account: Account, say: Say = Say.English): List<String> = listOfNotNull(
+    account.bankName?.trim()?.takeIf { it.isNotEmpty() && !account.name.contains(it, ignoreCase = true) },
+    accountTypeLabel(account.type, say),
+    account.accountNumber?.trim()?.takeIf { it.isNotEmpty() }?.let { "••" + it.takeLast(4) },
+)
 
 /** The figure an account card leads with. [stillOwed]: a loan's own amount owed, not a balance. */
 data class AccountHeadline(val amount: BigDecimal, val stillOwed: Boolean)

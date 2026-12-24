@@ -41,10 +41,11 @@ class AiCategoryWorker(
         }.toSet()
         val asked = AiCategoryFallback.decode(prefs.aiCategoryAsked)
         val asks = AiCategoryFallback.pickAsks(
-            transactions = container.transactionRepository.observeUncategorized().first(),
+            // The user's own payments whatever Demo mode shows; nothing is asked about a sample one.
+            transactions = container.transactionRepository.getAllReal(),
             categories = categories,
             splitIds = splitIds,
-            closedMonths = container.closedMonths.value,
+            closedMonths = prefs.closedMonths,
             zone = ZoneId.systemDefault(),
             asked = asked,
             now = now,

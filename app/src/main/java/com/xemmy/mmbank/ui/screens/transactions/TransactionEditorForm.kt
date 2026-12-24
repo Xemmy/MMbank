@@ -113,6 +113,8 @@ data class TransactionEditorForm(
             prefill: com.xemmy.mmbank.domain.bills.BillPrefill? = null,
             /** Where a new entry starts ([com.xemmy.mmbank.domain.account.DefaultAccount]); an edit keeps its own. */
             defaultAccountId: Long? = null,
+            /** Who a new entry belongs to (Settings, "New transactions belong to"); an edit keeps its own. */
+            defaultPerson: String? = null,
         ): TransactionEditorForm {
             val at = existing?.let { Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalDateTime() } ?: now
             return TransactionEditorForm(
@@ -121,7 +123,7 @@ data class TransactionEditorForm(
                 kind = existing?.kind ?: TransactionKind.SPEND,
                 merchant = existing?.merchant ?: prefill?.merchant.orEmpty(),
                 accountId = if (existing != null) existing.accountId else defaultAccountId,
-                person = existing?.person,
+                person = if (existing != null) existing.person else defaultPerson,
                 categoryOverride = existing?.categoryId,
                 excludeFromStats = existing?.excludeFromStats ?: false,
                 note = existing?.note.orEmpty(),

@@ -1,14 +1,17 @@
 package com.xemmy.mmbank.domain.usecase
 
+import com.xemmy.mmbank.domain.categorize.TypedCategory
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.domain.model.AssignmentSource
+import com.xemmy.mmbank.domain.model.Currencies
+import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
-import com.xemmy.mmbank.domain.parser.MerchantCategorizer
 import com.xemmy.mmbank.ui.util.Say
-import com.xemmy.mmbank.util.Digits
+import com.xemmy.mmbank.util.AmountInput
 import java.math.BigDecimal
 
 /**
@@ -20,7 +23,8 @@ import java.math.BigDecimal
  * The row lands on the user's cash account when there is one (preferring one
  * in the same currency), else on [build]'s `fallbackAccountId` (the account
  * the last manual entry used, see `DefaultAccount`), and unassigned otherwise,
- * where the Unassigned warning will surface it. It is an ordinary manual SPEND: visible in
+ * where the Unassigned warning will surface it. The shop's name files it under a category the way a
+ * captured message would be ([TypedCategory]), and it belongs to the default person. It is an ordinary manual SPEND: visible in
  * Activity, editable and deletable like any other.
  */
 object QuickAdd {
@@ -41,15 +45,19 @@ object QuickAdd {
         accounts: List<Account>,
         nowMillis: Long,
         fallbackAccountId: Long? = null,
+        category: TypedCategory.Found? = null,
+        person: String? = null,
         say: Say = Say.English,
     ): Result {
-        val amount = parseAmount(amountText)
+        val amount = parseAmount(amountText)?.stripTrailingZeros()
             ?: return Result.Invalid(say("quickadd_need_amount", "Enter an amount, like 12.50"))
         if (amount.signum() <= 0) return Result.Invalid(say("quickadd_zero", "The amount must be more than zero"))
-        if (amount.scale() > 2) return Result.Invalid(say("quickadd_decimals", "Use at most 2 decimals"))
         if (amount > BigDecimal(MAX_AMOUNT)) return Result.Invalid(say("quickadd_too_large", "That amount is too large"))
 
         val code = currency.trim().uppercase().ifEmpty { return Result.Invalid(say("quickadd_no_currency", "No currency is set")) }
+        // 1.255 is a real price in Kuwait, and a slip of the finger in dirhams.
+        val decimals = maxOf(2, Currencies.decimals(code))
+        if (amount.scale() > decimals) return Result.Invalid(say("quickadd_decimals", "Use at most %1\$s decimals", decimals.toString()))
         val merchant = merchantText.trim().take(MAX_MERCHANT_CHARS).takeIf { it.isNotBlank() }
         val cash = accounts.filter { it.type == AccountType.CASH && !it.archived }
         val account = cash.firstOrNull { it.currencyCode.equals(code, ignoreCase = true) } ?: cash.firstOrNull()
@@ -57,7 +65,7 @@ object QuickAdd {
 
         return Result.Ok(
             Transaction(
-                amount = amount.stripTrailingZeros().let { if (it.scale() < 0) it.setScale(0) else it },
+                amount = if (amount.scale() < 0) amount.setScale(0) else amount,
                 currencyCode = code,
                 direction = TransactionDirection.DEBIT,
                 merchant = merchant,
@@ -65,7 +73,10 @@ object QuickAdd {
                 timestampMillis = nowMillis,
                 accountId = account?.id,
                 matchedRuleName = RULE_LABEL,
-                spendingCategory = MerchantCategorizer.categorize(merchant),
+                categoryId = category?.categoryId,
+                categorySource = category?.source ?: AssignmentSource.DEFAULT,
+                spendingCategory = category?.spendingCategory ?: SpendingCategory.UNCATEGORIZED,
+                person = person?.trim()?.takeIf { it.isNotEmpty() },
                 kind = TransactionKind.SPEND,
                 // The user entered it, so automation never second-guesses it.
                 kindUserSet = true,
@@ -73,12 +84,14 @@ object QuickAdd {
         )
     }
 
-    /** "12.5", "1,250.00" and "12,5" (a decimal comma) all read as numbers; anything else is null. */
-    internal fun parseAmount(text: String): BigDecimal? {
-        var s = Digits.fold(text.trim()).replace(" ", "").replace('\u066B', '.').replace('\u066C', ',')
-        if (s.isEmpty()) return null
-        // A lone comma followed by 1-2 digits is a decimal comma; otherwise commas are thousands separators.
-        s = if (Regex("^\\d+,\\d{1,2}$").matches(s)) s.replace(',', '.') else s.replace(",", "")
-        return s.takeIf { Regex("^\\d+(\\.\\d+)?$").matches(it) }?.toBigDecimalOrNull()
+    /** What the sheet says as it closes: where the spend went, so a wrong category is noticed. */
+    fun savedText(categoryName: String?, demo: Boolean, say: Say = Say.English): String = when {
+        demo -> say("quickadd_saved_demo", "Saved with the Demo mode data")
+        categoryName != null -> say("quickadd_saved_under", "Saved under %1\$s", categoryName)
+        else -> say("vm_saved", "Saved")
     }
+
+    /** "12.5", "1,250.00" and "12,5" (a decimal comma) all read as numbers; anything with a sign or a letter is null. */
+    internal fun parseAmount(text: String): BigDecimal? =
+        if (text.any { it.isLetter() || it == '-' || it == '+' }) null else AmountInput.parse(text)
 }

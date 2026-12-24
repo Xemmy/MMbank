@@ -23,7 +23,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,8 +89,8 @@ fun UpcomingPaymentsScreen(
     onOpen: (String) -> Unit,
     viewModel: UpcomingPaymentsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    val hidden = viewModel.hideBalances.collectAsStateWithLifecycle().value
     val groups = UpcomingPayments.grouped(state.items)
     val snackbar = rememberUndoSnackbar(viewModel.paid.events)
 

@@ -6859,3 +6859,22 @@ Tests:
 
 Not covered by CI:
 - The settings pages of the user's own phone; makers name and place them differently.
+- CI: runs 51548114964 (push) and 51548121163 (pull request) green; dev APK published.
+
+## 0.202.0 — Demo mode shows only sample data, and a typed payment lands in the right category
+
+- **Demo mode and your own data are fully apart.** Subscriptions, bills, goals, split friends and groups, people, the monthly budget, the main account and the money profile showed your own data, or a mix, while Demo mode was on, and what you tried out there stayed in your data afterwards. Each now has its own sample set. Turning Demo mode off brings back exactly what you had, and nothing is learned from sample payments (shop rules, people, sorting).
+- **Pages that only make sense for your own data say so:** Backup, Import & ignore messages, Merchant renames and Diagnostics read "Hidden in Demo mode". The page about Demo mode says what stays yours: categories with their budgets, labels and settings.
+- **New sample data:** accounts, a card and a loan with matching transfers and payments, a salary, bills, two subscriptions, goals and a shared trip, so every page has something to show.
+- **An alert about your own data, tapped while Demo mode is on,** says so. Before, an empty or wrong page opened.
+- **Quick add and "Add transaction" know the category.** A shop you taught, one the shop list knows or one with a clear name is filed at once, the same way a captured payment is, and the default person is filled in. Quick add says what it did ("Saved under Dining"), takes three decimals where a currency has them, and refuses letters in the amount.
+- **Wallet cards on Home** lead with the account's own name; the bank, type and ending stand below. A loan says how much is still owed, and names and amounts fit with large text.
+- **Home always opens at its top.** Now and then it opened scrolled past its first cards, because a card could enter the list just before the list was told to stay at the top. The same is put right on Bills, Goals, Pay Later, Upcoming, Subscriptions, Review ("Sort with the shop list" hid above the first payment) and Accounts.
+- **The database moves from version 54 to 55** (one column, `isDemo`, on five tables). Everything stored stays as it is and stays yours. The backup format is unchanged, and a backup holds only your own data.
+
+Tests:
+- `MigrationSqlTest` (54 → 55 keeps every row and marks it as yours), `EntityMappersTest` (round trips of the five models), `DemoDataGeneratorTest` (sums that match, no visit that looks like a subscription, linked moves), `PersonalPreferencesTest` (two sets that never mix; updating while Demo mode is on gives your own back), `DemoSideTest` (no page reads the user's own preferences directly), `BackupScopeTest`, `TypedCategoryTest`, `QuickAddTest`, `TransactionEditorFormTest`, `WidgetRoutesTest` (alerts in Demo mode), `AccountsFormatTest`, `WalletCardTest`, `TopPinnedListTest` (a pinned list gets plain values).
+- In the scratch harness: 27 pages were drawn in Demo mode and looked at; Home was opened ten times in a row (two of five opened scrolled before the change, none of ten after it).
+
+Not covered by CI:
+- Turning Demo mode on and off on a phone with a long history; the update of the user's own encrypted database.

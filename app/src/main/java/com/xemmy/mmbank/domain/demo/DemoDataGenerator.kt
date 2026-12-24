@@ -2,22 +2,39 @@ package com.xemmy.mmbank.domain.demo
 
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.data.local.entity.AccountEntity
+import com.xemmy.mmbank.data.local.entity.BillEntity
+import com.xemmy.mmbank.data.local.entity.ExpenseSplitEntity
+import com.xemmy.mmbank.data.local.entity.FriendEntity
+import com.xemmy.mmbank.data.local.entity.GroupExpenseEntity
 import com.xemmy.mmbank.data.local.entity.ParsingRuleEntity
+import com.xemmy.mmbank.data.local.entity.SavingsGoalEntity
+import com.xemmy.mmbank.data.local.entity.SplitGroupEntity
 import com.xemmy.mmbank.data.local.entity.TransactionEntity
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.domain.model.BillRecurrence
+import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.SpendingCategory
+import com.xemmy.mmbank.domain.model.SplitType
 import com.xemmy.mmbank.domain.model.TransactionCategory
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.domain.split.SplitAllocator
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlin.random.Random
 
 /**
  * Builds a realistic, disposable batch of sample accounts (incl. a credit card
  * and a loan), plus transactions spanning several months, spending categories
- * and both directions. Every row is tagged `isDemo = true` so the "Demo mode"
- * toggle can show them in place of the real ledger and delete them cleanly.
+ * and both directions, two bills, two savings goals and a shared group. They tell
+ * one story, whatever day it is: a salary on the 1st, bills and the loan paid on
+ * time, every card statement but the latest paid in full. Every row
+ * is tagged `isDemo = true` so the "Demo mode" toggle can show them in place of
+ * the real ledger and delete them cleanly. The sample subscriptions are not made
+ * here: the app finds them in the sample payments, like it does in real ones.
  *
  * Pure Kotlin: the clock and the RNG are injected, so output is deterministic
  * under a seeded [Random] and the whole thing is unit-testable on the JVM.
@@ -35,12 +52,18 @@ object DemoDataGenerator {
     /** Sample people demo transactions are shared between while Demo mode is on. */
     val DEMO_PEOPLE = listOf("Alex Rivera", "Sam Carter", "Jordan Blake")
 
+    /** The monthly budget Demo mode starts with. */
+    const val DEMO_MONTHLY_BUDGET = 1500.0
+
     /** An account to insert, paired with the temp key its transactions reference. */
     data class SeedAccount(val key: Int, val entity: AccountEntity)
 
     class Batch internal constructor(
         val accounts: List<SeedAccount>,
         val rules: List<ParsingRuleEntity>,
+        val bills: List<BillEntity>,
+        val goals: List<SavingsGoalEntity>,
+        val group: SeedGroup,
         private val pending: List<PendingTransaction>,
     ) {
         /**
@@ -51,7 +74,36 @@ object DemoDataGenerator {
          * Categories screen the same way real captured transactions do.
          */
         fun transactions(idByKey: Map<Int, Long>, categoryIdByEnum: Map<SpendingCategory, Long> = emptyMap()): List<TransactionEntity> =
-            pending.map { it.toEntity(idByKey.getValue(it.accountKey), categoryIdByEnum[it.spendingCategory]) }
+            pending.map {
+                it.toEntity(idByKey.getValue(it.accountKey), categoryIdByEnum[it.spendingCategory], it.loanKey?.let(idByKey::getValue))
+            }
+
+        /** The two sides of each move between accounts, as places in [transactions]; link them once they have ids. */
+        val moves: List<Pair<Int, Int>> =
+            pending.indices.filter { pending[it].pair != null }.groupBy { pending[it].pair }.values.map { (a, b) -> a to b }
+    }
+
+    /** A shared group to insert: [friends] first, then [entity], then each expense with the ids those two got. */
+    data class SeedGroup(val entity: SplitGroupEntity, val friends: List<FriendEntity>, val expenses: List<SeedExpense>)
+
+    /** An expense everyone shares equally. [paidBy] is a friend's place in [SeedGroup.friends]; null = the user. */
+    data class SeedExpense(val description: String, val amount: BigDecimal, val paidBy: Int?, val createdAt: Long) {
+
+        fun toEntity(groupId: Long, friendIds: List<Long>, currencyCode: String) = GroupExpenseEntity(
+            groupId = groupId,
+            description = description,
+            amount = amount,
+            currencyCode = currencyCode,
+            paidByFriendId = paidBy?.let(friendIds::get),
+            splitType = SplitType.EQUAL,
+            createdAt = createdAt,
+        )
+
+        /** What each person owes of it, the user (a null id) included. */
+        fun shares(expenseId: Long, friendIds: List<Long>, currencyCode: String): List<ExpenseSplitEntity> =
+            SplitAllocator.splitEqually(amount, listOf<Long?>(null) + friendIds, Currencies.decimals(currencyCode)).map { (id, owed) ->
+                ExpenseSplitEntity(expenseId = expenseId, friendId = id, owedAmount = owed)
+            }
     }
 
     internal data class PendingTransaction(
@@ -64,9 +116,14 @@ object DemoDataGenerator {
         val category: TransactionCategory,
         val timestampMillis: Long,
         val createdAt: Long,
+        val kind: TransactionKind,
         val person: String? = null,
+        /** The loan this pays an instalment of. */
+        val loanKey: Int? = null,
+        /** The same number on both sides of a move between two accounts. */
+        val pair: Int? = null,
     ) {
-        fun toEntity(accountId: Long, categoryId: Long? = null) = TransactionEntity(
+        fun toEntity(accountId: Long, categoryId: Long?, loanAccountId: Long?) = TransactionEntity(
             accountId = accountId,
             amount = amount,
             currencyCode = currencyCode,
@@ -80,11 +137,8 @@ object DemoDataGenerator {
             categoryId = categoryId,
             person = person,
             isDemo = true,
-            kind = when {
-                category == TransactionCategory.CASHBACK_EARNED -> TransactionKind.CASHBACK
-                spendingCategory == SpendingCategory.TRANSFERS -> TransactionKind.TRANSFER
-                else -> TransactionKind.defaultFor(direction)
-            },
+            kind = kind,
+            loanAccountId = loanAccountId,
         )
     }
 
@@ -92,6 +146,7 @@ object DemoDataGenerator {
         currency: String = "USD",
         random: Random = Random,
         now: Long = System.currentTimeMillis(),
+        zone: ZoneId = ZoneId.systemDefault(),
     ): Batch {
         val accounts = listOf(
             SeedAccount(
@@ -100,7 +155,7 @@ object DemoDataGenerator {
                     name = "Everyday Checking",
                     type = AccountType.CHECKING,
                     currencyCode = currency,
-                    openingBalance = BigDecimal("2500.00"),
+                    openingBalance = BigDecimal("1350.00"),
                     createdAt = now,
                     bankName = "Demo Bank",
                     accountNumber = "1002",
@@ -113,7 +168,7 @@ object DemoDataGenerator {
                     name = "Rainy Day Savings",
                     type = AccountType.SAVINGS,
                     currencyCode = currency,
-                    openingBalance = BigDecimal("12000.00"),
+                    openingBalance = BigDecimal("6400.00"),
                     createdAt = now,
                     bankName = "Demo Bank",
                     accountNumber = "3007",
@@ -130,10 +185,9 @@ object DemoDataGenerator {
                     createdAt = now,
                     bankName = "Demo Bank",
                     accountNumber = "4821",
-                    outstandingBalance = BigDecimal("1420.75"),
-                    nextInstallmentAmount = BigDecimal("150.00"),
-                    dueDayOfMonth = 18,
-                    statementCycleDay = 10,
+                    creditLimit = BigDecimal("6000.00"),
+                    statementCycleDay = now.dayIn(zone).minusDays(CARD_STATEMENT_DAYS_AGO).dayOfMonth,
+                    dueDayOfMonth = now.dayIn(zone).plusDays(CARD_DUE_IN_DAYS).dayOfMonth,
                     isDemo = true,
                 ),
             ),
@@ -147,8 +201,8 @@ object DemoDataGenerator {
                     createdAt = now,
                     bankName = "Demo Finance",
                     outstandingBalance = BigDecimal("18450.00"),
-                    nextInstallmentAmount = BigDecimal("512.30"),
-                    dueDayOfMonth = 5,
+                    nextInstallmentAmount = LOAN_INSTALMENT,
+                    dueDayOfMonth = LOAN_DUE_DAY,
                     profitRatePa = 5.49,
                     maturityDateMillis = now + 900L * DAY_MS,
                     loanNotes = "48-month term, no early-settlement fee",
@@ -168,89 +222,166 @@ object DemoDataGenerator {
             ),
         )
 
+        val today = now.dayIn(zone)
+
+        /** Some time of that day, between 8 in the morning and 9 at night. */
+        fun at(daysAgo: Int): Long =
+            today.minusDays(daysAgo.toLong()).atTime(8, 0).plusMinutes(random.nextLong(13 * 60)).atZone(zone).toInstant().toEpochMilli()
+
+        /** The same day every month, the latest first; a day still to come this month starts a month back. */
+        fun monthly(day: LocalDate): List<Long> {
+            val latest = day.atTime(9, 12).let { if (it.atZone(zone).toInstant().toEpochMilli() > now) it.minusMonths(1) else it }
+            return (0L until MONTHS).map { latest.minusMonths(it).atZone(zone).toInstant().toEpochMilli() }
+        }
+
+        fun row(
+            accountKey: Int,
+            direction: TransactionDirection,
+            merchant: String,
+            spendingCategory: SpendingCategory,
+            amount: BigDecimal,
+            timestampMillis: Long,
+            category: TransactionCategory = TransactionCategory.NORMAL,
+            kind: TransactionKind = TransactionKind.defaultFor(direction),
+        ) = PendingTransaction(
+            accountKey = accountKey,
+            amount = amount,
+            currencyCode = currency,
+            direction = direction,
+            merchant = merchant,
+            spendingCategory = spendingCategory,
+            category = category,
+            timestampMillis = timestampMillis,
+            createdAt = now,
+            kind = kind,
+        )
+
+        /** What went out on the same day every month, the latest amount first. */
+        fun monthlyPayments(accountKey: Int, merchant: String, category: SpendingCategory, daysAgo: Long, vararg amounts: String) =
+            monthly(today.minusDays(daysAgo)).mapIndexed { i, paidAt ->
+                row(accountKey, TransactionDirection.DEBIT, merchant, category, BigDecimal(amounts[i % amounts.size]), paidAt)
+            }
+
         val txns = mutableListOf<PendingTransaction>()
+        monthly(today.withDayOfMonth(1)).forEach { paidAt ->
+            txns += row(KEY_CHECKING, TransactionDirection.CREDIT, "Acme Corp Payroll", SpendingCategory.INCOME, BigDecimal("4200.00"), paidAt)
+        }
+        SPENDS.forEach { spend ->
+            spend.daysAgo.forEach { daysAgo ->
+                txns += row(spend.accountKey, TransactionDirection.DEBIT, spend.merchant, spend.category, amount(random, spend.min, spend.max), at(daysAgo))
+            }
+        }
+        txns += monthlyPayments(KEY_CARD, "Netflix", SpendingCategory.ENTERTAINMENT, daysAgo = 9, "15.99")
+        txns += monthlyPayments(KEY_CARD, "Spotify", SpendingCategory.ENTERTAINMENT, daysAgo = 17, "11.99")
 
-        // Monthly salary into checking for the last three months (CREDIT / income).
-        for (monthsAgo in 1..3) {
-            txns += pending(
-                random, now, KEY_CHECKING, TransactionDirection.CREDIT, "Acme Corp Payroll",
-                SpendingCategory.INCOME, amount(random, 4200.0, 4200.0),
-                daysAgo = monthsAgo * 30,
+        // Never two amounts close enough to read as one price: these are bills, not subscriptions.
+        val power = monthlyPayments(KEY_CHECKING, "City Power & Light", SpendingCategory.UTILITIES, daysAgo = 12, "118.40", "142.75", "97.20", "163.10")
+        val internet = monthlyPayments(KEY_CHECKING, "Fiber Internet", SpendingCategory.UTILITIES, daysAgo = 20, "79.00", "94.50", "65.25", "112.10")
+        txns += power
+        txns += internet
+        monthly(today.withDayOfMonth(LOAN_DUE_DAY)).forEach { paidAt ->
+            txns += row(KEY_CHECKING, TransactionDirection.DEBIT, "Demo Finance", SpendingCategory.LOANS, LOAN_INSTALMENT, paidAt)
+                .copy(loanKey = KEY_LOAN)
+        }
+        listOf(32, 63).forEach { daysAgo ->
+            txns += row(
+                KEY_CARD, TransactionDirection.CREDIT, "Rewards Cashback", SpendingCategory.INCOME, amount(random, 6.0, 34.0), at(daysAgo),
+                category = TransactionCategory.CASHBACK_EARNED, kind = TransactionKind.CASHBACK,
             )
         }
 
-        // A spread of card spends across categories over the last ~two months.
-        val cardSpends = listOf(
-            Spend("Whole Foods Market", SpendingCategory.GROCERIES, 35.0, 140.0),
-            Spend("Trader Joe's", SpendingCategory.GROCERIES, 22.0, 95.0),
-            Spend("Blue Bottle Coffee", SpendingCategory.DINING, 5.0, 24.0),
-            Spend("Shake Shack", SpendingCategory.DINING, 14.0, 58.0),
-            Spend("Uber", SpendingCategory.TRANSPORT, 8.0, 42.0),
-            Spend("Shell", SpendingCategory.FUEL, 30.0, 78.0),
-            Spend("Amazon", SpendingCategory.SHOPPING, 12.0, 220.0),
-            Spend("IKEA", SpendingCategory.SHOPPING, 45.0, 310.0),
-            Spend("Netflix", SpendingCategory.ENTERTAINMENT, 15.99, 15.99),
-            Spend("Spotify", SpendingCategory.ENTERTAINMENT, 11.99, 11.99),
-            Spend("Skyline Airlines", SpendingCategory.TRAVEL, 180.0, 640.0),
-        )
-        cardSpends.forEachIndexed { i, s ->
-            txns += pending(
-                random, now, KEY_CARD, TransactionDirection.DEBIT, s.merchant,
-                s.category, amount(random, s.min, s.max), daysAgo = 3 + i * 5,
-            )
+        /** Money moved between two of the accounts: both sides, as a real transfer has them. */
+        fun move(from: Int, to: Int, merchant: String, amount: BigDecimal, movedAt: Long, kind: TransactionKind) {
+            val pair = txns.size
+            txns += row(from, TransactionDirection.DEBIT, merchant, SpendingCategory.TRANSFERS, amount, movedAt, kind = kind).copy(pair = pair)
+            txns += row(to, TransactionDirection.CREDIT, merchant, SpendingCategory.TRANSFERS, amount, movedAt, kind = kind).copy(pair = pair)
+        }
+        monthly(today.withDayOfMonth(3)).forEach { movedAt ->
+            move(KEY_CHECKING, KEY_SAVINGS, "To Rainy Day Savings", BigDecimal("1200.00"), movedAt, TransactionKind.TRANSFER)
+        }
+        move(KEY_CHECKING, KEY_CRYPTO, "To Crypto Spot", BigDecimal("200.00"), at(15), TransactionKind.TRANSFER)
+
+        // Each card statement but the latest was paid in full, so the card is due in a few days and never late.
+        val statement = today.minusDays(CARD_STATEMENT_DAYS_AGO)
+        for (monthsAgo in MONTHS - 1 downTo 1) {
+            val from = statement.minusMonths(monthsAgo.toLong())
+            val closed = from.atStartOfDay(zone).toInstant().toEpochMilli()
+            val owed = txns.filter { it.accountKey == KEY_CARD && it.timestampMillis < closed }
+                .fold(BigDecimal.ZERO) { sum, t -> if (t.direction == TransactionDirection.DEBIT) sum + t.amount else sum - t.amount }
+            if (owed.signum() > 0) {
+                val paidAt = from.plusDays(CARD_PAID_AFTER_DAYS).atTime(10, 30).atZone(zone).toInstant().toEpochMilli()
+                move(KEY_CHECKING, KEY_CARD, "Card payment", owed, paidAt, TransactionKind.CARD_PAYMENT)
+            }
         }
 
-        // Everyday-checking bills.
-        txns += pending(
-            random, now, KEY_CHECKING, TransactionDirection.DEBIT, "City Power & Light",
-            SpendingCategory.UTILITIES, amount(random, 60.0, 180.0), daysAgo = 12,
-        )
-        txns += pending(
-            random, now, KEY_CHECKING, TransactionDirection.DEBIT, "Fiber Internet",
-            SpendingCategory.UTILITIES, amount(random, 45.0, 90.0), daysAgo = 20,
-        )
-        txns += pending(
-            random, now, KEY_CHECKING, TransactionDirection.DEBIT, "CVS Pharmacy",
-            SpendingCategory.HEALTH, amount(random, 8.0, 65.0), daysAgo = 27,
-        )
-
-        // A transfer into savings (CREDIT) and a small crypto buy (DEBIT).
-        txns += pending(
-            random, now, KEY_SAVINGS, TransactionDirection.CREDIT, "Transfer to Savings",
-            SpendingCategory.TRANSFERS, amount(random, 300.0, 800.0), daysAgo = 8,
-        )
-        txns += pending(
-            random, now, KEY_CRYPTO, TransactionDirection.DEBIT, "BTC Buy",
-            SpendingCategory.OTHER, amount(random, 50.0, 250.0), daysAgo = 15,
-        )
-
-        // Cashback earned on the card (CREDIT, tagged so Rewards has something to show).
-        for (monthsAgo in 1..2) {
-            txns += pending(
-                random, now, KEY_CARD, TransactionDirection.CREDIT, "Rewards Cashback",
-                SpendingCategory.INCOME, amount(random, 6.0, 34.0),
-                daysAgo = monthsAgo * 30 + 2, category = TransactionCategory.CASHBACK_EARNED,
-            )
-        }
-
-        // Share the debit spends among the demo people; leave income/transfers
+        // Share the spending among the demo people; leave income and moved money
         // unassigned so the people list looks like a real mix.
         var personIdx = 0
-        val withMeta = txns.map { t ->
-            val person = if (t.direction == TransactionDirection.DEBIT) {
-                DEMO_PEOPLE[personIdx++ % DEMO_PEOPLE.size]
+        val withPeople = txns.sortedByDescending { it.timestampMillis }.map { t ->
+            if (t.direction == TransactionDirection.DEBIT && !t.kind.isInternalMove) {
+                t.copy(person = DEMO_PEOPLE[personIdx++ % DEMO_PEOPLE.size])
             } else {
-                null
+                t
             }
-            t.copy(currencyCode = currency, person = person)
         }
 
         return Batch(
             accounts = accounts,
             rules = demoRules(now),
-            pending = withMeta.sortedByDescending { it.timestampMillis },
+            bills = listOf(power, internet).map { bill(it.maxBy { payment -> payment.timestampMillis }, currency, now, zone) },
+            goals = demoGoals(now, zone),
+            group = demoGroup(now),
+            pending = withPeople,
         )
     }
+
+    /** A monthly bill last paid with [payment], due again a month later. */
+    private fun bill(payment: PendingTransaction, currency: String, now: Long, zone: ZoneId): BillEntity {
+        val paid = payment.timestampMillis.dayIn(zone)
+        return BillEntity(
+            name = payment.merchant,
+            amount = payment.amount,
+            currencyCode = currency,
+            recurrence = BillRecurrence.MONTHLY,
+            nextDueDateMillis = paid.plusMonths(1).atStartOfDay(zone).toInstant().toEpochMilli(),
+            createdAt = now,
+            dueDayAnchor = paid.dayOfMonth,
+            lastPaidMillis = payment.timestampMillis,
+            isDemo = true,
+        )
+    }
+
+    private fun demoGoals(now: Long, zone: ZoneId): List<SavingsGoalEntity> {
+        val today = now.dayIn(zone)
+        return listOf(
+            SavingsGoalEntity(
+                title = "Summer holiday",
+                targetAmount = BigDecimal("3000.00"),
+                currentAmount = BigDecimal("1150.00"),
+                targetDateMillis = today.plusMonths(7).atStartOfDay(zone).toInstant().toEpochMilli(),
+                icon = "🏖️",
+                createdAt = now,
+                isDemo = true,
+            ),
+            SavingsGoalEntity(
+                title = "New laptop",
+                targetAmount = BigDecimal("1800.00"),
+                currentAmount = BigDecimal("1260.00"),
+                icon = "💻",
+                createdAt = now - DAY_MS,
+                isDemo = true,
+            ),
+        )
+    }
+
+    private fun demoGroup(now: Long) = SeedGroup(
+        entity = SplitGroupEntity(name = "Weekend trip", icon = "🚗", createdAt = now, isDemo = true),
+        friends = DEMO_PEOPLE.drop(1).map { FriendEntity(name = it, createdAt = now, isDemo = true) },
+        expenses = listOf(
+            SeedExpense("Cabin", BigDecimal("360.00"), paidBy = null, createdAt = now - 6 * DAY_MS),
+            SeedExpense("Dinner", BigDecimal("96.00"), paidBy = 0, createdAt = now - 5 * DAY_MS),
+        ),
+    )
 
     /** A few illustrative parsing rules shown on the Rules screen during a demo. */
     private fun demoRules(now: Long): List<ParsingRuleEntity> = listOf(
@@ -287,41 +418,45 @@ object DemoDataGenerator {
         ),
     )
 
-    private data class Spend(
+    /** Everyday spending at one shop: an amount between [min] and [max], on each of [daysAgo]. */
+    private class Spend(
         val merchant: String,
         val category: SpendingCategory,
         val min: Double,
         val max: Double,
+        vararg val daysAgo: Int,
+        val accountKey: Int = KEY_CARD,
     )
 
-    private fun pending(
-        random: Random,
-        now: Long,
-        accountKey: Int,
-        direction: TransactionDirection,
-        merchant: String,
-        spendingCategory: SpendingCategory,
-        amount: BigDecimal,
-        daysAgo: Int,
-        category: TransactionCategory = TransactionCategory.NORMAL,
-    ): PendingTransaction {
-        // Scatter within the target day so rows don't share an exact timestamp.
-        val ts = now - daysAgo * DAY_MS - (random.nextDouble() * DAY_MS).toLong()
-        return PendingTransaction(
-            accountKey = accountKey,
-            amount = amount,
-            currencyCode = "", // filled in by generate() once the batch currency is known
-            direction = direction,
-            merchant = merchant,
-            spendingCategory = spendingCategory,
-            category = category,
-            timestampMillis = ts,
-            createdAt = now,
-        )
-    }
+    /**
+     * About four months of it, on uneven days, and never two visits to a shop a month or three apart (unless the app
+     * knows the kind of shop): at a similar price those would read as a subscription.
+     */
+    private val SPENDS = listOf(
+        Spend("Whole Foods Market", SpendingCategory.GROCERIES, 35.0, 140.0, 1, 23, 39, 60, 80, 103),
+        Spend("Trader Joe's", SpendingCategory.GROCERIES, 22.0, 95.0, 11, 33, 48, 72, 91, 113),
+        Spend("Safeway", SpendingCategory.GROCERIES, 18.0, 88.0, 7, 30, 50, 69, 87, 110),
+        Spend("Blue Bottle Coffee", SpendingCategory.DINING, 5.0, 24.0, 1, 4, 10, 17, 22, 33, 45, 49, 61, 72, 84, 97, 110),
+        Spend("Shake Shack", SpendingCategory.DINING, 14.0, 58.0, 11, 28, 47, 68, 91),
+        Spend("Uber", SpendingCategory.TRANSPORT, 8.0, 42.0, 3, 8, 21, 36, 54, 70, 91),
+        Spend("Shell", SpendingCategory.FUEL, 30.0, 78.0, 6, 29, 45, 65, 86, 108),
+        Spend("Amazon", SpendingCategory.SHOPPING, 12.0, 220.0, 16, 38, 57, 96),
+        Spend("IKEA", SpendingCategory.SHOPPING, 45.0, 310.0, 43),
+        Spend("Skyline Airlines", SpendingCategory.TRAVEL, 180.0, 640.0, 62),
+        Spend("CVS Pharmacy", SpendingCategory.HEALTH, 8.0, 65.0, 28, 79, accountKey = KEY_CHECKING),
+    )
 
     private fun amount(random: Random, min: Double, max: Double): BigDecimal =
         BigDecimal(min + random.nextDouble() * (max - min)).setScale(2, RoundingMode.HALF_UP)
 
+    private fun Long.dayIn(zone: ZoneId): LocalDate = Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
+
+    /** How many months of history the sample payments go back. */
+    private const val MONTHS = 4
+    private const val LOAN_DUE_DAY = 5
+    private val LOAN_INSTALMENT = BigDecimal("512.30")
+    private const val CARD_STATEMENT_DAYS_AGO = 14L
+    private const val CARD_DUE_IN_DAYS = 6L
+    private const val CARD_PAID_AFTER_DAYS = 17L
     private const val DAY_MS = 86_400_000L
 }

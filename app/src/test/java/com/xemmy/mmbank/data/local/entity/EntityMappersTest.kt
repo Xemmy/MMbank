@@ -662,6 +662,35 @@ class EntityMappersTest {
     }
 
     @Test
+    fun `everything Demo mode has samples of keeps which side it is on`() {
+        listOf(true, false).forEach { demo ->
+            val subscription = Subscription(
+                id = 1, merchant = "Netflix", averageAmount = BigDecimal("15.99"), currencyCode = "USD",
+                cadence = SubscriptionCadence.MONTHLY, nextDueDateMillis = 2, lastSeenMillis = 1, occurrenceCount = 4, isDemo = demo,
+            )
+            assertEquals(subscription, subscription.toEntity().toDomain())
+            val bill = Bill(
+                id = 2, name = "Power", amount = BigDecimal("118.40"), currencyCode = "USD",
+                recurrence = BillRecurrence.MONTHLY, nextDueDateMillis = 2, createdAt = 1, isDemo = demo,
+            )
+            assertEquals(bill, bill.toEntity().toDomain())
+            val goal = SavingsGoal(
+                id = 3, title = "Laptop", targetAmount = BigDecimal("1800"), currentAmount = BigDecimal("1260"),
+                targetDateMillis = null, icon = "💻", createdAt = 1, archived = false, isDemo = demo,
+            )
+            assertEquals(goal, goal.toEntity().toDomain())
+            val friend = Friend(id = 4, name = "Sam", createdAt = 1, isDemo = demo)
+            assertEquals(friend, friend.toEntity().toDomain())
+            val group = SplitGroup(id = 5, name = "Trip", memberFriendIds = listOf(4L), createdAt = 1, isDemo = demo)
+            assertEquals(group, group.toEntity().toDomain(listOf(4L)))
+            assertEquals(
+                listOf(demo, demo, demo, demo, demo),
+                listOf(subscription.toEntity().isDemo, bill.toEntity().isDemo, goal.toEntity().isDemo, friend.toEntity().isDemo, group.toEntity().isDemo),
+            )
+        }
+    }
+
+    @Test
     fun `split group round-trip preserves its member id list, supplied separately from the entity`() {
         val original = SplitGroup(
             id = 7,

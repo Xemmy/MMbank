@@ -42,6 +42,7 @@ import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.stringResource
+import java.math.BigDecimal
 
 private val ALL_ACCOUNTS_GRADIENT = listOf(Color(0xFF3A3D46), Color(0xFF1C1E24))
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
@@ -82,7 +83,7 @@ fun AccountCarousel(
         items(accounts, key = { "account_${it.account.id}" }) { row ->
             GlassWalletCard(
                 account = row.account,
-                balance = row.balance,
+                balance = BigDecimal.valueOf(row.balance),
                 hidden = hidden,
                 selected = selectedAccountId == row.account.id,
                 onClick = { onSelectAccount(row.account.id) },
@@ -107,7 +108,7 @@ private fun AllAccountsCard(
     Box(
         Modifier
             .pressSquish(interaction)
-            .size(width = 260.dp, height = 160.dp)
+            .size(width = 260.dp, height = walletCardHeight())
             .clip(CARD_SHAPE)
             .background(Brush.verticalGradient(ALL_ACCOUNTS_GRADIENT), CARD_SHAPE)
             .border(
@@ -171,7 +172,7 @@ private fun AllAccountsCard(
 private fun ManageAccountsChip(onClick: () -> Unit) {
     Box(
         Modifier
-            .size(width = 96.dp, height = 160.dp)
+            .size(width = 96.dp, height = walletCardHeight())
             .clip(CARD_SHAPE)
             .background(MaterialTheme.colorScheme.surfaceVariant, CARD_SHAPE)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CARD_SHAPE)

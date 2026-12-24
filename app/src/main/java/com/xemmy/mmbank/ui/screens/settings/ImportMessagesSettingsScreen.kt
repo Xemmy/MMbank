@@ -70,14 +70,16 @@ fun ImportMessagesSettingsScreen(
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
     SettingsSubpage(SettingsEntry.IMPORT, onBack = onBack, message = viewModel.statusMessage, onMessageShown = viewModel::clearStatus) {
-        MMTabs(
-            labels = listOf(stringResource(R.string.backup_diagnostics_import), stringResource(R.string.import_messages_ignored)),
-            selected = tab,
-            onSelect = { tab = it },
-        )
-        when (tab) {
-            0 -> ImportTab(viewModel)
-            else -> IgnoredTab(viewModel)
+        HiddenInDemo {
+            MMTabs(
+                labels = listOf(stringResource(R.string.backup_diagnostics_import), stringResource(R.string.import_messages_ignored)),
+                selected = tab,
+                onSelect = { tab = it },
+            )
+            when (tab) {
+                0 -> ImportTab(viewModel)
+                else -> IgnoredTab(viewModel)
+            }
         }
     }
 }

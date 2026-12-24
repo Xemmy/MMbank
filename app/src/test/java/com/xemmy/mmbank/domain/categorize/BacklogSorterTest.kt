@@ -33,7 +33,6 @@ class BacklogSorterTest {
         categoryId: Long? = null,
         direction: TransactionDirection = TransactionDirection.DEBIT,
         kind: TransactionKind = TransactionKind.SPEND,
-        demo: Boolean = false,
         pending: Boolean = false,
         raw: String? = null,
     ) = Transaction(
@@ -46,7 +45,6 @@ class BacklogSorterTest {
         rawMessage = raw,
         timestampMillis = date,
         kind = kind,
-        isDemo = demo,
         categoryId = categoryId,
         needsCategoryApproval = pending,
     )
@@ -115,7 +113,6 @@ class BacklogSorterTest {
     fun `rows that are not plainly waiting are never touched`() {
         val rows = listOf(
             tx(1, "Carrefour", categoryId = 1),
-            tx(2, "Carrefour", demo = true),
             tx(3, "Carrefour", pending = true),
             tx(4, "Carrefour", direction = TransactionDirection.CREDIT),
             tx(5, "Carrefour", kind = TransactionKind.TRANSFER),

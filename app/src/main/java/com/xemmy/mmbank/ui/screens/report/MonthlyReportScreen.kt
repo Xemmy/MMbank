@@ -246,7 +246,7 @@ class MonthlyReportViewModel(savedState: SavedStateHandle, private val container
                     periodIncome = income.toDouble(),
                     periodExpenses = expenses.toDouble(),
                     liquidBalance = liquid.toDouble(),
-                    averageMonthlyFixedExpenses = container.preferences.fixedMonthlyExpenses,
+                    averageMonthlyFixedExpenses = container.shownPreferences.fixedMonthlyExpenses,
                 )
             ),
         )

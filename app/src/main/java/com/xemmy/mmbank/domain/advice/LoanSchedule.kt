@@ -39,7 +39,7 @@ object LoanSchedule {
         today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
     ): List<UpcomingPayments.LoanDue> = accounts
-        .filter { it.type == AccountType.LOAN && !it.archived && !it.isDemo }
+        .filter { it.type == AccountType.LOAN && !it.archived }
         .mapNotNull { loan ->
             if ((loan.outstandingBalance?.signum() ?: 1) <= 0) return@mapNotNull null
             val payments = transactions.filter { it.loanAccountId == loan.id }

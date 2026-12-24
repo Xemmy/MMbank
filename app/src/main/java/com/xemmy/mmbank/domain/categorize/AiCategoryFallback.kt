@@ -75,7 +75,7 @@ object AiCategoryFallback {
         val byName = categories.associateBy { it.name.trim().lowercase() }
         val order = LinkedHashMap<String, Pair<MutableSet<String>, IntArray>>()
         for (tx in transactions) {
-            if (!BacklogSorter.isWaiting(tx)) continue
+            if (tx.isDemo || !BacklogSorter.isWaiting(tx)) continue
             val month = YearMonth.from(Instant.ofEpochMilli(tx.timestampMillis).atZone(zone))
             if (tx.id in splitIds || MonthlyClose.key(month) in closedMonths) continue
             val merchant = tx.merchant!!.trim()

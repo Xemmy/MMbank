@@ -123,7 +123,7 @@ data class AiEditorFill(
  * total spend, total received and net (Time/Type/Account chips plus any
  * secondary filter — see [TransactionsUiState.transactions]), and how much
  * of the monthly budget
- * ([com.xemmy.mmbank.data.prefs.AppPreferences.monthlySpendBudget]) this
+ * ([com.xemmy.mmbank.data.prefs.PersonalPreferences.monthlySpendBudget]) this
  * calendar month's spending has used. See [HeroSpendSummaryCard].
  */
 internal data class SpendSummaryState(
@@ -247,12 +247,12 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         // The menu is fed ONLY by the saved list (Settings > Preferences >
         // People) so removing a person there really removes it here. Names
         // dedupe case-insensitively to avoid "Ahmed" vs "ahmed" doubles.
-        val persons = PersonLists.filterable(container.preferences.persons, container.preferences.defaultPerson)
+        val persons = PersonLists.filterable(container.shownPreferences.persons, container.shownPreferences.defaultPerson)
         // Assignment menus leave out people marked inactive in Settings; the filter above keeps everyone.
         val assignable = PersonLists.assignable(
-            container.preferences.persons,
-            container.preferences.inactivePersons,
-            container.preferences.defaultPerson,
+            container.shownPreferences.persons,
+            container.shownPreferences.inactivePersons,
+            container.shownPreferences.defaultPerson,
         )
         TransactionsUiState(
             transactions = visible,
@@ -343,9 +343,9 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
             accounts = accounts,
             senderLabels = senderLabels,
             people = PersonLists.assignable(
-                container.preferences.persons,
-                container.preferences.inactivePersons,
-                container.preferences.defaultPerson,
+                container.shownPreferences.persons,
+                container.shownPreferences.inactivePersons,
+                container.shownPreferences.defaultPerson,
             ),
             defaultCurrency = container.preferences.defaultCurrency,
         )
@@ -517,7 +517,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
     /** The account a new manual entry starts on ([com.xemmy.mmbank.domain.account.DefaultAccount]). */
     suspend fun defaultAccountId(): Long? = runCatching {
         com.xemmy.mmbank.domain.account.DefaultAccount.pick(
-            container.preferences.lastManualAccountId,
+            container.shownPreferences.lastManualAccountId,
             container.accountRepository.observeActive().first(),
         )
     }.getOrNull()
@@ -594,7 +594,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         if (SpendKindResolver.isUncategorizedBucket(category)) return null
         val type = MerchantDirectoryMatcher.match(tx.merchant, tx.rawMessage)
             ?.takeIf { it.confidence != DirectoryConfidence.LOW }?.type
-        return MerchantTypeRules.detailOffer(type, category.id, category.name, container.preferences.merchantTypeRules, container.say) {
+        return MerchantTypeRules.detailOffer(type, category.id, category.name, container.shownPreferences.merchantTypeRules, container.say) {
             shopTypeLabel(it, container.say)
         }
     }
@@ -611,7 +611,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
 
     /** Saves the rule from [typeRuleOfferFor]; payments captured from now on follow it. Nothing is refiled. */
     fun fileTypeAlways(offer: MerchantTypeRules.DetailOffer) {
-        val prefs = container.preferences
+        val prefs = container.shownPreferences
         prefs.merchantTypeRules = MerchantTypeRules.withRule(prefs.merchantTypeRules, offer.type, offer.categoryId)
         prefs.merchantTypeCorrections = MerchantTypeRules.clearCorrections(prefs.merchantTypeCorrections, offer.type)
     }
@@ -741,7 +741,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
     fun setPerson(transactionId: Long, person: String?) =
         safeWrite("setPerson") {
             // A newly typed name joins the saved list so it's reusable and exported.
-            person?.let(container.preferences::addPerson)
+            person?.let(container.shownPreferences::addPerson)
             container.transactionRepository.setPerson(transactionId, person)
             // A Pay Later split is one purchase: its other rows follow.
             container.payLaterRepository.refileSplitOf(transactionId, categoryChanged = false, personChanged = true)
@@ -865,7 +865,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
     /** Sets who the payment was for from the detail sheet (a new name joins the saved list). */
     fun quickSetPerson(transaction: Transaction, person: String?) = safeWrite("quickSetPerson") {
         val name = person?.trim()?.takeIf { it.isNotEmpty() }
-        name?.let(container.preferences::addPerson)
+        name?.let(container.shownPreferences::addPerson)
         container.transactionRepository.setPerson(transaction.id, name)
         container.payLaterRepository.refileSplitOf(transaction.id, categoryChanged = false, personChanged = true)
         _quickEdits.update { it.record(QuickEdit(transaction, QuickField.PERSON, QuickValue.person(name))) }
@@ -1013,6 +1013,15 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         return name?.let { CategoryMigrationMapping.CATEGORY_NAME_TO_ENUM[it] } ?: SpendingCategory.UNCATEGORIZED
     }
 
+    /** The category a typed shop name leads to, or null when nothing is known about it. */
+    suspend fun categoryFor(merchant: String): com.xemmy.mmbank.domain.categorize.TypedCategory.Found? =
+        runCatching { container.typedCategory.of(merchant) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            .getOrNull()
+
+    /** Who a new transaction belongs to unless another person is picked. */
+    val defaultPerson: String? get() = container.shownPreferences.defaultPerson?.trim()?.takeIf { it.isNotEmpty() }
+
     /** Adds a transaction the user typed in by hand (a missed/uncaptured one). */
     fun addManual(
         amount: java.math.BigDecimal,
@@ -1027,8 +1036,10 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         kind: TransactionKind = TransactionKind.defaultFor(direction),
         note: String? = null,
         labelIds: Set<Long> = emptySet(),
+        /** How the category came about: the user's own choice, or the guess they left as it was. */
+        categorySource: com.xemmy.mmbank.domain.model.AssignmentSource = com.xemmy.mmbank.domain.model.AssignmentSource.USER,
     ) = safeWrite("addManual") {
-        person?.let(container.preferences::addPerson)
+        person?.let(container.shownPreferences::addPerson)
         val newId = container.transactionRepository.recordManual(
             Transaction(
                 amount = amount,
@@ -1039,7 +1050,14 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
                 timestampMillis = timestampMillis,
                 accountId = accountId,
                 person = person,
+                // The default person was filled in, not chosen: nothing is learned from it.
+                personSource = if (person.isNullOrBlank() || person.equals(defaultPerson, ignoreCase = true)) {
+                    com.xemmy.mmbank.domain.model.AssignmentSource.DEFAULT
+                } else {
+                    com.xemmy.mmbank.domain.model.AssignmentSource.USER
+                },
                 categoryId = categoryId,
+                categorySource = if (categoryId != null) categorySource else com.xemmy.mmbank.domain.model.AssignmentSource.DEFAULT,
                 spendingCategory = resolveLegacySpendingCategory(categoryId),
                 matchedRuleName = MANUAL_ENTRY_LABEL,
                 excludeFromStats = excludeFromStats,
@@ -1051,12 +1069,12 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         )
         if (labelIds.isNotEmpty() && newId > 0) container.labelRepository.setLabels(newId, labelIds)
         // The next manual entry starts on the same account; choosing "Unassigned" once forgets nothing.
-        if (accountId != null && newId > 0) container.preferences.lastManualAccountId = accountId
+        if (accountId != null && newId > 0) container.shownPreferences.lastManualAccountId = accountId
     }
 
     /** Saves both sides of a transfer/card payment the user typed in, as one linked pair. */
     fun addTransfer(draft: TransferLegs.Draft) = safeWrite("addTransfer") {
-        draft.person?.let(container.preferences::addPerson)
+        draft.person?.let(container.shownPreferences::addPerson)
         container.ledgerRepository.recordTransfer(draft)
     }
 
@@ -1085,7 +1103,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         note: String? = original.note,
         labelIds: Set<Long>? = null,
     ) = safeWrite("updateTransaction") {
-        person?.let(container.preferences::addPerson)
+        person?.let(container.shownPreferences::addPerson)
         container.transactionRepository.update(
             original.copy(
                 amount = amount,

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,11 +33,13 @@ import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.MMSwitchRow
 import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
+import com.xemmy.mmbank.ui.screens.accounts.accountHeadline
 import com.xemmy.mmbank.ui.screens.accounts.accountTypeLabel
 import com.xemmy.mmbank.ui.screens.dashboard.AccountRow
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
+import java.math.BigDecimal
 
 /**
  * Account settings modal (an [AlertDialog], not a `ModalBottomSheet` -- see
@@ -107,8 +110,8 @@ private fun ManageAccountRow(
     onToggleNetWorth: () -> Unit,
     onMove: (Int) -> Unit,
 ) {
-    var editing by remember(row.account.id) { mutableStateOf(false) }
-    var draftName by remember(row.account.id) { mutableStateOf(row.account.name) }
+    var editing by rememberSaveable(row.account.id) { mutableStateOf(false) }
+    var draftName by rememberSaveable(row.account.id) { mutableStateOf(row.account.name) }
 
     var lifted by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().liftWhileDragging(lifted).padding(vertical = 10.dp)) {
@@ -140,10 +143,20 @@ private fun ManageAccountRow(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            Text(
-                row.balance.asMoneyOrMask(row.account.currencyCode, hidden),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            val headline = accountHeadline(row.account.type, BigDecimal.valueOf(row.balance), row.account.outstandingBalance)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    headline.amount.toDouble().asMoneyOrMask(row.account.currencyCode, hidden),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                if (headline.stillOwed) {
+                    Text(
+                        stringResource(R.string.accounts_still_owed),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         MMSwitchRow(
             stringResource(R.string.accounts_show_on_home),

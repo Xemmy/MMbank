@@ -165,7 +165,7 @@ private fun computeAnalyticsState(
     val daily = DailyBudgetPacing.measure(
         transactions = transactions,
         monthlyBudget = BigDecimal.valueOf(monthlyBudget),
-        fixedExpenses = BigDecimal.valueOf(container.preferences.fixedMonthlyExpenses),
+        fixedExpenses = BigDecimal.valueOf(container.shownPreferences.fixedMonthlyExpenses),
         convert = CategoryBudgetCalculator.converter(
             base,
             rates.filter { it.baseCode.equals(base, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate },

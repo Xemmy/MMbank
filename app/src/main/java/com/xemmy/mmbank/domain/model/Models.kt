@@ -628,6 +628,8 @@ data class SavingsGoal(
     val icon: String = "🎯",
     val createdAt: Long = System.currentTimeMillis(),
     val archived: Boolean = false,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 ) {
     val progressFraction: Double
         get() = if (targetAmount.signum() <= 0) {
@@ -700,6 +702,8 @@ data class Subscription(
      * total and plans no payment. A charge made after this moment brings it back (see SubscriptionRescan).
      */
     val endedAtMillis: Long? = null,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 /**
@@ -756,6 +760,8 @@ data class Bill(
      * user picks the payment. Their next captured payment marks the bill paid (see BillAutoMatch).
      */
     val payee: String? = null,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 /** How often a [PayLaterPlan]'s installments fall due. */
@@ -815,6 +821,8 @@ data class Friend(
     val name: String,
     val createdAt: Long = System.currentTimeMillis(),
     val archived: Boolean = false,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 /** How a [GroupExpense]'s amount is divided among its participants; see [com.xemmy.mmbank.domain.split.SplitAllocator]. */
@@ -834,6 +842,8 @@ data class SplitGroup(
     val memberFriendIds: List<Long> = emptyList(),
     val createdAt: Long = System.currentTimeMillis(),
     val archived: Boolean = false,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 /**

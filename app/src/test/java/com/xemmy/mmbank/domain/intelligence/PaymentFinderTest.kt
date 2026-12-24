@@ -53,6 +53,11 @@ class PaymentFinderTest {
             tx(5, "5000", 1, "Rent").copy(isDemo = true),
         )
         assertEquals(emptyList<Long>(), found)
+        assertEquals(
+            "a sample bill is paid with sample payments only",
+            listOf(5L),
+            forBill(bill().copy(isDemo = true), tx(1, "5000", 1, "Rent"), tx(5, "5000", 1, "Rent").copy(isDemo = true)),
+        )
     }
 
     @Test

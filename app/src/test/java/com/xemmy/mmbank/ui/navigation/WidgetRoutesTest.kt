@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WidgetRoutesTest {
@@ -37,6 +38,16 @@ class WidgetRoutesTest {
         assertEquals(Routes.SPENDING_DETAIL, OpenRequest.from(null, null, "SPENDING")?.route)
         assertNull(OpenRequest.from(null, null, null))
         assertNull(OpenRequest.from("settings", null, "HOME"))
+    }
+
+    /** An alert is about a real payment, which Demo mode hides; a widget shows what the app shows. */
+    @Test fun inDemoModeOnlyAWidgetOpensItsScreen() {
+        val alert = OpenRequest.from("BILL", 5L, null)!!
+        val widget = OpenRequest.from(null, null, "BUDGETS")!!
+        assertFalse(alert.opensIn(demo = true))
+        assertTrue(alert.opensIn(demo = false))
+        assertTrue(widget.opensIn(demo = true))
+        assertTrue(widget.opensIn(demo = false))
     }
 
     @Test fun aSecondTapIsANewRequest() {

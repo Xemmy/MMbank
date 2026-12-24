@@ -1970,7 +1970,10 @@
     <string name="security_pin_mismatch">الرمزان غير متطابقين. ابدأ من جديد.</string>
     <string name="demo_prompt_title">الخروج من الوضع التجريبي</string>
     <string name="demo_prompt_subtitle">أكّد هويتك لرؤية بياناتك الحقيقية</string>
-    <string name="demo_about">يعرض حسابات ومدفوعات وأشخاصاً غير حقيقيين بدلاً من بياناتك، لالتقاط الصور أو لعرض التطبيق على أحد. بياناتك الحقيقية تُخفى فقط ولا تتغير أبداً.</string>
+    <string name="demo_about">يعرض حسابات ومدفوعات وأشخاصاً غير حقيقيين بدلاً من بياناتك، لالتقاط الصور أو لعرض التطبيق على أحد. بياناتك الحقيقية تُخفى فقط ولا تتغير أبداً.\n\nالفئات وميزانياتها والوسوم والإعدادات تبقى كما هي عندك، لذا يُحفظ أي تغيير فيها.</string>
+    <string name="demo_hidden_title">مخفي في الوضع التجريبي</string>
+    <string name="demo_hidden_body">هذا الجزء يعمل برسائلك وبياناتك الحقيقية. أوقف الوضع التجريبي لاستخدامه.</string>
+    <string name="demo_alert">هذا التنبيه يخص بياناتك الحقيقية. أوقف الوضع التجريبي لرؤيته.</string>
     <string name="demo_unavailable">لاستخدامه، عيّن أولاً قفل شاشة لهذا الهاتف.</string>
     <string name="demo_is_on">بياناتك الحقيقية مخفية. إيقافه يطلب بصمتك أو وجهك أو رمز هاتفك.</string>
     <string name="demo_is_off">إيقافه لاحقاً يطلب بصمتك أو وجهك أو رمز هاتفك.</string>
@@ -2535,7 +2538,9 @@
     <string name="capture_battery_hint">استثناء MMbank من تحسين البطارية يساعد على إبقائه يعمل.</string>
     <string name="quickadd_need_amount">أدخل مبلغًا، مثل 12.50</string>
     <string name="quickadd_zero">يجب أن يكون المبلغ أكبر من صفر</string>
-    <string name="quickadd_decimals">استخدم منزلتين عشريتين كحد أقصى</string>
+    <string name="quickadd_decimals">الحد الأقصى للمنازل العشرية: %1$s</string>
+    <string name="quickadd_saved_under">تم الحفظ ضمن %1$s</string>
+    <string name="quickadd_saved_demo">تم الحفظ مع بيانات الوضع التجريبي</string>
     <string name="quickadd_too_large">هذا المبلغ كبير جدًا</string>
     <string name="quickadd_no_currency">لم تُحدَّد عملة</string>
     <string name="merge_field_bank_name">اسم البنك</string>
@@ -2725,7 +2730,7 @@
     <string name="colour_grey">رمادي</string>
     <string name="colour_other">لون</string>
     <string name="merge_choose_first">اختر الوجهة</string>
-    <string name="labels_merge_about">تحصل معاملاته على التصنيف الذي تختاره، ثم يُحذف “%1$s”.</string>
+    <string name="labels_merge_about">تحصل معاملاته على الوسم الذي تختاره، ثم يُحذف “%1$s”.</string>
     <string name="cd_use_rule">استخدام القاعدة %1$s</string>
     <string name="accounts_show_on_home">إظهار في الرئيسية</string>
     <string name="accounts_due_day">يوم الاستحقاق</string>

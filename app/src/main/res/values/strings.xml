@@ -1810,7 +1810,10 @@
     <string name="security_pin_mismatch">The PINs didn\'t match. Start again.</string>
     <string name="demo_prompt_title">Exit demo mode</string>
     <string name="demo_prompt_subtitle">Confirm it\'s you to see your real data</string>
-    <string name="demo_about">Shows made-up accounts, payments and people instead of yours, for screenshots or to show someone the app. Your real data is only hidden, never changed.</string>
+    <string name="demo_about">Shows made-up accounts, payments and people instead of yours, for screenshots or to show someone the app. Your real data is only hidden, never changed.\n\nCategories, their budgets, labels and settings stay your own, so a change to one of them is kept.</string>
+    <string name="demo_hidden_title">Hidden in Demo mode</string>
+    <string name="demo_hidden_body">This part works with your real messages and data. Turn Demo mode off to use it.</string>
+    <string name="demo_alert">This alert is about your own data. Turn Demo mode off to see it.</string>
     <string name="demo_unavailable">To use it, first set a screen lock on this phone.</string>
     <string name="demo_is_on">Your real data is hidden. Turning this off asks for your fingerprint, face or phone PIN.</string>
     <string name="demo_is_off">Turning it off again asks for your fingerprint, face or phone PIN.</string>
@@ -2339,7 +2342,9 @@
     <string name="capture_battery_hint">Exempting MMbank from battery optimisation helps keep it running.</string>
     <string name="quickadd_need_amount">Enter an amount, like 12.50</string>
     <string name="quickadd_zero">The amount must be more than zero</string>
-    <string name="quickadd_decimals">Use at most 2 decimals</string>
+    <string name="quickadd_decimals">Use at most %1$s decimals</string>
+    <string name="quickadd_saved_under">Saved under %1$s</string>
+    <string name="quickadd_saved_demo">Saved with the Demo mode data</string>
     <string name="quickadd_too_large">That amount is too large</string>
     <string name="quickadd_no_currency">No currency is set</string>
     <string name="merge_field_bank_name">bank name</string>

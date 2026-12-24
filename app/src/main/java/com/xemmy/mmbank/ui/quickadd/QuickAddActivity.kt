@@ -78,21 +78,25 @@ class QuickAddActivity : ComponentActivity() {
                     onSave = { amount, merchant, report ->
                         lifecycleScope.launch {
                             val accounts = runCatching { container.accountRepository.observeActive().first() }.getOrDefault(emptyList())
+                            val category = runCatching { container.typedCategory.of(merchant) }.getOrNull()
                             when (val result = QuickAdd.build(
                                 amount, merchant, container.preferences.defaultCurrency, accounts, System.currentTimeMillis(),
-                                fallbackAccountId = com.xemmy.mmbank.domain.account.DefaultAccount.pick(container.preferences.lastManualAccountId, accounts),
+                                fallbackAccountId = com.xemmy.mmbank.domain.account.DefaultAccount.pick(container.shownPreferences.lastManualAccountId, accounts),
+                                category = category,
+                                person = container.shownPreferences.defaultPerson,
                                 say = container.say,
                             )) {
                                 is QuickAdd.Result.Invalid -> report(result.reason)
-                                is QuickAdd.Result.Ok -> runCatching { container.transactionRepository.recordManual(result.transaction) }
+                                // Finished even if the sheet is closed meanwhile.
+                                is QuickAdd.Result.Ok -> container.userAction("QuickAddActivity.save") {
+                                    container.transactionRepository.recordManual(result.transaction)
+                                }.await()
                                     .onSuccess {
-                                        Toast.makeText(this@QuickAddActivity, R.string.vm_saved, Toast.LENGTH_SHORT).show()
+                                        val saved = QuickAdd.savedText(category?.name, container.demoModeEnabled.value, container.say)
+                                        Toast.makeText(this@QuickAddActivity, saved, Toast.LENGTH_SHORT).show()
                                         finish()
                                     }
-                                    .onFailure {
-                                        container.recordError("QuickAddActivity.save", it)
-                                        report(container.say("action_failed", "That didn't work. Please try again."))
-                                    }
+                                    .onFailure { report(container.say("action_failed", "That didn't work. Please try again.")) }
                             }
                         }
                     },

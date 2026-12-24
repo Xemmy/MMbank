@@ -49,11 +49,11 @@ import kotlinx.coroutines.flow.stateIn
 /**
  * Activity's "payments recorded twice" review (0.144.0): one payment that reached the app
  * through two delivery channels and was saved as two rows. The user confirms each merge, and
- * "Not a duplicate" is remembered ([com.xemmy.mmbank.data.prefs.AppPreferences.dismissedCaptureDuplicateKeys]).
+ * "Not a duplicate" is remembered ([com.xemmy.mmbank.data.prefs.PersonalPreferences.dismissedCaptureDuplicateKeys]).
  */
 class CaptureDuplicatesViewModel(private val container: AppContainer) : ViewModel() {
 
-    private val dismissed = MutableStateFlow(container.preferences.dismissedCaptureDuplicateKeys)
+    private val dismissed = MutableStateFlow(container.shownPreferences.dismissedCaptureDuplicateKeys)
 
     val matches: StateFlow<List<CaptureDuplicateFinder.Match>> = combine(
         container.transactionRepository.observeTransactions(),
@@ -77,8 +77,8 @@ class CaptureDuplicatesViewModel(private val container: AppContainer) : ViewMode
     }
 
     fun dismiss(match: CaptureDuplicateFinder.Match) {
-        val next = container.preferences.dismissedCaptureDuplicateKeys + match.key
-        container.preferences.dismissedCaptureDuplicateKeys = next
+        val next = container.shownPreferences.dismissedCaptureDuplicateKeys + match.key
+        container.shownPreferences.dismissedCaptureDuplicateKeys = next
         dismissed.value = next
     }
 }

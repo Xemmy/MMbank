@@ -526,7 +526,7 @@ class BackupManager(
             exportedAtMillis = System.currentTimeMillis(),
             defaultCurrency = preferences.defaultCurrency,
             cashbackSpendRaw = preferences.cashbackSpendRaw,
-            personsRaw = BackupScope.personsRaw(preferences.demoModeEnabled, preferences.personsRaw, preferences.demoPersonsBackup),
+            personsRaw = preferences.personsRaw,
             inactivePersonsRaw = preferences.inactivePersonsRaw,
             accounts = accountRows.map { it.toBackup() },
             transactions = transactionRows.map { row ->

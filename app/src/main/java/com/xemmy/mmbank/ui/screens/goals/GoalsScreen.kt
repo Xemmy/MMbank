@@ -232,7 +232,7 @@ fun GoalsScreen(
     onBack: () -> Unit,
     viewModel: GoalsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
     var addOpen by rememberSaveable { mutableStateOf(false) }
     var editing by rememberOpenRow(state.goals) { it.id }
     var moneyFor by rememberOpenRow(state.goals) { it.id }

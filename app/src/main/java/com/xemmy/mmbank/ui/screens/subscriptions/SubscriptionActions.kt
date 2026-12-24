@@ -28,7 +28,7 @@ class SubscriptionActions(private val container: AppContainer) {
     val events: SharedFlow<UndoEvent> = _events
 
     /** Merchants the user marked "never a subscription", as brand keys. */
-    val neverKeys = MutableStateFlow(container.preferences.neverSubscriptionKeys)
+    val neverKeys = MutableStateFlow(container.shownPreferences.neverSubscriptionKeys)
 
     /** The rename being asked about, or null. */
     val renaming = MutableStateFlow<MerchantRename?>(null)
@@ -54,7 +54,7 @@ class SubscriptionActions(private val container: AppContainer) {
     /** Brings an ended or removed row back to the list. */
     fun restore(row: Subscription) = run("restore") {
         repository.restore(row.id)
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
         // Also takes the place of the message that offered Undo.
         say(container.say("subscriptions_tracked", "%1\$s is on your list", row.merchant))
     }
@@ -80,13 +80,13 @@ class SubscriptionActions(private val container: AppContainer) {
         val key = SubscriptionRescan.keyOf(row.merchant)
         val before = SubscriptionSnapshot.of(row, repository.links())
         setNever(key, true)
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
         _events.tryEmit(
             UndoEvent(container.say("subscriptions_never_message", "%1\$s will never be found as a subscription", row.merchant)) {
                 run("undo") {
                     setNever(key, false)
                     repository.restoreRow(before)
-                    repository.rescan(ledger())
+                    container.rescanShownSubscriptions()
                 }
             },
         )
@@ -95,25 +95,25 @@ class SubscriptionActions(private val container: AppContainer) {
     /** Lets a merchant be detected again. */
     fun allow(key: String) = run("allow") {
         setNever(key, false)
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
     }
 
     fun link(row: Subscription, charges: List<Transaction>) = run("link") {
         own(row)
         charges.forEach { repository.link(it.id, row.id) }
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
     }
 
     fun unlink(charge: Transaction) = run("unlink") {
         repository.unlink(charge.id)
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
     }
 
     /** Saves [edited] over [row], keeping its id. */
     fun saveEdit(row: Subscription, edited: Subscription) = run("saveEdit") {
         own(row)
         repository.saveManual(edited)
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
     }
 
     /** Moves one identical twin into a row of its own ([SubscriptionTwinSplit]). */
@@ -128,7 +128,7 @@ class SubscriptionActions(private val container: AppContainer) {
     fun createFrom(charge: Transaction) = run("createFrom") {
         val id = repository.saveManual(SubscriptionLinks.manualFrom(charge))
         repository.link(charge.id, id)
-        repository.rescan(ledger())
+        container.rescanShownSubscriptions()
     }
 
     fun add(subscription: Subscription) = run("add") { repository.saveManual(subscription) }
@@ -156,11 +156,11 @@ class SubscriptionActions(private val container: AppContainer) {
 
     private fun removedMessage(row: Subscription) = container.say("subscriptions_removed_message", "%1\$s is off your list", row.merchant)
 
-    private suspend fun ledger(): List<Transaction> = container.transactionRepository.getAllReal()
+    private suspend fun ledger(): List<Transaction> = container.transactionRepository.getAllShown()
 
     private fun setNever(key: String, never: Boolean) {
-        val next = container.preferences.neverSubscriptionKeys.let { if (never) it + key else it - key }
-        container.preferences.neverSubscriptionKeys = next
+        val next = container.shownPreferences.neverSubscriptionKeys.let { if (never) it + key else it - key }
+        container.shownPreferences.neverSubscriptionKeys = next
         neverKeys.value = next
     }
 

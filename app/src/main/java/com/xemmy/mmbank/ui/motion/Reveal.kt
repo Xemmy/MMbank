@@ -3,7 +3,6 @@ package com.xemmy.mmbank.ui.motion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -19,7 +18,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import com.xemmy.mmbank.ui.designsystem.FittedText
 import com.xemmy.mmbank.ui.theme.MMMotion
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.AmountText
@@ -127,7 +126,7 @@ fun CountUpAmountText(
     )
 }
 
-/** A plain one-line [Text] whose figure counts up to [value]; TalkBack reads only the final text. */
+/** A one-line figure that counts up to [value], in smaller letters where it has little room; TalkBack reads only the final text. */
 @Composable
 fun CountUpText(
     value: Double,
@@ -141,13 +140,10 @@ fun CountUpText(
 ) {
     val shown by rememberCountUp(value, enabled = !hidden, fractionDigits = fractionDigits)
     val final = display(value)
-    Text(
+    FittedText(
         text = display(shown),
         modifier = modifier.clearAndSetSemantics { contentDescription = final },
         color = color,
-        style = style,
-        fontWeight = fontWeight,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
+        style = if (fontWeight == null) style else style.copy(fontWeight = fontWeight),
     )
 }

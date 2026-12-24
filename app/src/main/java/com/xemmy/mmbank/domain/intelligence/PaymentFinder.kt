@@ -37,7 +37,7 @@ object PaymentFinder {
         val biller = bill.providerKey ?: BillDetector.providerKey(bill.name)
         val payee = key(bill.name)
         return ledger.asSequence()
-            .filter { isPlainPayment(it, bill.currencyCode) && !it.isDemo }
+            .filter { isPlainPayment(it, bill.currencyCode) && it.isDemo == bill.isDemo }
             .filter { it.kind == TransactionKind.SPEND || it.kind == TransactionKind.TRANSFER }
             .filter { it.timestampMillis in from..nowMillis && (since == null || it.timestampMillis > since) }
             .filterNot { tx -> others.any { it.lastPaidMillis == tx.timestampMillis && sameBiller(it, tx) } }

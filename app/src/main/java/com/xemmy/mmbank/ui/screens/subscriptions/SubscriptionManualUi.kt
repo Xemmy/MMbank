@@ -186,7 +186,7 @@ class SubscriptionLinkViewModel(private val container: AppContainer) : ViewModel
         viewModelScope.launch {
             val result = container.userAction("SubscriptionLinkViewModel.$what") {
                 write()
-                repository.rescan(container.transactionRepository.getAllReal())
+                container.rescanShownSubscriptions()
             }.await()
             if (result.isSuccess) onDone()
         }

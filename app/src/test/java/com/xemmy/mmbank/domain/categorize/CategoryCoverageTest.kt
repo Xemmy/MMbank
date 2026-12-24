@@ -23,7 +23,6 @@ class CategoryCoverageTest {
         source: AssignmentSource = AssignmentSource.DEFAULT,
         direction: TransactionDirection = TransactionDirection.DEBIT,
         kind: TransactionKind = TransactionKind.SPEND,
-        demo: Boolean = false,
     ) = Transaction(
         id = id,
         amount = BigDecimal(amount),
@@ -33,7 +32,6 @@ class CategoryCoverageTest {
         source = TransactionSource.SMS,
         timestampMillis = 1_700_000_000_000L + id,
         kind = kind,
-        isDemo = demo,
         categoryId = categoryId,
         categorySource = source,
     )
@@ -68,11 +66,10 @@ class CategoryCoverageTest {
         assertEquals(2, r.count(Step.UNSORTED))
     }
 
-    @Test fun onlyRealSpendingIsCounted() {
+    @Test fun onlySpendingIsCounted() {
         val r = CategoryCoverage.report(
             listOf(
                 tx(1),
-                tx(2, demo = true),
                 tx(3, direction = TransactionDirection.CREDIT),
                 tx(4, kind = TransactionKind.TRANSFER),
                 tx(5, kind = TransactionKind.CARD_PAYMENT),

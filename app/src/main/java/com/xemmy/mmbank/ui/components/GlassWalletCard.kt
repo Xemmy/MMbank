@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,16 +30,23 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
+import com.xemmy.mmbank.ui.screens.accounts.accountDetails
+import com.xemmy.mmbank.ui.screens.accounts.accountHeadline
 import com.xemmy.mmbank.ui.theme.contrastRatio
 import com.xemmy.mmbank.ui.theme.mixSrgb
 import com.xemmy.mmbank.ui.motion.pressSquish
 import com.xemmy.mmbank.ui.util.asMoneyOrMask
 import com.xemmy.mmbank.ui.motion.CountUpText
 import com.xemmy.mmbank.ui.util.fractionDigitsFor
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
+import java.math.BigDecimal
 
 /**
  * Gradient stops for a wallet card. With no [accent] (the account's chosen
@@ -79,37 +85,37 @@ private fun rawWalletGradient(type: AccountType): List<Color> = when (type) {
     AccountType.INVESTMENT -> listOf(Color(0xFF0F2027), Color(0xFF2C5364))
 }
 
-/** "•••• 1234" from the last 4 digits of a raw account/card number; a masked placeholder when there's nothing to show. */
-internal fun maskedAccountNumber(rawAccountNumber: String?): String {
-    val digits = rawAccountNumber?.trim()?.takeLast(4)
-    return if (digits.isNullOrEmpty()) "•••• ····" else "•••• $digits"
-}
-
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
 private val CARD_WIDTH = 260.dp
 private val CARD_HEIGHT = 160.dp
 
+/** The cards of the row share one height, which grows with the phone's text size so the last line is never cut off. */
+@Composable
+internal fun walletCardHeight(): Dp = CARD_HEIGHT * LocalDensity.current.fontScale.coerceIn(1f, 2f)
+
 /**
  * Glassmorphism bank-account card: a brand-gradient background (the
- * account's own colour, else by [AccountType]) with a translucent sheen overlay and a masked account
- * number, in the same visual language as [com.xemmy.mmbank.ui.theme.glassSurface].
+ * account's own colour, else by [AccountType]) with a translucent sheen overlay, in the same visual
+ * language as [com.xemmy.mmbank.ui.theme.glassSurface]. It leads with the account's own name (several
+ * accounts can be at one bank); a loan shows what is still owed, like the Accounts tab does.
  * Tappable to select it in [AccountCarousel]; [selected] draws a bright ring
  * and a checkmark badge so the active card is unambiguous in a scrolling row.
  */
 @Composable
 fun GlassWalletCard(
     account: Account,
-    balance: Double,
+    balance: BigDecimal,
     hidden: Boolean,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val headline = accountHeadline(account.type, balance, account.outstandingBalance)
     Box(
         modifier
             .pressSquish(interaction)
-            .size(width = CARD_WIDTH, height = CARD_HEIGHT)
+            .size(width = CARD_WIDTH, height = walletCardHeight())
             .clip(CARD_SHAPE)
             .background(Brush.verticalGradient(walletGradient(account.type, account.accentColor)), CARD_SHAPE)
             .border(
@@ -139,22 +145,32 @@ fun GlassWalletCard(
         )
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Text(
-                account.bankName?.takeIf { it.isNotBlank() } ?: account.name,
+                account.name,
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                // The tick of the chosen card stands in this corner.
+                modifier = Modifier.padding(end = 16.dp),
+            )
+            Text(
+                joinText(accountDetails(account, rememberSay())),
+                color = Color.White.copy(alpha = 0.85f),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.weight(1f))
-            Text(
-                maskedAccountNumber(account.accountNumber),
-                color = Color.White.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Spacer(Modifier.height(6.dp))
+            if (headline.stillOwed) {
+                Text(
+                    stringResource(R.string.accounts_still_owed),
+                    color = Color.White.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
             CountUpText(
-                value = balance,
+                value = headline.amount.toDouble(),
                 hidden = hidden,
                 display = { it.asMoneyOrMask(account.currencyCode, hidden) },
                 color = Color.White,

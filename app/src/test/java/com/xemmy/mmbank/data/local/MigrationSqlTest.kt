@@ -16,10 +16,10 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * Executes the v25 -> v54 migrations against real SQLite (sqlite-jdbc) and
+ * Executes the v25 -> v55 migrations against real SQLite (sqlite-jdbc) and
  * checks two things Room only finds out on a device:
  *
- *  1. **Schema**: an upgraded database must look exactly like a fresh v54
+ *  1. **Schema**: an upgraded database must look exactly like a fresh v55
  *     install, or Room refuses to open it ("Migration didn't properly
  *     handle..."). The fresh install is built from the schema JSON Room's
  *     compiler exports during this same build (`app/schemas/.../46.json`), so
@@ -40,10 +40,10 @@ class MigrationSqlTest {
 
     private val schema: JsonObject by lazy {
         val file = listOf(
-            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/54.json"),
-            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/54.json"),
+            File("schemas/com.xemmy.mmbank.data.local.AppDatabase/55.json"),
+            File("app/schemas/com.xemmy.mmbank.data.local.AppDatabase/55.json"),
         ).firstOrNull { it.exists() }
-            ?: error("Room schema 54.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
+            ?: error("Room schema 55.json not found -- it is exported by kspDebugKotlin (room.schemaLocation)")
         Json.parseToJsonElement(file.readText()).jsonObject["database"]!!.jsonObject
     }
 
@@ -68,8 +68,11 @@ class MigrationSqlTest {
         "parsing_rules" to listOf("assignKind"),
         "accounts" to listOf("creditLimit", "cardEndings", "accentColor", "sortOrder", "excludeFromTotals", "fxTolerancePercent"),
         "categories" to listOf("sortOrder", "flow", "spendKind"),
-        "bills" to listOf("dueDayAnchor", "providerKey", "accountRef", "lastPaidMillis", "payee"),
-        "subscriptions" to listOf("isManual", "merchantKey", "lines", "confidence", "anchorDay", "endedAtMillis"),
+        "bills" to listOf("dueDayAnchor", "providerKey", "accountRef", "lastPaidMillis", "payee", "isDemo"),
+        "subscriptions" to listOf("isManual", "merchantKey", "lines", "confidence", "anchorDay", "endedAtMillis", "isDemo"),
+        "savings_goals" to listOf("isDemo"),
+        "friends" to listOf("isDemo"),
+        "split_groups" to listOf("isDemo"),
     )
     private val addedTables = setOf("merchant_kind_mappings", "ignored_keywords", "exchange_rates_history", "account_changes", "labels", "transaction_labels", "pay_later_plans", "pay_later_installments", "subscription_links", "merchant_aliases")
 
@@ -116,6 +119,7 @@ class MigrationSqlTest {
         MigrationSql.MIGRATION_51_52_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_52_53_SQL.forEach { migrated.exec(it) }
         MigrationSql.MIGRATION_53_54_SQL.forEach { migrated.exec(it) }
+        MigrationSql.MIGRATION_54_55_SQL.forEach { migrated.exec(it) }
     }
 
     private fun migrateTo42() {
@@ -169,7 +173,7 @@ class MigrationSqlTest {
         }
 
     @Test
-    fun `an upgraded database matches a fresh v54 install table for table`() {
+    fun `an upgraded database matches a fresh v55 install table for table`() {
         migrate()
         val touched = addedColumns.keys + addedTables
         touched.forEach { table ->
@@ -737,6 +741,28 @@ class MigrationSqlTest {
         assertEquals(1, migrated.count("pay_later_plans"))
         assertEquals(listOf(10L), installmentsOf(0))
         assertEquals(1, migrated.count("pay_later_installments"))
+    }
+
+    @Test
+    fun `v55 keeps everything the user already has on their own side, not the sample one`() {
+        // One row in each table before the migration, whatever its other columns hold.
+        val tablesWithSamples = listOf("subscriptions", "bills", "savings_goals", "friends", "split_groups")
+        tablesWithSamples.forEach { table ->
+            val needed = migrated.createStatement().use { st ->
+                st.executeQuery("PRAGMA table_info(`$table`)").use { rs ->
+                    buildList { while (rs.next()) if (rs.getInt("notnull") == 1 && rs.getInt("pk") == 0 && rs.getString("dflt_value") == null) add(rs.getString("name")) }
+                }
+            }
+            migrated.exec("INSERT INTO `$table` (${needed.joinToString { "`$it`" }}) VALUES (${needed.joinToString { "1" }})")
+        }
+        migrate()
+        tablesWithSamples.forEach { table ->
+            assertEquals(table, 1, migrated.count(table))
+            val own = migrated.createStatement().use { st ->
+                st.executeQuery("SELECT COUNT(*) FROM `$table` WHERE isDemo = 0").use { rs -> rs.next(); rs.getInt(1) }
+            }
+            assertEquals(table, 1, own)
+        }
     }
 
     @Test

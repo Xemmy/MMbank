@@ -124,7 +124,7 @@ data class BillPayments(
 class BillsViewModel(private val container: AppContainer) : ViewModel() {
 
     private val detected = MutableStateFlow<List<BillDetector.DetectedBill>>(emptyList())
-    private val notBills = MutableStateFlow(container.preferences.notBillIds)
+    private val notBills = MutableStateFlow(container.shownPreferences.notBillIds)
     private val duplicates = MutableStateFlow<List<com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.Duplicate>>(emptyList())
 
     /** Real transactions, for each bill's payment history. */
@@ -150,7 +150,7 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     private fun refreshDetection() {
         viewModelScope.launch {
             runCatching {
-                val rows = container.transactionRepository.getAllReal()
+                val rows = container.transactionRepository.getAllShown()
                 ledger.value = rows
                 offMain {
                     val twice = com.xemmy.mmbank.domain.intelligence.BillDuplicateFinder.pairs(rows)
@@ -186,8 +186,8 @@ class BillsViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun notABill(suggestion: BillDetector.DetectedBill) {
-        val next = container.preferences.notBillIds + suggestion.id
-        container.preferences.notBillIds = next
+        val next = container.shownPreferences.notBillIds + suggestion.id
+        container.shownPreferences.notBillIds = next
         notBills.value = next
     }
 
@@ -243,7 +243,7 @@ fun BillsScreen(
     onLogPayment: (Long) -> Unit = {},
     viewModel: BillsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
     var addOpen by rememberSaveable { mutableStateOf(false) }
     var editing by rememberOpenRow(state.bills) { it.id }
     val snackbar = rememberUndoSnackbar(viewModel.paid.events)

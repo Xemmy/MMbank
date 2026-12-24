@@ -74,6 +74,10 @@ data class IdentifiedLedgerEntryRow(
 )
 
 /** Still waiting for a category, in the `:demo` partition. Moves between accounts and corrections need none. */
+/** The expenses whose group is on one side; a query adds `= 0` or `= :demo`. */
+private const val EXPENSES_OF_SIDE =
+    "SELECT e.id FROM group_expenses e INNER JOIN split_groups g ON g.id = e.groupId WHERE g.isDemo"
+
 private const val UNCATEGORIZED = "isDemo = :demo AND (needsCategoryApproval = 1 OR categoryId IS NULL) " +
     "AND kind NOT IN ('TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT')"
 
@@ -281,9 +285,9 @@ interface TransactionDao {
      */
     @Query(
         "UPDATE transactions SET accountId = :accountId " +
-            "WHERE matchedRuleName = :ruleName AND accountId IS NULL AND historyOnly = 0"
+            "WHERE matchedRuleName = :ruleName AND accountId IS NULL AND historyOnly = 0 AND isDemo = :demo"
     )
-    suspend fun assignAccountByRuleName(ruleName: String, accountId: Long): Int
+    suspend fun assignAccountByRuleName(ruleName: String, accountId: Long, demo: Boolean): Int
 
     /** A person set here is the user's choice; clearing it hands the row back to the default. */
     @Query(
@@ -434,7 +438,7 @@ interface TransactionDao {
         "UPDATE transactions SET categoryId = :categoryId, needsCategoryApproval = 0, " +
             "categorySource = 'LEARNED', " +
             "suggestedCategoryName = NULL, suggestedCategoryIcon = NULL, suggestedCategoryColorHex = NULL " +
-            "WHERE merchant = :merchant COLLATE NOCASE " +
+            "WHERE merchant = :merchant COLLATE NOCASE AND isDemo = 0 " +
             "AND (categoryId IS NULL OR categorySource IN ('KEYWORD', 'DIRECTORY', 'LEARNED', 'AI'))"
     )
     suspend fun backfillCategoryByMerchant(merchant: String, categoryId: Long): Int
@@ -443,7 +447,7 @@ interface TransactionDao {
     @Query(
         "UPDATE transactions SET needsCategoryApproval = 1, suggestedCategoryName = :name, " +
             "suggestedCategoryIcon = :icon, suggestedCategoryColorHex = :colorHex " +
-            "WHERE merchant = :merchant COLLATE NOCASE AND categoryId IS NULL"
+            "WHERE merchant = :merchant COLLATE NOCASE AND categoryId IS NULL AND isDemo = 0"
     )
     suspend fun backfillCategorySuggestionByMerchant(merchant: String, name: String, icon: String?, colorHex: String?): Int
 
@@ -476,12 +480,12 @@ interface TransactionDao {
     suspend fun findRealDebitsByMerchant(merchant: String): List<TransactionEntity>
 
     /** How many real rows carry [merchant] (trimmed, ignoring case): the N in "Rename all N transactions". */
-    @Query("SELECT COUNT(*) FROM transactions WHERE isDemo = 0 AND merchant IS NOT NULL AND LOWER(TRIM(merchant)) = LOWER(TRIM(:merchant))")
-    suspend fun countByMerchant(merchant: String): Int
+    @Query("SELECT COUNT(*) FROM transactions WHERE isDemo = :demo AND merchant IS NOT NULL AND LOWER(TRIM(merchant)) = LOWER(TRIM(:merchant))")
+    suspend fun countByMerchant(merchant: String, demo: Boolean): Int
 
     /** Renames every real row whose merchant matches [from] (trimmed, ignoring case) to [to]. Returns the count. */
-    @Query("UPDATE transactions SET merchant = :to WHERE isDemo = 0 AND merchant IS NOT NULL AND LOWER(TRIM(merchant)) = LOWER(TRIM(:from))")
-    suspend fun renameMerchant(from: String, to: String): Int
+    @Query("UPDATE transactions SET merchant = :to WHERE isDemo = :demo AND merchant IS NOT NULL AND LOWER(TRIM(merchant)) = LOWER(TRIM(:from))")
+    suspend fun renameMerchant(from: String, to: String, demo: Boolean): Int
 
     /**
      * The persons the user explicitly assigned to the two most recent rows at
@@ -511,7 +515,7 @@ interface TransactionDao {
         WHERE amount = :amount
           AND currencyCode = :currencyCode
           AND direction != :direction
-          AND isDemo = 0
+          AND isDemo = :demo
           AND linkedTransactionId IS NULL
           AND ABS(timestamp - :timestamp) <= :windowMillis
         ORDER BY ABS(timestamp - :timestamp) ASC
@@ -523,6 +527,7 @@ interface TransactionDao {
         direction: TransactionDirection,
         timestamp: Long,
         windowMillis: Long,
+        demo: Boolean,
     ): List<TransactionEntity>
 
     /**
@@ -558,8 +563,8 @@ interface TransactionDao {
     suspend fun getByIds(ids: List<Long>): List<TransactionEntity>
 
     /** The rows [assignAccountByRuleName] is about to move. */
-    @Query("SELECT * FROM transactions WHERE matchedRuleName = :ruleName AND accountId IS NULL AND historyOnly = 0")
-    suspend fun getUnassignedByRuleName(ruleName: String): List<TransactionEntity>
+    @Query("SELECT * FROM transactions WHERE matchedRuleName = :ruleName AND accountId IS NULL AND historyOnly = 0 AND isDemo = :demo")
+    suspend fun getUnassignedByRuleName(ruleName: String, demo: Boolean): List<TransactionEntity>
 
     /**
      * Real rows a learned merchant -> kind rule may re-classify: never one
@@ -572,6 +577,10 @@ interface TransactionDao {
     suspend fun getAutoClassifiedWithMerchant(): List<TransactionEntity>
 
     // --- Backup support ---
+
+    /** Every row of one side: the sample data ([demo]) or the user's own. */
+    @Query("SELECT * FROM transactions WHERE isDemo = :demo")
+    suspend fun getAllOf(demo: Boolean): List<TransactionEntity>
 
     // Backups carry only real rows — demo data must never leak into an export.
     @Query("SELECT * FROM transactions WHERE isDemo = 0")
@@ -836,12 +845,12 @@ interface SubscriptionDao {
     suspend fun upsert(entity: SubscriptionEntity): Long
 
     /** Confident rows only (the radar's "possible" matches stay out of totals and reminders). */
-    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NULL AND confidence >= 0.8 ORDER BY nextDueDateMillis ASC")
-    fun observeActive(): Flow<List<SubscriptionEntity>>
+    @Query("SELECT * FROM subscriptions WHERE dismissed = 0 AND endedAtMillis IS NULL AND confidence >= 0.8 AND isDemo = :demo ORDER BY nextDueDateMillis ASC")
+    fun observeActive(demo: Boolean): Flow<List<SubscriptionEntity>>
 
-    /** Every row, whatever its state, from one reading of the table. */
-    @Query("SELECT * FROM subscriptions")
-    fun observeAll(): Flow<List<SubscriptionEntity>>
+    /** Every row of one side, whatever its state, from one reading of the table. */
+    @Query("SELECT * FROM subscriptions WHERE isDemo = :demo")
+    fun observeAll(demo: Boolean): Flow<List<SubscriptionEntity>>
 
     @Query("SELECT * FROM subscriptions WHERE id = :id")
     fun observeById(id: Long): Flow<SubscriptionEntity?>
@@ -851,8 +860,8 @@ interface SubscriptionDao {
     suspend fun end(id: Long, atMillis: Long)
 
     /** Renaming a merchant renames the subscriptions that carry its name. */
-    @Query("UPDATE subscriptions SET merchant = :to, merchantKey = :key WHERE TRIM(merchant) = TRIM(:from) COLLATE NOCASE")
-    suspend fun renameMerchant(from: String, to: String, key: String)
+    @Query("UPDATE subscriptions SET merchant = :to, merchantKey = :key WHERE TRIM(merchant) = TRIM(:from) COLLATE NOCASE AND isDemo = :demo")
+    suspend fun renameMerchant(from: String, to: String, key: String, demo: Boolean)
 
     @Query("UPDATE subscriptions SET dismissed = 1, endedAtMillis = NULL WHERE id = :id")
     suspend fun dismiss(id: Long)
@@ -863,14 +872,30 @@ interface SubscriptionDao {
     @Query("DELETE FROM subscriptions WHERE id IN (:ids)")
     suspend fun deleteAll(ids: List<Long>)
 
+    /** Both sides, the user's own and the sample data. */
     @Query("SELECT * FROM subscriptions")
     suspend fun getAll(): List<SubscriptionEntity>
 
-    @Query("SELECT * FROM subscriptions WHERE isManual = 1")
+    /** For the backup: the user's own rows only. */
+    @Query("SELECT * FROM subscriptions WHERE isManual = 1 AND isDemo = 0")
     suspend fun getManual(): List<SubscriptionEntity>
 
-    @Query("DELETE FROM subscriptions WHERE isManual = 1")
+    /** Makes room for a restored backup. Sample rows go too: Demo mode ends with a restore. */
+    @Query("DELETE FROM subscriptions WHERE isManual = 1 OR isDemo = 1")
     suspend fun deleteManual()
+
+    /** Which side a stored row is on; null when it is gone. An edit never moves a row to the other side. */
+    @Query("SELECT isDemo FROM subscriptions WHERE id = :id")
+    suspend fun isDemo(id: Long): Boolean?
+
+    @Query("DELETE FROM subscriptions WHERE isDemo = 1")
+    suspend fun deleteDemoRows()
+
+    @Query("DELETE FROM subscription_links WHERE subscriptionId IN (SELECT id FROM subscriptions WHERE isDemo = 1)")
+    suspend fun deleteDemoLinks()
+
+    @Insert
+    suspend fun insertAll(entities: List<SubscriptionEntity>)
 
     @Query("DELETE FROM subscriptions WHERE id = :id")
     suspend fun delete(id: Long)
@@ -913,9 +938,8 @@ interface SubscriptionDao {
 @Dao
 interface BillDao {
 
-    @Query("UPDATE bills SET payee = :to WHERE TRIM(payee) = TRIM(:from) COLLATE NOCASE")
-    suspend fun renamePayee(from: String, to: String)
-
+    @Query("UPDATE bills SET payee = :to WHERE TRIM(payee) = TRIM(:from) COLLATE NOCASE AND isDemo = :demo")
+    suspend fun renamePayee(from: String, to: String, demo: Boolean)
 
     @Insert
     suspend fun insert(entity: BillEntity): Long
@@ -923,8 +947,8 @@ interface BillDao {
     @Update
     suspend fun update(entity: BillEntity)
 
-    @Query("SELECT * FROM bills ORDER BY nextDueDateMillis ASC")
-    fun observeAll(): Flow<List<BillEntity>>
+    @Query("SELECT * FROM bills WHERE isDemo = :demo ORDER BY nextDueDateMillis ASC")
+    fun observeAll(demo: Boolean): Flow<List<BillEntity>>
 
     @Query("SELECT * FROM bills WHERE id = :id")
     suspend fun getById(id: Long): BillEntity?
@@ -935,9 +959,16 @@ interface BillDao {
     @Query("DELETE FROM bills WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** Which side a stored row is on; null when it is gone. An edit never moves a row to the other side. */
+    @Query("SELECT isDemo FROM bills WHERE id = :id")
+    suspend fun isDemo(id: Long): Boolean?
+
+    @Query("DELETE FROM bills WHERE isDemo = 1")
+    suspend fun deleteDemo()
+
     // --- Backup support ---
 
-    @Query("SELECT * FROM bills")
+    @Query("SELECT * FROM bills WHERE isDemo = 0")
     suspend fun getAll(): List<BillEntity>
 
     @Query("DELETE FROM bills")
@@ -957,8 +988,8 @@ interface SavingsGoalDao {
     @Update
     suspend fun update(entity: SavingsGoalEntity)
 
-    @Query("SELECT * FROM savings_goals WHERE archived = 0 ORDER BY createdAt DESC")
-    fun observeActive(): Flow<List<SavingsGoalEntity>>
+    @Query("SELECT * FROM savings_goals WHERE archived = 0 AND isDemo = :demo ORDER BY createdAt DESC")
+    fun observeActive(demo: Boolean): Flow<List<SavingsGoalEntity>>
 
     @Query("SELECT * FROM savings_goals WHERE id = :id")
     suspend fun getById(id: Long): SavingsGoalEntity?
@@ -972,9 +1003,16 @@ interface SavingsGoalDao {
     @Query("DELETE FROM savings_goals WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** Which side a stored row is on; null when it is gone. An edit never moves a row to the other side. */
+    @Query("SELECT isDemo FROM savings_goals WHERE id = :id")
+    suspend fun isDemo(id: Long): Boolean?
+
+    @Query("DELETE FROM savings_goals WHERE isDemo = 1")
+    suspend fun deleteDemo()
+
     // --- Backup support ---
 
-    @Query("SELECT * FROM savings_goals")
+    @Query("SELECT * FROM savings_goals WHERE isDemo = 0")
     suspend fun getAll(): List<SavingsGoalEntity>
 
     @Query("DELETE FROM savings_goals")
@@ -994,15 +1032,22 @@ interface FriendDao {
     @Update
     suspend fun update(entity: FriendEntity)
 
-    @Query("SELECT * FROM friends WHERE archived = 0 ORDER BY name")
-    fun observeActive(): Flow<List<FriendEntity>>
+    @Query("SELECT * FROM friends WHERE archived = 0 AND isDemo = :demo ORDER BY name")
+    fun observeActive(demo: Boolean): Flow<List<FriendEntity>>
 
     @Query("UPDATE friends SET archived = 1 WHERE id = :id")
     suspend fun archive(id: Long)
 
+    /** Which side a stored row is on; null when it is gone. An edit never moves a row to the other side. */
+    @Query("SELECT isDemo FROM friends WHERE id = :id")
+    suspend fun isDemo(id: Long): Boolean?
+
+    @Query("DELETE FROM friends WHERE isDemo = 1")
+    suspend fun deleteDemo()
+
     // --- Backup support ---
 
-    @Query("SELECT * FROM friends")
+    @Query("SELECT * FROM friends WHERE isDemo = 0")
     suspend fun getAll(): List<FriendEntity>
 
     @Query("DELETE FROM friends")
@@ -1022,8 +1067,8 @@ interface SplitGroupDao {
     @Update
     suspend fun update(entity: SplitGroupEntity)
 
-    @Query("SELECT * FROM split_groups WHERE archived = 0 ORDER BY createdAt DESC")
-    fun observeActive(): Flow<List<SplitGroupEntity>>
+    @Query("SELECT * FROM split_groups WHERE archived = 0 AND isDemo = :demo ORDER BY createdAt DESC")
+    fun observeActive(demo: Boolean): Flow<List<SplitGroupEntity>>
 
     @Query("UPDATE split_groups SET archived = 1 WHERE id = :id")
     suspend fun archive(id: Long)
@@ -1038,9 +1083,17 @@ interface SplitGroupDao {
     @Query("SELECT * FROM split_group_members")
     fun observeAllMemberships(): Flow<List<SplitGroupMemberEntity>>
 
+    /** Which side a stored row is on; null when it is gone. An edit never moves a row to the other side. */
+    @Query("SELECT isDemo FROM split_groups WHERE id = :id")
+    suspend fun isDemo(id: Long): Boolean?
+
+    /** The group's members, expenses and shares go with it (foreign keys). */
+    @Query("DELETE FROM split_groups WHERE isDemo = 1")
+    suspend fun deleteDemo()
+
     // --- Backup support ---
 
-    @Query("SELECT * FROM split_groups")
+    @Query("SELECT * FROM split_groups WHERE isDemo = 0")
     suspend fun getAll(): List<SplitGroupEntity>
 
     @Query("DELETE FROM split_groups")
@@ -1049,7 +1102,7 @@ interface SplitGroupDao {
     @Insert
     suspend fun insertAll(entities: List<SplitGroupEntity>)
 
-    @Query("SELECT * FROM split_group_members")
+    @Query("SELECT * FROM split_group_members WHERE groupId IN (SELECT id FROM split_groups WHERE isDemo = 0)")
     suspend fun getAllMembers(): List<SplitGroupMemberEntity>
 
 }
@@ -1067,8 +1120,8 @@ interface GroupExpenseDao {
     suspend fun getById(id: Long): GroupExpenseEntity?
 
     /** Every group's expenses at once -- the Splits & Groups header balance needs all of them together. */
-    @Query("SELECT * FROM group_expenses")
-    fun observeAll(): Flow<List<GroupExpenseEntity>>
+    @Query("SELECT * FROM group_expenses WHERE groupId IN (SELECT id FROM split_groups WHERE isDemo = :demo)")
+    fun observeAll(demo: Boolean): Flow<List<GroupExpenseEntity>>
 
     // ON DELETE CASCADE on expense_splits.expenseId removes its splits too.
     @Query("DELETE FROM group_expenses WHERE id = :id")
@@ -1084,15 +1137,15 @@ interface GroupExpenseDao {
     @Query("SELECT * FROM expense_splits WHERE expenseId = :expenseId")
     suspend fun getSplitsForExpense(expenseId: Long): List<ExpenseSplitEntity>
 
-    @Query("SELECT * FROM expense_splits")
-    fun observeAllSplits(): Flow<List<ExpenseSplitEntity>>
+    @Query("SELECT * FROM expense_splits WHERE expenseId IN ($EXPENSES_OF_SIDE = :demo)")
+    fun observeAllSplits(demo: Boolean): Flow<List<ExpenseSplitEntity>>
 
     // --- Backup support ---
 
-    @Query("SELECT * FROM group_expenses")
+    @Query("SELECT * FROM group_expenses WHERE groupId IN (SELECT id FROM split_groups WHERE isDemo = 0)")
     suspend fun getAll(): List<GroupExpenseEntity>
 
-    @Query("SELECT * FROM expense_splits")
+    @Query("SELECT * FROM expense_splits WHERE expenseId IN ($EXPENSES_OF_SIDE = 0)")
     suspend fun getAllSplits(): List<ExpenseSplitEntity>
 
     @Insert

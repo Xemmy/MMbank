@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
-import androidx.compose.foundation.lazy.rememberLazyListState
 import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
@@ -101,6 +100,7 @@ import com.xemmy.mmbank.ui.util.days
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
 import com.xemmy.mmbank.ui.util.rememberOpenRow
+import com.xemmy.mmbank.ui.util.rememberTopPinnedListState
 import com.xemmy.mmbank.ui.util.spotlight
 
 @Composable
@@ -111,10 +111,10 @@ fun AccountsScreen(
     onOpenHistory: (Long) -> Unit = {},
     viewModel: AccountsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val rows = state.rows
-    val loadError by viewModel.loadError.collectAsStateWithLifecycle()
-    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    val loadError = viewModel.loadError.collectAsStateWithLifecycle().value
+    val hidden = viewModel.hideBalances.collectAsStateWithLifecycle().value
     // null = closed; an Account with id 0 = "new"; an existing Account = "edit".
     // The blank one stands in for a new account when the form comes back after Android closed the app:
     // the form itself remembers what was typed in it.
@@ -131,7 +131,7 @@ fun AccountsScreen(
     var linkingSuggestion by remember { mutableStateOf<com.xemmy.mmbank.domain.account.UnknownAccountSuggestions.Suggestion?>(null) }
     var historyDialogOpen by remember { mutableStateOf(false) }
 
-    val listState = rememberLazyListState()
+    val listState = rememberTopPinnedListState(loadError != null, rows.isEmpty())
     val newRow = rememberNewRowSpotlight(listState, rows.map { it.account.id }.takeIf { state.loaded })
     val addButton = rememberAddButtonState()
 
@@ -402,14 +402,7 @@ private fun AccountCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     MetaLabel(
-                        joinText(
-                            listOfNotNull(
-                                // The name often says the bank already, and the amount says the currency.
-                                a.bankName?.takeIf { it.isNotBlank() && !a.name.contains(it, ignoreCase = true) },
-                                accountTypeLabel(a.type, rememberSay()),
-                                a.accountNumber?.takeIf { it.isNotBlank() }?.let { "••" + it.takeLast(4) },
-                            ),
-                        ),
+                        joinText(accountDetails(a, rememberSay())),
                         maxLines = 2,
                     )
                     val headline = accountHeadline(a.type, row.balance, a.outstandingBalance)
@@ -910,8 +903,8 @@ private fun settlementRecommendation(a: Account): String? {
 /** Net worth over 7D / 1M / 1Y / Max as one line, with the change over the window. */
 @Composable
 private fun WealthCard(viewModel: WealthViewModel = viewModel(factory = AppViewModelProvider.Factory)) {
-    val wealth by viewModel.state.collectAsStateWithLifecycle()
-    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    val wealth = viewModel.state.collectAsStateWithLifecycle().value
+    val hidden = viewModel.hideBalances.collectAsStateWithLifecycle().value
     val colors = com.xemmy.mmbank.ui.theme.MMTheme.colors
     com.xemmy.mmbank.ui.designsystem.MMCard(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

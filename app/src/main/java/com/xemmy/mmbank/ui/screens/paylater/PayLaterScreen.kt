@@ -145,8 +145,8 @@ fun PayLaterScreen(
     onOpenPlan: (Long) -> Unit,
     viewModel: PayLaterViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    val hidden = viewModel.hideBalances.collectAsStateWithLifecycle().value
     val zone = remember { ZoneId.systemDefault() }
     val today = rememberCurrentDate(zone)
     var showFinished by rememberSaveable { mutableStateOf(false) }

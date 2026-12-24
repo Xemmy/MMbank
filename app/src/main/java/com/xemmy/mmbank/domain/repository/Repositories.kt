@@ -29,6 +29,7 @@ import com.xemmy.mmbank.domain.intelligence.SubscriptionLists
 import com.xemmy.mmbank.domain.people.RowPerson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 interface TransactionRepository {
@@ -138,6 +139,9 @@ interface TransactionRepository {
      */
     suspend fun getAllReal(): List<Transaction>
 
+    /** One reading of every row the screens show now: the sample data in Demo mode, else the user's own. */
+    suspend fun getAllShown(): List<Transaction> = observeTransactions().first()
+
     /** One row of the current view as it changes; null once it is gone. Reads that row, not the whole ledger. */
     fun observeTransaction(id: Long): Flow<Transaction?> =
         observeTransactions().map { rows -> rows.firstOrNull { it.id == id } }.distinctUntilChanged()
@@ -152,7 +156,7 @@ interface TransactionRepository {
     fun observePeople(): Flow<List<RowPerson>> =
         observeTransactions().map { rows -> rows.map { RowPerson(it.id, it.person, it.kind) } }
 
-    /** Real, non-demo rows still missing a dynamic category (plain Uncategorized or a pending AI suggestion). */
+    /** The rows on screen still missing a dynamic category (plain Uncategorized or a pending AI suggestion). */
     fun observeUncategorized(): Flow<List<Transaction>>
     /** How many rows [observeUncategorized] lists. */
     fun observeUncategorizedCount(): Flow<Int> = observeUncategorized().map { it.size }.distinctUntilChanged()
@@ -195,6 +199,8 @@ interface ParsingRuleRepository {
     suspend fun getEnabled(): List<ParsingRule>
     suspend fun getById(id: Long): ParsingRule?
     suspend fun save(rule: ParsingRule): Long
+    /** [save] for a rule the user writes: a new one belongs to the sample data while Demo mode is on. */
+    suspend fun saveFromScreen(rule: ParsingRule): Long = save(rule)
     suspend fun delete(id: Long)
 }
 
@@ -335,8 +341,10 @@ interface CategoryRepository {
  * re-scanning the whole ledger on every launch.
  */
 interface SubscriptionRepository {
-    /** Active (non-dismissed) rows, soonest renewal first. */
+    /** Active (non-dismissed) rows, soonest renewal first. Sample rows while Demo mode is on. */
     fun observeActive(): Flow<List<Subscription>>
+    /** The user's own active rows whatever Demo mode says: for reminders, the digest and everything else that runs by itself. */
+    fun observeActiveReal(): Flow<List<Subscription>>
     /** Every row in the one list of the Subscriptions page it belongs to. */
     fun observeLists(): Flow<SubscriptionLists>
     /** The charges behind a row, oldest first (see [com.xemmy.mmbank.domain.intelligence.SubscriptionRescan.chargesBehind]). */
@@ -364,10 +372,10 @@ interface SubscriptionRepository {
     suspend fun link(transactionId: Long, subscriptionId: Long)
     suspend fun unlink(transactionId: Long)
     /**
-     * Re-evaluates every row against [transactions] (the real ledger as the
-     * caller loaded it) -- see [com.xemmy.mmbank.domain.intelligence.SubscriptionRescan].
+     * Re-evaluates the user's own rows ([demo] false) or the sample ones against [transactions], the
+     * whole ledger of that side -- see [com.xemmy.mmbank.domain.intelligence.SubscriptionRescan].
      */
-    suspend fun rescan(transactions: List<Transaction>): RescanCounts
+    suspend fun rescan(transactions: List<Transaction>, demo: Boolean): RescanCounts
     /** The transactions linked to subscription [subscriptionId], oldest first, with their original merchant text. */
     suspend fun linkedTransactions(subscriptionId: Long): List<Transaction>
     /** Puts a row back exactly as it was, with its original id and links (Undo). */
@@ -378,12 +386,12 @@ interface SubscriptionRepository {
 interface MerchantAliasRepository {
     /** The saved "rename future messages" rules, by new name. */
     fun observeAll(): Flow<List<com.xemmy.mmbank.domain.model.MerchantAlias>>
-    /** How many real transactions carry [name] (trimmed, ignoring case). */
+    /** How many of the transactions on the screens now carry [name] (trimmed, ignoring case). */
     suspend fun countMerchant(name: String): Int
     /**
      * Renames every transaction named [from] to [to], remembers the rule when [alsoFuture],
      * then rescans subscriptions so renamed charges join their series. Returns the count renamed
-     * (0 when [to] is blank).
+     * (0 when [to] is blank). In Demo mode only sample rows are renamed and no rule is remembered.
      */
     suspend fun renameMerchant(from: String, to: String, alsoFuture: Boolean): Int
     suspend fun delete(fromKey: String)
@@ -401,8 +409,10 @@ data class RescanCounts(val created: Int, val updated: Int, val removed: Int) {
  * instead of a detection-scan replace.
  */
 interface BillRepository {
-    /** All bills, soonest due first. */
+    /** All bills, soonest due first. Sample bills while Demo mode is on. */
     fun observeAll(): Flow<List<Bill>>
+    /** The user's own bills whatever Demo mode says: for capture matching and reminders. */
+    fun observeAllReal(): Flow<List<Bill>>
     /** Inserts a new bill (id = 0) or updates an existing one; returns its id. */
     suspend fun save(bill: Bill): Long
     /**
@@ -423,8 +433,10 @@ interface BillRepository {
  * at once (Emergency Fund, Vacation, Debt Payoff, …).
  */
 interface SavingsGoalRepository {
-    /** Non-archived goals, newest first. */
+    /** Non-archived goals, newest first. Sample goals while Demo mode is on. */
     fun observeActive(): Flow<List<SavingsGoal>>
+    /** The user's own goals whatever Demo mode says. */
+    fun observeActiveReal(): Flow<List<SavingsGoal>>
     /** Inserts a new goal (id = 0) or updates an existing one; returns its id. */
     suspend fun save(goal: SavingsGoal): Long
     /** Adds [amount] to the goal's current progress ("Auto-Allocate Surplus"). */

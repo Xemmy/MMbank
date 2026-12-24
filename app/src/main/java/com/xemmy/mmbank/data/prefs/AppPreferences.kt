@@ -1,6 +1,5 @@
 package com.xemmy.mmbank.data.prefs
 
-import com.xemmy.mmbank.domain.people.PersonLists
 import android.content.Context
 import com.xemmy.mmbank.domain.ai.AiProviderMode
 import com.xemmy.mmbank.domain.model.BackgroundStyle
@@ -9,20 +8,13 @@ import com.xemmy.mmbank.domain.model.ColorPalette
 import com.xemmy.mmbank.domain.model.MotionLevel
 import com.xemmy.mmbank.domain.model.ThemeMode
 
-/** Non-sensitive app settings. */
-class AppPreferences(context: Context) {
-
-    private val prefs = context.getSharedPreferences("mmbank_prefs", Context.MODE_PRIVATE)
+/** Non-sensitive app settings, and the user's own [PersonalPreferences]. */
+class AppPreferences(context: Context) : PersonalPreferences(context.getSharedPreferences(FILE, Context.MODE_PRIVATE)) {
 
     /** Currency assumed when a bank message carries an amount but no currency token. */
     var defaultCurrency: String
         get() = prefs.getString(KEY_DEFAULT_CURRENCY, "USD") ?: "USD"
         set(value) = prefs.edit().putString(KEY_DEFAULT_CURRENCY, value.trim().uppercase()).apply()
-
-    /** Monthly spend per cashback category, encoded as "key=amount;key=amount". */
-    var cashbackSpendRaw: String
-        get() = prefs.getString(KEY_CASHBACK_SPEND, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_CASHBACK_SPEND, value).apply()
 
     /** Masks every amount on the dashboard until toggled back. */
     var hideBalances: Boolean
@@ -92,19 +84,6 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_EXCLUDE_CREDIT_CARD_FROM_TOTAL, false)
         set(value) = prefs.edit().putBoolean(KEY_EXCLUDE_CREDIT_CARD_FROM_TOTAL, value).apply()
 
-    /**
-     * The account the last manual entry was saved on; a new entry starts there (see
-     * [com.xemmy.mmbank.domain.account.DefaultAccount]). null = none yet. Not in backups.
-     */
-    var lastManualAccountId: Long?
-        get() = prefs.getLong(KEY_LAST_MANUAL_ACCOUNT_ID, -1L).takeIf { it > 0 }
-        set(value) = prefs.edit().putLong(KEY_LAST_MANUAL_ACCOUNT_ID, value ?: -1L).apply()
-
-    /** Person newly captured transactions are assigned to; null = unassigned. */
-    var defaultPerson: String?
-        get() = prefs.getString(KEY_DEFAULT_PERSON, null)?.takeIf { it.isNotBlank() }
-        set(value) = prefs.edit().putString(KEY_DEFAULT_PERSON, value?.trim().orEmpty()).apply()
-
     /** One-shot flag: the starter Tabby Card/Cash rules were inserted once. */
     var tabbyRulesSeeded: Boolean
         get() = prefs.getBoolean(KEY_TABBY_RULES_SEEDED, false)
@@ -138,9 +117,8 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_DEMO_MODE_ENABLED, value).apply()
 
     /**
-     * While Demo mode is on, the real saved-people list is stashed here and
-     * [personsRaw] shows demo people instead. Restored (and cleared) when demo
-     * mode is switched off, so the real list is preserved, never lost.
+     * Where versions before 0.202.0 kept the user's own people while Demo mode was on, with the
+     * sample ones written over them. Read once after the update ([DemoPreferences.takeOver]).
      */
     var demoPersonsBackup: String
         get() = prefs.getString(KEY_DEMO_PERSONS_BACKUP, "") ?: ""
@@ -164,49 +142,6 @@ class AppPreferences(context: Context) {
     var appLockLastActiveAt: Long
         get() = prefs.getLong(KEY_APP_LOCK_LAST_ACTIVE, 0L)
         set(value) = prefs.edit().putLong(KEY_APP_LOCK_LAST_ACTIVE, value).apply()
-
-    /** Saved people, newline-separated. Editable in Settings, included in backups. */
-    var personsRaw: String
-        get() = prefs.getString(KEY_PERSONS, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_PERSONS, value).apply()
-
-    /** The saved people as a clean list, in saved order. */
-    var persons: List<String>
-        get() = personsRaw.split('\n').map(String::trim).filter(String::isNotEmpty).distinct()
-        set(value) {
-            personsRaw = value.map(String::trim).filter(String::isNotEmpty).distinct().joinToString("\n")
-        }
-
-    /**
-     * Adds [name] to the saved people if it isn't there yet (case-insensitive).
-     * Naming someone again also makes them active: you just used them.
-     */
-    fun addPerson(name: String) {
-        val clean = name.trim()
-        if (clean.isEmpty()) return
-        val current = persons
-        if (current.none { it.equals(clean, ignoreCase = true) }) persons = current + clean
-        if (PersonLists.isInactive(clean, inactivePersons)) setPersonActive(clean, true)
-    }
-
-    /**
-     * Saved people marked inactive, newline-separated: kept on their old
-     * transactions and in filters, but not offered when assigning (see
-     * [PersonLists]). Included in backups.
-     */
-    var inactivePersonsRaw: String
-        get() = prefs.getString(KEY_INACTIVE_PERSONS, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_INACTIVE_PERSONS, value).apply()
-
-    var inactivePersons: List<String>
-        get() = inactivePersonsRaw.split('\n').map(String::trim).filter(String::isNotEmpty).distinct()
-        set(value) {
-            inactivePersonsRaw = value.map(String::trim).filter(String::isNotEmpty).distinct().joinToString("\n")
-        }
-
-    fun setPersonActive(name: String, active: Boolean) {
-        inactivePersons = PersonLists.setActive(inactivePersons, persons, name, active)
-    }
 
     /**
      * Gate-2 local AI parsing: when on, messages the regex/signature parser
@@ -272,16 +207,6 @@ class AppPreferences(context: Context) {
         get() = prefs.getString(KEY_AI_CATEGORY_ASKED, "") ?: ""
         set(value) = prefs.edit().putString(KEY_AI_CATEGORY_ASKED, value).apply()
 
-    /** The user's shop-type rules, `CAFE=12;GYM=7` ([com.xemmy.mmbank.domain.categorize.MerchantTypeRules]). Not in backups. */
-    var merchantTypeRules: String
-        get() = prefs.getString(KEY_MERCHANT_TYPE_RULES, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_MERCHANT_TYPE_RULES, value).apply()
-
-    /** How often a guessed shop of a type was moved to a category, `CAFE:12=2`. Not in backups. */
-    var merchantTypeCorrections: String
-        get() = prefs.getString(KEY_MERCHANT_TYPE_CORRECTIONS, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_MERCHANT_TYPE_CORRECTIONS, value).apply()
-
     /** App theme (Dark / Light / System). Dark by default; unknown stored values fall back to Dark. */
     var themeMode: ThemeMode
         get() = ThemeMode.fromStored(prefs.getString(KEY_THEME_MODE, null))
@@ -308,48 +233,6 @@ class AppPreferences(context: Context) {
             BackgroundStyle.valueOf(prefs.getString(KEY_BACKGROUND_PRESET, null) ?: BackgroundStyle.MINIMAL_SLATE.name)
         }.getOrDefault(BackgroundStyle.MINIMAL_SLATE)
         set(value) = prefs.edit().putString(KEY_BACKGROUND_PRESET, value.name).apply()
-
-    /** Savings goal target, in the default currency. <= 0 means no goal set. */
-    var goalTargetAmount: Double
-        get() = prefs.getFloat(KEY_GOAL_TARGET, 0f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_GOAL_TARGET, value.toFloat()).apply()
-
-    /**
-     * Planned saving per month for the goal. <= 0 means "estimate from the
-     * ledger" (average net flow of recent months).
-     */
-    var goalMonthlySaving: Double
-        get() = prefs.getFloat(KEY_GOAL_MONTHLY, 0f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_GOAL_MONTHLY, value.toFloat()).apply()
-
-    /**
-     * Monthly spend threshold, in [defaultCurrency], that the Activity tab's
-     * Premium hero card measures the currently filtered total against.
-     * <= 0 means no budget is set — the hero card then shows the total
-     * without a consumption bar.
-     */
-    var monthlySpendBudget: Double
-        get() = prefs.getFloat(KEY_MONTHLY_SPEND_BUDGET, 0f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_MONTHLY_SPEND_BUDGET, value.toFloat()).apply()
-
-    /**
-     * Committed monthly spend (rent, installments, subscriptions, …) subtracted
-     * from [monthlySpendBudget] before splitting the rest across the days left
-     * in the month -- see [com.xemmy.mmbank.domain.budget.DailyBudgetPacing].
-     * 0 (default) means the whole budget is treated as discretionary.
-     */
-    var fixedMonthlyExpenses: Double
-        get() = prefs.getFloat(KEY_FIXED_MONTHLY_EXPENSES, 0f).toDouble()
-        set(value) = prefs.edit().putFloat(KEY_FIXED_MONTHLY_EXPENSES, value.toFloat()).apply()
-
-    /**
-     * Manual payday override (day of month, 1-31) for
-     * [com.xemmy.mmbank.domain.intelligence.CashFlowForecaster] — wins over
-     * the auto-detected recurring-income pattern when set. 0 = no override.
-     */
-    var paycheckDayOfMonth: Int
-        get() = prefs.getInt(KEY_PAYCHECK_DAY_OF_MONTH, 0)
-        set(value) = prefs.edit().putInt(KEY_PAYCHECK_DAY_OF_MONTH, value.coerceIn(0, 31)).apply()
 
     /**
      * Category-cap alerts already announced, as
@@ -386,47 +269,6 @@ class AppPreferences(context: Context) {
     var subscriptionRemindersSent: Set<String>
         get() = prefs.getStringSet(KEY_SUBSCRIPTION_REMINDERS_SENT, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_SUBSCRIPTION_REMINDERS_SENT, value).apply()
-
-    /** Detected provider bills (BillDetector.DetectedBill.id) the user said are not bills to track. */
-    var notBillIds: Set<String>
-        get() = prefs.getStringSet(KEY_NOT_BILL, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_NOT_BILL, value).apply()
-
-    /** The optional money profile as [com.xemmy.mmbank.domain.advice.AdviceProfile.encode] writes it; "" = none. Backed up. */
-    var adviceProfileRaw: String
-        get() = prefs.getString(KEY_ADVICE_PROFILE, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_ADVICE_PROFILE, value).apply()
-
-    /** Advice cards the user snoozed or dismissed, as [com.xemmy.mmbank.domain.advice.AdviceDismissals.encode] writes it; not in backups. */
-    var adviceDismissalsRaw: String
-        get() = prefs.getString(KEY_ADVICE_DISMISSALS, "") ?: ""
-        set(value) = prefs.edit().putString(KEY_ADVICE_DISMISSALS, value).apply()
-
-    /** Integrity-check hints the user muted (IntegrityChecker.mutedCurrencyKey / mutedDueDayKey); not in backups. */
-    var integrityMutedKeys: Set<String>
-        get() = prefs.getStringSet(KEY_INTEGRITY_MUTED, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_INTEGRITY_MUTED, value).apply()
-
-    /** Brand keys the user marked "never a subscription" (see NeverSubscription); not in backups. */
-    var neverSubscriptionKeys: Set<String>
-        get() = prefs.getStringSet(KEY_NEVER_SUBSCRIPTION, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_NEVER_SUBSCRIPTION, value).apply()
-
-    /** Tabby split purchases (transaction ids) the user said are "Not a split"; not in backups. */
-    var dismissedPayLaterSplitIds: Set<Long>
-        get() = (prefs.getStringSet(KEY_DISMISSED_PAY_LATER_SPLITS, emptySet()) ?: emptySet())
-            .mapNotNull { it.toLongOrNull() }.toSet()
-        set(value) = prefs.edit().putStringSet(KEY_DISMISSED_PAY_LATER_SPLITS, value.map { it.toString() }.toSet()).apply()
-
-    /** Months the user closed in the monthly close ("2026-11"); not in backups, like the advice dismissals. */
-    var closedMonths: Set<String>
-        get() = prefs.getStringSet(KEY_CLOSED_MONTHS, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_CLOSED_MONTHS, value).apply()
-
-    /** Capture-duplicate pairs ("minId-maxId") the user said are "Not a duplicate"; not in backups. */
-    var dismissedCaptureDuplicateKeys: Set<String>
-        get() = prefs.getStringSet(KEY_DISMISSED_CAPTURE_DUPLICATES, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_DISMISSED_CAPTURE_DUPLICATES, value).apply()
 
     /**
      * Months of transaction history to keep before the opt-in retention job
@@ -552,15 +394,6 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putLong(KEY_CAPTURE_SNOOZED_UNTIL, value).apply()
 
     /**
-     * The debt planner's monthly budget, as typed (a plain decimal string so
-     * it round-trips exactly; blank = not set). Plain value: only the planner
-     * reads or writes it.
-     */
-    var debtPlannerBudget: String
-        get() = prefs.getString(KEY_DEBT_PLANNER_BUDGET, "").orEmpty()
-        set(value) = prefs.edit().putString(KEY_DEBT_PLANNER_BUDGET, value).apply()
-
-    /**
      * Opt-in weekly "what changed" notification (see
      * [com.xemmy.mmbank.data.digest.WeeklyDigestWorker]). Off by default;
      * Home's weekly card shows the same digest regardless.
@@ -604,6 +437,7 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putStringSet(KEY_BILL_REMINDERS_SENT, value).apply()
 
     private companion object {
+        const val FILE = "mmbank_prefs"
         const val DEFAULT_AI_ENDPOINT = "http://127.0.0.1:11434/v1/chat/completions"
         const val KEY_AI_PARSING_ENABLED = "ai_parsing_enabled"
         const val KEY_AI_ENDPOINT_URL = "ai_endpoint_url"
@@ -613,11 +447,8 @@ class AppPreferences(context: Context) {
         const val KEY_AI_BUDGET_DAY_KEY = "ai_budget_day_key"
         const val KEY_AI_BUDGET_DAY_COUNT = "ai_budget_day_count"
         const val KEY_AI_CATEGORY_ASKED = "ai_category_asked"
-        const val KEY_MERCHANT_TYPE_RULES = "merchant_type_rules"
-        const val KEY_MERCHANT_TYPE_CORRECTIONS = "merchant_type_corrections"
         const val DEFAULT_AI_DAILY_LIMIT = 50
         const val KEY_DEFAULT_CURRENCY = "default_currency"
-        const val KEY_CASHBACK_SPEND = "cashback_spend"
         const val KEY_HIDE_BALANCES = "hide_balances"
         const val KEY_HIDE_ZERO_BALANCES = "hide_zero_balances"
         const val KEY_ACTIVITY_EXPORT_FORMAT = "activity_export_format"
@@ -630,10 +461,6 @@ class AppPreferences(context: Context) {
         const val KEY_EXCLUDE_CRYPTO_FROM_TOTAL = "exclude_crypto_from_total"
         const val KEY_HIDE_CREDIT_CARD_BALANCE = "hide_credit_card_balance"
         const val KEY_EXCLUDE_CREDIT_CARD_FROM_TOTAL = "exclude_credit_card_from_total"
-        const val KEY_DEFAULT_PERSON = "default_person"
-        const val KEY_LAST_MANUAL_ACCOUNT_ID = "last_manual_account_id"
-        const val KEY_PERSONS = "persons"
-        const val KEY_INACTIVE_PERSONS = "inactive_persons"
         const val KEY_TABBY_RULES_SEEDED = "tabby_rules_seeded"
         const val KEY_LOAN_PAYMENTS_FILED = "loan_payments_filed"
         const val KEY_LOAN_PAYMENTS_LINKED = "loan_payments_linked"
@@ -643,13 +470,6 @@ class AppPreferences(context: Context) {
         const val KEY_APP_LOCK_ENABLED = "app_lock_enabled"
         const val KEY_APP_LOCK_TIMEOUT_MIN = "app_lock_timeout_min"
         const val KEY_APP_LOCK_LAST_ACTIVE = "app_lock_last_active_at"
-        const val KEY_GOAL_TARGET = "goal_target"
-        const val KEY_GOAL_MONTHLY = "goal_monthly"
-        const val KEY_MONTHLY_SPEND_BUDGET = "monthly_spend_budget"
-        const val KEY_FIXED_MONTHLY_EXPENSES = "fixed_monthly_expenses"
-        const val KEY_PAYCHECK_DAY_OF_MONTH = "paycheck_day_of_month"
-        const val KEY_ADVICE_PROFILE = "advice_profile"
-        const val KEY_ADVICE_DISMISSALS = "advice_dismissals"
         const val KEY_DESIGN_MODE = "design_mode"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_COLOR_PALETTE = "color_palette"
@@ -660,12 +480,6 @@ class AppPreferences(context: Context) {
         const val KEY_CATEGORY_BUDGET_ALERTS = "category_budget_alerts"
         const val KEY_SUBSCRIPTION_REMINDERS = "subscription_reminders_enabled"
         const val KEY_SUBSCRIPTION_REMINDERS_SENT = "subscription_reminders_sent"
-        const val KEY_NEVER_SUBSCRIPTION = "never_subscription_keys"
-        const val KEY_DISMISSED_PAY_LATER_SPLITS = "dismissed_pay_later_split_ids"
-        const val KEY_DISMISSED_CAPTURE_DUPLICATES = "dismissed_capture_duplicates"
-        const val KEY_CLOSED_MONTHS = "closed_months"
-        const val KEY_NOT_BILL = "not_bill_ids"
-        const val KEY_INTEGRITY_MUTED = "integrity_muted_keys"
         const val KEY_TRANSACTION_RETENTION_MONTHS = "transaction_retention_months"
         const val KEY_LEDGER_KIND_BACKFILL_VERSION = "ledger_kind_backfill_version"
         const val KEY_BILL_REMINDERS = "bill_reminders_enabled"
@@ -684,7 +498,6 @@ class AppPreferences(context: Context) {
         const val KEY_CAPTURE_DISCONNECTED = "capture_listener_disconnected_at"
         const val KEY_CAPTURE_LAST_SMS = "capture_last_sms_at"
         const val KEY_CAPTURE_SNOOZED_UNTIL = "capture_health_snoozed_until"
-        const val KEY_DEBT_PLANNER_BUDGET = "debt_planner_budget"
         const val KEY_WEEKLY_DIGEST_ENABLED = "weekly_digest_notifications_enabled"
         const val KEY_WEEKLY_DIGEST_LAST_SENT = "weekly_digest_last_sent"
         const val KEY_PIN_FAILED_ATTEMPTS = "pin_failed_attempts"

@@ -178,7 +178,7 @@ class DebtPlannerViewModel(savedState: SavedStateHandle, private val container: 
 
     private val aprOverrides = savedState.kept<Map<Long, String>>("rates", emptyMap())
     private val minimumOverrides = savedState.kept<Map<Long, String>>("minimums", emptyMap())
-    private val budget = MutableStateFlow(container.preferences.debtPlannerBudget)
+    private val budget = MutableStateFlow(container.shownPreferences.debtPlannerBudget)
 
     private data class Inputs(val apr: Map<Long, String>, val minimum: Map<Long, String>, val budget: String)
 
@@ -215,7 +215,7 @@ class DebtPlannerViewModel(savedState: SavedStateHandle, private val container: 
     fun setBudget(input: String) {
         val clean = sanitizeMoneyInput(input)
         budget.value = clean
-        container.preferences.debtPlannerBudget = clean
+        container.shownPreferences.debtPlannerBudget = clean
     }
 
     private fun ratesFrom(rates: List<ExchangeRate>, base: String): Map<String, Double> =

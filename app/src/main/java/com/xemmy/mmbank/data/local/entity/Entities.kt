@@ -432,6 +432,8 @@ data class SubscriptionEntity(
     val anchorDay: Int = 0,
     /** When the user said it ended; null while it runs. */
     val endedAtMillis: Long? = null,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 /** See [com.xemmy.mmbank.domain.model.SubscriptionLink]. No FK: a link to a deleted transaction is simply ignored. */
@@ -460,6 +462,8 @@ data class BillEntity(
     val accountRef: String? = null,
     val lastPaidMillis: Long? = null,
     val payee: String? = null,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 @Entity(tableName = "pay_later_plans")
@@ -526,6 +530,8 @@ data class SavingsGoalEntity(
     val icon: String = "🎯",
     val createdAt: Long,
     val archived: Boolean = false,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 @Entity(tableName = "friends")
@@ -534,6 +540,8 @@ data class FriendEntity(
     val name: String,
     val createdAt: Long,
     val archived: Boolean = false,
+    /** True for sample rows created by the Settings "Demo mode" toggle. */
+    val isDemo: Boolean = false,
 )
 
 @Entity(tableName = "split_groups")
@@ -543,6 +551,8 @@ data class SplitGroupEntity(
     val icon: String = "👥",
     val createdAt: Long,
     val archived: Boolean = false,
+    /** True for a sample group of Demo mode; its members, expenses and shares follow it. */
+    val isDemo: Boolean = false,
 )
 
 /** Junction row: which friends belong to which group. "Me" is implicit, never a row here. */
@@ -798,38 +808,38 @@ fun ExchangeRateOnDay.toEntity() = ExchangeRateHistoryEntity(baseCode, quoteCode
 
 fun SubscriptionEntity.toDomain() = Subscription(
     id, merchant, averageAmount, currencyCode, cadence, nextDueDateMillis, lastSeenMillis, occurrenceCount, dismissed,
-    previousAmount, isManual, merchantKey, lines, confidence, anchorDay, endedAtMillis,
+    previousAmount, isManual, merchantKey, lines, confidence, anchorDay, endedAtMillis, isDemo,
 )
 
 fun Subscription.toEntity() = SubscriptionEntity(
     id, merchant, averageAmount, currencyCode, cadence, nextDueDateMillis, lastSeenMillis, occurrenceCount, dismissed,
-    previousAmount, isManual, merchantKey, lines, confidence, anchorDay, endedAtMillis,
+    previousAmount, isManual, merchantKey, lines, confidence, anchorDay, endedAtMillis, isDemo,
 )
 
 fun SubscriptionLinkEntity.toDomain() = SubscriptionLink(transactionId, subscriptionId)
 
 fun SubscriptionLink.toEntity() = SubscriptionLinkEntity(transactionId, subscriptionId)
 
-fun BillEntity.toDomain() = Bill(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis, payee)
+fun BillEntity.toDomain() = Bill(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis, payee, isDemo)
 
-fun Bill.toEntity() = BillEntity(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis, payee)
+fun Bill.toEntity() = BillEntity(id, name, amount, currencyCode, recurrence, nextDueDateMillis, createdAt, dueDayAnchor, providerKey, accountRef, lastPaidMillis, payee, isDemo)
 
 fun SavingsGoalEntity.toDomain() = SavingsGoal(
-    id, title, targetAmount, currentAmount, targetDateMillis, icon, createdAt, archived,
+    id, title, targetAmount, currentAmount, targetDateMillis, icon, createdAt, archived, isDemo,
 )
 
 fun SavingsGoal.toEntity() = SavingsGoalEntity(
-    id, title, targetAmount, currentAmount, targetDateMillis, icon, createdAt, archived,
+    id, title, targetAmount, currentAmount, targetDateMillis, icon, createdAt, archived, isDemo,
 )
 
-fun FriendEntity.toDomain() = Friend(id, name, createdAt, archived)
+fun FriendEntity.toDomain() = Friend(id, name, createdAt, archived, isDemo)
 
-fun Friend.toEntity() = FriendEntity(id, name, createdAt, archived)
+fun Friend.toEntity() = FriendEntity(id, name, createdAt, archived, isDemo)
 
 /** [memberFriendIds] comes from a separate join-table query -- [SplitGroupEntity] itself carries no member list. */
-fun SplitGroupEntity.toDomain(memberFriendIds: List<Long>) = SplitGroup(id, name, icon, memberFriendIds, createdAt, archived)
+fun SplitGroupEntity.toDomain(memberFriendIds: List<Long>) = SplitGroup(id, name, icon, memberFriendIds, createdAt, archived, isDemo)
 
-fun SplitGroup.toEntity() = SplitGroupEntity(id, name, icon, createdAt, archived)
+fun SplitGroup.toEntity() = SplitGroupEntity(id, name, icon, createdAt, archived, isDemo)
 
 fun GroupExpenseEntity.toDomain() = GroupExpense(id, groupId, description, amount, currencyCode, paidByFriendId, splitType, createdAt)
 

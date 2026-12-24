@@ -92,7 +92,7 @@ object DataHealth {
             tx.kind != TransactionKind.CARD_PAYMENT &&
             tx.kind != TransactionKind.ADJUSTMENT
 
-    fun toReviewCount(transactions: List<Transaction>): Int = transactions.count { !it.isDemo && needsReview(it) }
+    fun toReviewCount(transactions: List<Transaction>): Int = transactions.count(::needsReview)
 }
 
 /** The words on the Data-health page and the monthly close checklist. Plain, so they are JVM-tested. */
