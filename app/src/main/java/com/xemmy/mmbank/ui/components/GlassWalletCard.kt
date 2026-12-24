@@ -87,7 +87,7 @@ private fun rawWalletGradient(type: AccountType): List<Color> = when (type) {
 
 private val CARD_SHAPE = RoundedCornerShape(20.dp)
 private val CARD_WIDTH = 260.dp
-private val CARD_HEIGHT = 160.dp
+private val CARD_HEIGHT = 176.dp
 
 /** The cards of the row share one height, which grows with the phone's text size so the last line is never cut off. */
 @Composable
@@ -143,13 +143,13 @@ fun GlassWalletCard(
                     CARD_SHAPE,
                 ),
         )
-        Column(Modifier.fillMaxSize().padding(20.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 18.dp)) {
             Text(
                 account.name,
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 // The tick of the chosen card stands in this corner.
                 modifier = Modifier.padding(end = 16.dp),

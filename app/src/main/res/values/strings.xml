@@ -63,7 +63,7 @@
     <string name="security_pin_section_remove_pin">Remove PIN</string>
     <string name="security_pin_section_block_screenshots">Block screenshots</string>
     <string name="security_pin_section_remove_the_app_pin">Remove the app PIN?</string>
-    <string name="subscription_manual_ui_search_name_amount_or_sms">Search name, amount or SMS text</string>
+    <string name="subscription_manual_ui_search_name_amount_or_sms">Name, amount or SMS text</string>
     <string name="subscription_manual_ui_custom">Custom</string>
     <string name="subscription_manual_ui_add_to_subscription">Add to subscription</string>
     <string name="subscription_manual_ui_new_subscription_from_this_charge">New subscription from this charge</string>
@@ -258,7 +258,7 @@
     <string name="pay_later_editor_total">Total</string>
     <string name="pay_later_editor_first_payment_already_paid">First payment already paid</string>
     <string name="pay_later_editor_each_payment_when_paid">Each payment when paid</string>
-    <string name="search_hint">Search payments or features</string>
+    <string name="search_hint">Search the app</string>
     <string name="year_in_review_spent">Spent</string>
     <string name="year_in_review_spending_by_month">Spending by month</string>
     <string name="security_app_lock">App lock</string>
@@ -2555,7 +2555,7 @@
     <string name="vm_ai_limit_saved">Daily limit saved: %1$s</string>
     <string name="vm_ai_key_removed">API key removed</string>
     <string name="currency_choose">Choose a currency</string>
-    <string name="currency_search">Search by name or country</string>
+    <string name="currency_search">Name or country</string>
     <string name="currency_group_yours">Yours</string>
     <string name="currency_group_common">Common</string>
     <string name="currency_group_all">All currencies</string>

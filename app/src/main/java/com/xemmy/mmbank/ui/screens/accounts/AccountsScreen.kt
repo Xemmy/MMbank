@@ -434,7 +434,11 @@ private fun AccountCard(
             }
 
             if (row.approximate && !hidden) {
-                MetaLabel(stringResource(R.string.accounts_includes_foreign_currency_charges_conver), maxLines = 2)
+                Text(
+                    stringResource(R.string.accounts_includes_foreign_currency_charges_conver),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MMTheme.colors.textSecondary,
+                )
             }
 
             reconciliation?.let { BankCheckLine(it, a.currencyCode, hidden) }

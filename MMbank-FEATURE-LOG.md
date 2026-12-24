@@ -6914,3 +6914,19 @@ Tests:
 
 Not covered by CI:
 - Writing into a real folder (phone storage, memory card, a cloud app's folder), and Android's background work.
+- CI: runs 51579469087 (push) and 51579476269 (pull request) green; dev APK published.
+
+## 0.203.1 — nothing cut off on a small phone (24 Dec 2026)
+Found by random use of the app on a small phone with large text (three runs of 300 steps, no crash).
+- Activity's search field is 48dp high instead of 40 and grows with large text; its clear button is 48dp too.
+- The shop name at the top of a payment is at least 48dp high to tap, and TalkBack calls it a button.
+- Search hints fit: "Search the app", "Name or country", "Name, amount or SMS text" (and their Arabic).
+- The note about foreign charges on an account is an ordinary sentence shown whole, no longer capitals cut after two lines.
+- Account names on Home's cards, in Manage accounts and shop names in Search results take a second line before they are cut.
+
+Tests:
+- No new logic. `StringResourcesTest` and `DesignLintTest` cover the changed texts and parts.
+- In the scratch harness: the pages were drawn on a small phone with large text, on a tablet and in Arabic.
+
+Not covered by CI:
+- How the screens look and the size of what is tapped.

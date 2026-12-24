@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -985,7 +984,7 @@ internal fun FilterBarChip(
 }
 
 /**
- * 40dp-tall glass search field. A BasicTextField with a hand-built decoration
+ * Glass search field, 48dp tall and taller with large text. A BasicTextField with a hand-built decoration
  * box, because OutlinedTextField's 56dp minimum and 16dp vertical padding
  * can't be reduced without clipping.
  */
@@ -1009,7 +1008,7 @@ internal fun CompactSearchField(
         textStyle = MaterialTheme.typography.bodySmall.copy(color = colors.textPrimary),
         cursorBrush = SolidColor(colors.textPrimary),
         modifier = modifier
-            .height(40.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
             .background(colors.surface, shape)
             .border(
@@ -1023,7 +1022,8 @@ internal fun CompactSearchField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .padding(start = 12.dp, end = if (query.isEmpty()) 12.dp else 0.dp),
             ) {
                 Icon(
@@ -1046,7 +1046,7 @@ internal fun CompactSearchField(
                 }
                 if (query.isNotEmpty()) {
                     Box(
-                        Modifier.size(40.dp).clickable(role = Role.Button) { onQuery("") },
+                        Modifier.size(48.dp).clickable(role = Role.Button) { onQuery("") },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(

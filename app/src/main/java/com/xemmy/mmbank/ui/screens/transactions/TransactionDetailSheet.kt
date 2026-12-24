@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -154,7 +155,12 @@ fun TransactionDetailSheet(
             ) {
                 val merchant = transaction.merchant?.takeIf { it.isNotBlank() }
                 var titleModifier = Modifier.weight(1f, fill = false)
-                if (merchant != null) titleModifier = titleModifier.clickable { onMerchantClick(merchant) }
+                if (merchant != null) {
+                    titleModifier = titleModifier
+                        .clickable(role = Role.Button) { onMerchantClick(merchant) }
+                        .heightIn(min = 48.dp)
+                        .wrapContentHeight()
+                }
                 Text(
                     merchant ?: bankName ?: transaction.sender ?: sourceLabel(transaction.source),
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),

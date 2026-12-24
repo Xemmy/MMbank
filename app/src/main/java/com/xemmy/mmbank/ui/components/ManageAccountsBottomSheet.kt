@@ -131,7 +131,7 @@ private fun ManageAccountRow(
                     Text(
                         row.account.name,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.clickable { editing = true },
                     )
