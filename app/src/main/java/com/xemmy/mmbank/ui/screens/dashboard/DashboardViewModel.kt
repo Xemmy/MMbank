@@ -30,7 +30,6 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.ledger.PeriodComparison
 import com.xemmy.mmbank.domain.onboarding.OnboardingChecklist
-import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.ui.screens.accounts.UnassignedTotal
 import com.xemmy.mmbank.ui.util.CurrencyMath
@@ -1496,9 +1495,7 @@ internal fun computeCaptureHealth(
         lastListenerEventAt = lastListenerEventAt,
         listenerConnectedAt = listenerConnectedAt,
         listenerDisconnectedAt = listenerDisconnectedAt,
-        capturedAt = transactions
-            .filter { !it.isDemo && (it.source == TransactionSource.SMS || it.source == TransactionSource.PUSH_NOTIFICATION) }
-            .map { it.createdAt },
+        captures = CaptureHealthEvaluator.capturesOf(transactions),
         snoozedUntil = snoozedUntil,
         now = now,
     ),

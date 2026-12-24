@@ -12,7 +12,7 @@
     <string name="auto_backup_description">Saves an encrypted backup into a folder you choose, once a week, and keeps the newest four. It uses the password above, which the app then keeps on this phone (protected by the Android Keystore) so it can run in the background; switching this off forgets it. Without that password a backup cannot be restored.</string>
     <string name="auto_backup_choose_folder">Choose folder</string>
     <string name="auto_backup_change_folder">Change folder</string>
-    <string name="import_inbox_description">Or read your phone\'s SMS inbox once: the last 90 days of messages that mention an amount are parsed here on the phone with the same rules, and duplicates are skipped. Nothing is sent anywhere and the app does not keep reading your inbox afterwards.</string>
+    <string name="import_inbox_description">Or read your phone\'s SMS inbox once: the last 90 days of messages that mention an amount are parsed here on the phone with the same rules, and duplicates are skipped. Nothing is sent anywhere and the app does not go through your inbox again afterwards. Allowing SMS also lets it record new bank messages as they arrive.</string>
     <string name="import_inbox_button">Import from my SMS inbox</string>
     <string name="preferences_default_currency">Main currency</string>
     <string name="preferences_save">Save</string>
@@ -2086,10 +2086,12 @@
     <string name="capture_notifications_about">Lets MMbank read payments from your bank apps\' notifications.</string>
     <string name="capture_open_settings">Open settings</string>
     <string name="capture_greyed_out">Is the switch greyed out?</string>
-    <string name="capture_greyed_out_steps">Android blocks this for apps installed outside the Play Store. To allow it:\n1. Open the app\'s settings page below.\n2. Tap ⋮ in the top corner.\n3. Choose “Allow restricted settings” and confirm.\n4. Come back here and turn on notification access.</string>
+    <string name="capture_greyed_out_steps">Android blocks this for apps installed outside the Play Store. To allow it:\n1. Tap the greyed-out switch once and close Android\'s message. The option in step 3 only appears after that.\n2. Open the app\'s settings page below.\n3. Tap ⋮ in the top corner, choose “Allow restricted settings” and confirm.\n4. Come back here and turn on notification access.</string>
     <string name="capture_sms">Bank SMS</string>
     <string name="capture_sms_about">Lets MMbank record payments from your bank\'s text messages. They stay on this phone.</string>
     <string name="capture_sms_allow">Grant SMS permission</string>
+    <string name="sms_refused_title">MMbank isn\'t allowed to read SMS</string>
+    <string name="sms_refused_about">Android stops asking once it has been refused. Open the app\'s settings page, then Permissions → SMS → Allow. If SMS can\'t be changed there, tap ⋮ in the top corner and choose “Allow restricted settings” first.</string>
     <string name="capture_battery">Keep running in the background</string>
     <string name="capture_battery_about">Some phones stop apps in the background to save power, and payments are then missed. Allowing MMbank to keep running uses almost no battery.</string>
     <string name="capture_battery_allow">Allow</string>

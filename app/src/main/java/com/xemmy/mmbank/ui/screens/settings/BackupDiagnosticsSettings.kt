@@ -393,6 +393,8 @@ internal fun PermissionCard(
     granted: Boolean,
     description: String,
     buttonLabel: String,
+    /** The page behind the button is worth opening when everything is allowed too. */
+    offerWhenGranted: Boolean = false,
     onClick: () -> Unit,
 ) {
     MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
@@ -406,7 +408,7 @@ internal fun PermissionCard(
                 Text(title, style = MaterialTheme.typography.titleSmall)
             }
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (!granted) {
+            if (!granted || offerWhenGranted) {
                 MMOutlinedButton(onClick = onClick) { Text(buttonLabel) }
             }
         }

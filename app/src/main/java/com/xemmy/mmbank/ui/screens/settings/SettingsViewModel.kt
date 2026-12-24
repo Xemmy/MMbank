@@ -16,6 +16,7 @@ import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.data.backup.NewerBackupException
 import com.xemmy.mmbank.data.backup.NotABackupException
 import com.xemmy.mmbank.data.backup.WrongBackupPasswordException
+import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
 import com.xemmy.mmbank.domain.ai.RetentionBackupGate
 import com.xemmy.mmbank.domain.ai.RetentionPreview
 import com.xemmy.mmbank.domain.ai.TransactionRetentionPlanner
@@ -707,6 +708,16 @@ class SettingsViewModel(savedState: SavedStateHandle, private val container: App
         container.credentialStore.clearAiApiKey()
         aiApiKeyInput = ""
         statusMessage = container.say("vm_ai_key_removed", "API key removed")
+    }
+
+    /** Allowed to read notifications, but none have reached the app for a day or Android cut it off. */
+    fun notificationsStoppedArriving(): Boolean = with(container.preferences) {
+        CaptureHealthEvaluator.listenerLooksDown(
+            lastEventAt = captureLastEventAt,
+            connectedAt = captureListenerConnectedAt,
+            disconnectedAt = captureListenerDisconnectedAt,
+            now = System.currentTimeMillis(),
+        )
     }
 
     /** Re-snapshots AI settings (separate VM instances per nav destination). */

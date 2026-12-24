@@ -1062,6 +1062,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M31 | After Android closed the app in the background, a page came back without what was chosen on it (filters, ticked payments, month, year, search, conversation, half-written rule); past net worth silently left crypto out; another app could name the page MMbank opens on | 0.201.1 | ✅ |
 | M32 | A payment in most foreign currencies was not read (seven separate lists of codes), "50 دولار" was saved as dirhams, news that somebody received a transfer was saved as income; the third decimal of dinars and rials was rounded away | 0.201.2 | ✅ |
 | M33 | Adverts, reminders, cancelled purchases and raised limits were saved as payments; some refunds were saved as spending or with the balance as their amount; common wordings (deducted, card used, cheque, loan, sent to) were not read; shop names carried the bank's words. On the phone an amount with an Arabic word right against it lost its fils, and a card number written that way was not masked for the online AI | 0.201.3 | ✅ |
+| M34 | "Allow SMS" and "Import from my SMS inbox" did nothing once Android had stopped asking; allowing the import left new messages unrecorded; the steps for a greyed-out switch missed the one that makes the option appear; a page a phone lacks closed the app; an old inbox read in one go upset the "no messages lately" check | 0.201.4 | ✅ |
 
 ## Where things stand after 0.99.0
 

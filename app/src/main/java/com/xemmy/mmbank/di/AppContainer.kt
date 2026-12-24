@@ -100,7 +100,6 @@ import com.xemmy.mmbank.domain.model.ThemeMode
 import com.xemmy.mmbank.domain.model.ParsingRule
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
-import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.parser.CompiledRuleCache
 import com.xemmy.mmbank.domain.parser.IgnoredMessageCache
 import com.xemmy.mmbank.domain.usecase.BulkUpdateTransactionsUseCase
@@ -1730,9 +1729,7 @@ class AppContainer(context: Context) {
                 lastListenerEventAt = preferences.captureLastEventAt,
                 listenerConnectedAt = preferences.captureListenerConnectedAt,
                 listenerDisconnectedAt = preferences.captureListenerDisconnectedAt,
-                capturedAt = transactions
-                    .filter { it.source == TransactionSource.SMS || it.source == TransactionSource.PUSH_NOTIFICATION }
-                    .map { it.createdAt },
+                captures = CaptureHealthEvaluator.capturesOf(transactions),
                 snoozedUntil = 0L,
                 now = now,
             ),

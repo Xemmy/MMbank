@@ -1,11 +1,11 @@
 package com.xemmy.mmbank.ui.screens.settings
 
 import android.Manifest
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +23,10 @@ import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
 import com.xemmy.mmbank.ui.designsystem.MMTone
+import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.stringResource
 import com.xemmy.mmbank.util.NotificationPermission
+import com.xemmy.mmbank.util.PhoneSettings
 
 /**
  * Every phone-notification switch in one place, under when it speaks up. Each is off until turned
@@ -83,19 +85,19 @@ fun NotificationsSettingsScreen(
     SettingsSubpage(SettingsEntry.NOTIFICATIONS, onBack = onBack, message = message, onMessageShown = { message = null }) {
         if (!allowed && (anyOn || refused)) {
             MMCard(tone = MMTone.DANGER) {
-                Text(blockedText, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    stringResource(R.string.settings_alerts_blocked_about),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                MMOutlinedButton(onClick = {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }) { Text(stringResource(R.string.smart_alerts_section_open_settings)) }
+                Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.xs)) {
+                        Text(blockedText, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            stringResource(R.string.settings_alerts_blocked_about),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    MMOutlinedButton(onClick = { PhoneSettings.open(context, PhoneSettings.Goal.OWN_NOTIFICATIONS) }) {
+                        Text(stringResource(R.string.smart_alerts_section_open_settings))
+                    }
+                }
             }
         }
 

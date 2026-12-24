@@ -26,7 +26,10 @@ class CaptureHealthEvaluatorTest {
         captured: List<Long> = daily(sinceLast = 6 * hour),
         snoozedUntil: Long = 0,
         at: Long = now,
-    ) = Inputs(notificationAccess, sms, battery, lastEvent, connected, disconnected, captured, snoozedUntil, at)
+    ) = Inputs(
+        notificationAccess, sms, battery, lastEvent, connected, disconnected,
+        captured.map { CaptureHealthEvaluator.Capture(it, it) }, snoozedUntil, at,
+    )
 
     private fun eval(i: Inputs) = CaptureHealthEvaluator.evaluate(i)
 
@@ -101,6 +104,32 @@ class CaptureHealthEvaluatorTest {
     @Test
     fun `a very long silence still counts`() {
         assertEquals(State.QUIET, eval(inputs(captured = daily(sinceLast = 200 * day))).state)
+    }
+
+    @Test
+    fun `reading an old inbox at once is not the user's rhythm`() {
+        // Ten weekly payments, all recorded in the same minute four days ago.
+        val imported = (0 until 10).map { CaptureHealthEvaluator.Capture(recordedAt = now - 4 * day + it, happenedAt = now - 5 * day - it * 7 * day) }
+        assertEquals(State.HEALTHY, eval(inputs().copy(captures = imported)).state)
+        // Someone who pays every day and hears nothing for four days after the import is told.
+        val daily = (0 until 10).map { CaptureHealthEvaluator.Capture(recordedAt = now - 4 * day + it, happenedAt = now - 5 * day - it * day) }
+        assertEquals(State.QUIET, eval(inputs().copy(captures = daily)).state)
+    }
+
+    @Test
+    fun `an old inbox read today shows the app is reading messages`() {
+        val imported = (0 until 10).map { CaptureHealthEvaluator.Capture(recordedAt = now - hour, happenedAt = now - 20 * day - it * day) }
+        assertEquals(State.HEALTHY, eval(inputs().copy(captures = imported)).state)
+    }
+
+    @Test
+    fun `notifications stopped arriving`() {
+        fun down(lastEvent: Long, connected: Long, disconnected: Long) = CaptureHealthEvaluator.listenerLooksDown(lastEvent, connected, disconnected, now)
+        assertFalse(down(0, 0, 0))
+        assertFalse(down(now - hour, now - day, 0))
+        assertTrue(down(now - 25 * hour, now - 30 * day, 0))
+        assertTrue(down(now - hour, now - 2 * hour, now - hour))
+        assertFalse(down(now - hour, now - hour, now - 2 * hour))
     }
 
     @Test

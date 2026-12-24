@@ -6841,3 +6841,21 @@ Tests:
 Not covered by CI:
 - The user's own messages. The wordings tested are typical ones, not copied from their phone.
 - Known and left: "Pay only AED 99/month. First payment of AED 99 charged on activation" is still read as a payment.
+
+CI: runs 51545792119 (push) and 51545800274 (pull request) green; dev APK published.
+
+## 0.201.4 — Setting up never ends in a tap that does nothing
+
+- **"Allow SMS" always answers.** After two refusals, or when Android blocks SMS for an app installed outside the Play Store, Android refuses without showing anything, so the button looked broken. The page now says that MMbank isn't allowed to read SMS, how to allow it, and has a button to the right settings page. The same goes for "Import from my SMS inbox". The notice goes when the permission is there.
+- **One question for SMS.** Reading the inbox and hearing about new messages are asked together. Before, allowing the import alone left new messages unrecorded until the other permission was given.
+- **Settings pages open directly:** notification access opens MMbank's own switch (Android 11 and newer) instead of the list of all apps. If a phone doesn't have a page, the next best one opens; before, nothing happened or the app closed.
+- **The steps for a greyed-out switch are right.** Android offers "Allow restricted settings" only after the greyed-out switch was tapped once, so that is now step 1.
+- **Capture & permissions says when notifications stopped arriving** although access is on, and what to do (off and on again).
+- **"No bank messages lately" is judged better.** Reading an old inbox in one go no longer counts as the usual rhythm of messages, and reading it today counts as reading today.
+
+Tests:
+- `PhoneSettingsTest` (new: which page for which goal and Android version, the next best page when one is missing), `CaptureHealthEvaluatorTest` (an old inbox read at once, an inbox read today, notifications that stopped arriving).
+- In the scratch harness: refusing, being refused for good, allowing in the settings and allowing at once were tapped through on both pages, on a normal and a small phone with large text, and in Arabic.
+
+Not covered by CI:
+- The settings pages of the user's own phone; makers name and place them differently.

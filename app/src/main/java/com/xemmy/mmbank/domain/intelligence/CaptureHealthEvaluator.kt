@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.domain.intelligence
 
+import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.days
 
@@ -27,6 +29,18 @@ object CaptureHealthEvaluator {
 
     enum class State { HEALTHY, QUIET, DISCONNECTED, NO_ACCESS }
 
+    /**
+     * One payment read from a bank message. [recordedAt] says the app was still hearing messages;
+     * [happenedAt] tells how often the user gets one. The two are far apart after reading an old
+     * inbox, which records months of payments within a minute.
+     */
+    data class Capture(val recordedAt: Long, val happenedAt: Long)
+
+    /** What counts as a capture: real SMS and notification rows, never pasted, typed or Demo ones. */
+    fun capturesOf(transactions: List<Transaction>): List<Capture> = transactions
+        .filter { !it.isDemo && (it.source == TransactionSource.SMS || it.source == TransactionSource.PUSH_NOTIFICATION) }
+        .map { Capture(recordedAt = it.createdAt, happenedAt = it.timestampMillis) }
+
     data class Inputs(
         val notificationAccess: Boolean,
         val smsPermission: Boolean,
@@ -35,8 +49,8 @@ object CaptureHealthEvaluator {
         val lastListenerEventAt: Long,
         val listenerConnectedAt: Long,
         val listenerDisconnectedAt: Long,
-        /** When each SMS/push-captured transaction was recorded (`createdAt`), any order. */
-        val capturedAt: List<Long>,
+        /** The payments read from bank messages (see [capturesOf]), any order. */
+        val captures: List<Capture>,
         val snoozedUntil: Long,
         val now: Long,
     )
@@ -82,7 +96,7 @@ object CaptureHealthEvaluator {
         }
         val snoozed = i.now < i.snoozedUntil
 
-        if (i.notificationAccess && listenerLooksDown(i)) {
+        if (i.notificationAccess && listenerLooksDown(i.lastListenerEventAt, i.listenerConnectedAt, i.listenerDisconnectedAt, i.now)) {
             return Health(
                 State.DISCONNECTED,
                 showBanner = !snoozed,
@@ -101,20 +115,22 @@ object CaptureHealthEvaluator {
         return Health(State.HEALTHY, showBanner = false)
     }
 
-    private fun listenerLooksDown(i: Inputs): Boolean {
-        val disconnectedLast = i.listenerDisconnectedAt > 0 && i.listenerDisconnectedAt > i.listenerConnectedAt
+    /** Whether notifications stopped reaching the app although it is allowed to read them. */
+    fun listenerLooksDown(lastEventAt: Long, connectedAt: Long, disconnectedAt: Long, now: Long): Boolean {
+        val disconnectedLast = disconnectedAt > 0 && disconnectedAt > connectedAt
         // Never recorded (fresh install, just updated) is not evidence of anything.
         // A heartbeat "in the future" means the clock moved back: treat it as fresh.
-        val silent = i.lastListenerEventAt > 0 && i.now - i.lastListenerEventAt > LISTENER_SILENCE
+        val silent = lastEventAt > 0 && now - lastEventAt > LISTENER_SILENCE
         return disconnectedLast || silent
     }
 
     private fun quietDays(i: Inputs): Int? {
-        val past = i.capturedAt.filter { it <= i.now }.sorted()
-        val last = past.lastOrNull() ?: return null
+        val past = i.captures.filter { it.recordedAt <= i.now }
+        val last = past.maxOfOrNull { it.recordedAt } ?: return null
         // The baseline is the user's rhythm before the silence began, so a
         // very long silence still counts as one.
-        val recent = past.filter { last - it <= HISTORY_DAYS * DAY }
+        val happened = past.map { it.happenedAt }.sorted()
+        val recent = happened.filter { happened.last() - it <= HISTORY_DAYS * DAY }
         if (recent.size < MIN_CAPTURES) return null
         val gaps = recent.zipWithNext { a, b -> b - a }
         val medianGap = SpendAnomalyDetector.median(gaps.map { it.toDouble() }).toLong()

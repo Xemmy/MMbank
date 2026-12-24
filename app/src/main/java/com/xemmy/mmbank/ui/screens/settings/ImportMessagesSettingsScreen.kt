@@ -108,23 +108,20 @@ private fun ImportTab(viewModel: ImportMessagesViewModel) {
         Text(if (count > 0) pluralStringResource(R.plurals.import_messages, count.toInt(), count.toInt()) else stringResource(R.string.import_plain))
     }
     val context = androidx.compose.ui.platform.LocalContext.current
-    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { granted -> if (granted) viewModel.importInbox(context) }
+    val sms = rememberSmsPermission(onAllowed = { viewModel.importInbox(context) })
     Text(
-        stringResource(com.xemmy.mmbank.R.string.import_inbox_description),
+        stringResource(R.string.import_inbox_description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    MMOutlinedButton(
-        onClick = {
-            val granted = androidx.core.content.ContextCompat.checkSelfPermission(
-                context, android.Manifest.permission.READ_SMS,
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-            if (granted) viewModel.importInbox(context) else permission.launch(android.Manifest.permission.READ_SMS)
-        },
-        enabled = !viewModel.busy && !running,
-    ) { Text(stringResource(com.xemmy.mmbank.R.string.import_inbox_button)) }
+    if (sms.refused) {
+        SmsRefusedCard()
+    } else {
+        MMOutlinedButton(
+            onClick = sms.ask,
+            enabled = !viewModel.busy && !running,
+        ) { Text(stringResource(R.string.import_inbox_button)) }
+    }
     // On a small phone this is below the screen's end, where a tap on Import would seem to do nothing.
     val intoView = remember { BringIntoViewRequester() }
     val focus = LocalFocusManager.current
