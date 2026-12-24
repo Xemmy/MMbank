@@ -17,13 +17,14 @@ object BankDetailsParser {
         "INR", "PKR", "JPY", "CNY", "CHF", "CAD", "AUD",
     )
 
-    private val CODE = Regex("\\b[A-Z]{3}\\b")
+    // Edges are written out: an Arabic label right against a value would hide it from `\b` on the phone.
+    private val CODE = Regex("(?<![A-Za-z0-9_])[A-Z]{3}(?![A-Za-z0-9_])")
 
     // AE + 2 check digits + up to 30 alphanumerics (UAE IBANs are 23 chars, but
     // stay permissive for other countries too).
-    private val IBAN_RE = Regex("\\b([A-Z]{2}\\d{2}[A-Z0-9]{11,30})\\b")
+    private val IBAN_RE = Regex("(?<![A-Z0-9_])([A-Z]{2}\\d{2}[A-Z0-9]{11,30})(?![A-Z0-9_])")
     // 8 or 11 char SWIFT/BIC: 4 bank + 2 country + 2 location (+ 3 branch).
-    private val SWIFT_RE = Regex("\\b([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)\\b")
+    private val SWIFT_RE = Regex("(?<![A-Z0-9_])([A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?)(?![A-Z0-9_])")
 
     fun parse(text: String): ParsedBankDetails {
         var bankName: String? = null

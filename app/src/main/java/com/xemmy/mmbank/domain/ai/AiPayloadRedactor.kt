@@ -27,13 +27,17 @@ object AiPayloadRedactor {
     private const val CODE_WORDS =
         """otp|one[- ]?time[- ](?:password|passcode|code|pin)|verification code|security code|passcode|password|cvv2?|cvc|pin"""
 
+    // Edges are written out for Latin letters and digits: `\b` counts Arabic letters on the
+    // phone, so "OTP" with an Arabic word written right against it would not be found there.
+    private const val WORD = """(?<![A-Za-z])(?:$CODE_WORDS)(?![A-Za-z])"""
+
     /**
      * "OTP is 482913", "verification code: 1234", "PIN 4321" -- the keyword stays, the digits go.
      * Only separators may sit between keyword and code, so an amount further along the
      * sentence ("verification code for AED 250") is never mistaken for it.
      */
     private val codeAfterKeyword = Regex(
-        """(\b(?:$CODE_WORDS)\b[ :=\-]*(?:(?:is|was)\s+)?)\d{3,8}\b""",
+        """($WORD[ :=\-]*(?:(?:is|was)\s+)?)\d{3,8}(?![\dA-Za-z])""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -42,13 +46,13 @@ object AiPayloadRedactor {
      * first "is". A dot inside a number or name is crossed, the end of the sentence is not.
      */
     private val codeAfterIs = Regex(
-        """(\b(?:$CODE_WORDS)\b(?:[^.\n]|\.(?=\w)){0,80}?\bis\s+)\d{4,8}\b(?![.,]\d)""",
+        """($WORD(?:[^.\n]|\.(?=\w)){0,80}?(?<![A-Za-z])is\s+)\d{4,8}(?![\dA-Za-z]|[.,]\d)""",
         RegexOption.IGNORE_CASE,
     )
 
     /** "482913 is your OTP" -- the digits come first. */
     private val codeBeforeKeyword = Regex(
-        """\b\d{4,8}\b(?=\s+(?:is|as)\s+(?:your|the)\s+(?:otp|one[- ]?time|verification|security|login|passcode))""",
+        """(?<![\dA-Za-z])\d{4,8}(?=\s+(?:is|as)\s+(?:your|the)\s+(?:otp|one[- ]?time|verification|security|login|passcode))""",
         RegexOption.IGNORE_CASE,
     )
 
@@ -64,7 +68,7 @@ object AiPayloadRedactor {
     /** "482913 هو رمز التحقق" */
     private val arabicCodeBefore = Regex("""(?<![\d.,])\d{4,8}(?=\s+(?:هو|هي)\s+(?:$ARABIC_CODE_WORDS))""")
 
-    private val email = Regex("""[\w.+-]+@[\w-]+(?:\.[\w-]+)+""")
+    private val email = Regex("""[A-Za-z0-9_.+-]+@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+""")
 
     /** Only explicit international numbers; a bare digit run could just as well be an amount. */
     private val phone = Regex("""\+\d{1,3}[ -]?\d[\d -]{6,12}\d""")

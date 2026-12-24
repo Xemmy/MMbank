@@ -92,4 +92,11 @@ class UnmatchedExplainerTest {
         assertEquals("NO MATCH (no rule parsed it)", CaptureLogFormatter.outcome(ingest, true, why = "  "))
         assertNull(CaptureLogFormatter.outcome(ingest, false, why = "anything"))
     }
+
+    @Test
+    fun `an offer and a payment to come are not asked to become rules`() {
+        assertEquals(Reason.ONLY_AN_OFFER, explain("Get 5% cashback on every AED 100 spent this weekend")!!.reason)
+        assertEquals(Reason.NOT_PAID_YET, explain("Your card ending 1234 will be debited with AED 50.00 on 28 Dec")!!.reason)
+        assertEquals(Reason.NOT_PAID_YET, explain("Your refund of AED 45.00 has been initiated")!!.reason)
+    }
 }

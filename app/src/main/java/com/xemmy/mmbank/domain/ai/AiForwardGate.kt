@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.ai
 
 import com.xemmy.mmbank.domain.parser.GenericExtractors
+import com.xemmy.mmbank.domain.parser.OfferGuard
 import com.xemmy.mmbank.domain.parser.TextNormalizer
 
 /**
@@ -13,11 +14,13 @@ import com.xemmy.mmbank.domain.parser.TextNormalizer
  * currency-adjacent amount. A bare number with nothing recognizable next to
  * it is not enough, so messages like the download example never reach the AI
  * engine -- local OR online, but this matters most for online, where a miss
- * means sending arbitrary notification text to a third party.
+ * means sending arbitrary notification text to a third party. An advert, where
+ * every amount is one that could be spent or won, is not a transaction either.
  */
 object AiForwardGate {
     fun isPlausibleTransaction(title: String?, body: String): Boolean {
-        if (GenericExtractors.extractAmount(TextNormalizer.normalize(body)) != null) return true
-        return title?.let { GenericExtractors.extractAmount(TextNormalizer.normalize(it)) != null } == true
+        val texts = listOfNotNull(body, title).map(TextNormalizer::normalize)
+        return texts.any { GenericExtractors.extractAmount(it) != null } &&
+            !OfferGuard.isOnlyOffers(texts.asReversed().joinToString(" "))
     }
 }

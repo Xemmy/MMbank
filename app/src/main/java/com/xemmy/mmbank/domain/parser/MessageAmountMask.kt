@@ -48,8 +48,8 @@ object MessageAmountMask {
     // and Indian groups, a European "1.234,56" and a decimal comma ("12,50").
     private const val FIGURE = "(?:$INTEGER|\\d{1,3}(?:\\.\\d{3})+)(?:[.,]\\d+)?"
 
-    // Spaces (also no-break and narrow ones), direction marks and a colon.
-    private const val GAP = "[\\s\\u00A0\\u202F\\u200E\\u200F\\u061C:]{0,3}"
+    // Spaces (also no-break, narrow and zero-width ones), direction marks and a colon.
+    private const val GAP = "[\\s\\u00A0\\u202F\\u200B-\\u200F\\u061C\\u2060\\uFEFF:]{0,3}"
 
     private const val FIGURE_WORD =
         "(?:(?<![A-Za-z])(?:available|avail|avl|balance|bal|limit|amount|amt)(?![A-Za-z])" +

@@ -6806,3 +6806,38 @@ Tests:
 
 Not covered by CI:
 - The wording of the user's real foreign and transfer messages; the ones tested are typical bank wordings.
+
+CI: runs 51539974550 (push) and 51539979284 (pull request) green; dev APK published.
+
+## 0.201.3 — Messages read more like a person would
+
+About 160 typical wordings of UAE banks, wallets, shops and billers were put through the reader, in English and Arabic. Each one read wrongly was fixed, and the right reading is now a test.
+
+- **An advert is not a payment.** "Spend AED 500 and get 10% back", "instalments from AED 99" and "you are eligible for a loan of AED 50,000" are left alone, and are not sent to the AI either.
+- **What has not happened yet is not recorded:** a payment that will be taken, one that is due, a refund that has only been started, a purchase that was cancelled.
+- **Money given back is money in.** A reversed or refunded purchase was saved as spending in some wordings.
+- **A balance or a limit is never the amount.** A raised credit limit used to be saved as income, and some reversals were saved with the available limit instead of the amount.
+- **The right one of two currencies:** "50 USD 183.65 AED" is 183.65 dirhams, not 183.65 dollars.
+- **More wordings are read:** deducted, card used at, card payment received, cheque, loan paid out, sent to and sent by somebody.
+- **Cleaner names:** what the bank writes after the shop ("was successful", "on your card", the Arabic endings) and the title of a notification no longer end up in the name. Money in shows who paid it.
+- **The card or account is found more often**, in Arabic too. When a message names two accounts, yours is taken.
+- **The balance after the payment** is found in more spellings ("Avbl", "Remaining limit", "Bal AED …"), and the previous or outstanding balance is not taken for it.
+- **"Why wasn't it read?"** now also says when a message is only an offer, or speaks of a payment that is still to come.
+- **An amount keeps its fils.** On a phone, "AED 1,000.50" with an Arabic word right against it was read as 1,000. The phone reads text patterns with another engine than the tests do, so the patterns were replayed on that engine, and a new test now checks them by the phone's rules on each push.
+- **A date is never the amount.** "Payment received on 24/12/2026" gave 24. "AED 5M" is no longer read as 5.
+- **Characters nobody sees** (some senders put them inside words) no longer hide a payment or a one-time code.
+- **Card numbers, IBANs and one-time codes** with an Arabic word right against them are now masked too, before a message goes to the online AI and in the app's own logs.
+
+Left unread on purpose: a bank's note that "your transfer to … was successful" or that a standing order was carried out. The bank sends its own debit message for the same money, and reading both would count it twice.
+
+Payments already saved stay as they are.
+
+Tests:
+- `BankWordingsTest` (the wordings above, and real payments written in an advert's or a reminder's words), `OfferGuardTest`, `BalanceExtractorTest`, `UnmatchedExplainerTest`, `AiForwardGateTest`, `TransactionKindDetectorTest`, `MerchantTailTest`, `GenericExtractorsTest`, `ActivityRowTextTest`.
+- `PhoneRegexTest` (new): every pattern that reads, masks or sorts a message gives the same answer when letters and digits are counted the phone's way. `TextNormalizerTest`, `MessageAmountMaskTest`, `LogRedactorTest`, `AiPayloadRedactorTest`: invisible characters and words written right against a number.
+- In the scratch harness: all patterns the tests use were replayed on ICU 74, the library Android's patterns run on (53,452 searches, one harmless difference in how a no-break space is counted, before the last fixes).
+- In the scratch harness: reading takes about a quarter longer than before (about a quarter of a millisecond a message on this machine) and still grows evenly with the length of the text.
+
+Not covered by CI:
+- The user's own messages. The wordings tested are typical ones, not copied from their phone.
+- Known and left: "Pay only AED 99/month. First payment of AED 99 charged on activation" is still read as a payment.

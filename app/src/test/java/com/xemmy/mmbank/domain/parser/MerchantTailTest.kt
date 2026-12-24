@@ -20,4 +20,13 @@ class MerchantTailTest {
     @Test fun `name is never trimmed to nothing`() {
         assertEquals("Card Mart", MerchantTail.trim("Card Mart"))
     }
+
+    @Test fun `what happened to the payment is not part of the name`() {
+        assertEquals("TASJEEL", MerchantTail.trim("TASJEEL has been processed"))
+        assertEquals("LULU HYPERMARKET", MerchantTail.trim("LULU HYPERMARKET Approved"))
+        assertEquals("CAFE NERO", MerchantTail.trim("CAFE NERO from your account"))
+        assertEquals("الصراف الآلي", MerchantTail.trim("الصراف الآلي من حسابك"))
+        assertEquals("طلبات", MerchantTail.trim("طلبات باستخدام بطاقتك"))
+        assertEquals("Bank of Baroda", MerchantTail.trim("Bank of Baroda"))
+    }
 }

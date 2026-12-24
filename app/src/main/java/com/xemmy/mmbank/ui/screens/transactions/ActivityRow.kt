@@ -120,7 +120,7 @@ internal fun activityRowText(
     val title = merchant ?: bank ?: sourceName
     val place = accountName.orNone()?.let(::listOf) ?: listOfNotNull(
         bank?.takeIf { it != title },
-        tx.accountNumberSuffix.orNone()?.let { "••$it" },
+        tx.accountNumberSuffix?.trimStart('X', 'x', '*', '•', ' ').orNone()?.let { "••$it" },
         historyOnlyName.takeIf { tx.historyOnly },
     )
     val kind = kindName.takeIf { tx.kind != TransactionKind.defaultFor(tx.direction) && !title.startsWith(it, ignoreCase = true) }

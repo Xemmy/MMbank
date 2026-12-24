@@ -239,4 +239,25 @@ class GenericExtractorsTest {
     fun `no marker means no suffix`() {
         assertNull(GenericExtractors.extractAccountSuffix("Card limit is AED 5125.48."))
     }
+
+    // --- Every amount, each with its own currency ---
+
+    @Test
+    fun `a card ending or a date before the currency is not the amount`() {
+        fun all(text: String) = GenericExtractors.amounts(text).map { "${it.amount} ${it.currencyCode}" }.toList()
+        assertEquals(listOf("88.00 AED"), all("Card No 4321XXXX1234 AED 88.00"))
+        assertEquals(listOf("88.00 AED"), all("24/12/2026 AED 88.00"))
+        assertEquals(listOf("50 USD", "183.65 AED"), all("You spent 50 USD 183.65 AED"))
+        assertEquals(listOf("45.00 AED", "900.00 AED"), all("AED 45.00 spent. Balance AED 900.00"))
+    }
+
+    @Test
+    fun `an amount is read whole or not at all`() {
+        fun all(text: String) = GenericExtractors.amounts(text).map { "${it.amount} ${it.currencyCode}" }.toList()
+        assertEquals(emptyList<String>(), all("Rate USD 1,234.5678"))
+        assertEquals(listOf("100.50 AED"), all("AED 100.50has been debited"))
+        assertEquals(listOf("1000.50 AED"), all("AED 1,000.50من حسابك"))
+        assertEquals(emptyList<String>(), all("a loan of AED 5M"))
+        assertEquals(emptyList<String>(), all("AED 2 million in prizes"))
+    }
 }

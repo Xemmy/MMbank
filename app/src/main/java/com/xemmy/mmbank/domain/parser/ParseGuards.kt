@@ -96,7 +96,8 @@ object ParseGuards {
     )
 
     /**
-     * Right after the amount: "is due on 10-DEC", "for your card ending 1234 is due", "will be debited".
+     * Right after the amount: "is due on 10-DEC", "for your card ending 1234 is due", "will be debited",
+     * "will be credited within 7 days".
      * Tied to the amount on purpose: a receipt often ends with "your next payment is due on ...".
      */
     private val DUE_AFTER = Regex(
@@ -104,20 +105,72 @@ object ParseGuards {
             "(?:(?:for|towards?|on|to)\\s(?:(?!\\b(?:and|that|which|next|remaining|balance|was|were|has|have|been)\\b)[^.,;!?]){1,50}?\\s)?" +
             "(?:is|are|falls|will\\s+be)\\s+(?:now\\s+)?(?:over)?due\\b|" +
             "due\\s+(?:on|by|date|today|tomorrow)\\b|" +
-            "will\\s+be\\s+(?:debited|deducted|charged)\\b|" +
+            "will\\s+be\\s+(?:\\w+ly\\s+)?(?:debited|deducted|charged|credited|refunded|reversed|returned|deposited|transferred|collected|withdrawn)\\b|" +
             "(?:مستحقة?|[تي]ستحق)(?![\\u0621-\\u064A]))",
         RegexOption.IGNORE_CASE,
     )
 
     /** Right before the amount: "You paid AED 500.00 due on 10 Dec" already happened. */
     private val PAID_BEFORE = Regex(
-        "(?:(?<!be )(?<!not )\\b(?:paid|spent|withdrawn|debited|charged)\\b|" +
+        "(?:(?<!be )(?<!not )\\b(?:paid|spent|withdrawn|debited|deducted|charged)\\b|" +
             "(?<![\\u0621-\\u064A])تم\\s+(?:خصم|دفع|سحب))[^.,;!?]{0,30}$",
         RegexOption.IGNORE_CASE,
     )
 
-    /** Right after the number: ":30" or " pm" -- a clock time ("Dr. Ali at 4:30 PM"), not money. */
-    private val TIME_AFTER = Regex("^(?::\\d{2}|\\s?(?:am|pm)\\b)", RegexOption.IGNORE_CASE)
+    private val MONEY_TAKEN = Regex("\\b(?:paid|debited|deducted|charged|withdrawn)\\b", RegexOption.IGNORE_CASE)
+    private val ARRIVED = Regex("\\b(?:credited|posted|added|deposited)\\b", RegexOption.IGNORE_CASE)
+
+    /** Right before the direction word: "will be debited", "to be charged", "has not been debited". */
+    private val NOT_YET_BEFORE = Regex(
+        "(?:\\b(?:will|shall|would|may|might|can|could|should|must|to)\\s+(?:(?:now|also|then|soon|only)\\s+)?(?:be|get)\\s+(?:(?:\\w+ly|now|also|only|auto)\\s+)?|" +
+            "(?:\\b(?:not|never|yet)|n['’]t)\\s+(?:(?:be|been|get|yet|to)\\s+)*(?:\\w+ly\\s+)?)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val WILL_MOVE = Regex(
+        "\\bwill\\s+(?:\\w+\\s+)?be\\s+(?:\\w+ly\\s+)?(?:debited|deducted|charged|credited|refunded|collected|withdrawn)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    private val REFUND_NAMED = Regex("\\b(?:refund|revers(?:al|ed))", RegexOption.IGNORE_CASE)
+
+    /**
+     * After a purchase's amount, or before it: the money came back ("Your purchase of AED 99.00 at NOON
+     * has been refunded", "Reversal of your transaction of AED 99.00").
+     */
+    private val MONEY_BACK_AFTER = Regex(
+        "^(?:[^.!?]|\\.(?=\\S)){0,90}?\\b(?:(?:has|have|was|were|is)\\s+(?:been\\s+)?(?:\\w+ly\\s+)?(?:reversed|refunded|credited\\s+back|returned)|" +
+            "cancel+ed\\s+and\\s+(?:\\w+ly\\s+)?(?:reversed|refunded))\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    private val MONEY_BACK_BEFORE = Regex(
+        "\\b(?:reversal|refund|return)\\s+(?:of|for|on|against)\\s+(?:\\w+\\s+){0,5}$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** "Your purchase of AED 99.00 at NOON was cancelled": nothing left the account in the end. */
+    private val CANCELLED_AFTER = Regex(
+        "^(?:[^.!?]|\\.(?=\\S)){0,90}?\\b(?:has\\s+been|have\\s+been|was|is)\\s+(?:\\w+ly\\s+)?(?:cancel+ed|voided)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** A refund that a shop has only started: "Refund of AED 45.00 has been initiated". */
+    private val REFUND_STARTED = Regex(
+        "^(?:[^.!?]|\\.(?=\\S)){0,60}?\\b(?:(?:has|have)\\s+been\\s+(?:\\w+ly\\s+)?(?:initiated|requested|scheduled)|" +
+            "(?:is|was)\\s+(?:\\w+ly\\s+)?(?:initiated|requested|scheduled)|is\\s+(?:being\\s+\\w+ed|on\\s+(?:its|the)\\s+way|under\\s+process|pending)|" +
+            "will\\s+(?:be|reflect|appear|reach|arrive))\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Right after the number: ":30", " pm" or " hours" -- a time ("Dr. Ali at 4:30 PM", "credited in 24 hours"), not money. */
+    private val TIME_AFTER = Regex(
+        "^(?::\\d{2}|\\s?(?:am|pm)\\b|\\s?(?:-|to)\\s?\\d+\\s|\\s?(?:working|business|calendar)\\s|\\s?(?:hours?|hrs?|days?|weeks?|months?|years?|min(?:ute)?s?)\\b)",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Around a number without a currency: "24/12/2026", "12.06.2025", "24 Dec", "3rd January", "Dec 24". */
+    private const val MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+    private val DATE_AFTER = Regex("^(?:[/\\-.]\\d|(?:st|nd|rd|th)\\b|\\s?-?\\s?$MONTH(?![A-Za-z]))", RegexOption.IGNORE_CASE)
+    private val DATE_BEFORE = Regex("(?:\\d[/\\-.]|(?<![A-Za-z])$MONTH\\.?[\\s,\\-]{1,2})$", RegexOption.IGNORE_CASE)
 
     /** "statement: total due AED 3,600.00", "AED 3,600.00 is due on ...". */
     private val STATEMENT_NOTICE = Regex(
@@ -148,9 +201,19 @@ object ParseGuards {
     /** An uppercase 3-letter token right before the amount: an unrecognised currency code ("THB 1,500.00"). */
     private val CODE_BEFORE = Regex("(?<![A-Za-z])[A-Z]{3}\\s?$")
 
+    private val LEFT_BEFORE = Regex(
+        "\\b(?:available|avail|avl|avbl|aval|remaining|unused|total)\\.?\\s*(?:\\w+\\s+)?$",
+        RegexOption.IGNORE_CASE,
+    )
+
     /** Between the direction word and the number: the number is what is left, not what moved. */
     private val BALANCE_WORDS = Regex(
-        "(?<![A-Za-z])(?:bal(?:ance)?|avl|avail(?:able)?|remaining|limit|lmt)(?![A-Za-z])|رصيد|المتاح|المتوفر|المتبقي",
+        "(?<![A-Za-z])(?:bal(?:ance)?|avl|avbl|avail(?:able)?|remaining|limit|lmt)(?![A-Za-z])|رصيد|المتاح|المتوفر|المتبقي",
+        RegexOption.IGNORE_CASE,
+    )
+
+    private val BALANCE_BEFORE = Regex(
+        "(?:(?<![A-Za-z])(?:bal(?:ance)?|limit|lmt|available(?:\\s+credit)?)(?![A-Za-z])|رصيد\\S*|المتاح|المتوفر|المتبقي)[^.!?\\d]{0,20}$",
         RegexOption.IGNORE_CASE,
     )
 
@@ -192,13 +255,55 @@ object ParseGuards {
         DUE_AFTER.containsMatchIn(text.substring(amountEnd + 1)) &&
             !PAID_BEFORE.containsMatchIn(text.substring(0, amountStart))
 
-    /** True when the number at [amountRange] is the hour of a clock time ("4:30", "9 am"). */
+    /** True when the money at [start]..[end] is announced: due, to be debited, or a refund that has only been started. */
+    fun isStillToCome(text: String, start: Int, end: Int): Boolean =
+        isDueReminder(text, start, end) || WILL_MOVE.containsMatchIn(text) ||
+            (REFUND_NAMED.containsMatchIn(text) && isRefundOnItsWay(text, end))
+
+    /** True when the direction word that starts at [keywordStart] says what is to come, or what did not happen. */
+    fun isNotYet(text: String, keywordStart: Int): Boolean =
+        NOT_YET_BEFORE.containsMatchIn(text.substring(0, keywordStart).takeLast(40))
+
+    /** True when the word that starts at [keywordStart] is introduced as what is left ("Available credit"). */
+    fun isWhatIsLeft(text: String, keywordStart: Int): Boolean =
+        LEFT_BEFORE.containsMatchIn(text.substring(0, keywordStart).takeLast(30))
+
+    /** True when the purchase whose amount is at [start]..[end] was given back in the same sentence. */
+    fun isMoneyBack(text: String, start: Int, end: Int): Boolean =
+        MONEY_BACK_AFTER.containsMatchIn(text.substring(end + 1).take(140)) ||
+            MONEY_BACK_BEFORE.containsMatchIn(text.substring(0, start).takeLast(60))
+
+    /**
+     * True when the purchase whose amount is at [start]..[end] was cancelled. Not "You were charged AED
+     * 39.00 and your subscription has been cancelled": that money is gone.
+     */
+    fun isCancelled(text: String, start: Int, end: Int): Boolean {
+        val cancelled = CANCELLED_AFTER.find(text.substring(end + 1).take(140)) ?: return false
+        return !MONEY_TAKEN.containsMatchIn(cancelled.value) && !PAID_BEFORE.containsMatchIn(text.substring(0, start))
+    }
+
+    /** True when a refund whose amount ends at [end] is on its way, not here ("credited ... and will reflect" is here). */
+    fun isRefundOnItsWay(text: String, end: Int): Boolean {
+        val started = REFUND_STARTED.find(text.substring(end + 1).take(110)) ?: return false
+        return !ARRIVED.containsMatchIn(started.value)
+    }
+
+    /** True when the number at [amountRange] is a day, month or year ("Payment received on 24/12/2026"). */
+    fun isPartOfDate(text: String, amountRange: IntRange): Boolean =
+        DATE_AFTER.containsMatchIn(text.substring(amountRange.last + 1)) ||
+            DATE_BEFORE.containsMatchIn(text.substring(0, amountRange.first).takeLast(12))
+
+    /** True when the number at [amountRange] is a time, not money ("4:30", "9 am", "24 hours"). */
     fun isTimeOfDay(text: String, amountRange: IntRange): Boolean =
         TIME_AFTER.containsMatchIn(text.substring(amountRange.last + 1))
 
     /** True when an uppercase currency-like code sits directly before the amount. */
     fun hasUnrecognisedCurrencyBefore(text: String, amountRange: IntRange): Boolean =
         CODE_BEFORE.containsMatchIn(text.substring(0, amountRange.first).takeLast(6))
+
+    /** True when the amount that starts at [start] is introduced as a balance or a limit. */
+    fun isBalanceAmount(text: String, start: Int): Boolean =
+        BALANCE_BEFORE.containsMatchIn(text.substring(0, start).takeLast(50))
 
     /** True when [gap], the text between the direction word and the amount, introduces a balance or limit. */
     fun introducesBalance(gap: String): Boolean = BALANCE_WORDS.containsMatchIn(gap)

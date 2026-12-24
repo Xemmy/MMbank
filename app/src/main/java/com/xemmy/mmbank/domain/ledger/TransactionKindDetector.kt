@@ -53,7 +53,9 @@ object TransactionKindDetector {
         RegexOption.IGNORE_CASE,
     )
     private val CARD_PAYMENT_CREDIT = Regex(
-        "\\bpayment\\s+(?:of\\s+\\S+\\s+)?(?:has\\s+been\\s+|was\\s+)?received\\b|" +
+        "\\bpayment\\s+(?:of\\s+(?:\\S+\\s+){1,2}?)?" +
+            "(?:(?:for|to|towards?)\\s+(?:your\\s+)?(?:\\w+\\s+){0,3}?card\\b[^.!?]{0,40}?)?(?:has\\s+been\\s+|was\\s+)?received\\b|" +
+            "\\breceived\\s+your\\s+(?:\\w+\\s+){0,3}?payment\\b|" +
             "\\bthank\\s+you\\s+for\\s+(?:your\\s+)?payment\\b|" +
             "\\bpayment\\b.{0,60}\\bcard\\s+ending\\b.{0,40}\\bcredited\\b",
         RegexOption.IGNORE_CASE,
@@ -67,7 +69,7 @@ object TransactionKindDetector {
     // else paying in (income), and a bare "account" never proves an own-account
     // move -- only the savings wording does, in the direction it describes.
     private val OWN_TRANSFER_OUT = Regex(
-        "\\btransfer(?:red)?\\s+to\\s+(?:your|my)\\s+(?:own\\s+)?savings\\b",
+        "\\btransfer(?:red)?\\s+(?:\\S+\\s+){0,4}?to\\s+(?:your|my)\\s+(?:own\\s+)?savings\\b",
         RegexOption.IGNORE_CASE,
     )
     private val OWN_TRANSFER_IN = Regex(
@@ -79,7 +81,7 @@ object TransactionKindDetector {
         RegexOption.IGNORE_CASE,
     )
     private val REFUND = Regex(
-        "\\brefund(?:ed)?\\b|\\breversal\\b|\\breversed\\b|\\bcharge\\s*back\\b|\\bpurchase\\s+return\\b|" +
+        "\\brefund(?:ed)?\\b|\\breversal\\b|\\breversed\\b|\\bcredited\\s+back\\b|\\bcharge\\s*back\\b|\\bpurchase\\s+return\\b|" +
             "استرداد|استرجاع",
         RegexOption.IGNORE_CASE,
     )

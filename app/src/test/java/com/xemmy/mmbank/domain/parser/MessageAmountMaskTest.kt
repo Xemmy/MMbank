@@ -93,6 +93,12 @@ class MessageAmountMaskTest {
     }
 
     @Test
+    fun `a character nobody sees between the currency and the figure does not show it`() {
+        assertEquals("AED\u200b$m debited", masked("AED\u200b50 debited"))
+        assertEquals("$m\u2060AED debited", masked("50\u2060AED debited"))
+    }
+
+    @Test
     fun `text with no figure comes back as it is`() {
         val plain = "No figures here at all"
         assertSame(plain, masked(plain))

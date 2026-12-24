@@ -40,4 +40,11 @@ class TextNormalizerTest {
     fun `non-breaking and unicode spaces collapse to one space`() {
         assertEquals("AED 45.00 at X", TextNormalizer.normalize("AED\u00a045.00\u202fat\u2009X"))
     }
+
+    @Test
+    fun `characters nobody sees are taken out, so words and numbers stay whole`() {
+        assertEquals("OTP is 482913", TextNormalizer.normalize("OTP\u200b is 482\u200c913"))
+        assertEquals("debited AED 1,000.50", TextNormalizer.normalize("de\u00adbited AED\u2060 1,000\ufeff.50"))
+        assertEquals("one two three four", TextNormalizer.normalize("one\u2028two\u2029three\u0085four"))
+    }
 }

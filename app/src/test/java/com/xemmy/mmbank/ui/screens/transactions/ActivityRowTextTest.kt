@@ -91,4 +91,10 @@ class ActivityRowTextTest {
         assertEquals("received 10 dirhams", rowAmountSpoken(tx(direction = TransactionDirection.CREDIT), hidden = false))
         assertEquals("amount hidden", rowAmountSpoken(tx(), hidden = true))
     }
+
+    @Test
+    fun `the bank's own masking is not shown a second time`() {
+        assertEquals(listOf("9:41", "ADCB", "••0001"), text(tx(suffix = "XXX0001")).details)
+        assertEquals(listOf("9:41", "ADCB"), text(tx(suffix = "XXX")).details)
+    }
 }

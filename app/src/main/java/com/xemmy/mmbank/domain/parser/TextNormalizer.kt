@@ -5,15 +5,19 @@ package com.xemmy.mmbank.domain.parser
  * patterns can handle mixed-language bank messages:
  *  - Arabic-Indic (٠١٢٣٤٥٦٧٨٩) and Eastern Arabic-Indic (۰۱۲۳۴۵۶۷۸۹) digits -> ASCII
  *  - Arabic decimal (٫) -> '.' and Arabic thousands separator (٬) -> ','
- *  - Strips bidi control characters that banks embed in RTL messages
+ *  - Strips characters nobody sees: direction marks that banks embed in RTL messages, and
+ *    zero-width spaces and joiners. On the phone "OTP" followed by one is not the word "OTP".
  *  - Collapses runs of whitespace, including non-breaking and other Unicode spaces
  */
 object TextNormalizer {
 
-    private val BIDI_CONTROLS = Regex("[\\u200e\\u200f\\u061c\\u202a-\\u202e\\u2066-\\u2069]")
+    private val INVISIBLE = Regex("[\\u200b-\\u200f\\u061c\\u00ad\\u202a-\\u202e\\u2060-\\u2069\\ufeff]")
     // Java's \s misses NBSP and the other Unicode spaces banks put between
     // "AED" and the amount, which broke every "AED\s*123" pattern.
-    private val WHITESPACE = Regex("[\\s\\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]+")
+    private val WHITESPACE = Regex("[\\s\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+")
+
+    /** [text] without the characters nobody sees. */
+    fun withoutInvisible(text: String): String = text.replace(INVISIBLE, "")
 
     fun normalize(input: String): String {
         val sb = StringBuilder(input.length)
@@ -26,8 +30,7 @@ object TextNormalizer {
                 else -> sb.append(ch)
             }
         }
-        return sb.toString()
-            .replace(BIDI_CONTROLS, "")
+        return withoutInvisible(sb.toString())
             .replace(WHITESPACE, " ")
             .trim()
     }

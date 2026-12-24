@@ -19,7 +19,7 @@ package com.xemmy.mmbank.domain.parser
 object CardEndingExtractor {
 
     private val CARD_ENDING = Regex(
-        "(?:[•·]+|\\*+|\\bending(?:\\s+in)?\\s+)\\s?(?<ending>\\d{3,4})\\b",
+        "(?:[•·]+|\\*+|(?<![A-Za-z])ending(?:\\s+in)?\\s+)\\s?(?<ending>\\d{3,4})(?![A-Za-z0-9_])",
         RegexOption.IGNORE_CASE,
     )
 

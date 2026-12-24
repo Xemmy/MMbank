@@ -133,4 +133,25 @@ class BalanceExtractorTest {
         assertNull(r!!.reportedBalance)
         assertNull(r.reportedBalanceKind)
     }
+
+    @Test
+    fun `short balance wordings are read`() {
+        val account = ReportedBalanceKind.ACCOUNT_BALANCE
+        assertBalance("450", account, extract("AED 50.00 spent at ZARA. Bal AED 450.00"))
+        assertBalance("450", account, extract("AED 50.00 spent at ZARA. Balance: 450.00 AED"))
+        assertBalance("450", account, extract("AED 50.00 spent at ZARA. Avl.Bal.AED 450.00"))
+        assertBalance("450", account, extract("AED 50.00 spent at ZARA. Avbl Bal AED 450.00"))
+        val credit = ReportedBalanceKind.AVAILABLE_CREDIT
+        assertBalance("450", credit, extract("AED 50.00 spent at ZARA. Remaining limit is AED 450.00"))
+        assertBalance("450", credit, extract("AED 50.00 spent at ZARA. Available credit is AED 450.00"))
+    }
+
+    @Test
+    fun `an earlier or an owed balance is not what is there`() {
+        assertBalance("450", ReportedBalanceKind.ACCOUNT_BALANCE, extract("Previous balance AED 500.00. New balance AED 450.00"))
+        assertNull(extract("AED 50.00 spent at ZARA. Outstanding balance is AED 4,000.00"))
+        assertNull(extract("AED 50.00 spent at ZARA. Your balance is 450 points"))
+        // A balance in another currency than the payment's is left alone.
+        assertNull(extract("USD 20.00 spent at OPENAI. Balance: 450.00 AED", currency = "USD"))
+    }
 }

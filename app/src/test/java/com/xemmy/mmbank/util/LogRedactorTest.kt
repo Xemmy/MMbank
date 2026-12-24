@@ -90,4 +90,16 @@ class LogRedactorTest {
             "Order 12345678 shipped",
         ).forEach { assertEquals(it, LogRedactor.redactSensitiveData(it)) }
     }
+
+    @Test
+    fun `a number with an Arabic word right against it is masked too`() {
+        assertEquals("بطاقة **** **** **** 1234من بنك", LogRedactor.redactSensitiveData("بطاقة 4111 1111 1111 1234من بنك"))
+        assertEquals("حساب ***********1234في دبي", LogRedactor.redactSensitiveData("حساب 123456789011234في دبي"))
+        assertFalse(LogRedactor.redactSensitiveData("إلىAE070331234567890123456من").contains("0331"))
+    }
+
+    @Test
+    fun `a character nobody sees inside a number does not let it through`() {
+        assertEquals("card **** **** **** 1234", LogRedactor.redactSensitiveData("card 4111\u200b1111\u200b1111\u200b1234"))
+    }
 }

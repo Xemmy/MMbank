@@ -133,4 +133,11 @@ class AiPayloadRedactorTest {
             AiPayloadRedactor.redact("رمز التحقق لعملية المبلغ: 1500 درهم هو 482913"),
         )
     }
+
+    @Test
+    fun `a code written right against its word or an Arabic one is masked`() {
+        assertEquals("OTP${AiPayloadRedactor.CODE_MASK} for you", AiPayloadRedactor.redact("OTP482913 for you"))
+        assertEquals("OTP: ${AiPayloadRedactor.CODE_MASK}لعملية", AiPayloadRedactor.redact("OTP: 482913لعملية"))
+        assertEquals("OTP: ${AiPayloadRedactor.CODE_MASK}", AiPayloadRedactor.redact("OTP\u200f: 482913"))
+    }
 }

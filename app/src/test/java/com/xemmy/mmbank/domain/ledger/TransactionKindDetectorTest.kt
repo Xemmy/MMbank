@@ -282,4 +282,19 @@ class TransactionKindDetectorTest {
         // Already a refund by its wording.
         assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Refund AED 50 IKEA")))
     }
+
+    @Test
+    fun `a card payment with its amount and card in the middle is recognized`() {
+        val card = AccountType.CREDIT_CARD
+        listOf(
+            "Your payment of AED 2,000.00 towards your Credit Card ending 1234 has been received",
+            "We have received your credit card payment of AED 2,000.00",
+        ).forEach { assertEquals(it, TransactionKind.CARD_PAYMENT, detect(Input(CREDIT, rawMessage = it, accountType = card))) }
+    }
+
+    @Test
+    fun `money credited back is a refund and a move to savings is a transfer`() {
+        assertEquals(TransactionKind.REFUND, detect(Input(CREDIT, rawMessage = "AED 45.00 has been credited back to your card")))
+        assertEquals(TransactionKind.TRANSFER, detect(Input(DEBIT, rawMessage = "You have transferred AED 500.00 to your savings account")))
+    }
 }

@@ -25,7 +25,7 @@ object BuiltInRules {
     // "USDT" (or any other longer token) — without it, alternation matches
     // the first alternative that lets the rest of the pattern succeed, not
     // the longest one, so "USD" would win over "USDT" and silently drop the
-    // "T". Mirrors the \b guard the priority-8 af rules already rely on.
+    // "T". Mirrors [AmountPatterns.WHOLE] after an amount.
     private val CUR = "(?<currency>$CUR_BODY)(?![A-Za-z])"
 
     // The ungrouped (no thousands separator) alternative is capped at 9 digits
@@ -37,11 +37,11 @@ object BuiltInRules {
     // of being rejected outright. No real personal-finance amount is ever a
     // 10+ digit integer with no thousands separator, so this only ever
     // rejects non-money digit runs, never a real amount.
-    private const val AMT = "(?<amount>${AmountPatterns.INTEGER}(?:\\.\\d+)?)(?!\\d)"
+    private const val AMT = "(?<amount>${AmountPatterns.INTEGER}(?:\\.\\d+)?)${AmountPatterns.WHOLE}"
 
     // Same shape as AMT but non-capturing, for amounts that must NOT become
     // the transaction amount (e.g. the cashback figure after a purchase).
-    private const val AMT_NC = "(?:${AmountPatterns.INTEGER}(?:\\.\\d+)?)(?!\\d)"
+    private const val AMT_NC = "(?:${AmountPatterns.INTEGER}(?:\\.\\d+)?)${AmountPatterns.WHOLE}"
 
     // Merchant capture stops at punctuation and at "*" so a trailing "*617"
     // account marker is left for ACCTAIL rather than swallowed into the name.
@@ -83,9 +83,9 @@ object BuiltInRules {
     // when no other rule reads the message (see TransactionParser.parseCore).
     // A rule may use only ONE of these (a regex can't repeat a group name).
     private const val KW_DEBIT_EN =
-        "(?<kw>\\b(?:spent|debited|debit|purchased?|purchase\\s+of|paid|payment\\s+of|withdrawn|withdrawal(?:\\s+of)?|charged|pos\\s+(?:txn|purchase)|dr)\\b)"
+        "(?<kw>\\b(?:spent|debited|debit|deducted|purchased?|purchase\\s+of|paid|payment\\s+of|withdrawn|withdrawal(?:\\s+of)?|charged|pos\\s+(?:txn|purchase)|dr)\\b)"
     private const val KW_CREDIT_EN =
-        "(?<kw>\\b(?:received|credited|credit|deposit(?:ed)?(?:\\s+of)?|refund(?:ed)?|salary|transfer\\s+(?:in|received)|incoming\\s+transfer|cr)\\b)"
+        "(?<kw>\\b(?:received|credited|credit|deposit(?:ed)?(?:\\s+of)?|refund(?:ed)?|reversal(?:\\s+of)?|reversed|salary|transfer\\s+(?:in|received)|incoming\\s+transfer|cr)\\b)"
 
     private const val KW_DEBIT_AR =
         "(?<kw>(?:تم\\s+)?(?:خصم|دفع|سحب|شراء)|عملية\\s+شراء|مدين)"
@@ -114,6 +114,20 @@ object BuiltInRules {
 
     /** A bank's "payment of AED X has been made in respect of financing facility ref. No. ..." -- a loan instalment. */
     const val LOAN_PAYMENT_RULE = "builtin.en.debit.loan-payment"
+
+    /** A loan by any of its names. */
+    private const val LOAN =
+        "\\b(?:financing\\s+facility|finance\\s+facility|loan|mortgage|personal\\s+finance|auto\\s+finance|car\\s+finance|home\\s+finance)\\b"
+    private const val INSTALMENT = "\\b(?:payment|repayment|instal+ment|EMI)"
+    private const val WAS_PAID =
+        "\\s+(?:has|have|was|were)\\s+(?:been\\s+)?(?:successfully\\s+)?(?:made|paid|processed|debited|deducted|received)\\b"
+
+    /** Inside one sentence: a full stop right after "no" or right before a letter or digit doesn't end it. */
+    private fun within(max: Int) = "(?:[^.!?]|\\.(?=\\S)|(?<=\\b(?:no|ref|acc|acct))\\.){0,$max}?"
+
+    /** A person or a shop after "to"; "to your account", "to you" and a phone number are not one. */
+    private const val TO_NAME = "\\s+to\\s+(?!you\\b|your\\b|a/c\\b|acct?\\b|account\\b)(?<merchant>\\p{L}[^.,;\\n*]{1,39}?)" +
+        "(?=\\s+(?:for|from|on|via|using|with|ref|has|was|is|in)\\b|[.,;\\n*]|\\s*$)"
 
     private fun rule(
         name: String,
@@ -158,7 +172,7 @@ object BuiltInRules {
         // Only Approved transactions are recorded — a declined one never posted.
         rule(
             "builtin.en.debit.card-trx-approved",
-            "\\bTrx\\.?\\s+of\\s+$CUR\\s?$AMT\\b$ACCTAIL$MERCHANT_EN.{0,60}?\\bApproved\\b",
+            "\\bTrx\\.?\\s+of\\s+$CUR\\s?$AMT$ACCTAIL$MERCHANT_EN.{0,60}?\\bApproved\\b",
             TransactionDirection.DEBIT,
             10,
         ),
@@ -215,9 +229,35 @@ object BuiltInRules {
         // to the user's LOAN account. A reminder ("is due") has no "has been made" so never matches.
         rule(
             LOAN_PAYMENT_RULE,
-            "\\b(?:payment|repayment|instal+ment|EMI)\\s+of\\s+$CUR\\s?$AMT\\s+(?:has|have|was|were)\\s+(?:been\\s+)?" +
-                "(?:successfully\\s+)?(?:made|paid|processed|debited|deducted|received)\\b[\\s\\S]{0,100}?" +
-                "\\b(?:financing\\s+facility|finance\\s+facility|loan|mortgage|personal\\s+finance|auto\\s+finance|car\\s+finance|home\\s+finance)\\b",
+            "$INSTALMENT\\s+of\\s+$CUR\\s?$AMT$WAS_PAID[\\s\\S]{0,100}?$LOAN",
+            TransactionDirection.DEBIT,
+            20,
+            keepDirection = true,
+            fixedMerchant = "Loan payment",
+        ),
+        // The same with the loan named elsewhere: "Your EMI of AED 1,250.00 for loan XXX999 has been
+        // deducted", "Your loan instalment of AED 1,250.00 has been debited", "AED 1,250.00 was
+        // deducted from your account XXX0001 towards your loan instalment".
+        rule(
+            LOAN_PAYMENT_RULE,
+            "$INSTALMENT\\s+of\\s+$CUR\\s?$AMT\\s+(?:for|towards?|against|on|of)\\s${within(40)}$LOAN${within(40)}$WAS_PAID",
+            TransactionDirection.DEBIT,
+            20,
+            keepDirection = true,
+            fixedMerchant = "Loan payment",
+        ),
+        rule(
+            LOAN_PAYMENT_RULE,
+            "$LOAN\\s+(?:\\w+\\s+){0,2}?$INSTALMENT\\s+of\\s+$CUR\\s?$AMT$WAS_PAID",
+            TransactionDirection.DEBIT,
+            20,
+            keepDirection = true,
+            fixedMerchant = "Loan payment",
+        ),
+        rule(
+            LOAN_PAYMENT_RULE,
+            "$CUR\\s?$AMT\\s+(?:(?:has\\s+been|have\\s+been|was|is)\\s+)?(?:successfully\\s+)?(?:debited|deducted)\\b${within(80)}" +
+                "\\b(?:for|towards?|against)\\s+(?:(?:your|the|a|monthly|personal|auto|car|home)\\s+){0,3}$LOAN",
             TransactionDirection.DEBIT,
             20,
             keepDirection = true,
@@ -283,6 +323,16 @@ object BuiltInRules {
             15,
         ),
 
+        // "Thank you for your payment of AED 2,000.00 towards your Credit Card ending 1234": the card's
+        // bank confirming the money arrived. Not "using / with / on your card", which is a purchase.
+        rule(
+            "builtin.en.transfer.card-payment-thanks",
+            "\\bthank\\s+you\\s+for\\s+(?:your|the)\\s+(?:\\w+\\s+)?payment\\s+of\\s+$CUR\\s?$AMT\\s+(?:made\\s+)?(?:towards?|to|for)\\s+" +
+                "(?:your\\s+|the\\s+)?(?:(?:\\w+\\s+){0,3}?credit\\s+card\\b|card\\s+(?:ending|no\\b|number|[Xx*•]))",
+            TransactionDirection.CREDIT,
+            15,
+        ),
+
         // --- Tabby cashback-earned notifications (priority 10) ---
         // "You earned AED 1.00! You got cashback with Tabby+. Your cashback
         // will be processed after next statement is paid." Tagged so the
@@ -311,6 +361,94 @@ object BuiltInRules {
             "(?s)^(?!.*\\b(?:credited|deposited|refund(?:ed)?|received|incoming|reversal|reversed)\\b)" +
                 ".*?\\btransaction\\b.{0,25}?$CUR\\s?$AMT$MERCHANT_TXN$ACCTAIL",
             TransactionDirection.DEBIT,
+            11,
+        ),
+
+        // "The transaction of AED 120.00 at IKEA on your card ending 1234 was reversed": money back.
+        rule(
+            "builtin.en.credit.transaction-reversed",
+            "\\b(?:transaction|trx|txn)\\.?\\s+(?:of|for)\\s+$CUR\\s?$AMT" +
+                "(?:\\s+(?:at|to|with)\\s+(?<merchant>\\p{L}[^.,;\\n*]{1,39}?)(?=\\s+(?:on|with|using|via|from|dated|was|is|has)\\b|[.,;\\n*]))?" +
+                "${within(80)}\\b(?:was|has\\s+been|is)\\s+(?:successfully\\s+)?(?:reversed|refunded|credited\\s+back)\\b",
+            TransactionDirection.CREDIT,
+            11,
+        ),
+
+        // --- "Your Debit Card XXX1234 was used for AED 120.00 on 24/12/2026 at AMAZON.AE" (priority 11) ---
+        // Only a card that "was used": "can be used for AED 500 or more" is an advert. The shop, when it
+        // doesn't follow the amount, is read from the same sentence by [BuiltInFill].
+        rule(
+            "builtin.en.debit.card-used",
+            "\\b(?:card|account|a/c|wallet)\\b.{0,70}?\\b(?:was|is|has\\s+been)\\s+(?:successfully\\s+)?used\\s+(?:for|to)\\s+(?:\\w+\\s+){0,5}?$CUR\\s?$AMT$MERCHANT_EN",
+            TransactionDirection.DEBIT,
+            11,
+        ),
+        rule(
+            "builtin.en.debit.card-used",
+            "\\b(?:card|account|a/c|wallet)\\b.{0,70}?\\b(?:was|is|has\\s+been)\\s+(?:successfully\\s+)?used\\s+at\\s+(?<merchant>[^,;\\n*]{2,40}?)\\s+for\\s+$CUR\\s?$AMT",
+            TransactionDirection.DEBIT,
+            11,
+        ),
+
+        // --- A purchase printed as a block of lines (priority 12) ---
+        // "Debit Card Purchase / Card No 4321XXXXXXXX1234 / AED 88.00 / LULU HYPERMARKET ABU DHABI ARE /
+        // 24/12/26 14:05 / Available Balance AED 8,912.00". [TextNormalizer] has made one line of it, so
+        // the shop is what stands between the amount and the date.
+        rule(
+            "builtin.en.debit.card-block",
+            "\\b(?:credit|debit|prepaid)\\s+card\\s+purchase\\s+card\\s+(?:no\\.?\\s*|number\\s+)?(?:\\d{4,6})?[Xx*•]+\\s?(?<accountNumberSuffix>\\d{3,4})\\s+" +
+                "$CUR\\s?$AMT(?:\\s+(?<merchant>\\p{L}[^\\n;]{1,60}?)(?=\\s+\\d{1,2}[/\\-]\\d{1,2}[/\\-]\\d{2,4}|\\s+(?:avl|avail(?:able)?|balance|date)\\b|\\s*$))?",
+            TransactionDirection.DEBIT,
+            12,
+        ),
+
+        // --- "Your cheque no. 000123 for AED 5,000.00 has been cleared" (priority 11) ---
+        rule(
+            "builtin.en.debit.cheque",
+            "(?s)^(?!.*\\b(?:deposit(?:ed)?|credited|returned|bounced|dishonou?red|unpaid|stopp(?:ed)?)\\b).*?" +
+                "\\bcheque\\b.{0,60}?$CUR\\s?$AMT.{0,60}?(?<!\\bbe\\s)\\b(?:cleared|honou?red|debited|deducted|paid)\\b",
+            TransactionDirection.DEBIT,
+            11,
+            fixedMerchant = "Cheque",
+        ),
+
+        // --- Money sent, with the name it went to (priority 11) ---
+        // "You have sent AED 50.00 to MOHAMED", "AED 250.00 has been sent to AHMED ALI". Deliberately not
+        // "your transfer of AED 500.00 to ALI was successful": a bank sends that next to its own
+        // "debited from your account", from the same sender, and the payment would be counted twice.
+        rule(
+            "builtin.en.debit.sent",
+            "\\byou(?:\\s+have|['’]ve)?\\s+(?:just\\s+)?(?:successfully\\s+)?(?:sent|transferred|remitted)\\s+$CUR\\s?$AMT(?:$TO_NAME)?",
+            TransactionDirection.DEBIT,
+            11,
+        ),
+        rule(
+            "builtin.en.debit.sent",
+            "\\byou(?:\\s+have|['’]ve)?\\s+(?:just\\s+)?(?:successfully\\s+)?(?:sent|transferred|remitted)\\s+$AMT\\s?$CUR(?:$TO_NAME)?",
+            TransactionDirection.DEBIT,
+            11,
+        ),
+        rule(
+            "builtin.en.debit.sent",
+            "$CUR\\s?$AMT\\s+(?:has\\s+been\\s+|was\\s+|is\\s+)?(?:successfully\\s+)?(?:sent|transferred|remitted)$TO_NAME",
+            TransactionDirection.DEBIT,
+            11,
+        ),
+
+        // The other side of it: "Ahmed Ali sent you AED 50.00", "AED 250.00 has been sent to you by AHMED".
+        // Not a voucher, which is no money.
+        rule(
+            "builtin.en.credit.sent-you",
+            "(?:(?<merchant>\\b(?!(?:we|i|you|they|has|have|just|been|dear|hi|hello|who|that)\\b)\\p{L}[\\p{L}'’\\-]*(?:\\s+\\p{L}[\\p{L}'’\\-]*){0,3}?)\\s+)?(?:has\\s+)?(?:just\\s+)?(?:sent|transferred)\\s+you\\s+$CUR\\s?$AMT" +
+                "(?!\\s+(?:\\w+\\s+)?(?:voucher|coupon|cashback|gift|discount|off|credit)\\b)",
+            TransactionDirection.CREDIT,
+            11,
+        ),
+        rule(
+            "builtin.en.credit.sent-you",
+            "$CUR\\s?$AMT\\s+(?:has\\s+been\\s+|was\\s+)?(?:successfully\\s+)?(?:sent|transferred)\\s+to\\s+you\\b(?:\\s+(?:by|from)\\s+" +
+                "(?<merchant>\\p{L}[^.,;\\n*]{1,39}?)(?=\\s+(?:for|on|via|using|with|ref|to|in|into)\\b|[.,;\\n*]|\\s*$))?",
+            TransactionDirection.CREDIT,
             11,
         ),
 
@@ -360,11 +498,11 @@ object BuiltInRules {
 
         // --- English, amount before keyword, explicit currency (priority 8) ---
         // "AED 1895.00 was debited from your account *617"
-        rule("builtin.en.debit.af.cur-amt", "$CUR\\s?$AMT\\b.{0,25}?$KW_DEBIT_EN$ACCTAIL", TransactionDirection.DEBIT, 8),
-        rule("builtin.en.debit.af.amt-cur", "$AMT\\s?$CUR\\b.{0,25}?$KW_DEBIT_EN$ACCTAIL", TransactionDirection.DEBIT, 8),
+        rule("builtin.en.debit.af.cur-amt", "$CUR\\s?$AMT.{0,25}?$KW_DEBIT_EN$ACCTAIL", TransactionDirection.DEBIT, 8),
+        rule("builtin.en.debit.af.amt-cur", "$AMT\\s?$CUR.{0,25}?$KW_DEBIT_EN$ACCTAIL", TransactionDirection.DEBIT, 8),
         // "AED 1.00 was credited to your account *963" / "Your AED X purchase … " handled above
-        rule("builtin.en.credit.af.cur-amt", "$CUR\\s?$AMT\\b.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
-        rule("builtin.en.credit.af.amt-cur", "$AMT\\s?$CUR\\b.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
+        rule("builtin.en.credit.af.cur-amt", "$CUR\\s?$AMT.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
+        rule("builtin.en.credit.af.amt-cur", "$AMT\\s?$CUR.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
 
         // --- "AED 1,000.00 has been transferred from your account XXX0001 to ..." (priority 8) ---
         // "transferred" is no direction by itself: from the user's account is out, to it is in.

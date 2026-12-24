@@ -15,13 +15,16 @@ import java.math.BigDecimal
  */
 object GenericExtractors {
 
-    /** Amount plus the currency token found next to it (null if unrecognizable). */
-    data class ExtractedAmount(val amount: BigDecimal, val currencyCode: String?)
+    /**
+     * Amount plus the currency token found next to it (null if unrecognizable). [start] and [end]
+     * are the first and last character of the two together.
+     */
+    data class ExtractedAmount(val amount: BigDecimal, val currencyCode: String?, val start: Int = 0, val end: Int = 0)
 
     internal val CUR = MessageCurrencies.ANY
 
     // "Plausible" number: optional thousands separators, at most 3 decimals.
-    // The (?!\.?\d) guard after each use rejects longer decimal tails instead
+    // The WHOLE guard after each use rejects longer decimal tails instead
     // of silently truncating them, and [hasItsDecimals] the third decimal of a
     // currency that has two ("AED 46.123" is a rate, "KWD 46.123" an amount).
     internal const val NUM = "${AmountPatterns.INTEGER}(?:\\.\\d{1,3})?"
@@ -36,8 +39,8 @@ object GenericExtractors {
     // with no adjacent currency is deliberately NOT plausible — signature
     // routing must never guess.
     private val AMOUNT = Regex(
-        "(?<cur1>$CUR)(?![A-Za-z])\\s?(?<amt1>$NUM)(?!\\.?\\d)" +
-            "|(?<amt2>$NUM)(?!\\.?\\d)\\s?(?<cur2>$CUR)(?![A-Za-z])",
+        "(?<cur1>$CUR)(?![A-Za-z])\\s?(?<amt1>$NUM)${AmountPatterns.WHOLE}" +
+            "|(?<amt2>$NUM)${AmountPatterns.WHOLE}\\s?(?<cur2>$CUR)(?![A-Za-z])",
         RegexOption.IGNORE_CASE,
     )
 
@@ -47,24 +50,64 @@ object GenericExtractors {
      * (a fabricated zero-amount transaction is worse than an unparsed message),
      * so scanning continues past them.
      */
-    fun extractAmount(text: String): ExtractedAmount? {
-        for (match in AMOUNT.findAll(text)) {
+    fun extractAmount(text: String): ExtractedAmount? = amounts(text).firstOrNull()
+
+    /** Every plausible amount of [text], in text order. */
+    fun amounts(text: String): Sequence<ExtractedAmount> = sequence {
+        var from = 0
+        while (from < text.length) {
+            val match = AMOUNT.find(text, from) ?: break
+            from = match.range.last + 1
+            val trailing = match.rangeOrNull("amt2")
+            if (trailing != null && currencyIsForTheNextNumber(text, trailing, match.range.last)) {
+                from = trailing.last + 1
+                continue
+            }
             val raw = match.groupOrNull("amt1") ?: match.groupOrNull("amt2") ?: continue
             val amount = raw.replace(",", "").toBigDecimalOrNull() ?: continue
             if (amount.signum() <= 0) continue
             val currency = (match.groupOrNull("cur1") ?: match.groupOrNull("cur2"))
                 ?.let(CurrencyNormalizer::normalize)
             if (!hasItsDecimals(amount, currency)) continue
-            return ExtractedAmount(amount, currency)
+            yield(ExtractedAmount(amount, currency, match.range.first, match.range.last))
         }
-        return null
+    }
+
+    /** A number right after the currency, but not a date or a time ("50 AED 24/12/2026"). */
+    private val NUMBER_NEXT = Regex("^\\s?${AmountPatterns.INTEGER}(?<cents>\\.\\d{1,3})?(?!\\d|[/:\\-]\\d)(?<own>\\s?(?:$CUR)(?![A-Za-z]))?", RegexOption.IGNORE_CASE)
+    private val DATE_BEFORE = Regex("\\d[/:\\-]$")
+
+    /**
+     * "Card No 4321XXXX1234 AED 88.00", "24/12/2026 AED 88.00": the whole number at [number] is a card
+     * ending or part of a date, and the currency that ends at [currencyEnd] belongs to the figure after it.
+     */
+    internal fun currencyIsForTheNextNumber(text: String, number: IntRange, currencyEnd: Int): Boolean {
+        if ('.' in text.substring(number)) return false
+        val next = NUMBER_NEXT.find(text.substring(currencyEnd + 1)) ?: return false
+        return ParseGuards.isIdentifierAmount(text, number) ||
+            DATE_BEFORE.containsMatchIn(text.substring(0, number.first).takeLast(3)) ||
+            // "50 USD 183.65 AED" is two figures, each with its own currency after it.
+            (next.groupOrNull("cents") != null && next.groupOrNull("own") == null)
+    }
+
+    private val NUMBER_ENDS = Regex("(?<![\\d.,/:\\-])(?<number>${AmountPatterns.INTEGER}(?:\\.\\d{1,3})?)\\s?$")
+    private val OWN_CURRENCY = Regex("^\\s?(?:$CUR)(?![A-Za-z])(?!\\s?\\d)", RegexOption.IGNORE_CASE)
+
+    /**
+     * The same from the other side: in "50 USD 183.65 AED" the currency that starts at [currencyStart]
+     * belongs to the 50, because the number after it, ending at [numberEnd], has its own.
+     */
+    internal fun currencyIsForTheNumberBefore(text: String, currencyStart: Int, numberEnd: Int): Boolean {
+        if (!OWN_CURRENCY.containsMatchIn(text.substring(numberEnd + 1))) return false
+        val before = NUMBER_ENDS.find(text.substring(0, currencyStart))?.rangeOrNull("number") ?: return false
+        return !ParseGuards.isIdentifierAmount(text, before)
     }
 
     private val CREDIT_DIRECTION_KEYWORDS = Regex(
         "(?<!will be\\s)(?<!to be\\s)(?<!be\\s)\\b(?:received|incoming|deposited)\\b(?!\\s+by\\b)",
         RegexOption.IGNORE_CASE,
     )
-    private val DEBIT_DIRECTION_KEYWORDS = Regex("\\b(?:paid|purchased|sent|spent|debited|withdrawn|charged)\\b", RegexOption.IGNORE_CASE)
+    private val DEBIT_DIRECTION_KEYWORDS = Regex("\\b(?:paid|purchased|sent|spent|debited|deducted|withdrawn|charged)\\b", RegexOption.IGNORE_CASE)
 
     /**
      * Direction implied by explicit wording in [text], for signature-routed

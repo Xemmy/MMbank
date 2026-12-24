@@ -12,6 +12,8 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
  * Reasons, most specific first:
  *  - [Reason.NOT_A_PAYMENT]: declined / blocked / one-time-code wording, which
  *    built-in rules skip on purpose.
+ *  - [Reason.ONLY_AN_OFFER]: every figure is an advert's ("5% back on every AED 100").
+ *  - [Reason.NOT_PAID_YET]: a reminder of a payment, or a refund, that is still to come.
  *  - [Reason.NOT_YOUR_MONEY]: somebody else received it (the news about a transfer sent).
  *  - [Reason.UNKNOWN_CURRENCY]: a `XYZ 1,500.00` shape whose code isn't one
  *    the extractor knows.
@@ -21,7 +23,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
  */
 object UnmatchedExplainer {
 
-    enum class Reason { NOT_A_PAYMENT, NOT_YOUR_MONEY, UNKNOWN_CURRENCY, NO_AMOUNT, NO_RULE_MATCHES }
+    enum class Reason { NOT_A_PAYMENT, ONLY_AN_OFFER, NOT_PAID_YET, NOT_YOUR_MONEY, UNKNOWN_CURRENCY, NO_AMOUNT, NO_RULE_MATCHES }
 
     data class Explanation(val reason: Reason, val headline: String)
 
@@ -54,6 +56,14 @@ object UnmatchedExplainer {
                 )
             }
             return Explanation(Reason.NO_AMOUNT, "no amount next to a currency was found")
+        }
+
+        if (OfferGuard.isOnlyOffers(text)) {
+            return Explanation(Reason.ONLY_AN_OFFER, "reads like an offer: its amounts are what you could spend or get, not a payment")
+        }
+
+        if (ParseGuards.isStillToCome(text, amount.start, amount.end)) {
+            return Explanation(Reason.NOT_PAID_YET, "says the money is still to move, so there is nothing to record until it does")
         }
 
         if (ParseGuards.isSomeoneElsesMoney(text)) {
