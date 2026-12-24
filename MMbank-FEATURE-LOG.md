@@ -6990,3 +6990,15 @@ Tests:
 Not covered by CI:
 - How the pop-up looks.
 
+## 0.203.6 — the month card on a small phone, the Dirham symbol at a line break (24 Dec 2026)
+Found by random use on a small phone with large text, and by looking at the pages it visited.
+- Activity's summary card: the comparison ("↑33% vs the same days last month") took the whole line and the period's name was cut to "This m…". The comparison now goes underneath when the two don't fit.
+- Arabic: when a sentence with amounts wrapped just before an amount without a minus sign, the Dirham symbol was drawn on the wrong side of its digits (seen on Activity's budget line). Every sentence with amounts is fixed.
+
+Tests:
+- `MoneyPartsTest`: nothing can break a line between the start of an amount and its symbol.
+- In the scratch harness: the card and the line drawn on a small phone with large text in English and Arabic, and at normal size; random use on a small phone (three runs of 300 steps, no crash). The category and person buttons on Activity rows are drawn small but answer a tap over 48dp (checked with taps above and below), and Budgets reads whole with a large cap.
+
+Not covered by CI:
+- How the card and the line look.
+

@@ -69,4 +69,19 @@ class MoneyPartsTest {
         // No digits at all (the hide-balances mask): everything stays in the numeral half.
         assertEquals("" to AMOUNT_MASK, splitLeadingSign(AMOUNT_MASK))
     }
+
+    /** A line may not end between the start of an amount and its symbol, with a sign or without one. */
+    @Test
+    fun `in wrapping text nothing can break a line before the dirham symbol`() {
+        for (display in listOf("9,500.00 AED", "−9,500.00 AED")) {
+            val text = androidx.compose.ui.text.buildAnnotatedString {
+                append("\u200E")
+                appendMoney(display, androidx.compose.ui.graphics.Color.Red, "symbol", unbroken = true)
+            }.text
+            val symbol = text.indexOf('Đ')
+            assertEquals(display, '\u2060', text[symbol - 1])
+            assertEquals(display, '\u2060', text[symbol + 1])
+        }
+    }
 }
+

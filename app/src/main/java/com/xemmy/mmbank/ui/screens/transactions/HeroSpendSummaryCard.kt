@@ -28,6 +28,7 @@ import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMProgressBar
 import com.xemmy.mmbank.ui.designsystem.MMTone
 import com.xemmy.mmbank.ui.designsystem.MoneySentenceText
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
 import com.xemmy.mmbank.ui.designsystem.MoneyText
 import com.xemmy.mmbank.ui.designsystem.money
 import com.xemmy.mmbank.ui.designsystem.moneySlot
@@ -64,12 +65,16 @@ internal fun HeroSpendSummaryCard(
             .padding(horizontal = MMSpacing.md, vertical = MMSpacing.xs),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(MMSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                MetaLabel(rangeLabel, modifier = Modifier.weight(1f), maxLines = 2)
-                heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparedWith, rememberSay())?.let { caption ->
-                    Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            // The comparison is long: it goes under the period's name when the two don't fit, instead of
+            // squeezing the name until it is cut.
+            SideOrBelow(
+                start = { MetaLabel(rangeLabel, maxLines = 2) },
+                end = {
+                    heroComparisonCaption(state.totalSpent, state.previousSpent, state.comparedWith, rememberSay())?.let { caption ->
+                        Text(caption, color = colors.textSecondary, style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+            )
             // ADJUSTMENT takes its sign from the amount: "+" when in, "−" when out. Nothing either way: no sign.
             val netCents = Math.round(state.netAmount * 100)
             val figures = listOf(

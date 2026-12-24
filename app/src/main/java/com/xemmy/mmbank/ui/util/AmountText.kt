@@ -75,7 +75,9 @@ internal fun AnnotatedString.Builder.appendMoney(
     if (parts.currencyCode.equals("AED", ignoreCase = true)) {
         val (sign, digits) = splitLeadingSign(parts.numeral)
         withStyle(numeralSpanStyle) { append(sign) }
-        if (unbroken && sign.isNotEmpty()) append(NO_BREAK)
+        // Also without a sign: in a right-to-left sentence the amount starts with an invisible mark,
+        // and a line that ended right after it would draw the symbol on the far side of the digits.
+        if (unbroken) append(NO_BREAK)
         appendInlineContent(glyphId, "Đ")
         if (unbroken) append(NO_BREAK)
         withStyle(numeralSpanStyle) { append(digits) }
