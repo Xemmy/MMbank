@@ -22,7 +22,6 @@ class CategorizeActionReceiver : BroadcastReceiver() {
         if (intent.action != ACTION_FILE) return
         val transactionId = intent.getLongExtra(EXTRA_TRANSACTION_ID, -1L)
         val categoryId = intent.getLongExtra(EXTRA_CATEGORY_ID, -1L)
-        val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 0)
         if (transactionId <= 0 || categoryId <= 0) return
 
         val container = (context.applicationContext as MMBankApp).container
@@ -33,7 +32,7 @@ class CategorizeActionReceiver : BroadcastReceiver() {
             } catch (t: Throwable) {
                 container.recordError("CategorizeActionReceiver", t)
             } finally {
-                NewPaymentNotificationHelper.cancel(context, notificationId)
+                NewPaymentNotificationHelper.cancel(context, transactionId)
                 pendingResult.finish()
             }
         }
@@ -43,7 +42,6 @@ class CategorizeActionReceiver : BroadcastReceiver() {
         const val ACTION_FILE = "com.xemmy.mmbank.action.FILE_CATEGORY"
         const val EXTRA_TRANSACTION_ID = "com.xemmy.mmbank.extra.TRANSACTION_ID"
         const val EXTRA_CATEGORY_ID = "com.xemmy.mmbank.extra.CATEGORY_ID"
-        const val EXTRA_NOTIFICATION_ID = "com.xemmy.mmbank.extra.NOTIFICATION_ID"
 
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     }

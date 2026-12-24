@@ -252,7 +252,7 @@ private fun HealthCard(health: HealthCheck) {
                             indicatorLabel(indicator.id, say),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.textSecondary,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).padding(end = MMSpacing.sm),
                         )
                         Text(
                             levelLabel(indicator.level, say),

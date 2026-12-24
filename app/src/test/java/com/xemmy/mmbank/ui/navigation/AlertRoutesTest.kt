@@ -11,12 +11,22 @@ class AlertRoutesTest {
 
     @Test fun eachAlertOpensItsScreen() {
         assertEquals(Routes.BILLS, AlertRoutes.routeFor(AlertKind.BILL))
-        assertEquals(Routes.UPCOMING, AlertRoutes.routeFor(AlertKind.CARD_DUE))
         assertEquals(Routes.BUDGETS, AlertRoutes.routeFor(AlertKind.DAILY_BUDGET))
         assertEquals(Routes.BUDGETS, AlertRoutes.routeFor(AlertKind.CATEGORY_CAP))
-        assertEquals(Routes.SUBSCRIPTIONS, AlertRoutes.routeFor(AlertKind.SUBSCRIPTION))
         assertEquals(Routes.ADVICE, AlertRoutes.routeFor(AlertKind.PAYDAY))
         assertEquals(Routes.REVIEW_TRANSACTIONS, AlertRoutes.routeFor(AlertKind.NEW_PAYMENT))
+    }
+
+    @Test fun aPaymentReminderOpensThePaymentItIsAbout() {
+        assertEquals(Routes.accountHistory(3L), AlertRoutes.routeFor(AlertKind.CARD_DUE, 3L))
+        assertEquals(Routes.accountHistory(4L), AlertRoutes.routeFor(AlertKind.LOAN_DUE, 4L))
+        assertEquals(Routes.payLaterDetail(5L), AlertRoutes.routeFor(AlertKind.PAY_LATER_DUE, 5L))
+        assertEquals(Routes.subscriptionDetail(6L), AlertRoutes.routeFor(AlertKind.SUBSCRIPTION, 6L))
+        // Which one isn't known: the list it is in.
+        assertEquals(Routes.UPCOMING, AlertRoutes.routeFor(AlertKind.CARD_DUE))
+        assertEquals(Routes.UPCOMING, AlertRoutes.routeFor(AlertKind.LOAN_DUE, 0L))
+        assertEquals(Routes.UPCOMING, AlertRoutes.routeFor(AlertKind.PAY_LATER_DUE, -1L))
+        assertEquals(Routes.SUBSCRIPTIONS, AlertRoutes.routeFor(AlertKind.SUBSCRIPTION))
     }
 
     @Test fun dayAndWeekAlertsStayOnHome() {

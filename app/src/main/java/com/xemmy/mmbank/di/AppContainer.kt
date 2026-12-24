@@ -17,6 +17,7 @@ import androidx.work.WorkManager
 import com.xemmy.mmbank.domain.repository.LedgerRepository
 import com.xemmy.mmbank.domain.ledger.TransactionKindDetector
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.data.advice.PaydayReminderWorker
 import com.xemmy.mmbank.data.ai.AiParsingWorker
 import com.xemmy.mmbank.data.ai.LocalAiConfig
 import com.xemmy.mmbank.data.ai.LocalAiManager
@@ -123,6 +124,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import java.text.SimpleDateFormat
@@ -611,10 +613,18 @@ class AppContainer(context: Context) {
      * the Upcoming screen's list and the line on the Plan tab's card, so the two never disagree.
      */
     val upcomingPayments: kotlinx.coroutines.flow.Flow<List<com.xemmy.mmbank.domain.intelligence.UpcomingPayments.Item>> by lazy {
+        observeUpcoming(transactionRepository.observeTransactions(), transactionRepository.observeLedgerEntries())
+    }
+
+    /** [upcomingPayments] over a ledger the caller already reads (Home shares one between its cards). */
+    fun observeUpcoming(
+        transactions: kotlinx.coroutines.flow.Flow<List<Transaction>>,
+        entries: kotlinx.coroutines.flow.Flow<List<com.xemmy.mmbank.domain.account.AccountBalanceCalculator.LedgerEntry>>,
+    ): kotlinx.coroutines.flow.Flow<List<com.xemmy.mmbank.domain.intelligence.UpcomingPayments.Item>> {
         val ledger = kotlinx.coroutines.flow.combine(
             accountRepository.observeActive(),
-            transactionRepository.observeTransactions(),
-            transactionRepository.observeLedgerEntries(),
+            transactions,
+            entries,
             ledgerFxFlow,
             today,
         ) { accounts, transactions, entries, fx, today ->
@@ -624,7 +634,7 @@ class AppContainer(context: Context) {
                 com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, transactions, today),
             )
         }
-        kotlinx.coroutines.flow.combine(
+        return kotlinx.coroutines.flow.combine(
             billRepository.observeAll(),
             subscriptionRepository.observeActive(),
             ledger,
@@ -675,6 +685,7 @@ class AppContainer(context: Context) {
                 matchLoanPayment(transaction)
                 checkUnusualCharge(transaction)
                 checkSpendDay(transaction)
+                checkPayday(transaction)
                 askAiAboutUnplaced(transaction)
                 checkNewPayment(transaction)
             },
@@ -805,18 +816,19 @@ class AppContainer(context: Context) {
      * not a ledger query.
      */
     val retentionPruner: RetentionPruner by lazy {
-        RetentionPruner(database, fxProvider = {
-            // Every real account, whatever Demo mode shows: a prune that runs while Demo is on must
-            // still convert real foreign-currency rows, or their accounts' balances shift for good.
-            com.xemmy.mmbank.domain.account.LedgerFx.of(
-                baseCurrency = preferences.defaultCurrency,
-                rates = ratesRepository.observeRates().first(),
-                accountCurrencies = database.accountDao().getAll()
-                    .filter { !it.isDemo }
-                    .associate { it.id to it.currencyCode },
-            )
-        })
+        RetentionPruner(database, fxProvider = ::realLedgerFx)
     }
+
+    /**
+     * [ledgerFxFlow] for the real accounts, whatever Demo mode shows: work that runs on the real ledger
+     * while Demo is on must still convert real foreign-currency rows, or a prune shifts their accounts'
+     * balances for good and a reminder names the wrong amount.
+     */
+    private suspend fun realLedgerFx(): com.xemmy.mmbank.domain.account.LedgerFx = com.xemmy.mmbank.domain.account.LedgerFx.of(
+        baseCurrency = preferences.defaultCurrency,
+        rates = ratesRepository.observeRates().first(),
+        accountCurrencies = database.accountDao().getAll().filter { !it.isDemo }.associate { it.id to it.currencyCode },
+    )
 
     private val compiledRuleCache by lazy {
         CompiledRuleCache(parsingRuleRepository, applicationScope)
@@ -1195,6 +1207,19 @@ class AppContainer(context: Context) {
     }
 
     /**
+     * The payday reminder on the very day the salary lands, not the morning after: any fresh, live, real
+     * money in is checked ([sendPaydayReminder] knows a salary from a refund). At night it waits for the morning.
+     */
+    private fun checkPayday(transaction: Transaction) {
+        val now = System.currentTimeMillis()
+        if (!com.xemmy.mmbank.domain.advice.PaydayReminder.checks(transaction, now, preferences.paydayRemindersEnabled)) return
+        if (com.xemmy.mmbank.domain.notify.ReminderHours.isQuiet(java.time.LocalTime.now())) return
+        applicationScope.launch {
+            runCatching { sendPaydayReminder() }.onFailure { recordError("AppContainer.checkPayday", it) }
+        }
+    }
+
+    /**
      * The opt-in new-payment alert (L7, 0.182.0): a live purchase captured with no category gets a
      * notification with up to two category buttons ([com.xemmy.mmbank.domain.notify.NewPaymentAlert]).
      * Waits a moment first, then re-reads the row: capture's own matching (a Pay Later payment taking
@@ -1401,127 +1426,46 @@ class AppContainer(context: Context) {
         }
 
     /**
-     * Turns the opt-in renewal reminder on or off, scheduling or cancelling one
-     * of the app's periodic work items (see [SubscriptionReminderWorker]).
-     * Nothing is scheduled while the toggle is off, so the app's
-     * no-background-polling behavior is unchanged for anyone who doesn't want
-     * reminders.
+     * The four opt-in daily checks (Settings → Notifications). Each is planned only while its switch is
+     * on, runs at about 9 in the morning and never speaks at night ([com.xemmy.mmbank.data.notify.ReminderSchedule]).
      */
     fun setSubscriptionRemindersEnabled(enabled: Boolean) {
         preferences.subscriptionRemindersEnabled = enabled
-        if (enabled) ensureSubscriptionReminderWork() else cancelSubscriptionReminderWork()
+        planReminder(enabled, SubscriptionReminderWorker.WORK_NAME, SubscriptionReminderWorker::class.java)
     }
 
-    /**
-     * Re-arms the daily reminder if it's enabled. Idempotent (unique work with
-     * KEEP), so calling it on every app start just confirms the existing
-     * schedule rather than resetting its period.
-     */
-    fun ensureSubscriptionReminderWork() {
-        if (!preferences.subscriptionRemindersEnabled) return
-        runCatching {
-            WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
-                SubscriptionReminderWorker.WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<SubscriptionReminderWorker>(1, TimeUnit.DAYS).build(),
-            )
-        }.onFailure { recordError("AppContainer.ensureSubscriptionReminderWork", it) }
-    }
-
-    private fun cancelSubscriptionReminderWork() {
-        runCatching {
-            WorkManager.getInstance(appContext).cancelUniqueWork(SubscriptionReminderWorker.WORK_NAME)
-        }.onFailure { recordError("AppContainer.cancelSubscriptionReminderWork", it) }
-    }
-
-    /**
-     * Turns the opt-in bill due-date reminder on or off, scheduling or
-     * cancelling one of the app's periodic work items (see
-     * [BillReminderWorker]). Independent of [setSubscriptionRemindersEnabled] --
-     * a user may want one reminder stream but not the other.
-     */
     fun setBillRemindersEnabled(enabled: Boolean) {
         preferences.billRemindersEnabled = enabled
-        if (enabled) ensureBillReminderWork() else cancelBillReminderWork()
+        planReminder(enabled, BillReminderWorker.WORK_NAME, BillReminderWorker::class.java)
     }
 
-    /**
-     * Re-arms the daily bill reminder if it's enabled. Idempotent (unique
-     * work with KEEP), so calling it on every app start just confirms the
-     * existing schedule rather than resetting its period.
-     */
-    fun ensureBillReminderWork() {
-        if (!preferences.billRemindersEnabled) return
-        runCatching {
-            WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
-                BillReminderWorker.WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<BillReminderWorker>(1, TimeUnit.DAYS).build(),
-            )
-        }.onFailure { recordError("AppContainer.ensureBillReminderWork", it) }
-    }
-
-    private fun cancelBillReminderWork() {
-        runCatching {
-            WorkManager.getInstance(appContext).cancelUniqueWork(BillReminderWorker.WORK_NAME)
-        }.onFailure { recordError("AppContainer.cancelBillReminderWork", it) }
-    }
-
-    /**
-     * Turns the opt-in weekly "what changed" notification on or off (see
-     * [WeeklyDigestWorker]). Nothing is scheduled while it's off.
-     */
     fun setWeeklyDigestEnabled(enabled: Boolean) {
         preferences.weeklyDigestNotificationsEnabled = enabled
-        if (enabled) ensureWeeklyDigestWork() else cancelWeeklyDigestWork()
+        planReminder(enabled, WeeklyDigestWorker.WORK_NAME, WeeklyDigestWorker::class.java)
     }
 
-    /**
-     * Re-arms the weekly digest if it's enabled. The worker checks daily and
-     * sends at most once per ISO week, so the notice lands within a day of a
-     * new week starting rather than drifting with the install date.
-     */
-    fun ensureWeeklyDigestWork() {
-        if (!preferences.weeklyDigestNotificationsEnabled) return
-        runCatching {
-            WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
-                WeeklyDigestWorker.WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<WeeklyDigestWorker>(1, TimeUnit.DAYS).build(),
-            )
-        }.onFailure { recordError("AppContainer.ensureWeeklyDigestWork", it) }
+    fun setPaydayRemindersEnabled(enabled: Boolean) {
+        preferences.paydayRemindersEnabled = enabled
+        planReminder(enabled, PaydayReminderWorker.WORK_NAME, PaydayReminderWorker::class.java)
     }
 
-    private fun cancelWeeklyDigestWork() {
-        runCatching {
-            WorkManager.getInstance(appContext).cancelUniqueWork(WeeklyDigestWorker.WORK_NAME)
-        }.onFailure { recordError("AppContainer.cancelWeeklyDigestWork", it) }
+    /** Plans the checks whose switch is on, if they aren't already. Called at every app start. */
+    fun ensureReminders() {
+        if (preferences.subscriptionRemindersEnabled) planReminder(true, SubscriptionReminderWorker.WORK_NAME, SubscriptionReminderWorker::class.java)
+        if (preferences.billRemindersEnabled) planReminder(true, BillReminderWorker.WORK_NAME, BillReminderWorker::class.java)
+        if (preferences.weeklyDigestNotificationsEnabled) planReminder(true, WeeklyDigestWorker.WORK_NAME, WeeklyDigestWorker::class.java)
+        if (preferences.paydayRemindersEnabled) planReminder(true, PaydayReminderWorker.WORK_NAME, PaydayReminderWorker::class.java)
+    }
+
+    private fun planReminder(on: Boolean, name: String, worker: Class<out com.xemmy.mmbank.data.notify.ReminderWorker>) {
+        val schedule = com.xemmy.mmbank.data.notify.ReminderSchedule
+        runCatching { if (on) schedule.ensure(appContext, name, worker) else schedule.cancel(appContext, name) }
+            .onFailure { recordError("AppContainer.planReminder", it) }
     }
 
     /** Turns the opt-in "big spending day" alert on or off. It runs on capture, so nothing is scheduled. */
     fun setSpendDayAlertsEnabled(enabled: Boolean) {
         preferences.spendDayAlertsEnabled = enabled
-    }
-
-    /**
-     * Turns the opt-in payday "pay yourself first" reminder on or off (see
-     * [com.xemmy.mmbank.data.advice.PaydayReminderWorker]). Nothing is scheduled while it's off.
-     */
-    fun setPaydayRemindersEnabled(enabled: Boolean) {
-        preferences.paydayRemindersEnabled = enabled
-        if (enabled) ensurePaydayReminderWork() else cancelPaydayReminderWork()
-    }
-
-    /** Re-arms the daily payday check if it's enabled. Idempotent (unique work with KEEP). */
-    fun ensurePaydayReminderWork() {
-        if (!preferences.paydayRemindersEnabled) return
-        runCatching {
-            WorkManager.getInstance(appContext).enqueueUniquePeriodicWork(
-                com.xemmy.mmbank.data.advice.PaydayReminderWorker.WORK_NAME,
-                ExistingPeriodicWorkPolicy.KEEP,
-                PeriodicWorkRequestBuilder<com.xemmy.mmbank.data.advice.PaydayReminderWorker>(1, TimeUnit.DAYS).build(),
-            )
-        }.onFailure { recordError("AppContainer.ensurePaydayReminderWork", it) }
     }
 
     /** Turns the opt-in weekly automatic backup on (folder + password chosen) or off. */
@@ -1552,18 +1496,12 @@ class AppContainer(context: Context) {
         }.onFailure { recordError("AppContainer.ensureAutoBackupWork", it) }
     }
 
-    private fun cancelPaydayReminderWork() {
-        runCatching {
-            WorkManager.getInstance(appContext).cancelUniqueWork(com.xemmy.mmbank.data.advice.PaydayReminderWorker.WORK_NAME)
-        }.onFailure { recordError("AppContainer.cancelPaydayReminderWork", it) }
-    }
-
     /**
      * Whether today is a payday to remind about, and the amount to suggest
      * ([com.xemmy.mmbank.domain.advice.PaydayReminder]). Payday is the salary seen landing in the real
      * ledger, else the manual payday from the money profile. Null when there is nothing to send.
      */
-    suspend fun paydayReminderDue(today: LocalDate = LocalDate.now()): com.xemmy.mmbank.domain.advice.PaydayReminder.Due? {
+    private suspend fun paydayReminderDue(today: LocalDate): com.xemmy.mmbank.domain.advice.PaydayReminder.Due? {
         val zone = ZoneId.systemDefault()
         val reminder = com.xemmy.mmbank.domain.advice.PaydayReminder
         val lastSent = preferences.paydayReminderLastSentDay.takeIf { it >= 0 }?.let(LocalDate::ofEpochDay)
@@ -1577,6 +1515,18 @@ class AppContainer(context: Context) {
             .onFailure { recordError("AppContainer.paydayReminderDue", it) }
             .getOrNull()
         return com.xemmy.mmbank.domain.advice.PaydayReminder.Due(payday, amount)
+    }
+
+    private val paydayLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Sends the payday reminder if one is due. The day is remembered only once it was really shown. */
+    suspend fun sendPaydayReminder() = paydayLock.withLock {
+        if (!com.xemmy.mmbank.util.NotificationPermission.granted(appContext)) return@withLock
+        val today = LocalDate.now()
+        val due = paydayReminderDue(today) ?: return@withLock
+        if (com.xemmy.mmbank.util.NudgeNotificationHelper.postPayday(appContext, due.amount, preferences.defaultCurrency)) {
+            preferences.paydayReminderLastSentDay = today.toEpochDay()
+        }
     }
 
     /**
@@ -1613,12 +1563,10 @@ class AppContainer(context: Context) {
             transactions = transactions,
             categories = categoryRepository.observeAll().first(),
             subscriptions = subscriptionRepository.observeActive().first(),
-            bills = billRepository.observeAll().first(),
-            cards = cardStatuses(),
+            upcoming = realUpcomingPayments(transactions),
             toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
             baseCurrency = base,
             today = LocalDate.now(),
-            nowMillis = now,
             captureQuietDays = health.takeIf { it.state == CaptureHealthEvaluator.State.QUIET }?.quietDays,
             capConvert = CategoryBudgetCalculator.converter(base, ratesFromBaseExact(base)),
             rolloverBudgets = preferences.budgetRollover,
@@ -1696,22 +1644,64 @@ class AppContainer(context: Context) {
     }
 
     /**
-     * Where every real credit card stands today (see
-     * [com.xemmy.mmbank.domain.account.CreditCardStatusCalculator]) -- feeds
-     * the daily card-payment reminder. Balances come from the same
-     * [com.xemmy.mmbank.domain.account.AccountBalanceCalculator] every screen
-     * uses.
+     * Everything about to be paid from the real ledger, whatever Demo mode shows: what the reminders and
+     * the weekly digest speak about. The screens' list is [upcomingPayments].
      */
-    suspend fun cardStatuses(): List<com.xemmy.mmbank.domain.account.CardPaymentReminders.CardReminder> {
-        val transactions = transactionRepository.getAllReal()
-        val fx = ledgerFxFlow.first()
-        return com.xemmy.mmbank.domain.account.CardPaymentReminders.build(
-            accounts = accountRepository.observeActiveReal().first(),
-            transactions = transactions,
-            entries = fxLedgerEntries(transactions, fx),
-            today = java.time.LocalDate.now(),
-            fx = fx,
+    private suspend fun realUpcomingPayments(
+        transactions: List<Transaction>? = null,
+    ): List<com.xemmy.mmbank.domain.intelligence.UpcomingPayments.Item> {
+        val rows = transactions ?: transactionRepository.getAllReal()
+        val accounts = accountRepository.observeActiveReal().first()
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        val fx = realLedgerFx()
+        return com.xemmy.mmbank.domain.intelligence.UpcomingPayments.build(
+            bills = billRepository.observeAll().first(),
+            subscriptions = subscriptionRepository.observeActive().first(),
+            cards = com.xemmy.mmbank.domain.account.CardPaymentReminders.build(accounts, rows, fxLedgerEntries(rows, fx), today, fx, zone),
+            today = today,
+            zone = zone,
+            payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
+                payLaterRepository.observePlansReal().first(),
+                payLaterRepository.observeInstallmentsReal().first(),
+                today,
+                zone,
+            ),
+            loans = com.xemmy.mmbank.domain.advice.LoanSchedule.due(accounts, rows, today, zone),
         )
+    }
+
+    /** The reminders of payments about to be due, and taking them away again once they are paid. */
+    val paymentAlerts: com.xemmy.mmbank.data.notify.PaymentAlerts by lazy {
+        com.xemmy.mmbank.data.notify.PaymentAlerts(
+            appContext, preferences,
+            upcoming = { realUpcomingPayments() },
+            transactions = { transactionRepository.getAllReal() },
+        )
+    }
+
+    /**
+     * Takes an alert away soon after what it was about is done: a bill marked paid or matched to its bank
+     * message, a payment filed in the app, a charge deleted. Costs nothing while no such alert is showing.
+     * Called once from the Application.
+     */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    fun startAlertCleanup() {
+        applicationScope.launch {
+            runCatching { com.xemmy.mmbank.util.AlertChannel.refreshNames(appContext) }
+                .onFailure { recordError("AppContainer.refreshNames", it) }
+            kotlinx.coroutines.flow.combine(
+                transactionRepository.observeChanges(),
+                billRepository.observeAll(),
+                subscriptionRepository.observeActive(),
+                accountRepository.observeActiveReal(),
+                payLaterRepository.observeInstallmentsReal(),
+            ) { _, _, _, _, _ -> }
+                .debounce(1_500)
+                .collect {
+                    runCatching { paymentAlerts.clearSettled() }.onFailure { recordError("AppContainer.startAlertCleanup", it) }
+                }
+        }
     }
 
     /** The ledger rows every balance is built from, with foreign-currency rows converted (see [ledgerFxFlow]). */
@@ -1761,7 +1751,7 @@ class AppContainer(context: Context) {
         val base = preferences.defaultCurrency
         val transactions = transactionRepository.getAllReal()
         val accounts = accountRepository.observeActiveReal().first()
-        val fx = ledgerFxFlow.first()
+        val fx = realLedgerFx()
         val entries = fxLedgerEntries(transactions, fx)
         val net = com.xemmy.mmbank.domain.account.AccountBalanceCalculator.netByAccount(entries)
         val ratesFromBase = ratesRepository.observeRates().first()

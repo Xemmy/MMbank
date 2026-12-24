@@ -1,9 +1,6 @@
 package com.xemmy.mmbank.domain.intelligence
 
-import com.xemmy.mmbank.domain.account.CardPaymentReminders
-import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest.Item
-import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.SubscriptionCadence
@@ -46,10 +43,12 @@ class WhatChangedDigestTest {
     private fun build(
         transactions: List<Transaction> = emptyList(),
         subscriptions: List<Subscription> = emptyList(),
-        bills: List<Bill> = emptyList(),
-        cards: List<CardPaymentReminders.CardReminder> = emptyList(),
+        upcoming: List<UpcomingPayments.Item> = emptyList(),
         quiet: Int? = null,
-    ) = WhatChangedDigest.build(transactions, categories, subscriptions, bills, cards, toBase, "AED", today, zone, now, quiet)
+    ) = WhatChangedDigest.build(transactions, categories, subscriptions, upcoming, toBase, "AED", today, zone, quiet)
+
+    private fun due(name: String, inDays: Long, kind: UpcomingPayments.Kind = UpcomingPayments.Kind.BILL, amount: String? = "10") =
+        UpcomingPayments.Item(kind, name, amount?.let(::BigDecimal), "AED", today.plusDays(inDays), inDays)
 
     @Test
     fun `spend against last week, refunds netted`() {
@@ -78,19 +77,24 @@ class WhatChangedDigestTest {
     }
 
     @Test
-    fun `bills and card payments due within a week`() {
-        val bill = Bill(id = 1, name = "Rent", amount = BigDecimal("4000"), currencyCode = "aed", nextDueDateMillis = now + 3 * day, createdAt = 0)
-        val later = bill.copy(id = 2, name = "Insurance", nextDueDateMillis = now + 20 * day)
-        val status = CreditCardStatusCalculator.CardStatus(
-            outstanding = BigDecimal("900"), creditLimit = null, available = null, utilisation = null, cycleStart = null,
-            statementBalance = BigDecimal("900"), paidSinceStatement = BigDecimal.ZERO, amountDue = BigDecimal("900"),
-            dueDate = today.plusDays(2), daysUntilDue = 2, spentThisCycle = BigDecimal.ZERO,
-            status = CreditCardStatusCalculator.Status.DUE_SOON, estimated = false,
+    fun `every payment due within a week, but not subscriptions, which charge themselves`() {
+        val items = build(
+            upcoming = listOf(
+                due("Phone", -1),
+                due("Visa", 2, UpcomingPayments.Kind.CARD),
+                due("Rent", 3),
+                due("Netflix", 3, UpcomingPayments.Kind.SUBSCRIPTION),
+                due("Noon", 4, UpcomingPayments.Kind.PAY_LATER),
+                due("Car loan", 7, UpcomingPayments.Kind.LOAN),
+                due("Insurance", 8),
+                due("No amount", 1, amount = null),
+            ),
+        )!!.items.filterIsInstance<WhatChangedDigest.PaymentDue>()
+        assertEquals(
+            listOf("Phone" to false, "Visa" to true, "Rent" to false, "Noon" to false, "Car loan" to false),
+            items.map { it.name to it.isCard },
         )
-        val card = CardPaymentReminders.CardReminder(9, "Visa", "AED", status)
-        val due = build(bills = listOf(bill, later), cards = listOf(card))!!.items.filterIsInstance<WhatChangedDigest.PaymentDue>()
-        assertEquals(listOf("Rent" to false, "Visa" to true), due.map { it.name to it.isCard })
-        assertEquals(3L, due[0].daysUntil)
+        assertEquals(3L, items[2].daysUntil)
     }
 
     @Test
@@ -137,8 +141,7 @@ class WhatChangedDigestTest {
 
     @Test
     fun `capture quiet comes first and the list is capped`() {
-        val bills = (1L..8L).map { Bill(id = it, name = "Bill $it", amount = BigDecimal.TEN, currencyCode = "AED", nextDueDateMillis = now + day, createdAt = 0) }
-        val d = build(bills = bills, quiet = 5)!!
+        val d = build(upcoming = (1..8).map { due("Bill $it", 1) }, quiet = 5)!!
         assertEquals(WhatChangedDigest.MAX_ITEMS, d.items.size)
         assertEquals(WhatChangedDigest.CaptureQuiet(5), d.items.first())
         assertTrue(d.items.drop(1).all { it is WhatChangedDigest.PaymentDue })
@@ -148,7 +151,7 @@ class WhatChangedDigestTest {
     fun `items are ranked`() {
         val items: List<Item> = build(
             transactions = listOf(spend("520", today.minusDays(1), categoryId = 2)),
-            bills = listOf(Bill(id = 1, name = "Rent", amount = BigDecimal.TEN, currencyCode = "AED", nextDueDateMillis = now + day, createdAt = 0)),
+            upcoming = listOf(due("Rent", 1)),
         )!!.items
         assertTrue(items.first() is WhatChangedDigest.CategoryCap)
     }
@@ -159,7 +162,7 @@ class WhatChangedDigestTest {
         val local = spend("300", today.minusDays(2), categoryId = 2)
         // 100 USD at 0.25 USD per AED = 400 AED; with 300 AED that is 700 > the 500 cap.
         val converted = WhatChangedDigest.build(
-            listOf(usd, local), categories, emptyList(), emptyList(), emptyList(), toBase, "AED", today, zone, now,
+            listOf(usd, local), categories, emptyList(), emptyList(), toBase, "AED", today, zone,
             capConvert = com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.converter("AED", mapOf("USD" to BigDecimal("0.25"))),
         )!!
         val cap = converted.items.filterIsInstance<WhatChangedDigest.CategoryCap>().single()

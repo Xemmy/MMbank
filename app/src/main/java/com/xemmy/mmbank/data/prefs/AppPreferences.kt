@@ -382,12 +382,7 @@ class AppPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_SUBSCRIPTION_REMINDERS, false)
         set(value) = prefs.edit().putBoolean(KEY_SUBSCRIPTION_REMINDERS, value).apply()
 
-    /**
-     * Renewals already announced, as `"{subscriptionId}:{nextDueDateMillis}"`
-     * keys (see [com.xemmy.mmbank.domain.intelligence.SubscriptionReminders.reminderKey]),
-     * so a daily tick doesn't re-announce the same renewal every day. Pruned to
-     * live subscriptions on each run.
-     */
+    /** Renewals already announced ([com.xemmy.mmbank.domain.notify.PaymentReminders.Reminder.key]), pruned on each run. */
     var subscriptionRemindersSent: Set<String>
         get() = prefs.getStringSet(KEY_SUBSCRIPTION_REMINDERS_SENT, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_SUBSCRIPTION_REMINDERS_SENT, value).apply()
@@ -601,18 +596,12 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putString(KEY_WEEKLY_DIGEST_LAST_SENT, value).apply()
 
     /**
-     * Due dates already announced, as `"{billId}:{nextDueDateMillis}"` keys
-     * (see [com.xemmy.mmbank.domain.intelligence.BillReminders.reminderKey]).
-     * Pruned to live bills on each run.
+     * Due bills, card payments, Pay Later and loan payments already announced
+     * ([com.xemmy.mmbank.domain.notify.PaymentReminders.Reminder.key]), pruned on each run.
      */
-    var billRemindersSent: Set<String>
+    var paymentRemindersSent: Set<String>
         get() = prefs.getStringSet(KEY_BILL_REMINDERS_SENT, emptySet()) ?: emptySet()
         set(value) = prefs.edit().putStringSet(KEY_BILL_REMINDERS_SENT, value).apply()
-
-    /** Credit-card due dates already announced; see [com.xemmy.mmbank.domain.account.CardPaymentReminders]. */
-    var cardRemindersSent: Set<String>
-        get() = prefs.getStringSet(KEY_CARD_REMINDERS_SENT, emptySet()) ?: emptySet()
-        set(value) = prefs.edit().putStringSet(KEY_CARD_REMINDERS_SENT, value).apply()
 
     private companion object {
         const val DEFAULT_AI_ENDPOINT = "http://127.0.0.1:11434/v1/chat/completions"
@@ -679,7 +668,6 @@ class AppPreferences(context: Context) {
         const val KEY_INTEGRITY_MUTED = "integrity_muted_keys"
         const val KEY_TRANSACTION_RETENTION_MONTHS = "transaction_retention_months"
         const val KEY_LEDGER_KIND_BACKFILL_VERSION = "ledger_kind_backfill_version"
-        const val KEY_CARD_REMINDERS_SENT = "card_reminders_sent"
         const val KEY_BILL_REMINDERS = "bill_reminders_enabled"
         const val KEY_UNUSUAL_CHARGE_ALERTS = "unusual_charge_alerts_enabled"
         const val KEY_SPEND_DAY_ALERTS = "spend_day_alerts_enabled"

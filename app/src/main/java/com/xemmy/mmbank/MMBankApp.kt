@@ -24,17 +24,13 @@ class MMBankApp : Application() {
         container.refileSplitsOnce()
         // One-time: loan payments captured before 0.145.0 get their name, the Loans category and their loan link.
         container.fileLoanPaymentsOnce()
-        // Re-arms the opt-in subscription reminder if it's on. Idempotent
-        // (unique work, KEEP), and a no-op entirely while the toggle is off.
-        container.ensureSubscriptionReminderWork()
+        // Re-arms the opt-in reminders that are on. Idempotent (unique work, KEEP).
+        container.ensureReminders()
         // Same idempotent re-arm for the opt-in transaction-retention prune.
         container.ensureTransactionRetentionWork()
-        // Same idempotent re-arm for the opt-in bill due-date reminder.
-        container.ensureBillReminderWork()
-        container.ensureWeeklyDigestWork()
-        container.ensurePaydayReminderWork()
         container.ensureAutoBackupWork()
         container.startWidgetRefresh()
+        container.startAlertCleanup()
         // Whole-app foreground/background transitions drive the opt-in app
         // lock (ProcessLifecycleOwner, unlike Activity onStop, doesn't fire
         // on rotation or intra-app navigation).

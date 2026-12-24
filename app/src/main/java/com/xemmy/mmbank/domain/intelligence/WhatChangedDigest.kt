@@ -1,11 +1,9 @@
 package com.xemmy.mmbank.domain.intelligence
 
-import com.xemmy.mmbank.domain.account.CardPaymentReminders
 import com.xemmy.mmbank.domain.budget.BudgetRollover
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.filter.DateWindow
 import com.xemmy.mmbank.domain.ledger.LedgerMath
-import com.xemmy.mmbank.domain.model.Bill
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Subscription
 import com.xemmy.mmbank.domain.model.Transaction
@@ -22,7 +20,8 @@ import java.time.ZoneId
  * - capture looks quiet (from [CaptureHealthEvaluator]);
  * - a category over, or nearly at, its monthly cap ([CategoryBudgetCalculator]);
  * - an unusual charge ([SpendAnomalyDetector]);
- * - a bill or card payment due within a week;
+ * - a payment due within a week, from the one list of them ([UpcomingPayments]): bills, cards,
+ *   Pay Later and loans, but not subscriptions, which charge themselves;
  * - a subscription seen for the first time, or one whose price changed;
  * - the category whose spending jumped most against last week.
  *
@@ -101,13 +100,12 @@ object WhatChangedDigest {
         transactions: List<Transaction>,
         categories: List<Category>,
         subscriptions: List<Subscription>,
-        bills: List<Bill>,
-        cards: List<CardPaymentReminders.CardReminder>,
+        /** Everything about to be paid; only what is due this week shows. */
+        upcoming: List<UpcomingPayments.Item>,
         toBase: (Transaction) -> Double?,
         baseCurrency: String,
         today: LocalDate,
         zone: ZoneId = ZoneId.systemDefault(),
-        nowMillis: Long = System.currentTimeMillis(),
         captureQuietDays: Int? = null,
         /** Converts other-currency spend toward category caps; default counts base-currency spend only. */
         capConvert: ((String, BigDecimal) -> BigDecimal?)? = null,
@@ -151,13 +149,11 @@ object WhatChangedDigest {
             items += UnusualCharge(a.merchant, a.amount, a.ratio, a.currencyCode)
         }
 
-        BillReminders.pending(bills, nowMillis, emptySet(), windowDays = 7).forEach { bill ->
-            items += PaymentDue(bill.name, bill.amount, bill.currencyCode.uppercase(), BillReminders.daysUntil(bill, nowMillis, zone), isCard = false)
-        }
-        CardPaymentReminders.dueSoon(cards)
-            .filter { (it.status.daysUntilDue ?: Long.MAX_VALUE) <= 7 && it.status.amountDue.signum() > 0 }
-            .forEach { card ->
-                items += PaymentDue(card.accountName, card.status.amountDue, card.currencyCode.uppercase(), card.status.daysUntilDue ?: 0, isCard = true)
+        upcoming
+            .filter { it.kind != UpcomingPayments.Kind.SUBSCRIPTION && it.daysUntil <= UpcomingPayments.WEEK_DAYS }
+            .forEach { due ->
+                val amount = due.amount ?: return@forEach
+                items += PaymentDue(due.name, amount, due.currencyCode, due.daysUntil, isCard = due.kind == UpcomingPayments.Kind.CARD)
             }
 
         val weekStartMillis = today.minusDays(6).atStartOfDay(zone).toInstant().toEpochMilli()

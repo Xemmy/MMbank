@@ -464,7 +464,7 @@ private fun CardsDueCard(
                     joinText(listOf(card.accountName, context.cardDueWhen(days))),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (days < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(end = MMSpacing.sm),
                 )
                 Text(
                     moneyLabel(card.status.amountDue, card.currencyCode, hidden),
@@ -858,7 +858,7 @@ private fun CryptoCard(state: DashboardUiState) {
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = MMSpacing.sm)) {
                 Text(stringResource(R.string.dashboard_total_across_wallets), style = MaterialTheme.typography.titleSmall)
                 Text(
                     summary,
@@ -886,7 +886,7 @@ private fun CryptoCard(state: DashboardUiState) {
                         Modifier.padding(top = MMSpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Column(Modifier.weight(1f).padding(end = MMSpacing.sm)) {
                             Text(wallet.walletName, style = MaterialTheme.typography.titleSmall)
                             Text(
                                 if (hidden) AMOUNT_MASK else stringResource(R.string.home_btc, wallet.balanceBtc.asQuantity()),
@@ -914,7 +914,7 @@ private fun CryptoCard(state: DashboardUiState) {
                             Modifier.padding(top = MMSpacing.sm),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).padding(end = MMSpacing.sm)) {
                                 Text(asset.asset, style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     if (hidden) AMOUNT_MASK else asset.total.asQuantity(),
@@ -957,7 +957,7 @@ fun RecentTransactionRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = MMSpacing.sm)) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -998,7 +998,7 @@ private fun MonthCard(state: DashboardUiState, hidden: Boolean, onOpen: () -> Un
     MMCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Column(verticalArrangement = Arrangement.spacedBy(MMSpacing.sm)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.dashboard_this_month), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.dashboard_this_month), style = MaterialTheme.typography.labelLarge, color = MMTheme.colors.textSecondary, modifier = Modifier.weight(1f).padding(end = MMSpacing.sm))
                 Text(stringResource(R.string.dashboard_cash_flow), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
             }
             CountUpText(

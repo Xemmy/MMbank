@@ -156,7 +156,7 @@ private fun UncategorizedBanner(count: Int, onClick: () -> Unit) {
                 pluralStringResource(R.plurals.needs_category_banner, count, count),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
             )
             Text(
                 stringResource(R.string.capture_duplicates_review_review),

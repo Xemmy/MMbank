@@ -422,10 +422,10 @@
         <item quantity="many">عرض %s تلميحاً مخفياً</item>
         <item quantity="other">عرض %s تلميح مخفي</item>
     </plurals>
-    <string name="channel_category_budgets_name">نطاق ميزانيات الفئات</string>
+    <string name="channel_category_budgets_name">ميزانيات الفئات</string>
     <string name="channel_category_budgets_about">تنبيهات عند اقتراب فئة إنفاق من سقفها الشهري أو تجاوزه.</string>
-    <string name="channel_bill_due_name">مواعيد استحقاق الفواتير</string>
-    <string name="channel_bill_due_about">تذكيرات قبل استحقاق فاتورة أو دفعة بطاقة ائتمان بوقت قصير.</string>
+    <string name="channel_bill_due_name">الفواتير والدفعات المستحقة</string>
+    <string name="channel_bill_due_about">الفواتير ودفعات البطاقات والدفع الآجل والقروض: قبل أيام من موعدها، ومرة أخرى في يومها إن لم تُدفع.</string>
     <string name="channel_weekly_digest_name">الملخص الأسبوعي</string>
     <string name="channel_weekly_digest_about">مرة في الأسبوع: ما أنفقته وما تغيّر.</string>
     <string name="channel_daily_budget_name">وتيرة الميزانية اليومية</string>
@@ -433,7 +433,7 @@
     <string name="channel_unusual_charges_name">رسوم غير معتادة</string>
     <string name="channel_unusual_charges_about">تنبيهات عندما تكون رسوم جديدة أعلى بكثير مما يكلّفك به هذا المتجر عادة.</string>
     <string name="channel_subscription_renewals_name">تجديدات الاشتراكات</string>
-    <string name="channel_subscription_renewals_about">تذكيرات قبل تجديد اشتراك مكتشف بوقت قصير.</string>
+    <string name="channel_subscription_renewals_about">قبل أيام من تجديد أي اشتراك.</string>
     <string name="widget_locked">مقفل. افتح MMbank لإلغاء القفل.</string>
     <string name="widget_locked_short">مقفل</string>
     <string name="widget_hidden">الأرصدة مخفية.</string>
@@ -480,12 +480,9 @@
     <string name="alert_bill_today">%1$s مستحق اليوم</string>
     <string name="alert_bill_tomorrow">%1$s مستحق غداً</string>
     <string name="alert_bill_in_days">%1$s مستحق خلال %2$s</string>
-    <string name="alert_title_amount">%1$s — %2$s.</string>
-    <string name="alert_sub_overdue">%1$s كان مستحقاً قبل %2$s</string>
     <string name="alert_sub_today">%1$s يُجدَّد اليوم</string>
     <string name="alert_sub_tomorrow">%1$s يُجدَّد غداً</string>
     <string name="alert_sub_in_days">%1$s يُجدَّد خلال %2$s</string>
-    <string name="alert_sub_price_changed"> تغيّر السعر من %1$s.</string>
     <string name="alert_unusual_title">رسوم غير معتادة لدى %1$s</string>
     <string name="alert_unusual_text">%1$s يعادل %2$s ما تدفعه عادة هناك (نحو %3$s).</string>
     <string name="alert_daily_this_payment">هذه الدفعة</string>
@@ -497,8 +494,8 @@
     <string name="due_when_today">مستحق اليوم</string>
     <string name="due_when_tomorrow">مستحق غداً</string>
     <string name="due_when_in_days">مستحق خلال %1$s</string>
-    <string name="alert_card_title">دفعة %1$s %2$s</string>
-    <string name="alert_card_text">دفعة %1$s %2$s — متبقٍ للدفع %3$s.</string>
+    <string name="alert_card_title">سداد %1$s %2$s</string>
+    <string name="alert_pay_later_title">قسط %1$s رقم %2$s من %3$s %4$s</string>
     <string name="alert_spend_day_title">يوم إنفاق كبير</string>
     <string name="alert_spend_day_text">أنفقت اليوم %1$s، أي أكثر من ضعف معدلك المعتاد %2$s في اليوم.</string>
     <string name="alert_payday_move_amount">حوّل %1$s إلى المدخرات</string>
@@ -914,10 +911,10 @@
     <string name="vm_removed_from_all_transactions">تمت إزالة %1$s من كل المعاملات</string>
     <string name="vm_new_transactions_start_unassigned">تبدأ المعاملات الجديدة بلا تعيين</string>
     <string name="vm_new_transactions_will_be_assigned_to">ستُعيَّن المعاملات الجديدة إلى %1$s</string>
-    <string name="vm_renewal_reminders_on_checked_once_a_day">تذكيرات التجديد مفعّلة — تُفحص مرة في اليوم.</string>
+    <string name="vm_renewal_reminders_on">تذكيرات التجديد مفعّلة: قبل أيام من الموعد، صباحاً.</string>
     <string name="vm_renewal_reminders_off">تذكيرات التجديد متوقفة.</string>
-    <string name="vm_bill_reminders_on_checked_once_a_day">تذكيرات الفواتير مفعّلة — تُفحص مرة في اليوم.</string>
-    <string name="vm_bill_reminders_off">تذكيرات الفواتير متوقفة.</string>
+    <string name="vm_payment_reminders_on">تذكيرات الدفعات مفعّلة: قبل أيام من الموعد وفي يومه، صباحاً.</string>
+    <string name="vm_bill_reminders_off">تذكيرات الدفعات متوقفة.</string>
     <string name="vm_transaction_history_kept_forever">سجل المعاملات محفوظ إلى الأبد.</string>
     <string name="vm_old_unremarkable_transactions_older_than">ستُحذف أسبوعيًا المعاملات القديمة العادية الأقدم من %1$s.</string>
     <string name="vm_connected_holdings_synced_spot_funding_e">تم الاتصال — تمت مزامنة %1$s من الأصول (Spot · Funding · Earn)</string>
@@ -1908,11 +1905,11 @@
     <string name="settings_alerts_group_due">قبل موعد الدفع</string>
     <string name="settings_alerts_group_spend">عند الإنفاق</string>
     <string name="settings_alerts_group_regular">تذكيرات منتظمة</string>
-    <string name="settings_alerts_private">تُنشأ التنبيهات على هذا الهاتف بدون إنترنت. يبقى كل منها متوقفاً حتى تشغّله.</string>
+    <string name="settings_alerts_private">تصل التذكيرات نحو الساعة 9 صباحاً، ولا تصل ليلاً أبداً. تُنشأ التنبيهات على هذا الهاتف بدون إنترنت. يبقى كل منها متوقفاً حتى تشغّله.</string>
     <string name="settings_alert_subscriptions_title">تجديد الاشتراكات</string>
     <string name="settings_alert_subscriptions_about">قبل أيام من تجديد أي اشتراك.</string>
-    <string name="settings_alert_bills_title">استحقاق الفواتير</string>
-    <string name="settings_alert_bills_about">قبل أيام من موعد إحدى فواتيرك.</string>
+    <string name="settings_alert_bills_title">الفواتير والدفعات المستحقة</string>
+    <string name="settings_alert_bills_about">الفواتير ودفعات البطاقات والدفع الآجل والقروض: قبل أيام من موعدها، ومرة أخرى في يومها إن لم تُدفع.</string>
     <string name="settings_alert_unusual_title">مبالغ غير معتادة</string>
     <string name="settings_alert_unusual_about">عندما يتجاوز مبلغ بكثير ما تدفعه عادة لذلك المتجر، مثل 3 أضعاف أجرة التاكسي المعتادة.</string>
     <string name="settings_alert_big_day_about">عندما يتجاوز إنفاق اليوم ضعف إنفاقك اليومي المعتاد. مرة واحدة يومياً على الأكثر، وبعد شهرين من السجل.</string>

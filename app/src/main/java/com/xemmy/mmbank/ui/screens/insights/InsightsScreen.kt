@@ -641,7 +641,7 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
     MMCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.insights_net_worth), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.insights_net_worth), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f).padding(end = MMSpacing.sm))
                 Text(stringResource(R.string.insights_12_months), style = MaterialTheme.typography.labelMedium, color = MMTheme.colors.textSecondary)
             }
             Spacer(Modifier.height(6.dp))
@@ -839,7 +839,7 @@ private fun PersonSpendCard(state: DashboardUiState) {
                         Text(
                             if (entry.person == UNASSIGNED_PERSON) stringResource(R.string.transactions_unassigned) else entry.person,
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).padding(end = MMSpacing.sm),
                         )
                         MoneyText(
                             amount = entry.amount,

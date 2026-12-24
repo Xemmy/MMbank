@@ -168,7 +168,7 @@ fun TabbySplitBanner(candidates: List<TabbySplitDetector.Candidate>, onClick: ()
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
             )
             Text(stringResource(R.string.capture_duplicates_review_review), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onTertiaryContainer)
         }

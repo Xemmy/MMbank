@@ -396,8 +396,8 @@
     </plurals>
     <string name="channel_category_budgets_name">Category budgets</string>
     <string name="channel_category_budgets_about">Alerts when a spending category nears or passes its monthly cap.</string>
-    <string name="channel_bill_due_name">Bill due dates</string>
-    <string name="channel_bill_due_about">Reminders shortly before a bill or credit-card payment is due.</string>
+    <string name="channel_bill_due_name">Bills and payments due</string>
+    <string name="channel_bill_due_about">Bills, card payments, Pay Later and loan payments: a few days before, and again on the day if still unpaid.</string>
     <string name="channel_weekly_digest_name">Weekly digest</string>
     <string name="channel_weekly_digest_about">Once a week: what you spent and what changed.</string>
     <string name="channel_daily_budget_name">Daily budget pacing</string>
@@ -405,7 +405,7 @@
     <string name="channel_unusual_charges_name">Unusual charges</string>
     <string name="channel_unusual_charges_about">Alerts when a new charge is far above what that merchant usually costs you.</string>
     <string name="channel_subscription_renewals_name">Subscription renewals</string>
-    <string name="channel_subscription_renewals_about">Reminders shortly before a detected subscription renews.</string>
+    <string name="channel_subscription_renewals_about">A few days before a subscription renews.</string>
     <string name="widget_locked">Locked. Open MMbank to unlock.</string>
     <string name="widget_locked_short">Locked</string>
     <string name="widget_hidden">Balances are hidden.</string>
@@ -448,12 +448,9 @@
     <string name="alert_bill_today">%1$s due today</string>
     <string name="alert_bill_tomorrow">%1$s due tomorrow</string>
     <string name="alert_bill_in_days">%1$s due in %2$s</string>
-    <string name="alert_title_amount">%1$s — %2$s.</string>
-    <string name="alert_sub_overdue">%1$s was due %2$s ago</string>
     <string name="alert_sub_today">%1$s renews today</string>
     <string name="alert_sub_tomorrow">%1$s renews tomorrow</string>
     <string name="alert_sub_in_days">%1$s renews in %2$s</string>
-    <string name="alert_sub_price_changed"> Price changed from %1$s.</string>
     <string name="alert_unusual_title">Unusual charge at %1$s</string>
     <string name="alert_unusual_text">%1$s is %2$s what you usually pay there (about %3$s).</string>
     <string name="alert_daily_this_payment">this payment</string>
@@ -466,7 +463,7 @@
     <string name="due_when_tomorrow">due tomorrow</string>
     <string name="due_when_in_days">due in %1$s</string>
     <string name="alert_card_title">%1$s payment %2$s</string>
-    <string name="alert_card_text">%1$s payment %2$s — %3$s left to pay.</string>
+    <string name="alert_pay_later_title">%1$s payment %2$s of %3$s %4$s</string>
     <string name="alert_spend_day_title">Big spending day</string>
     <string name="alert_spend_day_text">You\'ve spent %1$s today, more than twice your usual %2$s a day.</string>
     <string name="alert_payday_move_amount">Move %1$s to savings</string>
@@ -814,10 +811,10 @@
     <string name="vm_removed_from_all_transactions">Removed %1$s from all transactions</string>
     <string name="vm_new_transactions_start_unassigned">New transactions start unassigned</string>
     <string name="vm_new_transactions_will_be_assigned_to">New transactions will be assigned to %1$s</string>
-    <string name="vm_renewal_reminders_on_checked_once_a_day">Renewal reminders on — checked once a day.</string>
+    <string name="vm_renewal_reminders_on">Renewal reminders on: a few days before, in the morning.</string>
     <string name="vm_renewal_reminders_off">Renewal reminders off.</string>
-    <string name="vm_bill_reminders_on_checked_once_a_day">Bill reminders on — checked once a day.</string>
-    <string name="vm_bill_reminders_off">Bill reminders off.</string>
+    <string name="vm_payment_reminders_on">Payment reminders on: a few days before and on the day, in the morning.</string>
+    <string name="vm_bill_reminders_off">Payment reminders off.</string>
     <string name="vm_transaction_history_kept_forever">Transaction history kept forever.</string>
     <string name="vm_old_unremarkable_transactions_older_than">Old, unremarkable transactions older than %1$s will be pruned weekly.</string>
     <string name="vm_connected_holdings_synced_spot_funding_e">Connected — %1$s holdings synced (Spot · Funding · Earn)</string>
@@ -1756,11 +1753,11 @@
     <string name="settings_alerts_group_due">Before a payment</string>
     <string name="settings_alerts_group_spend">When you spend</string>
     <string name="settings_alerts_group_regular">Regular reminders</string>
-    <string name="settings_alerts_private">Alerts are made on this phone, without the internet. Each one stays off until you turn it on.</string>
+    <string name="settings_alerts_private">Reminders come at about 9 in the morning, never at night. Alerts are made on this phone, without the internet. Each one stays off until you turn it on.</string>
     <string name="settings_alert_subscriptions_title">Subscription renewals</string>
     <string name="settings_alert_subscriptions_about">A few days before a subscription renews.</string>
-    <string name="settings_alert_bills_title">Bills due</string>
-    <string name="settings_alert_bills_about">A few days before one of your bills is due.</string>
+    <string name="settings_alert_bills_title">Bills and payments due</string>
+    <string name="settings_alert_bills_about">Bills, card payments, Pay Later and loan payments: a few days before, and again on the day if still unpaid.</string>
     <string name="settings_alert_unusual_title">Unusual charges</string>
     <string name="settings_alert_unusual_about">When a charge is far above what that shop usually costs you, such as 3 times your usual taxi fare.</string>
     <string name="settings_alert_big_day_about">When today passes twice your usual daily spending. At most once a day, and only after two months of history.</string>

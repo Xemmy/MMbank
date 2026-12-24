@@ -14,6 +14,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -68,6 +69,15 @@ class UpcomingPaymentsTest {
     fun `a subscription that stopped long ago is left out, a just-late one is kept`() {
         val items = build(subs = listOf(sub("Old", -30), sub("Late", -2)))
         assertEquals(listOf("Late"), items.map { it.name })
+    }
+
+    @Test
+    fun `a subscription whose price changed carries the old price, unless it stands for two lines`() {
+        val dearer = sub("Netflix", 3, amount = "56").copy(previousAmount = BigDecimal("39"))
+        assertEquals(BigDecimal("39"), build(subs = listOf(dearer)).single().previousAmount)
+        assertNull(build(subs = listOf(dearer.copy(lines = 2))).single().previousAmount)
+        assertNull(build(subs = listOf(sub("Netflix", 3, amount = "56").copy(previousAmount = BigDecimal("56.00")))).single().previousAmount)
+        assertNull(build(subs = listOf(sub("Netflix", 3))).single().previousAmount)
     }
 
     @Test

@@ -1,42 +1,34 @@
 package com.xemmy.mmbank.data.digest
 
 import android.content.Context
-import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
-import com.xemmy.mmbank.MMBankApp
+import com.xemmy.mmbank.data.notify.ReminderWorker
+import com.xemmy.mmbank.data.prefs.AppPreferences
+import com.xemmy.mmbank.di.AppContainer
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
 import com.xemmy.mmbank.util.WeeklyDigestNotificationHelper
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 
 /**
- * Opt-in weekly "what changed" notification (see [WhatChangedDigest]). One of
- * MMbank's periodic work items, behind its own Settings toggle that defaults
- * to off; a single local DB read, no network. Sends at most once per ISO
- * week ([shouldSend]), so a worker re-run never repeats itself. Fails
- * silently like every other periodic worker here.
+ * Opt-in weekly "what changed" notification (see [WhatChangedDigest]). It checks every morning and
+ * sends at most once per ISO week ([shouldSend]), so it comes on Monday, or on the first morning
+ * after it the phone is on.
  */
-class WeeklyDigestWorker(
-    context: Context,
-    params: WorkerParameters,
-) : CoroutineWorker(context, params) {
+class WeeklyDigestWorker(context: Context, params: WorkerParameters) : ReminderWorker(context, params) {
 
-    override suspend fun doWork(): Result {
-        val container = (applicationContext as? MMBankApp)?.container ?: return Result.success()
+    override val workName get() = WORK_NAME
+    override fun isOn(preferences: AppPreferences) = preferences.weeklyDigestNotificationsEnabled
+
+    override suspend fun remind(container: AppContainer) {
         val prefs = container.preferences
-        val today = LocalDate.now()
-        val key = weekKey(today)
-        if (!shouldSend(prefs.weeklyDigestNotificationsEnabled, prefs.weeklyDigestLastSentKey, key)) return Result.success()
-
-        // Don't mark the week as sent when nothing can be shown.
-        if (!com.xemmy.mmbank.util.NotificationPermission.granted(applicationContext)) return Result.success()
-
-        runCatching {
-            val digest = container.buildWeeklyDigest() ?: return@runCatching
-            WeeklyDigestNotificationHelper.post(applicationContext, digest, prefs.defaultCurrency)
+        val key = weekKey(LocalDate.now())
+        if (!shouldSend(isOn(prefs), prefs.weeklyDigestLastSentKey, key)) return
+        val digest = container.buildWeeklyDigest() ?: return
+        // Don't mark the week as sent when nothing could be shown.
+        if (WeeklyDigestNotificationHelper.post(applicationContext, digest, prefs.defaultCurrency)) {
             prefs.weeklyDigestLastSentKey = key
-        }.onFailure { container.recordError("WeeklyDigestWorker", it) }
-        return Result.success()
+        }
     }
 
     companion object {

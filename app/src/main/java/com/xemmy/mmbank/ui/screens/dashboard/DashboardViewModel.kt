@@ -495,21 +495,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         captureSnoozedUntil.value = until
     }
 
-    private data class DigestSources(
-        val subscriptions: List<com.xemmy.mmbank.domain.model.Subscription>,
-        val bills: List<com.xemmy.mmbank.domain.model.Bill>,
-        val accounts: List<Account>,
-        val entries: List<AccountBalanceCalculator.LedgerEntry>,
-        val fx: com.xemmy.mmbank.domain.account.LedgerFx,
-    )
-
     private val digestSources = combine(
         container.subscriptionRepository.observeActive(),
-        container.billRepository.observeAll(),
-        container.accountRepository.observeActive(),
-        ledgerEntries,
-        container.ledgerFxFlow,
-    ) { subscriptions, bills, accounts, entries, fx -> DigestSources(subscriptions, bills, accounts, entries, fx) }
+        container.observeUpcoming(transactions, ledgerEntries),
+    ) { subscriptions, upcoming -> subscriptions to upcoming }
 
     /**
      * Home's "This week" card: spend against last week, plus what changed --
@@ -524,7 +513,7 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         container.categoryRepository.observeAll(),
         digestSources,
         captureHealth,
-    ) { transactions, rates, categories, sources, health ->
+    ) { transactions, rates, categories, (subscriptions, upcoming), health ->
         val base = container.preferences.defaultCurrency
         val ratesFromBase = rates
             .filter { it.baseCode.equals(base, ignoreCase = true) }
@@ -533,9 +522,8 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
         WhatChangedDigest.build(
             transactions = transactions,
             categories = categories,
-            subscriptions = sources.subscriptions,
-            bills = sources.bills,
-            cards = CardPaymentReminders.build(sources.accounts, transactions, sources.entries, today, sources.fx),
+            subscriptions = subscriptions,
+            upcoming = upcoming,
             toBase = { tx -> CurrencyMath.toBase(tx.amount.toDouble(), tx.currencyCode, base, ratesFromBase) },
             baseCurrency = base,
             today = today,

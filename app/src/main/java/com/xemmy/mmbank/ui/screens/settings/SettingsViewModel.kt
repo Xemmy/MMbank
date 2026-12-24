@@ -458,7 +458,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.setSubscriptionRemindersEnabled(enabled)
         subscriptionRemindersEnabled = enabled
         statusMessage = if (enabled) {
-            container.say("vm_renewal_reminders_on_checked_once_a_day", "Renewal reminders on — checked once a day.")
+            container.say("vm_renewal_reminders_on", "Renewal reminders on: a few days before, in the morning.")
         } else {
             container.say("vm_renewal_reminders_off", "Renewal reminders off.")
         }
@@ -473,9 +473,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         container.setBillRemindersEnabled(enabled)
         billRemindersEnabled = enabled
         statusMessage = if (enabled) {
-            container.say("vm_bill_reminders_on_checked_once_a_day", "Bill reminders on — checked once a day.")
+            container.say("vm_payment_reminders_on", "Payment reminders on: a few days before and on the day, in the morning.")
         } else {
-            container.say("vm_bill_reminders_off", "Bill reminders off.")
+            container.say("vm_bill_reminders_off", "Payment reminders off.")
         }
     }
 

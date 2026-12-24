@@ -1,9 +1,14 @@
 package com.xemmy.mmbank.domain.advice
 
+import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.model.TransactionSource
+import java.math.BigDecimal
 import java.time.LocalDate
-import java.util.Locale
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PaydayReminderTest {
@@ -11,7 +16,6 @@ class PaydayReminderTest {
     private val today = LocalDate.of(2026, 12, 18)
     private val high = DataConfidence.Result(Confidence.HIGH, emptyList())
     private val low = DataConfidence.Result(Confidence.LOW, listOf(DataFix(FixKind.HISTORY, AdviceAction.NONE, 1)))
-    private val money: (Double) -> String = { String.format(Locale.US, "AED %,.0f", it) }
 
     private fun due(paydayOfMonth: Int? = null, salary: LocalDate? = null, lastSent: LocalDate? = null, on: LocalDate = today) =
         PaydayReminder.due(on, paydayOfMonth, salary, lastSent)
@@ -104,15 +108,17 @@ class PaydayReminderTest {
     }
 
     @Test
-    fun `the message names the amount when there is one`() {
-        assertEquals(
-            "Payday: pay yourself first" to
-                "Move AED 1,050 to savings today, before the month's spending starts. What you save first doesn't get spent.",
-            PaydayReminder.message(1_050.0, money),
+    fun `only real money in from a message just received is checked on arrival`() {
+        val now = 1_800_000_000_000L
+        val salary = Transaction(
+            amount = BigDecimal("10000"), currencyCode = "AED", direction = TransactionDirection.CREDIT,
+            source = TransactionSource.SMS, timestampMillis = now,
         )
-        assertEquals(
-            "Move your savings today, before the month's spending starts. What you save first doesn't get spent.",
-            PaydayReminder.message(null, money).second,
-        )
+        assertTrue(PaydayReminder.checks(salary, now, enabled = true))
+        assertFalse(PaydayReminder.checks(salary, now, enabled = false))
+        assertFalse(PaydayReminder.checks(salary.copy(isDemo = true), now, enabled = true))
+        assertFalse(PaydayReminder.checks(salary.copy(direction = TransactionDirection.DEBIT), now, enabled = true))
+        assertFalse(PaydayReminder.checks(salary.copy(source = TransactionSource.MANUAL), now, enabled = true))
+        assertFalse(PaydayReminder.checks(salary.copy(timestampMillis = now - 30L * 24 * 60 * 60 * 1000), now, enabled = true))
     }
 }

@@ -474,7 +474,7 @@ private fun EditableDetailRow(
                 label,
                 style = MaterialTheme.typography.labelMedium,
                 color = MMTheme.colors.textSecondary,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
             )
             Text(
                 value,
@@ -519,7 +519,7 @@ private fun DetailRow(label: String, value: String) {
             label,
             style = MaterialTheme.typography.labelMedium,
             color = MMTheme.colors.textSecondary,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(end = 8.dp),
         )
         Text(
             value,

@@ -17,16 +17,20 @@ object AlertRoutes {
     /** The screen an alert of [kind] opens, or null to stay on the start screen. */
     fun routeFor(kind: AlertKind, id: Long? = null): String? = when (kind) {
         AlertKind.BILL -> Routes.BILLS
-        AlertKind.CARD_DUE -> Routes.UPCOMING
+        // The card, loan, subscription or purchase itself when the alert says which one.
+        AlertKind.CARD_DUE, AlertKind.LOAN_DUE -> row(id)?.let(Routes::accountHistory) ?: Routes.UPCOMING
+        AlertKind.PAY_LATER_DUE -> row(id)?.let(Routes::payLaterDetail) ?: Routes.UPCOMING
         AlertKind.DAILY_BUDGET, AlertKind.CATEGORY_CAP -> Routes.BUDGETS
-        AlertKind.SUBSCRIPTION -> Routes.SUBSCRIPTIONS
+        AlertKind.SUBSCRIPTION -> row(id)?.let(Routes::subscriptionDetail) ?: Routes.SUBSCRIPTIONS
         // The flagged charge itself; the editor closes on its own if the row was deleted since.
-        AlertKind.UNUSUAL_CHARGE -> id?.takeIf { it > 0 }?.let { Routes.transactionEditor(it) }
+        AlertKind.UNUSUAL_CHARGE -> row(id)?.let { Routes.transactionEditor(it) }
         AlertKind.PAYDAY -> Routes.ADVICE
         // A payment still without a category: the Review list, where it sits with its suggestions.
         AlertKind.NEW_PAYMENT -> Routes.REVIEW_TRANSACTIONS
         AlertKind.WEEKLY_DIGEST, AlertKind.SPEND_DAY -> null
     }
+
+    private fun row(id: Long?): Long? = id?.takeIf { it > 0 }
 
     /** From a launch intent's extras: a missing or unknown kind opens the start screen. */
     fun routeFor(kindName: String?, id: Long?): String? =

@@ -16,6 +16,8 @@ enum class AlertKind {
     SPEND_DAY,
     PAYDAY,
     NEW_PAYMENT,
+    PAY_LATER_DUE,
+    LOAN_DUE,
     ;
 
     companion object {

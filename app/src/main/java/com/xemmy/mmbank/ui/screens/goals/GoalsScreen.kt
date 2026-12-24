@@ -383,7 +383,7 @@ private fun GoalRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(goal.icon, style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.width(10.dp))
-                Text(goal.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(goal.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(end = MMSpacing.sm))
                 Text(
                     "${(goal.progressFraction * 100).toInt()}%",
                     style = MaterialTheme.typography.titleSmall,

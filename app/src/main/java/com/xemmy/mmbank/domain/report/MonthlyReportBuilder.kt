@@ -53,7 +53,7 @@ data class MonthlyReport(
  * Pure and top-level, so the whole shape of a report is JVM-testable without a
  * database, a clock or a renderer — the same stance as
  * [com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator] and
- * [com.xemmy.mmbank.domain.intelligence.SubscriptionReminders].
+ * [com.xemmy.mmbank.domain.notify.PaymentReminders].
  *
  * Every figure is in one [currency]. Money in another one is converted first, like on every other
  * page; without an exchange rate it is left out and named in [MonthlyReport.notCounted], never

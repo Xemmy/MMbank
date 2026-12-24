@@ -48,6 +48,8 @@ object UpcomingPayments {
         val sourceId: Long = 0,
         /** The Pay Later payment's own row. */
         val installmentId: Long? = null,
+        /** What a subscription took before its price changed; null when it didn't. */
+        val previousAmount: BigDecimal? = null,
     ) {
         /** The same payment keeps the same key while the list changes around it. */
         val key: String get() = "$kind-$sourceId-${installmentId ?: 0}-$dueDate"
@@ -101,7 +103,13 @@ object UpcomingPayments {
             val d = days(due)
             if (d < -STALE_SUBSCRIPTION_DAYS) null
             // perCharge: a row with two parallel lines takes twice its price at each renewal.
-            else Item(Kind.SUBSCRIPTION, s.merchant, SubscriptionTotals.perCharge(s), s.currencyCode.uppercase(), due, d, sourceId = s.id)
+            else {
+                Item(
+                    Kind.SUBSCRIPTION, s.merchant, SubscriptionTotals.perCharge(s), s.currencyCode.uppercase(), due, d, sourceId = s.id,
+                    // One line's old price says nothing about what two lines took together.
+                    previousAmount = s.previousAmount?.takeIf { s.lines <= 1 && it.compareTo(s.averageAmount) != 0 },
+                )
+            }
         }
         val cardItems = cards.mapNotNull { c ->
             val due = c.status.dueDate ?: return@mapNotNull null

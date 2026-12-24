@@ -542,7 +542,7 @@ September; that's the mechanic that makes category budgets stick.
 ### 45. Per-bill reminder lead time and snooze — **S**
 
 **Why.** Explicitly deferred in Phase 6: the 3-day window
-(`SubscriptionReminders.DEFAULT_WINDOW_DAYS`) and a global on/off are the only
+(`PaymentReminders.AHEAD_DAYS`) and a global on/off are the only
 controls.
 
 **Schema.** One nullable column on `bills`.

@@ -1058,6 +1058,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M27 | Scrolling the currency list to "All currencies" closed the app; two cards with one name, or moving a subscription between lists, could close theirs | 0.199.2 | ✅ |
 | M28 | Left open past midnight, the app kept yesterday's month and "due in" days; closing December opened January's report; the report left foreign payments out and compared a half month with a whole one; payday was guessed by counting 30 days | 0.199.3 | ✅ |
 | M29 | Home-screen widgets cut text in half, squeezed amounts and always opened Home; a widget tap opened a second copy of the app and an alert tap lost a half-typed form; the Daily budget widget, Insights and the alert each had their own sum, and many small payments never set the alert off | 0.200.0 | ✅ |
+| M30 | Reminders came at any hour, also at night; bills and cards were mentioned once and never on their day, Pay Later and loan payments not at all; a reminder stayed after paying, two could replace each other, and a tap opened only the list; "This week" listed only bills and cards | 0.201.0 | ✅ |
 
 ## Where things stand after 0.99.0
 

@@ -11,25 +11,17 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Which credit cards to remind about today, and keeping each due date from
- * being announced twice -- the card counterpart to
- * [com.xemmy.mmbank.domain.intelligence.BillReminders]. Pure.
- *
- * A card reminds when something is still due and the due date is within
- * [WINDOW_DAYS] (or already passed). A reminder is keyed on the card *and*
- * the due date, so the next month's due date re-arms by itself; a card paid
- * in full never reminds.
+ * Where every credit card stands on its next payment, and which ones are due soon. Reminding about
+ * them is decided with every other payment, in [com.xemmy.mmbank.domain.notify.PaymentReminders]. Pure.
  */
 object CardPaymentReminders {
-
-    const val WINDOW_DAYS = 3L
 
     data class CardReminder(val accountId: Long, val accountName: String, val currencyCode: String, val status: CardStatus)
 
     /**
      * Status of every credit card in [accounts], balances taken from the
-     * same ledger entries every screen uses. Shared by the reminder worker,
-     * the Dashboard and the Accounts screen so they can't disagree.
+     * same ledger entries every screen uses. Shared by the reminders, the
+     * Dashboard and the Accounts screen so they can't disagree.
      */
     fun build(
         accounts: List<Account>,
@@ -64,19 +56,6 @@ object CardPaymentReminders {
     fun dueSoon(cards: List<CardReminder>): List<CardReminder> =
         cards.filter { it.status.status == Status.DUE_SOON || it.status.status == Status.OVERDUE }
             .sortedBy { it.status.daysUntilDue }
-
-    fun reminderKey(reminder: CardReminder): String = "card:${reminder.accountId}:${reminder.status.dueDate}"
-
-    fun pending(cards: List<CardReminder>, alreadyNotified: Set<String>): List<CardReminder> =
-        cards
-            .filter { it.status.status == Status.DUE_SOON || it.status.status == Status.OVERDUE }
-            .filter { (it.status.daysUntilDue ?: Long.MAX_VALUE) <= WINDOW_DAYS }
-            .filter { reminderKey(it) !in alreadyNotified }
-            .sortedBy { it.status.daysUntilDue }
-
-    /** Keeps only keys for due dates still in play, so the stored set doesn't grow forever. */
-    fun prune(alreadyNotified: Set<String>, cards: List<CardReminder>): Set<String> =
-        alreadyNotified.intersect(cards.mapTo(mutableSetOf(), ::reminderKey))
 
     /** "due in 3 days", "due today", "was due 2 days ago". */
     fun whenText(daysUntilDue: Long, say: Say = Say.English): String = when {

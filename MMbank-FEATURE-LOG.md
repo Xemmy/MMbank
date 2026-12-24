@@ -6738,3 +6738,28 @@ Tests:
 Not covered by CI:
 - The widgets on a real launcher (its own sizes, font and corner shape), and how soon it redraws them.
 - Tapping a widget or an alert while a form is open, on a real phone.
+
+CI: runs 51440318824 (push) and 51440326929 (pull request) green; dev APK published.
+
+## 0.201.0 — Reminders in the morning, for every kind of payment
+
+The four reminder checks (renewals, payments due, payday, the weekly summary) were run through the phone's real scheduler at different hours, in English and Arabic, with payments of every kind.
+
+- **At about 9 in the morning, never at night.** A check used to run at the hour its switch was turned on and slipped later from there, so "Rent due tomorrow" could come at 3 at night. Nothing is shown between 21:00 and 8:00; what was due then comes in the morning.
+- **Every kind of payment:** Pay Later payments and loan instalments now remind too, beside bills, cards and subscriptions. The list is the one the Upcoming page shows, so a payment tracked in two places reminds once, and a subscription that probably stopped not at all.
+- **Three days before, and again on the day** if it is still unpaid. Before, a bill was mentioned once and never on its day. A subscription, which charges itself, is mentioned once.
+- **A reminder goes away when the payment is made**, and "due in 3 days" becomes "due in 2 days" the next morning. An alert about a new payment goes once it has its category. Before, "Rent due today" stayed for days after the rent was paid.
+- **A tap opens that payment:** the card's history, the Pay Later purchase, the subscription. Before, it opened the list.
+- **No reminder replaces another.** Alerts were numbered a hundred per kind, so bill 101 could take the place of card 1.
+- **"This week" on Home and the weekly summary** list every payment due in the coming days, not only bills and cards.
+- **Payday** is also noticed when the salary's message arrives in the daytime, not only at the next morning's check.
+- Settings → Notifications says what each switch covers and when it speaks. The names in the phone's own notification settings follow the app's language.
+- Home, Insights, Goals, a payment's sheet and the Money coach: a long name keeps a gap before the amount beside it.
+
+Tests:
+- `PaymentRemindersTest` (three days before and on the day, what charges itself, a phone that was off, each switch its own payments, next month afresh, one alert per payment, which alerts have nothing left to say), `ReminderHoursTest` (the coming nine o'clock, a change of the clocks, the quiet hours), `PaymentReminderTextTest`, `PaydayReminderTest` (what counts as a salary on arrival), `WhatChangedDigestTest`, `UpcomingPaymentsTest` (the price before a change), `AlertRoutesTest` (a page for every kind).
+- In the scratch harness, with the real workers and scheduler: switched on, the reminders come and the next run is set for 9:00; opening the app again repeats nothing; paying takes the reminder away; at 23:30 nothing is said; switched off, the check is gone.
+
+Not covered by CI:
+- When a real phone in deep sleep delivers the 9:00 check (Android may hold it back a little).
+- Tapping a reminder on a real phone.

@@ -20,8 +20,8 @@ object BillAdvancer {
      * forward by exactly one [Bill.recurrence] cycle from the *current* due
      * date (not from today). A bill marked paid well after it was due lands
      * with its next due date still in the past -- which is correct, not a bug:
-     * it's overdue again and [BillReminders] will flag it on the next check,
-     * the same stance it takes on an overdue subscription.
+     * it's overdue again and the next morning's check reminds about it
+     * ([com.xemmy.mmbank.domain.notify.PaymentReminders]).
      *
      * The step is a **calendar** [java.time.Period], not a fixed span of
      * milliseconds. A bill is due on a date the user picked, so "monthly" has
