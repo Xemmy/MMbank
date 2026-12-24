@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.di.AppContainer
@@ -7,13 +8,13 @@ import com.xemmy.mmbank.domain.account.WealthDays
 import com.xemmy.mmbank.domain.account.WealthRange
 import com.xemmy.mmbank.ui.screens.dashboard.computeWealthSeries
 import com.xemmy.mmbank.ui.util.eachDay
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -32,9 +33,9 @@ data class WealthState(
     val change: Double? get() = if (values.size >= 2) values.last() - values.first() else null
 }
 
-class WealthViewModel(private val container: AppContainer) : ViewModel() {
+class WealthViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    private val range = MutableStateFlow(WealthRange.MONTH)
+    private val range = savedState.kept("range", WealthRange.MONTH)
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
     fun setRange(value: WealthRange) { range.value = value }

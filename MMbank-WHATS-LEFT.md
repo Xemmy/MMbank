@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.201.0, 24 Dec 2026)
+# MMbank — what is left (after 0.201.1, 24 Dec 2026)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`.
 
@@ -31,6 +31,7 @@ None known. The message-text gap (the payment sheet's "Message" row showed the b
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions. Check these on the dev APK:
 
+- **0.201.1**: in Activity choose a filter and search for a shop, or go back two months in the Monthly report; use a few heavy apps (camera, a game) and come back: the page is as you left it. Without heavy apps: phone settings → Developer options → "Don't keep activities" does the same each time you leave the app (switch it off afterwards).
 - **0.201.0**: Settings → Notifications: turn on "Bills and payments due" and "Subscription renewals". What is due within three days shows at once in the daytime; from the next day it comes at about 9 in the morning, never at night. Tap a card's, a Pay Later payment's or a subscription's reminder: its own page opens. Mark a reminded bill paid: its reminder disappears. The first morning after the update may repeat one reminder; reminders the old version left in the list can be swiped away.
 - **0.200.0**: long-press the home screen → Widgets → MMbank, and add Daily budget, Net worth, Spending and Budgets. Make each one small, then large: nothing is cut. Tap Budgets and Spending: that page opens. Start a new bill, type a name, go to the home screen and tap a widget: Back returns to the form with what you typed. Change the theme or the monthly budget and leave the app: the widgets follow within seconds. An update keeps the widgets already placed; if one still looks old, open the app once.
 - **0.199.3**: leave the app open in the evening and open it again the next morning: "Today" and "due in … days" are the new day's. On 1 January: find "Monthly close" in Search; its report step opens December's report. On Home, "Safe to spend until payday" names the day your salary really comes.

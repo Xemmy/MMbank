@@ -28,6 +28,7 @@ class MonthlyReportHtmlFormatterTest {
         health: FinancialHealthMetrics? = null,
         comparedToDate: Boolean = false,
         notCounted: List<String> = emptyList(),
+        cryptoLeftOut: Boolean = false,
     ) = MonthlyReport(
         monthLabel = monthLabel,
         currency = "AED",
@@ -46,6 +47,7 @@ class MonthlyReportHtmlFormatterTest {
         health = health,
         comparedToDate = comparedToDate,
         notCounted = notCounted,
+        cryptoLeftOut = cryptoLeftOut,
     )
 
     @Test
@@ -54,6 +56,13 @@ class MonthlyReportHtmlFormatterTest {
         val running = MonthlyReportHtmlFormatter.format(report(spentDelta = "50.00", comparedToDate = true))
         assertTrue(running.contains("vs this point last month"))
         assertFalse(running.contains("vs last month"))
+    }
+
+    @Test
+    fun `crypto left out of the net worth is said under it`() {
+        val worth = NetWorthAggregator.aggregate(listOf(NetWorthAggregator.AccountBalance(1, AccountType.CHECKING, BigDecimal("10.00"), "AED")))
+        assertTrue(MonthlyReportHtmlFormatter.format(report(netWorth = worth, cryptoLeftOut = true)).contains("Your crypto isn't counted"))
+        assertFalse(MonthlyReportHtmlFormatter.format(report(netWorth = worth)).contains("crypto"))
     }
 
     @Test

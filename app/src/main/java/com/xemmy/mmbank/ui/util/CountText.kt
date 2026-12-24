@@ -10,6 +10,12 @@ package com.xemmy.mmbank.ui.util
 /** "1 day", "5 days". */
 fun Say.days(count: Number): String = counted("count_days", count.toInt(), "%1\$s day", "%1\$s days")
 
+/** "1 payment", "14 payments". */
+fun Say.payments(count: Number): String = counted("count_payments", count.toInt(), "%1\$s payment", "%1\$s payments")
+
+/** "1 shop", "3 shops". */
+fun Say.shops(count: Number): String = counted("count_shops", count.toInt(), "%1\$s shop", "%1\$s shops")
+
 /** "1 week", "13 weeks". */
 fun Say.weeks(count: Number): String = counted("count_weeks", count.toInt(), "%1\$s week", "%1\$s weeks")
 

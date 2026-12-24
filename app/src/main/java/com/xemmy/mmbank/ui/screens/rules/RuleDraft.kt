@@ -26,7 +26,7 @@ data class RuleDraft(
     val assignAccountId: Long? = null,
     /** Kind matched transactions get; null = classify automatically. */
     val assignKind: TransactionKind? = null,
-) {
+) : java.io.Serializable {
     val patternValid: Boolean get() = RuleCompiler.validate(pattern) == null
     val senderValid: Boolean get() = RuleCompiler.validateSender(senderPattern) == null
     val canSave: Boolean get() = name.isNotBlank() && patternValid && senderValid

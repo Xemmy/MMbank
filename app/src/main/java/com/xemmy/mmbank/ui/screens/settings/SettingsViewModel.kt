@@ -1,5 +1,8 @@
 package com.xemmy.mmbank.ui.screens.settings
 
+import androidx.lifecycle.SavedStateHandle
+import com.xemmy.mmbank.data.backup.BackupPasswordRules
+import com.xemmy.mmbank.ui.util.keptState
 import com.xemmy.mmbank.util.AmountInput
 import com.xemmy.mmbank.ui.designsystem.parseMoneyInput
 import android.provider.Settings
@@ -49,7 +52,7 @@ import kotlinx.coroutines.withContext
 /** Obviously-fake sample used by the "Send test message" button -- never persisted, only logged. */
 private const val TEST_AI_MESSAGE = "TEST MESSAGE — You spent AED 42.00 at Test Merchant. Your available balance is now AED 958.00."
 
-class SettingsViewModel(private val container: AppContainer) : ViewModel() {
+class SettingsViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
     val defaultCurrency: StateFlow<String> get() = container.defaultCurrency
 
@@ -73,7 +76,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     // The monthly budget Activity and Home measure this month against. <= 0 (or blank)
     // means no budget is set; the input mirrors aiDailyRequestLimitInput's
     // "type freely, Save commits" shape rather than saving on every keystroke.
-    var monthlySpendBudgetInput by mutableStateOf(budgetFieldText())
+    var monthlySpendBudgetInput by savedState.keptState("budget", budgetFieldText())
     var subscriptionRemindersEnabled by mutableStateOf(container.preferences.subscriptionRemindersEnabled)
         private set
     var billRemindersEnabled by mutableStateOf(container.preferences.billRemindersEnabled)
@@ -136,9 +139,9 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         private set
     var aiDailyRequestLimit by mutableStateOf(container.preferences.aiDailyRequestLimit)
         private set
-    var aiDailyRequestLimitInput by mutableStateOf(container.preferences.aiDailyRequestLimit.toString())
-    var aiEndpointUrl by mutableStateOf(container.preferences.aiEndpointUrl)
-    var aiModelName by mutableStateOf(container.preferences.aiModelName)
+    var aiDailyRequestLimitInput by savedState.keptState("ai_limit", container.preferences.aiDailyRequestLimit.toString())
+    var aiEndpointUrl by savedState.keptState("ai_address", container.preferences.aiEndpointUrl)
+    var aiModelName by savedState.keptState("ai_model", container.preferences.aiModelName)
     var aiApiKeyInput by mutableStateOf(container.credentialStore.aiApiKey.orEmpty())
     var aiTestStatus by mutableStateOf<String?>(null)
         private set
@@ -198,7 +201,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         refreshRetentionPreview()
     }
 
-    var defaultPerson by mutableStateOf(container.preferences.defaultPerson.orEmpty())
+    var defaultPerson by savedState.keptState("person", container.preferences.defaultPerson.orEmpty())
 
     /** Saved people list — the person menu's source, editable here, exported in backups. */
     var persons by mutableStateOf(container.preferences.persons)
@@ -868,6 +871,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** [writeBytes] runs on IO and streams the encrypted blob to the chosen document. */
     fun exportBackup(writeBytes: suspend (ByteArray) -> Unit) {
         if (busy) return
+        if (!BackupPasswordRules.canExport(backupPassword, backupPasswordConfirm)) return askPasswordAgain()
         val password = backupPassword.toCharArray()
         workOnAllData("exportBackup", container.say("vm_encrypting_backup", "Encrypting backup…"), container::exportFailed) {
             val blob = container.backupManager.export(password)
@@ -891,6 +895,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     /** [readBytes] runs on IO and loads the chosen document. Import REPLACES current data. */
     fun importBackup(readBytes: suspend () -> ByteArray) {
         if (busy) return
+        if (!BackupPasswordRules.canImport(backupPassword)) return askPasswordAgain()
         val password = backupPassword.toCharArray()
         workOnAllData("importBackup", container.say("vm_restoring_backup", "Restoring backup…"), ::restoreFailed) {
             val blob = withContext(Dispatchers.IO) { readBytes() }
@@ -907,6 +912,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
                 container.say.counted("transactions_count", transactions, "%1\$d transaction", "%1\$d transactions"),
             )
         }
+    }
+
+    /** Android closed the app behind the file list, and a password is never kept anywhere for that. */
+    private fun askPasswordAgain() {
+        statusMessage = container.say(
+            "backup_password_again",
+            "The app was closed while you were choosing the file, so the password is gone. Type it again, then try once more.",
+        )
     }
 
     /** The tables are replaced all together or not at all, so a failed restore left everything as it was. */

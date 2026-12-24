@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
+import java.io.Serializable
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -18,7 +19,7 @@ import java.time.ZoneId
 const val BALANCE_ADJUSTMENT_RULE_NAME = "Balance adjustment"
 
 /** Date dimension of the Activity filter. */
-sealed interface DateRangeFilter {
+sealed interface DateRangeFilter : Serializable {
     data object All : DateRangeFilter
     data object Today : DateRangeFilter
     data object Past7Days : DateRangeFilter
@@ -43,7 +44,7 @@ sealed interface DateRangeFilter {
 }
 
 /** Account dimension of the Activity filter: any / only unassigned / one account. */
-sealed interface AccountFilter {
+sealed interface AccountFilter : Serializable {
     data object Any : AccountFilter
     /** In no account and still to be sorted; rows set aside as "history only" are not included. */
     data object Unassigned : AccountFilter
@@ -53,7 +54,7 @@ sealed interface AccountFilter {
 }
 
 /** Person dimension of the Activity filter: any / only unassigned / one person. */
-sealed interface PersonFilter {
+sealed interface PersonFilter : Serializable {
     data object Any : PersonFilter
     data object Unassigned : PersonFilter
     data class Specific(val name: String) : PersonFilter
@@ -65,7 +66,7 @@ enum class AnalyticsStatusFilter(val label: String) {
     EXCLUDED_ONLY("Excluded only"),
 }
 
-/** All Activity-tab filters, folded into one value so the ViewModel combine stays small. */
+/** All Activity-tab filters, folded into one value so the ViewModel combine stays small. Kept while the app is closed, so [Serializable]. */
 data class ActivityFilters(
     val dateRange: DateRangeFilter = DateRangeFilter.All,
     val query: String = "",
@@ -91,7 +92,7 @@ data class ActivityFilters(
     val categoryIds: Set<Long>? = null,
     /** Only rows carrying at least one of these labels. Null = any. */
     val labelIds: Set<Long>? = null,
-) {
+) : Serializable {
     /** True when anything beyond the default (show-everything) is set. */
     val active: Boolean
         get() = this != ActivityFilters()

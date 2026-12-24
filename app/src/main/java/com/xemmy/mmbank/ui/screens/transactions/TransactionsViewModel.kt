@@ -7,7 +7,10 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.ui.screens.review.shopTypeLabel
+import com.xemmy.mmbank.ui.util.awaitReady
+import com.xemmy.mmbank.ui.util.kept
 import java.time.LocalDate
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -101,7 +104,7 @@ data class TransactionsUiState(
 private data class BulkModeState(
     val isInBulkMode: Boolean = false,
     val selectedIds: Set<Long> = emptySet(),
-)
+) : java.io.Serializable
 
 /** Adds or removes [id] from [current] — the pure toggle behind bulk-mode row taps. */
 internal fun toggleSelection(current: Set<Long>, id: Long): Set<Long> =
@@ -211,16 +214,16 @@ data class DetailSheetContext(
     val defaultCurrency: String,
 )
 
-class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
+class TransactionsViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    private val _filters = MutableStateFlow(ActivityFilters())
+    private val _filters = savedState.kept("filters", ActivityFilters())
 
     /**
      * What the user has set, at once. The search box and the chips read this: the rows are found in
      * the background, and a text field fed from them would lose letters.
      */
     val filters: StateFlow<ActivityFilters> = _filters
-    private val bulkMode = MutableStateFlow(BulkModeState())
+    private val bulkMode = savedState.kept("ticked", BulkModeState())
 
     /** The feed under the filters, before multi-select: ticking a row must not go over the ledger again. */
     private val feed: StateFlow<TransactionsUiState> = combine(
@@ -415,18 +418,16 @@ class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
         selectedOnly: Boolean,
         writeText: suspend (String) -> Unit,
     ) {
-        val state = uiState.value
-        val source = if (selectedOnly) {
-            state.transactions.filter { it.id in state.selectedTransactionIds }
-        } else {
-            state.transactions
-        }
-        if (source.isEmpty()) {
-            _exportStatus.value = container.say("vm_nothing_to_export", "Nothing to export")
-            return
-        }
-        container.preferences.activityExportFormat = format.name
         val started = container.pageWork.start("TransactionsViewModel.exportTransactions", viewModelScope, { _exportStatus.value = it }, failed = container::exportFailed) {
+            // The page may have come back only now: Android can close the app while a file is chosen.
+            val state = uiState.awaitReady { it.loaded && it.filters == filters.value } ?: uiState.value
+            val source = if (selectedOnly) {
+                state.transactions.filter { it.id in state.selectedTransactionIds }
+            } else {
+                state.transactions
+            }
+            if (source.isEmpty()) return@start container.say("vm_nothing_to_export", "Nothing to export")
+            container.preferences.activityExportFormat = format.name
             val accounts = container.accountRepository.observeActive().first() +
                 container.accountRepository.observeArchived().first()
             val accountNames = accounts.associate { it.id to it.name }

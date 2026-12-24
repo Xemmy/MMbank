@@ -1,10 +1,11 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
-
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
@@ -173,10 +174,10 @@ internal fun compareStrategies(
 
 private fun plainNumber(value: Double): String = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 
-class DebtPlannerViewModel(private val container: AppContainer) : ViewModel() {
+class DebtPlannerViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    private val aprOverrides = MutableStateFlow<Map<Long, String>>(emptyMap())
-    private val minimumOverrides = MutableStateFlow<Map<Long, String>>(emptyMap())
+    private val aprOverrides = savedState.kept<Map<Long, String>>("rates", emptyMap())
+    private val minimumOverrides = savedState.kept<Map<Long, String>>("minimums", emptyMap())
     private val budget = MutableStateFlow(container.preferences.debtPlannerBudget)
 
     private data class Inputs(val apr: Map<Long, String>, val minimum: Map<Long, String>, val budget: String)

@@ -6765,3 +6765,24 @@ Not covered by CI:
 - Tapping a reminder on a real phone.
 
 CI: runs 51532056744 (push) and 51532062893 (pull request) green; dev APK published.
+
+## 0.201.1 — Pages come back as you left them
+
+Android closes an app in the background when the phone needs the memory. Opening it again shows the same page, but what was chosen on it was gone. The real app was closed that way on 20 pages and opened again.
+
+- **What you chose is still there:** Activity's filters, search and ticked payments, the month of the Monthly report and the Monthly close, the year in review, the period on Insights and the detail pages, the range on Net worth and Analytics, the Debt planner's numbers, Search, the Copilot conversation, a pasted statement, messages waiting to be imported and a half-written rule. Forms already came back since 0.199.0.
+- **A page opened on "this month" the day before** follows the new month; a past month you picked stays.
+- **Passwords and keys are never kept.** If the app was closed between choosing a backup file and typing its password, Backup says so and asks again.
+- **Exports wait for the page's figures** when the app has just been reopened, instead of writing an empty file.
+- **Monthly report and Insights:** the net worth of a past month can't include crypto, because no history of its value is kept. Both now say so when you have crypto.
+- **Sort with the shop list:** "1 payments from 1 shops" now counts right in both languages, and one sentence says what accepting a shop does.
+- **Pay Later form with TalkBack:** the date and account buttons say what they are for, not only "Sun, 24 Jan 2027".
+- **Another app on the phone could choose which page MMbank opens on**, App lock's settings included (a set lock still covered it). Now only the app's own alerts and widgets can.
+
+Tests:
+- `KeptTest` (every kept choice survives being written and read, too large or foreign data falls back to the start value, the period moves on to the new month, waiting for a page's figures), `MonthlyReportBuilderTest`, `MonthlyReportHtmlFormatterTest`, `SortBacklogTextTest`, `CountTextTest`.
+- In the scratch harness: the real activity is stopped, its saved state is copied as Android does, the activity is destroyed and a new one opened from the copy. All texts on 20 pages are the same before and after. An intent that names a page opens Home.
+
+Not covered by CI:
+- The same on a real phone under memory pressure.
+- An app update throws the saved pages away; that is Android's rule.

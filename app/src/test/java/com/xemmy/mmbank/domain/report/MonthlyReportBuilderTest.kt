@@ -91,6 +91,17 @@ class MonthlyReportBuilderTest {
         assertEquals(1, report.transactionCount)
     }
 
+    @Test
+    fun `crypto the net worth can't show is mentioned, and only next to a net worth`() {
+        val balances = listOf(NetWorthAggregator.AccountBalance(1, AccountType.CHECKING, BigDecimal("500.00"), "AED"))
+        fun left(hasCrypto: Boolean, rows: List<NetWorthAggregator.AccountBalance>) = MonthlyReportBuilder.build(
+            monthLabel = "August 2026", currency = "AED", monthTransactions = emptyList(), accountBalances = rows, hasCrypto = hasCrypto,
+        ).cryptoLeftOut
+        assertTrue(left(hasCrypto = true, rows = balances))
+        assertEquals(false, left(hasCrypto = false, rows = balances))
+        assertEquals(false, left(hasCrypto = true, rows = emptyList()))
+    }
+
     /** One dollar is 3.67 dirhams; nothing else has a rate. */
     private val withDollars: (String, BigDecimal) -> BigDecimal? = { code, amount ->
         when (code.uppercase()) {

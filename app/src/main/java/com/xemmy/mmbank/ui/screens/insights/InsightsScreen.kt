@@ -232,7 +232,7 @@ fun InsightsScreen(
                 }
                 InsightsSections.NET_WORTH_TREND -> {
                     netWorthTrend?.takeIf { it.hasTrend }?.let { trend ->
-                        item(key = "net_worth_trend") { NetWorthTrendCard(trend, state.baseCurrency, state.hideBalances) }
+                        item(key = "net_worth_trend") { NetWorthTrendCard(trend, state.baseCurrency, state.hideBalances, hasCrypto = state.cryptoTotalUsd != 0.0) }
                     }
                 }
                 InsightsSections.GOAL_CARD -> {
@@ -630,7 +630,7 @@ private fun GoalEditDialog(
  * figure, how it moved, and a sparkline.
  */
 @Composable
-private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Boolean) {
+private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Boolean, hasCrypto: Boolean) {
     val current = trend.current ?: return
     val sixMonths = trend.changeSince(6)
     val twelveMonths = trend.changeSince(trend.values.size - 1)
@@ -678,7 +678,7 @@ private fun NetWorthTrendCard(trend: NetWorthTrend, currency: String, hidden: Bo
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                stringResource(R.string.insights_rebuilt_from_your_ledger_at_today_s_exch),
+                stringResource(if (hasCrypto) R.string.insights_net_worth_basis_no_crypto else R.string.insights_net_worth_basis),
                 style = MaterialTheme.typography.labelSmall,
                 color = MMTheme.colors.textSecondary,
             )

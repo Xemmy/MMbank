@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.advice
 
+import androidx.lifecycle.SavedStateHandle
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
@@ -44,7 +46,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -62,13 +63,13 @@ data class MonthlyCloseUiState(
 
 /** The month-close checklist for last month; recomputed whenever the ledger, bills, subscriptions or mutes change. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class MonthlyCloseViewModel(private val container: AppContainer) : ViewModel() {
+class MonthlyCloseViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
     /** The month this visit is about; fixed when the screen opens so it can't move under the user. */
     private val month: YearMonth = YearMonth.from(LocalDate.now()).minusMonths(1)
 
-    /** The report counts as read once it was opened from the checklist during this visit. */
-    private val reportSeen = MutableStateFlow(false)
+    /** The month whose report was opened from the checklist during this visit: it counts as read. */
+    private val reportSeen = savedState.kept<YearMonth?>("report_seen", null)
 
     private val closedEvents = Channel<Unit>(Channel.BUFFERED)
 
@@ -83,7 +84,7 @@ class MonthlyCloseViewModel(private val container: AppContainer) : ViewModel() {
     ) { _, _, _, _ -> Unit }
 
     val uiState: StateFlow<MonthlyCloseUiState> = combine(inputsChanged, reportSeen, container.closedMonths) { _, seen, closed ->
-        seen to closed
+        (seen == month) to closed
     }
         .mapLatest { (seen, closed) ->
             val inputs = container.buildMonthlyCloseInputs(month, seen)
@@ -99,7 +100,7 @@ class MonthlyCloseViewModel(private val container: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MonthlyCloseUiState(month = month))
 
     fun onReportOpened() {
-        reportSeen.value = true
+        reportSeen.value = month
     }
 
     fun close() {

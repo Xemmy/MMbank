@@ -6,6 +6,8 @@ import com.xemmy.mmbank.domain.categorize.CategoryCoverage.Step
 import com.xemmy.mmbank.domain.categorize.MerchantType
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.join
+import com.xemmy.mmbank.ui.util.payments
+import com.xemmy.mmbank.ui.util.shops
 
 /*
  * The words of "Sort with the shop list" and "How well is sorting working", in the app language.
@@ -18,8 +20,8 @@ internal fun summaryLine(plan: BacklogSorter.Plan, say: Say = Say.English): Stri
     plan.groups.isEmpty() -> say("sort_cannot_place", "The shop list can't place any of the waiting payments.")
     else -> say(
         "sort_can_place",
-        "Payments ready to sort: %1\$s. Shops: %2\$s. Accepting a shop also files its future payments the same way. You can change any category later.",
-        plan.placedRows.toString(), plan.groups.size.toString(),
+        "%1\$s from %2\$s can be sorted now. Accepting a shop also files its future payments the same way. You can change any category later.",
+        say.payments(plan.placedRows), say.shops(plan.groups.size),
     )
 }
 

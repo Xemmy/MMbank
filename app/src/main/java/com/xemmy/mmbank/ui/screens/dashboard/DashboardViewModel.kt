@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.dashboard
 
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.ui.util.Say
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
@@ -34,6 +35,8 @@ import com.xemmy.mmbank.domain.model.WalletBalance
 import com.xemmy.mmbank.ui.screens.accounts.UnassignedTotal
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import com.xemmy.mmbank.ui.util.dates
+import com.xemmy.mmbank.ui.util.kept
+import com.xemmy.mmbank.ui.util.keptPeriod
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.sharedLatest
 import java.time.Instant
@@ -243,7 +246,7 @@ data class DashboardUiState(
     val unassigned: UnassignedTotal = UnassignedTotal(),
 )
 
-class DashboardViewModel(private val container: AppContainer) : ViewModel() {
+class DashboardViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
     private companion object {
         /** Below this, a holding rounds to "$0.00" at 2-decimal money formatting. */
@@ -255,10 +258,10 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
 
     private val refreshing = MutableStateFlow(false)
     private val message = MutableStateFlow<String?>(null)
-    private val showAllLedgerTransactions = MutableStateFlow(false)
+    private val showAllLedgerTransactions = savedState.kept("all_rows", false)
     private val dateRange = MutableStateFlow<DashboardDateRange>(DashboardDateRange.ThisMonth)
     /** Carousel selection driving the transaction feed below it; null = "All Accounts". */
-    private val selectedAccountId = MutableStateFlow<Long?>(null)
+    private val selectedAccountId = savedState.kept<Long?>("account", null)
 
     /**
      * The ledger, read once per change for every card on Home and the Dashboard tab (J3): each
@@ -763,8 +766,8 @@ class DashboardViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** The period the Insights [PeriodBar] shows; its unit is remembered between launches. */
-    private val _period = MutableStateFlow(
-        PeriodWindow.of(container.preferences.periodUnit, container.today.value, firstDayOfWeek()),
+    private val _period = savedState.keptPeriod(
+        "period", PeriodWindow.of(container.preferences.periodUnit, container.today.value, firstDayOfWeek()), container.today,
     )
     val period: StateFlow<PeriodWindow> = _period.asStateFlow()
 

@@ -48,44 +48,44 @@ import com.xemmy.mmbank.ui.screens.transactions.TransactionsViewModel
 object AppViewModelProvider {
 
     val Factory = viewModelFactory {
-        initializer { DashboardViewModel(mmBankApp().container) }
+        initializer { DashboardViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { CurrencyPickerViewModel(mmBankApp().container) }
         initializer { AdviceViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.advice.DataHealthViewModel(mmBankApp().container) }
-        initializer { com.xemmy.mmbank.ui.screens.advice.MonthlyCloseViewModel(mmBankApp().container) }
+        initializer { com.xemmy.mmbank.ui.screens.advice.MonthlyCloseViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { MoneyProfileViewModel(mmBankApp().container) }
-        initializer { PeriodDetailViewModel(mmBankApp().container) }
-        initializer { TransactionsViewModel(mmBankApp().container) }
+        initializer { PeriodDetailViewModel(createSavedStateHandle(), mmBankApp().container) }
+        initializer { TransactionsViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { AccountsViewModel(mmBankApp().container) }
-        initializer { WealthViewModel(mmBankApp().container) }
+        initializer { WealthViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { AccountHistoryViewModel(createSavedStateHandle(), mmBankApp().container) }
-        initializer { DebtPlannerViewModel(mmBankApp().container) }
+        initializer { DebtPlannerViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { CashbackViewModel(mmBankApp().container) }
         initializer { RulesViewModel(mmBankApp().container) }
         initializer { RuleEditorViewModel(createSavedStateHandle(), mmBankApp().container) }
-        initializer { SettingsViewModel(mmBankApp().container) }
-        initializer { ImportMessagesViewModel(mmBankApp().container) }
+        initializer { SettingsViewModel(createSavedStateHandle(), mmBankApp().container) }
+        initializer { ImportMessagesViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.settings.MerchantRenamesViewModel(mmBankApp().container) }
         initializer { SubscriptionsViewModel(mmBankApp().container) }
         initializer { SubscriptionDetailViewModel(createSavedStateHandle(), mmBankApp().container) }
-        initializer { AnalyticsViewModel(mmBankApp().container) }
+        initializer { AnalyticsViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { GoalsViewModel(mmBankApp().container) }
         initializer { IntegrityViewModel(mmBankApp().container) }
-        initializer { CopilotChatViewModel(mmBankApp().container) }
+        initializer { CopilotChatViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { ReviewViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.review.SortBacklogViewModel(mmBankApp().container) }
         initializer { com.xemmy.mmbank.ui.screens.review.CoverageViewModel(mmBankApp().container) }
         initializer { CategoriesViewModel(mmBankApp().container) }
         initializer { BudgetsViewModel(mmBankApp().container) }
         initializer { LabelsViewModel(mmBankApp().container) }
-        initializer { MonthlyReportViewModel(mmBankApp().container) }
+        initializer { MonthlyReportViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { MerchantDetailViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { BillsViewModel(mmBankApp().container) }
         initializer { SplitsViewModel(mmBankApp().container) }
         initializer { GroupDetailViewModel(createSavedStateHandle(), mmBankApp().container) }
-        initializer { SearchViewModel(mmBankApp().container) }
-        initializer { StatementReconcileViewModel(mmBankApp().container) }
-        initializer { YearInReviewViewModel(mmBankApp().container) }
+        initializer { SearchViewModel(createSavedStateHandle(), mmBankApp().container) }
+        initializer { StatementReconcileViewModel(createSavedStateHandle(), mmBankApp().container) }
+        initializer { YearInReviewViewModel(createSavedStateHandle(), mmBankApp().container) }
         initializer { PlanViewModel(mmBankApp().container) }
         initializer { UpcomingPaymentsViewModel(mmBankApp().container) }
         initializer { PayLaterViewModel(mmBankApp().container) }

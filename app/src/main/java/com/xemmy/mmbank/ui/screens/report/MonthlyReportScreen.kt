@@ -1,11 +1,14 @@
 package com.xemmy.mmbank.ui.screens.report
 
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.ui.screens.settings.rememberMessageSnackbar
 import androidx.compose.material3.SnackbarHost
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.util.awaitReady
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -100,9 +103,9 @@ data class MonthlyReportUiState(
     val report: MonthlyReport? = null,
 )
 
-class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() {
+class MonthlyReportViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    private val month = MutableStateFlow(YearMonth.from(container.today.value))
+    private val month = savedState.kept("month", YearMonth.from(container.today.value))
     private val status = MutableStateFlow<String?>(null)
 
     /**
@@ -127,6 +130,7 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
         val goals: List<SavingsGoal>,
         val rates: List<com.xemmy.mmbank.domain.model.ExchangeRate>,
         val history: List<com.xemmy.mmbank.domain.model.ExchangeRateOnDay>,
+        val hasCrypto: Boolean = false,
     )
 
     private val inputs = combine(
@@ -141,7 +145,12 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
         },
         container.ratesRepository.observeRates(),
         container.ratesRepository.observeHistory(),
-    ) { base, rates, history -> base.copy(rates = rates, history = history) }
+        container.portfolioRepository.observeBalances(),
+        container.portfolioRepository.observeWallets(),
+    ) { base, rates, history, coins, wallets ->
+        val worthSomething = coins.any { (it.valueUsd?.signum() ?: 0) != 0 } || wallets.any { (it.valueUsd?.signum() ?: 0) != 0 }
+        base.copy(rates = rates, history = history, hasCrypto = worthSomething && !container.preferences.excludeCryptoFromTotal)
+    }
 
     val uiState: StateFlow<MonthlyReportUiState> = combine(inputs, month, container.today) { bundle, selectedMonth, today ->
         val transactions = bundle.transactions
@@ -231,6 +240,7 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
                 subscriptions, minOf(System.currentTimeMillis(), window.millis(zone).last + 1), zone,
             ),
             goals = bundle.goals,
+            hasCrypto = bundle.hasCrypto,
             health = FinancialHealthEngine.calculate(
                 FinancialHealthEngine.HealthInputs(
                     periodIncome = income.toDouble(),
@@ -263,8 +273,10 @@ class MonthlyReportViewModel(private val container: AppContainer) : ViewModel() 
 
     /** [writeText] runs on IO and streams the rendered HTML to the chosen document. */
     fun export(writeText: suspend (String) -> Unit) {
-        val report = uiState.value.report ?: return
         val started = container.pageWork.start("MonthlyReportViewModel.export", viewModelScope, { status.value = it }, failed = container::exportFailed) {
+            // The page may have come back only now: Android can close the app while a file is chosen.
+            val report = uiState.awaitReady { it.report != null && it.month == month.value }?.report
+                ?: return@start container.say("action_failed", "That didn't work. Please try again.")
             withContext(Dispatchers.IO) { writeText(MonthlyReportHtmlFormatter.format(report)) }
             container.say("monthly_report_saved", "Report saved")
         }
@@ -366,6 +378,13 @@ fun MonthlyReportScreen(
                             AmountRow(stringResource(R.string.monthly_report_assets), netWorth.debitTotal, report.currency)
                             AmountRow(stringResource(R.string.monthly_report_liabilities), netWorth.creditTotal, report.currency)
                             AmountRow(stringResource(R.string.insights_net_worth), netWorth.netWorth, report.currency, strong = true)
+                            if (report.cryptoLeftOut) {
+                                Text(
+                                    stringResource(R.string.monthly_report_crypto_left_out),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MMTheme.colors.textSecondary,
+                                )
+                            }
                         }
                     }
                 }

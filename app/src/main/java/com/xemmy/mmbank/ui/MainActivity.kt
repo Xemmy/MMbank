@@ -202,6 +202,15 @@ class MainActivity : FragmentActivity() {
         widgetTap = intent?.getStringExtra(WidgetRoutes.EXTRA_TAP),
     )
 
+    /**
+     * Pages are only opened through [requestIn]. The navigation library also opens whichever page
+     * its own extra names, and any app on the phone can send this activity an intent, so that
+     * extra is taken out before the library sees it.
+     */
+    private fun forgetNamedPage(intent: Intent?) {
+        intent?.removeExtra(androidx.navigation.NavController.KEY_DEEP_LINK_IDS)
+    }
+
     /** An alert or a widget was tapped while the app was open; its screen goes on top of the current one. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -222,6 +231,7 @@ class MainActivity : FragmentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        forgetNamedPage(intent)
         val container = (application as MMBankApp).container
         val biometricAuth = BiometricAuthManagerImpl(this)
         // Launch shortcuts act on a fresh launch only: a rotation or a process restore

@@ -39,9 +39,9 @@ class SortBacklogTextTest {
     @Test
     fun `summary counts payments and shops`() {
         val one = summaryLine(BacklogSorter.Plan(listOf(group("Carrefour", listOf(1))), 0, 0))
-        assertTrue(one, one.startsWith("Payments ready to sort: 1. Shops: 1. Accepting"))
+        assertTrue(one, one.startsWith("1 payment from 1 shop can be sorted now. Accepting"))
         val many = summaryLine(BacklogSorter.Plan(listOf(group("Carrefour", listOf(1, 2, 3)), group("ENOC", listOf(4))), 0, 0))
-        assertTrue(many, many.startsWith("Payments ready to sort: 4. Shops: 2. Accepting"))
+        assertTrue(many, many.startsWith("4 payments from 2 shops can be sorted now. Accepting"))
     }
 
     @Test

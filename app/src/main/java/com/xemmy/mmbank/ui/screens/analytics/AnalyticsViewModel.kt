@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.analytics
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.domain.ledger.LedgerMath
@@ -15,6 +16,7 @@ import com.xemmy.mmbank.ui.screens.dashboard.categorySlicesFrom
 import com.xemmy.mmbank.ui.screens.dashboard.resolveCategory
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import com.xemmy.mmbank.ui.util.eachDay
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.math.BigDecimal
 import java.time.Instant
@@ -22,7 +24,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -30,7 +31,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 
 /** The Analytics screen's own date filter — distinct from the Dashboard's and the Activity tab's. */
-sealed interface AnalyticsDateRange {
+sealed interface AnalyticsDateRange : java.io.Serializable {
     data object Daily : AnalyticsDateRange
     data object Weekly : AnalyticsDateRange
     data object Monthly : AnalyticsDateRange
@@ -60,10 +61,10 @@ data class AnalyticsUiState(
     val hideBalances: Boolean = false,
 )
 
-class AnalyticsViewModel(private val container: AppContainer) : ViewModel() {
+class AnalyticsViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    private val dateRange = MutableStateFlow<AnalyticsDateRange>(AnalyticsDateRange.Monthly)
-    private val selectedDate = MutableStateFlow<LocalDate?>(null)
+    private val dateRange = savedState.kept<AnalyticsDateRange>("range", AnalyticsDateRange.Monthly)
+    private val selectedDate = savedState.kept<LocalDate?>("day", null)
 
     private data class Selection(val range: AnalyticsDateRange, val selectedDate: LocalDate?, val monthlyBudget: Double)
 
@@ -111,7 +112,8 @@ private fun computeAnalyticsState(
     transactions: List<Transaction>,
     rates: List<ExchangeRate>,
     range: AnalyticsDateRange,
-    selected: LocalDate?,
+    /** The tapped day; one that is no longer on the calendar (a new month began) filters nothing. */
+    tapped: LocalDate?,
     categories: List<Category>,
     hidden: Boolean,
     monthlyBudget: Double,
@@ -129,6 +131,7 @@ private fun computeAnalyticsState(
     fun Transaction.localDate(): LocalDate = Instant.ofEpochMilli(timestampMillis).atZone(zone).toLocalDate()
 
     val (windowStart, windowEnd) = windowFor(range, today)
+    val selected = tapped?.takeIf { it in windowStart..windowEnd }
     // Purchases and refunds: a refund nets against the day and category it
     // lands in (see LedgerMath).
     val debitsInWindow = transactions.filter { tx ->

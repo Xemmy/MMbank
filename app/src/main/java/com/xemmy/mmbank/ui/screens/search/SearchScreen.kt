@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.search
 
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -44,11 +45,11 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.SearchField
 import com.xemmy.mmbank.ui.screens.transactions.TransactionDetailHost
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -67,9 +68,9 @@ data class SearchUiState(
 )
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
-class SearchViewModel(container: AppContainer) : ViewModel() {
+class SearchViewModel(savedState: SavedStateHandle, container: AppContainer) : ViewModel() {
 
-    val query = MutableStateFlow("")
+    val query = savedState.kept("query", "")
 
     private data class Data(
         val transactions: List<Transaction>,

@@ -85,6 +85,7 @@ object MonthlyReportHtmlFormatter {
         appendRow("Liabilities", money(netWorth.creditTotal, report.currency))
         appendRow("Net worth", money(netWorth.netWorth, report.currency), strong = true)
         append("</table>\n")
+        if (report.cryptoLeftOut) append("<p class=\"muted\">Your crypto isn't counted: no history of its value is kept.</p>\n")
     }
 
     private fun StringBuilder.appendCategories(report: MonthlyReport) {

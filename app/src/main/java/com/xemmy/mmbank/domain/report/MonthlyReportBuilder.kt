@@ -45,6 +45,8 @@ data class MonthlyReport(
     val comparedToDate: Boolean = false,
     /** Currencies with payments, balances or subscriptions the report leaves out for want of an exchange rate. */
     val notCounted: List<String> = emptyList(),
+    /** There is crypto that Home counts in the net worth and [netWorth] can't: no history of its value is kept. */
+    val cryptoLeftOut: Boolean = false,
 )
 
 /**
@@ -78,6 +80,8 @@ object MonthlyReportBuilder {
         /** [convert] for the balances: a past month's are valued at that month's rates. */
         convertBalance: (String, BigDecimal) -> BigDecimal? = convert,
         comparedToDate: Boolean = false,
+        /** Crypto worth something that the user counts in the total. */
+        hasCrypto: Boolean = false,
     ): MonthlyReport {
         val current = counted(monthTransactions, currency, convert)
         val previous = counted(previousMonthTransactions, currency, convert)
@@ -102,6 +106,8 @@ object MonthlyReportBuilder {
                 (running - activeSubscriptions.toSet()).map { it.currencyCode }
             ).map { it.uppercase() }.distinct().sorted()
 
+        val netWorth = balances.takeIf { it.isNotEmpty() }?.let(NetWorthAggregator::aggregate)
+
         return MonthlyReport(
             monthLabel = monthLabel,
             currency = currency,
@@ -111,7 +117,7 @@ object MonthlyReportBuilder {
             incomeDelta = if (hasPrevious) income - LedgerMath.incomeExact(previous) else null,
             spentDelta = if (hasPrevious) spent - LedgerMath.netSpendExact(previous) else null,
             transactionCount = current.size,
-            netWorth = balances.takeIf { it.isNotEmpty() }?.let(NetWorthAggregator::aggregate),
+            netWorth = netWorth,
             topCategories = topCategories(current, categoryNames, spent),
             topMerchants = topMerchants(current),
             subscriptions = activeSubscriptions,
@@ -120,6 +126,7 @@ object MonthlyReportBuilder {
             health = health,
             comparedToDate = comparedToDate,
             notCounted = notCounted,
+            cryptoLeftOut = hasCrypto && netWorth != null,
         )
     }
 

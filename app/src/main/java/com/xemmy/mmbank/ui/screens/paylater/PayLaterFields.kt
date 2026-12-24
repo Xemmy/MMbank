@@ -14,6 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.PayLaterCadence
 import com.xemmy.mmbank.ui.components.PickDateDialog
@@ -37,9 +40,9 @@ internal fun DatePickField(
 ) {
     var open by remember { mutableStateOf(false) }
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FieldLabel(label)
         MMOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
-            Text(date?.let { rememberDateText().weekdayDate(it) } ?: stringResource(R.string.pay_later_fields_none))
+            PickedText(label, date?.let { rememberDateText().weekdayDate(it) } ?: stringResource(R.string.pay_later_fields_none))
         }
         if (date != null && onClear != null) {
             TextButton(onClick = onClear) { Text(stringResource(R.string.goals_remove_date)) }
@@ -62,8 +65,8 @@ internal fun AccountPickField(
     val current = accounts.firstOrNull { it.id == selectedId }?.name
         ?: stringResource(if (allowNone) R.string.pay_later_fields_none else R.string.pay_later_choose_account)
     Column(modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        MMOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { Text(current) }
+        FieldLabel(label)
+        MMOutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) { PickedText(label, current) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             if (allowNone) {
                 DropdownMenuItem(text = { Text(stringResource(R.string.pay_later_fields_none)) }, onClick = { onPick(null); open = false })
@@ -73,6 +76,24 @@ internal fun AccountPickField(
             }
         }
     }
+}
+
+/** The name above a button that holds a choice; TalkBack hears it on the button. */
+@Composable
+private fun FieldLabel(label: String) {
+    Text(
+        label,
+        modifier = Modifier.clearAndSetSemantics {},
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** What was picked. TalkBack reads "First payment: Mon, 4 Jan", because the date alone doesn't say which one it is. */
+@Composable
+private fun PickedText(label: String, value: String) {
+    val spoken = stringResource(R.string.cd_action_about, label, value)
+    Text(value, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 internal fun PayLaterCadence.labelRes(): Int = when (this) {

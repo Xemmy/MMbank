@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.insights
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.di.AppContainer
@@ -8,6 +9,7 @@ import com.xemmy.mmbank.domain.filter.PeriodWindow
 import com.xemmy.mmbank.domain.report.PeriodBreakdown
 import com.xemmy.mmbank.domain.report.PeriodBreakdownBuilder
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import com.xemmy.mmbank.ui.util.keptPeriod
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -15,7 +17,6 @@ import java.time.ZoneId
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,14 +26,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Shared by the Spending and Cash-flow pages: one [PeriodWindow] and the [PeriodBreakdown] for it. */
-class PeriodDetailViewModel(private val container: AppContainer) : ViewModel() {
+class PeriodDetailViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
     private val weekStart: DayOfWeek = WeekFields.of(Locale.getDefault()).firstDayOfWeek
     val today: StateFlow<LocalDate> = container.today
     val baseCurrency: String = container.preferences.defaultCurrency
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 
-    private val _period = MutableStateFlow(PeriodWindow.of(container.preferences.periodUnit, today.value, weekStart))
+    private val _period = savedState.keptPeriod("period", PeriodWindow.of(container.preferences.periodUnit, today.value, weekStart), today)
     val period: StateFlow<PeriodWindow> = _period.asStateFlow()
 
     init {

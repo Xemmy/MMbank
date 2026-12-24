@@ -4,10 +4,10 @@ import com.xemmy.mmbank.domain.account.AccountChangeWording
 import com.xemmy.mmbank.ui.util.Say
 
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
-
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +52,6 @@ import com.xemmy.mmbank.ui.util.AMOUNT_MASK
 import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -80,7 +79,7 @@ class AccountHistoryViewModel(
     private val driftRequested: Boolean = savedStateHandle.get<Boolean>("drift") ?: false
     private val retentionMonths = container.preferences.transactionRetentionMonths
 
-    private val filter = MutableStateFlow(AccountTimeline.Filter.ALL)
+    private val filter = savedStateHandle.kept("filter", AccountTimeline.Filter.ALL)
 
     val hideBalances: StateFlow<Boolean> = container.hideBalances
 

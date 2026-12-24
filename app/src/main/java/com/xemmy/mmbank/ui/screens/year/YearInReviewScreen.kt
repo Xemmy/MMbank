@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.ui.screens.year
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,12 +36,12 @@ import com.xemmy.mmbank.ui.designsystem.moneyLabelWhole
 import com.xemmy.mmbank.ui.designsystem.progressFraction
 import com.xemmy.mmbank.ui.util.CurrencyMath
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -62,10 +63,10 @@ import kotlin.math.roundToInt
 
 data class YearUiState(val year: Int, val currency: String, val review: YearInReview?, val loaded: Boolean)
 
-class YearInReviewViewModel(private val container: AppContainer) : ViewModel() {
+class YearInReviewViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
     /** The year picked with the arrows; null = the one to open on ([YearInReviewBuilder.startYear]). */
-    private val picked = MutableStateFlow<Int?>(null)
+    private val picked = savedState.kept<Int?>("year", null)
 
     val today: StateFlow<LocalDate> = container.today
 

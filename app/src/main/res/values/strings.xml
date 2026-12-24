@@ -796,6 +796,7 @@
     <string name="vm_fetching_rates">Updating the exchange rates…</string>
     <string name="vm_exchange_rates_updated">Exchange rates updated</string>
     <string name="vm_encrypting_backup">Encrypting backup…</string>
+    <string name="backup_password_again">The app was closed while you were choosing the file, so the password is gone. Type it again, then try once more.</string>
     <string name="vm_backup_exported_encrypted">Backup exported (encrypted)</string>
     <string name="vm_export_failed">Export failed: %1$s</string>
     <string name="vm_exporting_csv">Exporting CSV…</string>
@@ -1157,7 +1158,9 @@
     <string name="insights_raw_ledger">Raw ledger</string>
     <string name="insights_raw_ledger_hint">Includes all transactions, like balance adjustments and cashback, which are normally hidden from spending totals.</string>
     <string name="insights_raw_ledger_on">Raw ledger · on</string>
-    <string name="insights_rebuilt_from_your_ledger_at_today_s_exch">Rebuilt from your ledger at today\'s exchange rates. Excludes Binance crypto.</string>
+    <string name="insights_net_worth_basis">Worked out from your payments, at today\'s exchange rates.</string>
+    <string name="insights_net_worth_basis_no_crypto">Worked out from your payments, at today\'s exchange rates. Your crypto isn\'t counted: no history of its value is kept.</string>
+    <string name="monthly_report_crypto_left_out">Your crypto isn\'t counted: no history of its value is kept.</string>
     <string name="insights_recent_average">recent average</string>
     <string name="insights_saved_share">You saved %1$s%% of your income this period</string>
     <string name="insights_set_a_monthly_saving_or_build_up_history">Set a monthly saving (or build up history) to estimate the finish date.</string>
@@ -1623,7 +1626,15 @@
     </plurals>
     <string name="sort_nothing_waiting">Nothing is waiting for a category.</string>
     <string name="sort_cannot_place">The shop list can\'t place any of the waiting payments.</string>
-    <string name="sort_can_place">Payments ready to sort: %1$s. Shops: %2$s. Accepting a shop also files its future payments the same way. You can change any category later.</string>
+    <string name="sort_can_place">%1$s from %2$s can be sorted now. Accepting a shop also files its future payments the same way. You can change any category later.</string>
+    <plurals name="count_payments">
+        <item quantity="one">%1$s payment</item>
+        <item quantity="other">%1$s payments</item>
+    </plurals>
+    <plurals name="count_shops">
+        <item quantity="one">%1$s shop</item>
+        <item quantity="other">%1$s shops</item>
+    </plurals>
     <string name="sort_not_recognised">Not recognised, still in To review: %1$s</string>
     <string name="sort_left_alone">Left alone (Pay Later splits and closed months): %1$s</string>
     <string name="coverage_nothing">No spending to look at yet.</string>

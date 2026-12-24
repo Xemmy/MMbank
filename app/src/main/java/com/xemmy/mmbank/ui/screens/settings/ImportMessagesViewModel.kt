@@ -4,6 +4,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.di.AppContainer
@@ -12,6 +13,7 @@ import com.xemmy.mmbank.domain.model.IgnoredMessagePattern
 import com.xemmy.mmbank.domain.parser.PastedMessageSplitter
 import com.xemmy.mmbank.domain.usecase.ImportPastedMessagesUseCase
 import com.xemmy.mmbank.domain.usecase.MessageImports
+import com.xemmy.mmbank.ui.util.keptState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,11 +31,11 @@ import kotlinx.coroutines.withContext
  * boolean per ViewModel that every mutating action checks on entry, so a
  * double-tap can't run an import twice.
  */
-class ImportMessagesViewModel(private val container: AppContainer) : ViewModel() {
+class ImportMessagesViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    var importInput by mutableStateOf("")
-    var ignoreInput by mutableStateOf("")
-    var keywordInput by mutableStateOf("")
+    var importInput by savedState.keptState("messages", "")
+    var ignoreInput by savedState.keptState("ignore", "")
+    var keywordInput by savedState.keptState("keyword", "")
 
     var busy by mutableStateOf(false)
         private set

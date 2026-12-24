@@ -35,7 +35,10 @@ class CountTextTest {
                 return "x"
             }
         }
-        say.days(7L); say.weeks(13); say.months(12); say.years(2)
-        assertEquals(listOf("count_days" to 7, "count_weeks" to 13, "count_months" to 12, "count_years" to 2), seen)
+        say.days(7L); say.weeks(13); say.months(12); say.years(2); say.payments(4); say.shops(1)
+        assertEquals(
+            listOf("count_days" to 7, "count_weeks" to 13, "count_months" to 12, "count_years" to 2, "count_payments" to 4, "count_shops" to 1),
+            seen,
+        )
     }
 }

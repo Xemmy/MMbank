@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.filter
 
+import java.io.Serializable
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -28,7 +29,7 @@ data class PeriodWindow(
     val customStart: LocalDate? = null,
     val customEnd: LocalDate? = null,
     val weekStart: DayOfWeek = DayOfWeek.MONDAY,
-) {
+) : Serializable {
     /** Inclusive day range, or null for ALL (unbounded). */
     fun range(): DateWindow? = when (unit) {
         PeriodUnit.WEEK -> {

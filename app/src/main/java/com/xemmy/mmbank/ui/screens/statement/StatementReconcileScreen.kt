@@ -3,6 +3,7 @@ package com.xemmy.mmbank.ui.screens.statement
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +39,7 @@ import com.xemmy.mmbank.ui.screens.accounts.signedMoney
 import com.xemmy.mmbank.ui.theme.MMSpacing
 import com.xemmy.mmbank.ui.util.Say
 import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.util.pluralStringResource
 import com.xemmy.mmbank.ui.util.rememberDateText
@@ -62,7 +64,7 @@ data class StatementUiState(
     val message: String? = null,
 )
 
-class StatementReconcileViewModel(private val container: AppContainer) : ViewModel() {
+class StatementReconcileViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
     private data class Inputs(val accountId: Long?, val text: String, val outcome: Outcome?)
     private data class Outcome(
@@ -72,8 +74,8 @@ class StatementReconcileViewModel(private val container: AppContainer) : ViewMod
         val message: String?,
     )
 
-    private val accountId = MutableStateFlow<Long?>(null)
-    private val text = MutableStateFlow("")
+    private val accountId = savedState.kept<Long?>("account", null)
+    private val text = savedState.kept("text", "")
     private val outcome = MutableStateFlow<Outcome?>(null)
 
     val uiState: StateFlow<StatementUiState> = combine(

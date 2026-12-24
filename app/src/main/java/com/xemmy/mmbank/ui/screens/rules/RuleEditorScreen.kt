@@ -9,6 +9,7 @@ import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.last
 import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.directionLabel
+import com.xemmy.mmbank.ui.util.keptState
 import com.xemmy.mmbank.ui.util.kindLabel
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.util.Digits
@@ -70,7 +71,11 @@ class RuleEditorViewModel(
     private val ruleId: Long = savedStateHandle["ruleId"] ?: -1L
     val isEditing: Boolean get() = ruleId > 0
 
-    var draft by mutableStateOf(RuleDraft())
+    /** Null until something was opened or typed. A rule takes a while to get right, so it survives Android closing the app. */
+    private var written by savedStateHandle.keptState<RuleDraft?>("draft", null)
+    var draft: RuleDraft
+        get() = written ?: RuleDraft()
+        set(value) { written = value }
     var accounts by mutableStateOf<List<Account>>(emptyList())
         private set
     var loaded by mutableStateOf(false)
@@ -95,8 +100,8 @@ class RuleEditorViewModel(
             if (isEditing) {
                 container.parsingRuleRepository.getById(ruleId)?.let { rule ->
                     original = rule
-                    draft = RuleDraft.of(rule)
-                    opened = draft
+                    opened = RuleDraft.of(rule)
+                    if (written == null) draft = opened
                 }
             }
             loaded = true

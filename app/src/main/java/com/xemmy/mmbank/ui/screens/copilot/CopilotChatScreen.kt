@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.copilot
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
+import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,6 +63,7 @@ import com.xemmy.mmbank.ui.designsystem.MMKeyboard
 import com.xemmy.mmbank.ui.designsystem.moneyLabel
 import com.xemmy.mmbank.ui.screens.dashboard.resolveCategory
 import com.xemmy.mmbank.ui.util.CurrencyMath
+import com.xemmy.mmbank.ui.util.kept
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import com.xemmy.mmbank.ui.util.stringResource
 import java.time.LocalDate
@@ -91,7 +93,7 @@ data class ChatMessage(
     val drill: String? = null,
     /** True for the "here's what I can answer" reply, after which the chips show again. */
     val isHelp: Boolean = false,
-)
+) : java.io.Serializable
 
 data class CopilotUiState(
     val messages: List<ChatMessage> = emptyList(),
@@ -101,9 +103,9 @@ data class CopilotUiState(
     val suggestions: List<String> = emptyList(),
 )
 
-class CopilotChatViewModel(private val container: AppContainer) : ViewModel() {
+class CopilotChatViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
 
-    private val messages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    private val messages = savedState.kept<List<ChatMessage>>("messages", emptyList())
     private val sending = MutableStateFlow(false)
 
     private val suggestions: StateFlow<List<String>> = combine(

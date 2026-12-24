@@ -896,6 +896,7 @@
     <string name="vm_fetching_rates">جارٍ تحديث أسعار الصرف…</string>
     <string name="vm_exchange_rates_updated">تم تحديث أسعار الصرف</string>
     <string name="vm_encrypting_backup">جارٍ تشفير النسخة الاحتياطية…</string>
+    <string name="backup_password_again">أُغلق التطبيق أثناء اختيارك للملف فلم تعد كلمة المرور محفوظة. اكتبها من جديد ثم أعد المحاولة.</string>
     <string name="vm_backup_exported_encrypted">تم تصدير النسخة الاحتياطية (مشفّرة)</string>
     <string name="vm_export_failed">فشل التصدير: %1$s</string>
     <string name="vm_exporting_csv">جارٍ تصدير CSV…</string>
@@ -1257,7 +1258,9 @@
     <string name="insights_raw_ledger">السجل الخام</string>
     <string name="insights_raw_ledger_hint">يشمل كل المعاملات، مثل تعديلات الرصيد والاسترداد النقدي، المخفية عادةً من مجاميع المصروف.</string>
     <string name="insights_raw_ledger_on">السجل الخام · مفعّل</string>
-    <string name="insights_rebuilt_from_your_ledger_at_today_s_exch">أُعيد بناؤه من سجلك بأسعار صرف اليوم. لا يشمل العملات الرقمية في Binance.</string>
+    <string name="insights_net_worth_basis">محسوب من عملياتك بأسعار صرف اليوم.</string>
+    <string name="insights_net_worth_basis_no_crypto">محسوب من عملياتك بأسعار صرف اليوم. لا يشمل عملاتك الرقمية، إذ لا يُحفظ سجل لقيمتها.</string>
+    <string name="monthly_report_crypto_left_out">لا يشمل عملاتك الرقمية، إذ لا يُحفظ سجل لقيمتها.</string>
     <string name="insights_recent_average">المتوسط الأخير</string>
     <string name="insights_saved_share">ادّخرت %1$s%% من دخلك في هذه الفترة</string>
     <string name="insights_set_a_monthly_saving_or_build_up_history">حدّد ادخارًا شهريًا (أو اجمع سجلًا) لتقدير موعد الإنجاز.</string>
@@ -1775,7 +1778,23 @@
     </plurals>
     <string name="sort_nothing_waiting">لا توجد عمليات تنتظر فئة.</string>
     <string name="sort_cannot_place">لا تستطيع قائمة المتاجر تصنيف أي من العمليات المنتظرة.</string>
-    <string name="sort_can_place">عمليات جاهزة للتصنيف: %1$s، المتاجر: %2$s. قبول متجر يصنّف عملياته القادمة بالطريقة نفسها. يمكنك تغيير أي فئة لاحقاً.</string>
+    <string name="sort_can_place">يمكن الآن تصنيف %1$s من %2$s. قبول متجر يصنّف عملياته القادمة بالطريقة نفسها. يمكنك تغيير أي فئة لاحقاً.</string>
+    <plurals name="count_payments">
+        <item quantity="zero">%1$s عملية</item>
+        <item quantity="one">عملية واحدة</item>
+        <item quantity="two">عمليتين</item>
+        <item quantity="few">%1$s عمليات</item>
+        <item quantity="many">%1$s عملية</item>
+        <item quantity="other">%1$s عملية</item>
+    </plurals>
+    <plurals name="count_shops">
+        <item quantity="zero">%1$s متجر</item>
+        <item quantity="one">متجر واحد</item>
+        <item quantity="two">متجرين</item>
+        <item quantity="few">%1$s متاجر</item>
+        <item quantity="many">%1$s متجرًا</item>
+        <item quantity="other">%1$s متجر</item>
+    </plurals>
     <string name="sort_not_recognised">لم يتم التعرف عليها وما زالت في «للمراجعة»: %1$s</string>
     <string name="sort_left_alone">تُركت كما هي (أقساط الدفع لاحقاً والأشهر المغلقة): %1$s</string>
     <string name="coverage_nothing">لا يوجد إنفاق بعد.</string>
