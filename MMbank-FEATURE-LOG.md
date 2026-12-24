@@ -6979,3 +6979,14 @@ Tests:
 Not covered by CI:
 - The merge as the phone writes it to the database (`TransactionRepositoryImpl`: the live capture and the merge from Activity).
 - The alerts, the Settings line's colour and Demo mode's Pay Later page.
+
+## 0.203.5 — the "Recorded twice" pop-up names the transfer case (24 Dec 2026)
+- Since 0.203.4 Activity offers a transfer that was counted twice. The pop-up still said a double comes from two apps or from a payment you typed; it now also says the bank may have sent two messages for one transfer (English and Arabic).
+
+Tests:
+- No new logic. `StringResourcesTest` covers both languages.
+- In the scratch harness, for 0.203.4 and this fix: the pop-up with two old doubles (English, Arabic, a small phone with large text) and the merge itself on a real database; Settings' capture line in its four states beside Home's banner; every alert with "Hide balances" on and off; Demo mode's Pay Later pages; random use in Demo mode (three runs of 300 steps, no crash).
+
+Not covered by CI:
+- How the pop-up looks.
+

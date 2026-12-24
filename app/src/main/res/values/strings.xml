@@ -1069,7 +1069,7 @@
     <string name="activity_no_limit">No limit</string>
     <string name="activity_no_transactions_match_your_filters">No transactions match your filters.</string>
     <string name="activity_not_selected">Not selected</string>
-    <string name="activity_one_payment_reached_the_app_through_two">One payment was recorded twice: it reached the app through two apps (for example Messages and your bank\'s app), or you added it yourself and the bank\'s message came later. Merging keeps one row and moves the account balance back by the extra amount.</string>
+    <string name="activity_one_payment_reached_the_app_through_two">One payment was recorded twice: it reached the app through two apps (for example Messages and your bank\'s app), your bank sent two messages for one transfer, or you added it yourself and the bank\'s message came later. Merging keeps one row and moves the account balance back by the extra amount.</string>
     <string name="activity_only_rows_still_needing_review">Only payments that are missing something.</string>
     <string name="activity_only_the_rows_you_ticked">Only the rows you ticked.</string>
     <string name="activity_range_all_time">All time</string>

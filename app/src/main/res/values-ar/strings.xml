@@ -1169,7 +1169,7 @@
     <string name="activity_no_limit">بلا حد</string>
     <string name="activity_no_transactions_match_your_filters">لا توجد معاملات تطابق عوامل التصفية.</string>
     <string name="activity_not_selected">غير محدد</string>
-    <string name="activity_one_payment_reached_the_app_through_two">سُجلت دفعة واحدة مرتين: وصلت إلى التطبيق عبر تطبيقين (مثل الرسائل وتطبيق بنكك)، أو أضفتها بنفسك ثم وصلت رسالة البنك لاحقًا. الدمج يُبقي صفًا واحدًا ويعيد رصيد الحساب بمقدار المبلغ الزائد.</string>
+    <string name="activity_one_payment_reached_the_app_through_two">سُجلت دفعة واحدة مرتين: وصلت إلى التطبيق عبر تطبيقين (مثل الرسائل وتطبيق بنكك)، أو أرسل بنكك رسالتين عن تحويل واحد، أو أضفتها بنفسك ثم وصلت رسالة البنك لاحقًا. الدمج يُبقي صفًا واحدًا ويعيد رصيد الحساب بمقدار المبلغ الزائد.</string>
     <string name="activity_only_rows_still_needing_review">المعاملات التي ينقصها شيء فقط.</string>
     <string name="activity_only_the_rows_you_ticked">الصفوف التي حدّدتها فقط.</string>
     <string name="activity_range_all_time">كل الوقت</string>

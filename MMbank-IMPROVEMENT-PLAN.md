@@ -1070,6 +1070,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M39 | Long shop and account names still lost their end in Activity, To review and Home's cards with large text | 0.203.2 | ✅ |
 | M40 | Tapping "Back up now" a few times in one day deleted the older weekly copies | 0.203.3 | ✅ |
 | M41 | A bank that sends two messages for one transfer (the order, then the deduction) had it recorded twice, so the account went down twice. Also: Settings' capture line was red when only the battery setting was missing and green while Home said capture had stopped; alerts named amounts with Hide balances on; Demo mode had no Pay Later purchase | 0.203.4 | ✅ |
+| M42 | The "Recorded twice" pop-up explained a double only as two apps or a typed payment, not as the bank's two messages for one transfer | 0.203.5 | ✅ |
 
 ## Where things stood after 0.99.0
 

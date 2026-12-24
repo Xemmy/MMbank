@@ -14,8 +14,8 @@ android {
         applicationId = "com.xemmy.mmbank"
         minSdk = 26
         targetSdk = 35
-        versionCode = 323
-        versionName = "0.203.4"
+        versionCode = 324
+        versionName = "0.203.5"
     }
 
     // A fixed debug keystore (committed, standard well-known debug password)
