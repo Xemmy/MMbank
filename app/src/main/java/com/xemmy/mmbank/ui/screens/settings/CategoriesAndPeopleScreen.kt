@@ -1,0 +1,409 @@
+package com.xemmy.mmbank.ui.screens.settings
+
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.SnackbarHost
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.MMTextDialog
+import com.xemmy.mmbank.ui.designsystem.last
+import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.rememberSay
+import androidx.compose.foundation.layout.PaddingValues
+import com.xemmy.mmbank.R
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.domain.people.PersonBackfill
+import com.xemmy.mmbank.domain.people.PersonCounts
+import com.xemmy.mmbank.domain.people.PersonLists
+import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.designsystem.DialogList
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.MMTabs
+import com.xemmy.mmbank.ui.screens.budgets.CategoriesTabContent
+import com.xemmy.mmbank.ui.screens.budgets.CategoriesViewModel
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.stringResource
+
+// ---------------------------------------------------------------------------
+// Subpage: Categories & People — one organized home for both, tabbed so
+// neither crowds the other. Categories reuses CategoriesTabContent (also
+// reached via Insights > Categories / the Category budgets card's "Manage"
+// button, which route to the same "categories" destination); People is the
+// list previously buried inside Preferences, moved here as its own tab.
+// ---------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CategoriesAndPeopleScreen(
+    onBack: () -> Unit,
+    initialTab: Int = 0,
+    categoriesViewModel: CategoriesViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    settingsViewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    var tab by rememberSaveable { mutableStateOf(initialTab) }
+    var creatingNewCategory by rememberSaveable { mutableStateOf(false) }
+
+    val snackbar = rememberMessageSnackbar(settingsViewModel.statusMessage, settingsViewModel::clearStatus)
+
+    MMScaffold(
+        title = SettingsEntry.CATEGORIES_PEOPLE.title(rememberSay()),
+        snackbarHost = { SnackbarHost(snackbar) },
+        onBack = onBack,
+        // Only Categories has a create action; People adds inline via its own text field.
+        addLabel = stringResource(R.string.cd_new_category),
+        onAdd = { creatingNewCategory = true }.takeIf { tab == 0 },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding)) {
+            MMTabs(
+                labels = listOf(
+                    stringResource(R.string.categories_and_people_categories),
+                    stringResource(R.string.categories_and_people_people),
+                ),
+                selected = tab,
+                onSelect = { tab = it },
+            )
+            when (tab) {
+                0 -> CategoriesTabContent(
+                    creatingNew = creatingNewCategory,
+                    onCreatingNewChange = { creatingNewCategory = it },
+                    viewModel = categoriesViewModel,
+                )
+                else -> Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    PeopleSection(settingsViewModel)
+                }
+            }
+        }
+    }
+}
+
+/** Editable saved-people list: add, rename (updates every transaction), remove. */
+@Composable
+private fun PeopleSection(viewModel: SettingsViewModel) {
+    var newPerson by rememberSaveable { mutableStateOf("") }
+    var renaming by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmingDelete by remember { mutableStateOf<String?>(null) }
+    var fillingMissing by remember { mutableStateOf(false) }
+
+    Text(
+        stringResource(R.string.people_about),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+
+    if (viewModel.persons.isNotEmpty()) {
+        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+            Column {
+                val ordered = PersonLists.activeFirst(viewModel.persons, viewModel.inactivePersons)
+                val firstInactive = ordered.indexOfFirst { !viewModel.isPersonActive(it) }
+                ordered.forEachIndexed { index, person ->
+                    val active = viewModel.isPersonActive(person)
+                    val offerLabel = stringResource(R.string.people_offer, person)
+                    if (index == firstInactive) {
+                        Text(
+                            stringResource(R.string.people_inactive),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 2.dp),
+                        )
+                    }
+                    Row(
+                        Modifier
+                            .clickable(onClickLabel = stringResource(R.string.categories_and_people_rename)) { renaming = person }
+                            .padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            joinText(listOfNotNull(person, stringResource(R.string.people_default).takeIf { viewModel.isDefaultPerson(person) })),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = active,
+                            onCheckedChange = { viewModel.setPersonActive(person, it) },
+                            modifier = Modifier.semantics { contentDescription = offerLabel },
+                        )
+                        MMMoreMenu(
+                            of = person,
+                            actions = listOf(
+                                stringResource(R.string.categories_and_people_rename) to { renaming = person },
+                                stringResource(R.string.categories_and_people_remove) to {
+                                    if (viewModel.personDeleteNeedsPrompt(person)) {
+                                        confirmingDelete = person
+                                    } else {
+                                        viewModel.removePersonFromList(person)
+                                    }
+                                },
+                            ),
+                        )
+                    }
+                    if (index < ordered.lastIndex) {
+                        HorizontalDivider(Modifier.padding(start = 16.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = newPerson,
+            onValueChange = { newPerson = it },
+            label = { Text(stringResource(R.string.categories_and_people_add_a_person)) },
+            singleLine = true,
+            keyboardOptions = MMKeyboard.Name.last(),
+            modifier = Modifier.weight(1f),
+        )
+        Button(
+            enabled = newPerson.isNotBlank(),
+            onClick = {
+                viewModel.addPersonToList(newPerson)
+                newPerson = ""
+            },
+        ) { Text(stringResource(R.string.categories_and_people_add)) }
+    }
+
+    if (viewModel.noPersonIds.isNotEmpty()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                pluralStringResource(R.plurals.people_without, viewModel.noPersonIds.size, viewModel.noPersonIds.size.toString()),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            MMOutlinedButton(
+                enabled = viewModel.persons.isNotEmpty(),
+                onClick = { fillingMissing = true },
+            ) { Text(stringResource(R.string.categories_and_people_assign_to)) }
+        }
+        if (viewModel.persons.isEmpty()) {
+            Text(
+                stringResource(R.string.people_add_first),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (fillingMissing) {
+        FillMissingPersonDialog(
+            count = viewModel.noPersonIds.size,
+            choices = PersonLists.assignable(viewModel.persons, viewModel.inactivePersons, viewModel.defaultPerson),
+            defaultPerson = viewModel.defaultPerson,
+            onDismiss = { fillingMissing = false },
+            onConfirm = { name ->
+                viewModel.fillMissingPerson(name)
+                fillingMissing = false
+            },
+        )
+    }
+
+    if (viewModel.unlistedPersons.isNotEmpty()) {
+        Text(
+            stringResource(R.string.people_unlisted),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+        Text(
+            stringResource(R.string.people_unlisted_about),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+            Column {
+                viewModel.unlistedPersons.forEachIndexed { index, person ->
+                    Row(
+                        Modifier.padding(start = 16.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            person,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = { viewModel.addPersonToList(person) }) {
+                            Text(stringResource(R.string.categories_and_people_add))
+                        }
+                        MMMoreMenu(
+                            of = person,
+                            actions = listOf(
+                                stringResource(R.string.people_merge_or_rename) to { renaming = person },
+                                stringResource(R.string.people_clear) to { confirmingDelete = person },
+                            ),
+                        )
+                    }
+                    if (index < viewModel.unlistedPersons.lastIndex) {
+                        HorizontalDivider(Modifier.padding(start = 16.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    renaming?.let { oldName ->
+        MMTextDialog(
+            title = stringResource(R.string.categories_and_people_rename_person),
+            initial = oldName,
+            supporting = stringResource(R.string.categories_and_people_screen_every_transaction_assigned_to_will, oldName),
+            isValid = { it != oldName },
+            confirmLabel = stringResource(R.string.categories_and_people_rename),
+            onConfirm = {
+                viewModel.renamePersonEverywhere(oldName, it)
+                renaming = null
+            },
+            onDismiss = { renaming = null },
+        )
+    }
+
+    confirmingDelete?.let { person ->
+        val count = viewModel.transactionCountForPerson(person)
+        val otherPersons = PersonCounts.reassignTargets(viewModel.persons, viewModel.unlistedPersons, person)
+        PersonReassignDialog(
+            person = person,
+            count = count,
+            otherPersons = otherPersons,
+            onDismiss = { confirmingDelete = null },
+            onConfirm = { reassignTo ->
+                viewModel.deletePersonAndReassign(person, reassignTo)
+                confirmingDelete = null
+            },
+        )
+    }
+}
+
+/**
+ * Shown instead of an instant remove when the person being deleted still has
+ * transactions on them -- picks where those transactions land (another
+ * person, or unassigned) instead of silently orphaning them.
+ */
+@Composable
+private fun PersonReassignDialog(
+    person: String,
+    count: Int,
+    otherPersons: List<String>,
+    onDismiss: () -> Unit,
+    onConfirm: (String?) -> Unit,
+) {
+    var selected by remember { mutableStateOf<String?>(null) }
+    MMAlertDialog(
+        onDismissRequest = onDismiss,
+        scrolls = false,
+        title = { Text(stringResource(R.string.categories_and_people_screen_remove, person)) },
+        text = {
+            Column {
+                if (count > 0) {
+                    Text(
+                        pluralStringResource(R.plurals.person_move_prompt, count.toInt(), count.toInt()),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                DialogList {
+                    item {
+                        MMRadioRow(
+                            label = stringResource(R.string.people_leave_unassigned),
+                            selected = selected == null,
+                            onClick = { selected = null },
+                        )
+                    }
+                    items(otherPersons) { other ->
+                        MMRadioRow(
+                            label = other,
+                            selected = selected == other,
+                            onClick = { selected = other },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(selected) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MMTheme.colors.danger),
+            ) { Text(stringResource(R.string.categories_and_people_remove)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+    )
+}
+
+/** One-tap fill: picks who gets every transaction that has no person. Balances are not affected. */
+@Composable
+private fun FillMissingPersonDialog(
+    count: Int,
+    choices: List<String>,
+    defaultPerson: String?,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var selected by remember { mutableStateOf(PersonBackfill.preselect(choices, defaultPerson)) }
+    MMAlertDialog(
+        onDismissRequest = onDismiss,
+        scrolls = false,
+        title = { Text(stringResource(R.string.categories_and_people_assign_a_person)) },
+        text = {
+            Column {
+                Text(
+                    pluralStringResource(R.plurals.person_backfill_prompt, count.toInt(), count.toInt()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Spacer(Modifier.height(12.dp))
+                DialogList {
+                    items(choices) { name ->
+                        MMRadioRow(
+                            label = name,
+                            selected = selected == name,
+                            onClick = { selected = name },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = selected != null,
+                onClick = { selected?.let(onConfirm) },
+            ) { Text(stringResource(R.string.categories_and_people_assign)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+    )
+}

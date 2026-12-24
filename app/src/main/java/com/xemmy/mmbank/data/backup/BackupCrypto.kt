@@ -8,6 +8,15 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
+/** The chosen file isn't an MMbank backup at all. */
+class NotABackupException : IllegalArgumentException("Not an MMbank backup file")
+
+/** The file was made by a newer version of the app, so parts of it would be lost here. */
+class NewerBackupException : IllegalArgumentException("Made by a newer version of MMbank")
+
+/** The password doesn't open the file, or part of the file is missing or changed. */
+class WrongBackupPasswordException : IllegalArgumentException("Wrong password, or the file is corrupted")
+
 /**
  * Password-based encryption for backup files.
  *
@@ -37,10 +46,7 @@ object BackupCrypto {
 
     fun decrypt(blob: ByteArray, password: CharArray): ByteArray {
         val headerLen = MAGIC.length + SALT_BYTES + IV_BYTES
-        require(blob.size > headerLen) { "Not an MMbank backup file (too short)" }
-        require(String(blob, 0, MAGIC.length, Charsets.US_ASCII) == MAGIC) {
-            "Not an MMbank backup file"
-        }
+        if (blob.size <= headerLen || String(blob, 0, MAGIC.length, Charsets.US_ASCII) != MAGIC) throw NotABackupException()
         val salt = blob.copyOfRange(MAGIC.length, MAGIC.length + SALT_BYTES)
         val iv = blob.copyOfRange(MAGIC.length + SALT_BYTES, headerLen)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -48,7 +54,7 @@ object BackupCrypto {
         return try {
             cipher.doFinal(blob.copyOfRange(headerLen, blob.size))
         } catch (_: AEADBadTagException) {
-            throw IllegalArgumentException("Wrong password, or the file is corrupted")
+            throw WrongBackupPasswordException()
         }
     }
 

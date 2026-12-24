@@ -1,0 +1,347 @@
+package com.xemmy.mmbank.ui.screens.merchant
+
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.di.AppContainer
+import com.xemmy.mmbank.domain.intelligence.MerchantProfiler
+import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.domain.parser.AccountMatcher
+import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMOutlinedButton
+import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.theme.MetaLabel
+import com.xemmy.mmbank.ui.util.rememberDateText
+import com.xemmy.mmbank.ui.util.stringResource
+import java.math.BigDecimal
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import com.xemmy.mmbank.ui.designsystem.MMScaffold
+import com.xemmy.mmbank.ui.designsystem.BarChart
+import com.xemmy.mmbank.ui.designsystem.BarEntry
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.moneyRangeLabel
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import java.time.YearMonth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+
+data class MerchantDetailUiState(
+    val merchant: String = "",
+    val profile: MerchantProfiler.MerchantProfile? = null,
+    val currentCategory: Category? = null,
+    val categories: List<Category> = emptyList(),
+    /** True when [com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine] currently flags this merchant as recurring. */
+    val isSubscription: Boolean = false,
+    val defaultCurrency: String = "USD",
+    /**
+     * The account future captures from this merchant are auto-filed under,
+     * learned from a manual assignment. Null when nothing has been learned.
+     */
+    val learnedAccount: Account? = null,
+    /** False until the payments were read once. */
+    val loaded: Boolean = false,
+)
+
+class MerchantDetailViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val container: AppContainer,
+) : ViewModel() {
+
+    /**
+     * Nav-arg merchant name. Navigation Compose URL-decodes string path
+     * segments itself before populating [SavedStateHandle], so this must
+     * NOT be decoded again here — doing so would mangle a merchant name
+     * that happens to contain a literal "%".
+     */
+    private val merchantName: String = savedStateHandle.get<String>("merchant").orEmpty()
+
+    val uiState: StateFlow<MerchantDetailUiState> = combine(
+        container.transactionRepository.observeTransactions(),
+        container.categoryRepository.observeAll(),
+        container.subscriptionRepository.observeActive(),
+        container.merchantAccountRepository.observeMappings(),
+        container.accountRepository.observeActive(),
+    ) { transactions, categories, subscriptions, accountMappings, accounts ->
+        val key = merchantName.trim()
+        val currentCategoryId = transactions
+            .asSequence()
+            .filter { it.merchant?.trim()?.equals(key, ignoreCase = true) == true && it.categoryId != null }
+            .groupingBy { it.categoryId }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key
+        MerchantDetailUiState(
+            merchant = merchantName,
+            profile = MerchantProfiler.profile(transactions, merchantName),
+            currentCategory = categories.firstOrNull { it.id == currentCategoryId },
+            categories = categories,
+            isSubscription = subscriptions.any { it.merchant.trim().equals(key, ignoreCase = true) },
+            defaultCurrency = container.preferences.defaultCurrency,
+            learnedAccount = AccountMatcher.match(merchantName, accountMappings)
+                ?.let { id -> accounts.firstOrNull { it.id == id } },
+            loaded = true,
+        )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MerchantDetailUiState(merchant = merchantName))
+
+    /** Confirms [category] for this merchant and backfills every still-uncategorized transaction from it. */
+    fun recategorize(category: Category) {
+        container.userAction("MerchantDetailViewModel.recategorize") { container.categoryRepository.learnMapping(merchantName, category.id) }
+    }
+
+    /**
+     * Drops the learned merchant -> account rule. Transactions already filed
+     * keep their account: this stops the app guessing in future, it does not
+     * undo past assignments.
+     *
+     * Account learning is silent, and a wrong account quietly moves money
+     * between balances -- a sharper failure than a wrong category -- so being
+     * able to see and revoke the rule is what makes learning silently safe
+     * rather than merely convenient.
+     */
+    fun forgetLearnedAccount() {
+        container.userAction("MerchantDetailViewModel.forgetLearnedAccount") { container.merchantAccountRepository.forget(merchantName) }
+    }
+
+    fun createAndAssignCategory(name: String, colorHex: String, icon: String, monthlyCap: BigDecimal?, parentCategoryId: Long?) {
+        container.userAction("MerchantDetailViewModel.createAndAssignCategory") {
+            val categoryId = container.categoryRepository.save(
+                Category(
+                    name = name,
+                    icon = icon,
+                    colorHex = colorHex,
+                    isCustom = true,
+                    monthlyCap = monthlyCap,
+                    parentCategoryId = parentCategoryId,
+                )
+            )
+            container.categoryRepository.learnMapping(merchantName, categoryId)
+        }
+    }
+}
+
+/**
+ * Per-merchant drill-down: lifetime stats, a monthly spend trend, whether
+ * [com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine] flags it as
+ * recurring, and a one-tap re-categorize that backfills every still-
+ * uncategorized transaction from this merchant via the existing
+ * [com.xemmy.mmbank.domain.repository.CategoryRepository.learnMapping].
+ *
+ * Reached from a merchant name tap in [com.xemmy.mmbank.ui.screens.transactions.TransactionDetailSheet]
+ * or a subscription row in [com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionsScreen], via the
+ * "merchant_detail/{merchant}" route registered in `MainActivity`'s `AppNavHost`.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MerchantDetailScreen(
+    onBack: () -> Unit,
+    /** Opens Activity with this merchant's payments. */
+    onOpenPayments: (String) -> Unit,
+    viewModel: MerchantDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val hidden = LocalHideBalances.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var pickerOpen by remember { mutableStateOf(false) }
+
+    MMScaffold(
+        title = state.merchant,
+        onBack = onBack,
+    ) { padding ->
+        val profile = state.profile
+        if (!state.loaded) {
+            LoadingState(Modifier.padding(padding))
+            return@MMScaffold
+        }
+        if (profile == null) {
+            EmptyState(
+                title = stringResource(R.string.merchant_empty_title),
+                body = stringResource(R.string.merchant_empty_body),
+                modifier = Modifier.padding(padding),
+            )
+            return@MMScaffold
+        }
+
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            MMCard(Modifier.fillMaxWidth()) {
+                Column {
+                    Row {
+                        StatColumn(stringResource(R.string.merchant_total_spent), moneyLabel(profile.totalSpent, profile.currencyCode, hidden), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_payments), profile.transactionCount.toString(), Modifier.weight(1f))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row {
+                        StatColumn(stringResource(R.string.merchant_average), moneyLabel(profile.averageAmount, profile.currencyCode, hidden), Modifier.weight(1f))
+                        StatColumn(
+                            stringResource(R.string.merchant_range),
+                            moneyRangeLabel(profile.minAmount, profile.maxAmount, profile.currencyCode, hidden),
+                            Modifier.weight(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row {
+                        StatColumn(stringResource(R.string.merchant_first_seen), rememberDateText().date(profile.firstSeenMillis), Modifier.weight(1f))
+                        StatColumn(stringResource(R.string.merchant_last_seen), rememberDateText().date(profile.lastSeenMillis), Modifier.weight(1f))
+                    }
+                    if (state.isSubscription) {
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Filled.Repeat,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.width(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.merchant_is_subscription),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    // The learned merchant -> account rule, and the way to
+                    // revoke it. Assigning an account teaches this silently, so
+                    // it has to be visible somewhere -- a wrong account moves
+                    // money between balances without saying anything.
+                    state.learnedAccount?.let { account ->
+                        Spacer(Modifier.height(12.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                Icons.Filled.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.width(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.merchant_files_under, account.name),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = viewModel::forgetLearnedAccount) { Text(stringResource(R.string.rules_forget)) }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    MMOutlinedButton(onClick = { onOpenPayments(state.merchant) }) {
+                        Text(stringResource(R.string.merchant_see_payments))
+                    }
+                }
+            }
+
+            val series = MerchantProfiler.chartSeries(profile.monthlySeries, YearMonth.from(rememberCurrentDate()))
+            // One bar says nothing the figures above don't.
+            if (series.size > 1) {
+                MMCard(Modifier.fillMaxWidth()) {
+                    Column {
+                        Text(stringResource(R.string.merchant_detail_monthly_spend), style = MaterialTheme.typography.titleSmall)
+                        Spacer(Modifier.height(12.dp))
+                        val dates = rememberDateText()
+                        BarChart(
+                            entries = series.map {
+                                BarEntry(
+                                    label = dates.monthNameShort(it.yearMonth.month),
+                                    value = it.total.toDouble(),
+                                    name = dates.month(it.yearMonth),
+                                )
+                            },
+                            title = stringResource(R.string.merchant_detail_monthly_spend),
+                            valueLabel = { moneyLabel(it, profile.currencyCode, hidden) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            MMCard(Modifier.fillMaxWidth()) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        MetaLabel(stringResource(R.string.transaction_detail_category))
+                        Text(
+                            state.currentCategory?.let { "${it.icon}  ${it.name}" } ?: stringResource(R.string.transaction_detail_uncategorized),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                    MMOutlinedButton(onClick = { pickerOpen = true }) { Text(stringResource(R.string.sort_backlog_change)) }
+                }
+            }
+        }
+    }
+
+    if (pickerOpen) {
+        CategoryPickerBottomSheet(
+            categories = state.categories,
+            currency = state.defaultCurrency,
+            onSelect = { category ->
+                viewModel.recategorize(category)
+                pickerOpen = false
+            },
+            onCreateNew = { name, colorHex, icon, cap, parentId ->
+                viewModel.createAndAssignCategory(name, colorHex, icon, cap, parentId)
+                pickerOpen = false
+            },
+            onDismiss = { pickerOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun StatColumn(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    }
+}

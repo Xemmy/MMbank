@@ -59,6 +59,50 @@ ui/        Jetpack Compose + Navigation, manual DI (AppContainer), StateFlow vie
 - **Async**: Kotlin Coroutines + Flow; both capture services hand work to IO dispatchers immediately.
 - **Amounts** are `BigDecimal`, persisted as normalized plain-decimal TEXT — exact for fiat and 8-decimal crypto alike.
 
+### AI and privacy
+
+AI parsing is off by default. In **On-device** mode (loopback server only) no
+message text leaves the phone. In **Online** mode the text of messages the
+rules cannot read IS sent to the provider you configure; Settings → AI parsing
+shows a persistent "Online AI is on" notice while that is active.
+
+Before text is sent in Online mode, card, account and IBAN numbers are masked
+(last four digits kept), one-time codes and PINs are masked, and e-mail
+addresses and international phone numbers are replaced. Amounts, currencies,
+merchants, dates and balances are sent as they are, because the model needs
+them to answer.
+
+### Smart, and entirely on the phone (0.54–0.60)
+
+None of these needs an AI model, a network call or a new permission. Each
+notification is opt-in (Settings → Preferences, off by default); the in-app
+versions always show.
+
+- **Money coach** (0.149): what to do next, from your own numbers: a four-pillar health check, ranked cards (pay a card in full, cash short before payday, build an emergency fund sized to you, pay down expensive debt, debt-burden vs the 50% bank limit, pay yourself first) and how reliable the data behind them is. Optional Money profile in Settings; rules only, no model.
+- **Copilot answers offline**: "How much on dining last month?", "biggest
+  expense this year?", "compare with last month", "savings rate" — parsed and
+  answered from the ledger on the phone, with question chips from your own top
+  categories and merchants, and "See transactions" to open Activity filtered
+  to exactly those rows. Open-ended questions still go to the configured AI.
+- **Unusual-charge radar**: a charge far above what that merchant usually
+  costs you ("3.1× your usual at Careem") shows in Smart insights and on the
+  transaction, with an optional notification.
+- **Capture health**: Home warns when capture is off, the notification
+  listener has been disconnected, or nothing has arrived for much longer than
+  usual, with Fix and Snooze.
+- **Net worth over time**: 12 month-ends rebuilt from the ledger, with a
+  sparkline, on the Dashboard tab.
+- **Debt payoff planner** (Accounts): every card and loan that owes money,
+  Avalanche vs Snowball, when you'd be debt-free and what each costs in
+  interest.
+- **"This week" digest** on Home: spend vs last week plus what changed: caps
+  crossed, unusual charges, payments due, new or repriced subscriptions, and
+  capture going quiet. Optionally once a week as a notification. Headline
+  numbers compare fairly ("vs this point last month").
+- **App PIN and screenshot blocking** (Settings → Security): a PIN just for
+  MMbank, which works without a phone screen lock and slows guessing, and
+  `FLAG_SECURE` app-wide.
+
 ### Battery shape & false-positive guards
 
 The ingest path runs for *every* notification on the device, so it is built to
@@ -78,8 +122,9 @@ exit as cheaply as possible:
   custom rule whose sender filter matches the package still works, so an
   intentional bot/channel feed can be mapped deliberately (`SocialApps`).
 
-There is no background polling: Forex and Binance are fetched only on demand
-from the UI. The Settings screen offers a one-tap battery-optimization
+There is no background polling: nothing is fetched while the app is closed.
+Binance is fetched only on demand; exchange rates also refresh by themselves
+while the app is open (see Forex below). The Settings screen offers a one-tap battery-optimization
 exemption — it exists purely so aggressive OEM battery managers don't kill the
 notification listener and silently stop capture.
 
@@ -126,9 +171,12 @@ transactions, so history is fixed too — not just future captures.
 ### Forex
 
 Rates come from [open.er-api.com](https://www.exchangerate-api.com/docs/free) (no API key;
-supports AED and 160+ base currencies, unlike the ECB feed), fetched with your default
-currency as base and cached in Room. Dashboard net worth converts every account balance +
-crypto USD total into the default currency; unconvertible balances are flagged with “≈”.
+supports AED and 160+ base currencies, unlike the ECB feed), fetched with your main
+currency as base and cached in Room. While the app is open they refresh about once a day,
+and only when something is in another currency; the request carries nothing but the main
+currency's code. Dollar coins (USDT, …) take the dollar's rate. Dashboard net worth converts
+every account balance + crypto USD total into the main currency; unconvertible balances are
+flagged with “≈”.
 
 ## Building
 
@@ -151,7 +199,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
    notification listener (the app does no background polling, so the exemption
    costs effectively nothing).
 5. (Optional) Paste Binance read-only keys and tap *Test & sync*.
-6. Set your default currency and refresh Forex rates.
+6. Choose your main currency (Settings → Currency & preferences); exchange rates follow by themselves.
 
 ## Repo layout
 

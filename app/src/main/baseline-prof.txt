@@ -1,0 +1,4 @@
+# Compiled ahead of time by Android, together with the profiles Compose brings along: every page is
+# quick the first time it is opened after an update, not only once Android has watched it run.
+# H = compile it, P = used after start-up. No S: pulling the whole app into the start-up set would slow the start.
+HPLcom/xemmy/mmbank/**->**(**)**

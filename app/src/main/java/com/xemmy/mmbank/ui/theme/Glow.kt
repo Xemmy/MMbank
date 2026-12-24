@@ -5,6 +5,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /**
@@ -99,8 +100,8 @@ fun Modifier.glowBackdrop(
 }
 
 /**
- * Row edge glow (spec 5.3): a faint radial bloom anchored to the card's left
- * edge, vertically centered, ~110dp radius. Per-brand alpha via
+ * Row edge glow (spec 5.3): a faint radial bloom anchored to the card's start
+ * edge (behind the avatar, also in Arabic), vertically centered, ~110dp radius. Per-brand alpha via
  * [GlowAlphas.origin]. A null tone draws nothing.
  */
 fun Modifier.rowEdgeGlow(tone: GlowTone?): Modifier {
@@ -109,7 +110,8 @@ fun Modifier.rowEdgeGlow(tone: GlowTone?): Modifier {
         if (size.minDimension <= 0f) return@drawBehind
         val color = GlowPalette.color(tone).copy(alpha = GlowAlphas.origin(tone))
         val radius = 110.dp.toPx()
-        val center = Offset(0f, size.height / 2f)
+        val startX = if (layoutDirection == LayoutDirection.Rtl) size.width else 0f
+        val center = Offset(startX, size.height / 2f)
         drawCircle(
             brush = Brush.radialGradient(colors = listOf(color, Color.Transparent), center = center, radius = radius),
             radius = radius,

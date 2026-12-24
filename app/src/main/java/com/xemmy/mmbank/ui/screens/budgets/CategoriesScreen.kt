@@ -1,0 +1,662 @@
+package com.xemmy.mmbank.ui.screens.budgets
+
+import androidx.compose.material3.ButtonDefaults
+import com.xemmy.mmbank.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import com.xemmy.mmbank.domain.model.CategoryFlow
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.di.AppContainer
+import com.xemmy.mmbank.domain.budget.BudgetStatusBuilder
+import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
+import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator.BudgetState
+import com.xemmy.mmbank.domain.budget.CategoryHierarchy
+import com.xemmy.mmbank.domain.model.Category
+import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.components.CategoryEditorDialog
+import com.xemmy.mmbank.ui.designsystem.DialogKind
+import com.xemmy.mmbank.ui.designsystem.DialogList
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMButtonRow
+import com.xemmy.mmbank.ui.designsystem.MMCard
+import com.xemmy.mmbank.ui.designsystem.MMDialog
+import com.xemmy.mmbank.ui.designsystem.MMMoreMenu
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.liftWhileDragging
+import com.xemmy.mmbank.ui.designsystem.MMProgressBar
+import com.xemmy.mmbank.ui.designsystem.MMTone
+import com.xemmy.mmbank.ui.designsystem.SideOrBelow
+import com.xemmy.mmbank.ui.theme.MMSpacing
+import com.xemmy.mmbank.ui.theme.MMTheme
+import com.xemmy.mmbank.ui.util.eachDay
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberNewRowSpotlight
+import com.xemmy.mmbank.ui.util.rememberOpenRow
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.spotlight
+import com.xemmy.mmbank.ui.util.stringResource
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
+
+data class CategoriesUiState(
+    /** Capped categories, closest to (or furthest past) their cap first -- rolled up to include child spend. */
+    val statuses: List<CategoryBudgetCalculator.CategoryBudgetStatus> = emptyList(),
+    val currency: String = "USD",
+    /** Every category: drives the hierarchy tree, the parent picker, and the empty-state check. */
+    val categories: List<Category> = emptyList(),
+    /** Transaction count per category id -- drives whether deleting one needs a reassign picker. */
+    val transactionCounts: Map<Long, Int> = emptyMap(),
+    /** Month-to-date spend in currencies with no forex rate -- left out of every cap, so say so. */
+    val uncountedByCurrency: Map<String, BigDecimal> = emptyMap(),
+    /** False until the categories were read once, so "no categories yet" never flashes on opening. */
+    val loaded: Boolean = false,
+) {
+    /** Transactions filed directly on [categoryId] -- the rows a delete would actually move. */
+    fun directCount(categoryId: Long): Int = transactionCounts[categoryId] ?: 0
+
+    /**
+     * Transactions sitting under [categoryId]'s sub-categories, at any depth.
+     * These aren't moved by a delete, but they must still be surfaced: a parent
+     * with no direct rows can have children full of them, and staying silent
+     * about that is the loss the reassign prompt exists to prevent.
+     */
+    fun descendantCount(categoryId: Long): Int =
+        CategoryHierarchy.descendantIds(categories, categoryId)
+            .sumOf { transactionCounts[it] ?: 0 }
+}
+
+class CategoriesViewModel(private val container: AppContainer) : ViewModel() {
+
+    /** Hide balances: the list and the Insights card mask every amount and draw the bars empty. */
+    val hideBalances: StateFlow<Boolean> = container.hideBalances
+
+    val uiState: StateFlow<CategoriesUiState> = combine(
+        container.categoryRepository.observeAll(),
+        container.transactionRepository.observeTransactions().eachDay(container.today),
+        container.ratesRepository.observeRates(),
+    ) { categories, transactions, rates ->
+        val currency = container.preferences.defaultCurrency
+        val zone = ZoneId.systemDefault()
+        val built = BudgetStatusBuilder.build(
+            categories = categories,
+            transactions = transactions,
+            baseCurrency = currency,
+            convert = CategoryBudgetCalculator.converter(
+                currency,
+                rates.filter { it.baseCode.equals(currency, ignoreCase = true) }
+                    .associate { it.quoteCode.uppercase() to it.rate },
+            ),
+            today = LocalDate.now(zone),
+            zone = zone,
+            rollover = container.preferences.budgetRollover,
+        )
+        val transactionCounts = transactions.mapNotNull { it.categoryId }
+            .groupingBy { it }
+            .eachCount()
+        CategoriesUiState(
+            statuses = built.statuses,
+            currency = currency,
+            categories = categories,
+            transactionCounts = transactionCounts,
+            uncountedByCurrency = built.uncountedByCurrency,
+            loaded = true,
+        )
+    }.flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesUiState())
+
+    /** Creates a brand-new category from the FAB's [CategoryEditorDialog]. */
+    fun create(
+        name: String,
+        icon: String,
+        colorHex: String,
+        monthlyCap: BigDecimal?,
+        parentCategoryId: Long?,
+        flow: com.xemmy.mmbank.domain.model.CategoryFlow = com.xemmy.mmbank.domain.model.CategoryFlow.EXPENSE,
+        spendKind: com.xemmy.mmbank.domain.advice.SpendKind? = null,
+    ) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        container.userAction("CategoriesViewModel.create") {
+            container.categoryRepository.save(
+                Category(
+                    name = clean,
+                    icon = icon.trim().ifBlank { "🏷️" },
+                    colorHex = colorHex.trim().ifBlank { "#9E9E9E" },
+                    isCustom = true,
+                    monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
+                    parentCategoryId = parentCategoryId,
+                    flow = flow,
+                    spendKind = spendKind,
+                )
+            )
+        }
+    }
+
+    /**
+     * Saves an edited category — name, icon, color, monthly cap and parent.
+     * A null [monthlyCap] clears the budget; a null [parentCategoryId] makes
+     * it top-level.
+     */
+    fun save(
+        category: Category,
+        name: String,
+        icon: String,
+        colorHex: String,
+        monthlyCap: BigDecimal?,
+        parentCategoryId: Long?,
+        spendKind: com.xemmy.mmbank.domain.advice.SpendKind?,
+    ) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        container.userAction("CategoriesViewModel.save") {
+            container.categoryRepository.save(
+                category.copy(
+                    name = clean,
+                    icon = icon.trim().ifBlank { category.icon },
+                    colorHex = colorHex.trim().ifBlank { category.colorHex },
+                    monthlyCap = monthlyCap?.takeIf { it.signum() > 0 },
+                    parentCategoryId = parentCategoryId,
+                    spendKind = spendKind,
+                )
+            )
+        }
+    }
+
+    /**
+     * Moves [categoryId] one step up (-1) or down (+1) among its [siblingIds] (parents on the shown
+     * side, or one parent's children, in shown order). [allIds] is the full stored order: only the
+     * siblings trade places, every other row keeps its slot.
+     */
+    fun moveAmong(allIds: List<Long>, siblingIds: List<Long>, categoryId: Long, direction: Int) {
+        val next = com.xemmy.mmbank.domain.ReorderList.moveAmongSiblings(allIds, siblingIds, categoryId, direction)
+        if (next == allIds) return
+        container.userAction("CategoriesViewModel.moveAmong") { container.categoryRepository.setOrder(next) }
+    }
+
+    fun setFlow(categoryId: Long, flow: com.xemmy.mmbank.domain.model.CategoryFlow) {
+        container.userAction("CategoriesViewModel.setFlow") { container.categoryRepository.setFlow(categoryId, flow) }
+    }
+
+    fun merge(fromId: Long, intoId: Long) {
+        container.userAction("CategoriesViewModel.merge") { container.categoryRepository.merge(fromId, intoId) }
+    }
+
+    /**
+     * Deletes [category], first moving its transactions onto [reassignTo] (or
+     * clearing them, when null), then re-homing the learned merchant rules that
+     * pointed at it -- otherwise the next transaction from those merchants would
+     * be filed straight back onto the id that just went away.
+     */
+    fun delete(category: Category, reassignTo: Long?) {
+        // Real and demo rows both move: the category is shared, so a delete made while Demo
+        // mode is on must not leave real rows pointing at a category that no longer exists.
+        container.userAction("CategoriesViewModel.delete") {
+            container.categoryRepository.deleteReassigning(category.id, reassignTo)
+        }
+    }
+}
+
+/**
+ * The category hierarchy list (parent rows followed by their indented
+ * children, each showing its own monthly-cap progress when it has one) plus
+ * its create/edit/delete dialogs — no Scaffold chrome of its own, so it can
+ * be embedded directly into a host screen's tab (see
+ * [com.xemmy.mmbank.ui.screens.settings.CategoriesAndPeopleScreen]).
+ * [creatingNew] is hoisted so a FAB living in that host's Scaffold can open
+ * the create dialog; edit/delete stay local since they're triggered from
+ * within this list.
+ *
+ * The cap has been storable since dynamic categories shipped but was never
+ * readable anywhere — this is where it becomes visible, and where the
+ * post-insert alert in [com.xemmy.mmbank.di.AppContainer] gets its thresholds.
+ */
+@Composable
+fun CategoriesTabContent(
+    creatingNew: Boolean,
+    onCreatingNewChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CategoriesViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    var editing by rememberOpenRow(state.categories) { it.id }
+    var confirmingDelete by remember { mutableStateOf<Category?>(null) }
+
+    val statusByCategoryId = remember(state.statuses) { state.statuses.associateBy { it.category.id } }
+    val fullTree = remember(state.categories) { CategoryHierarchy.buildTree(state.categories) }
+    var showIncome by rememberSaveable { mutableStateOf(false) }
+    var mergingFrom by remember { mutableStateOf<Category?>(null) }
+    val side = if (showIncome) CategoryFlow.INCOME else CategoryFlow.EXPENSE
+    val tree = remember(fullTree, side) { fullTree.filter { it.category.flow == side } }
+    // The order as shown, so a move up/down acts on what the user sees.
+    val shownIds = remember(tree) { tree.map { it.category.id } }
+    val allIds = remember(state.categories) { state.categories.map { it.id } }
+    val uncounted = uncountedNotice(state.uncountedByCurrency, hidden, rememberSay())
+    val sideLabel = stringResource(if (showIncome) R.string.categories_move_to_expenses else R.string.categories_move_to_income)
+
+    val listState = rememberLazyListState()
+    val newRow = rememberNewRowSpotlight(
+        listState,
+        remember(tree) { tree.flatMap { node -> listOf(node.category.id) + node.children.map { it.id } } }.takeIf { state.loaded },
+        keyOf = { "cat_$it" },
+    )
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = MMSpacing.fabClearance),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item(key = "flow_tabs") {
+            MMButtonRow {
+                com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = stringResource(R.string.group_detail_expenses), selected = !showIncome, onClick = { showIncome = false })
+                com.xemmy.mmbank.ui.designsystem.MMFilterChip(label = stringResource(R.string.insights_income), selected = showIncome, onClick = { showIncome = true })
+            }
+        }
+        item(key = "reorder_hint") {
+            Text(
+                stringResource(R.string.categories_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MMTheme.colors.textSecondary,
+            )
+        }
+        uncounted?.let { notice ->
+            item(key = "uncounted_notice") {
+                Text(
+                    notice,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        if (!state.loaded) item(key = "loading") { LoadingState() }
+        if (state.loaded && state.categories.isEmpty()) {
+            item {
+                Text(
+                    stringResource(R.string.categories_empty, "80%"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        tree.forEach { node ->
+            item(key = "cat_${node.category.id}") {
+                CategoryRow(
+                    modifier = Modifier.animateItem().spotlight(node.category.id in newRow.lit),
+                    category = node.category,
+                    status = statusByCategoryId[node.category.id],
+                    currency = state.currency,
+                    hidden = hidden,
+                    onEdit = { editing = node.category },
+                    onDelete = { confirmingDelete = node.category },
+                    onMoveUp = { viewModel.moveAmong(allIds, shownIds, node.category.id, -1) },
+                    onMoveDown = { viewModel.moveAmong(allIds, shownIds, node.category.id, 1) },
+                    onMerge = { mergingFrom = node.category },
+                    onSwitchSide = {
+                        viewModel.setFlow(node.category.id, if (showIncome) CategoryFlow.EXPENSE else CategoryFlow.INCOME)
+                    },
+                    sideLabel = sideLabel,
+                )
+            }
+            val childIds = node.children.map { it.id }
+            items(node.children, key = { "cat_${it.id}" }) { child ->
+                CategoryRow(
+                    onMoveUp = { viewModel.moveAmong(allIds, childIds, child.id, -1) },
+                    onMoveDown = { viewModel.moveAmong(allIds, childIds, child.id, 1) },
+                    category = child,
+                    status = statusByCategoryId[child.id],
+                    currency = state.currency,
+                    hidden = hidden,
+                    modifier = Modifier.animateItem().padding(start = 20.dp).spotlight(child.id in newRow.lit),
+                    onEdit = { editing = child },
+                    onDelete = { confirmingDelete = child },
+                )
+            }
+        }
+    }
+
+    if (creatingNew) {
+        CategoryEditorDialog(
+            initial = null,
+            currency = state.currency,
+            allCategories = state.categories,
+            onDismiss = { onCreatingNewChange(false) },
+            onSave = { name, icon, colorHex, cap, parentId, spendKind ->
+                newRow.expect()
+                viewModel.create(name, icon, colorHex, cap, parentId, side, spendKind)
+                onCreatingNewChange(false)
+            },
+        )
+    }
+
+    mergingFrom?.let { from ->
+        // There is no undo, so a tap on a name only picks it.
+        var into by remember(from.id) { mutableStateOf<Long?>(null) }
+        MMAlertDialog(
+            onDismissRequest = { mergingFrom = null },
+            title = { Text(stringResource(R.string.categories_screen_merge_into, from.name)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.categories_merge_about, from.name), style = MaterialTheme.typography.bodyMedium)
+                    state.categories.filter { it.id != from.id }.forEach { target ->
+                        MMRadioRow("${target.icon} ${target.name}", selected = into == target.id, onClick = { into = target.id })
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = into != null,
+                    onClick = { into?.let { viewModel.merge(from.id, it) }; mergingFrom = null },
+                ) { Text(stringResource(R.string.bills_merge)) }
+            },
+            dismissButton = { TextButton(onClick = { mergingFrom = null }) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+        )
+    }
+
+    editing?.let { category ->
+        CategoryEditorDialog(
+            initial = category,
+            currency = state.currency,
+            allCategories = state.categories,
+            onDismiss = { editing = null },
+            onSave = { name, icon, colorHex, cap, parentId, spendKind ->
+                viewModel.save(category, name, icon, colorHex, cap, parentId, spendKind)
+                editing = null
+            },
+        )
+    }
+
+    confirmingDelete?.let { category ->
+        val directCount = state.directCount(category.id)
+        val descendantCount = state.descendantCount(category.id)
+        if (directCount == 0 && descendantCount == 0) {
+            MMDialog(
+                title = stringResource(R.string.categories_delete_this_category),
+                text = stringResource(R.string.categories_screen_will_be_removed, category.name),
+                confirmLabel = stringResource(R.string.bills_delete),
+                onConfirm = {
+                    viewModel.delete(category, reassignTo = null)
+                    confirmingDelete = null
+                },
+                onDismiss = { confirmingDelete = null },
+                kind = DialogKind.DESTRUCTIVE,
+            )
+        } else {
+            CategoryReassignDialog(
+                category = category,
+                directCount = directCount,
+                descendantCount = descendantCount,
+                otherCategories = CategoryHierarchy.reassignTargets(state.categories, category.id),
+                onDismiss = { confirmingDelete = null },
+                onConfirm = { reassignTo ->
+                    viewModel.delete(category, reassignTo)
+                    confirmingDelete = null
+                },
+            )
+        }
+    }
+}
+
+/**
+ * Shown instead of the plain confirm dialog when the category being deleted
+ * still has transactions on it -- picks where those transactions land
+ * (another category, or back to uncategorized) instead of silently
+ * orphaning them.
+ *
+ * [directCount] and [descendantCount] are deliberately kept apart: only the
+ * direct rows move, so promising to move a sub-category's transactions too
+ * would be a lie. The sub-category total is still shown, because a parent with
+ * zero direct rows is exactly the case where a silent delete does the most
+ * damage.
+ */
+@Composable
+private fun CategoryReassignDialog(
+    category: Category,
+    directCount: Int,
+    descendantCount: Int,
+    otherCategories: List<Category>,
+    onDismiss: () -> Unit,
+    onConfirm: (Long?) -> Unit,
+) {
+    var selected by remember { mutableStateOf<Long?>(null) }
+    MMAlertDialog(
+        onDismissRequest = onDismiss,
+        scrolls = false,
+        title = { Text(stringResource(R.string.categories_screen_delete, category.name)) },
+        text = {
+            Column {
+                Text(
+                    if (directCount > 0) {
+                        pluralStringResource(R.plurals.category_move_prompt, directCount.toInt(), directCount.toInt())
+                    } else {
+                        stringResource(R.string.category_move_rules_prompt)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (descendantCount > 0) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        pluralStringResource(R.plurals.category_descendants_note, descendantCount.toInt(), descendantCount.toInt()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                DialogList {
+                    item {
+                        MMRadioRow(
+                            label = stringResource(R.string.categories_leave_uncategorized),
+                            selected = selected == null,
+                            onClick = { selected = null },
+                        )
+                    }
+                    items(otherCategories, key = { it.id }) { other ->
+                        MMRadioRow(
+                            label = "${other.icon} ${other.name}",
+                            selected = selected == other.id,
+                            onClick = { selected = other.id },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onConfirm(selected) },
+                colors = ButtonDefaults.textButtonColors(contentColor = MMTheme.colors.danger),
+            ) { Text(stringResource(R.string.bills_delete)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
+    )
+}
+
+/**
+ * Compact "closest to the cap" card for the Insights tab. Renders nothing at
+ * all when no category carries a cap, so the tab stays clean until budgets are
+ * actually in use.
+ *
+ * Fed by its own [CategoriesViewModel] rather than by
+ * [com.xemmy.mmbank.ui.screens.dashboard.DashboardViewModel]: that one's
+ * `combine` is already at Kotlin's 5-argument limit and folds state through a
+ * bundle class to fit, so adding budgets there would mean widening that
+ * workaround for a card that reads independent data.
+ */
+@Composable
+fun CategoryBudgetSummaryCard(
+    onOpenBudgets: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CategoriesViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val hidden by viewModel.hideBalances.collectAsStateWithLifecycle()
+    if (state.statuses.isEmpty()) return
+
+    MMCard(modifier.fillMaxWidth()) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.channel_category_budgets_name),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MMTheme.colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenBudgets) { Text(stringResource(R.string.categories_manage)) }
+            }
+            state.statuses.take(3).forEach { status ->
+                val text = categoryBudgetText(status, state.currency, hidden, rememberSay())
+                Column {
+                    SideOrBelow(start = {
+                        Text(
+                            "${status.category.icon} ${status.category.name}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MMTheme.colors.textPrimary,
+                        )
+                    }, end = {
+                        Text(
+                            "${text.spent} / ${text.cap}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = amountColor(text.state),
+                        )
+                    })
+                    Spacer(Modifier.height(4.dp))
+                    MMProgressBar(
+                        fraction = text.barFraction,
+                        tone = budgetTone(text.state),
+                        modifier = Modifier.height(6.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Bar tone by state: accent while under, warning near the cap, danger past it. */
+internal fun budgetTone(state: BudgetState): MMTone? = when (state) {
+    BudgetState.UNDER -> null
+    BudgetState.NEAR -> MMTone.WARNING
+    BudgetState.OVER -> MMTone.DANGER
+}
+
+/** Spent/cap text colour: quiet while under budget, otherwise the bar's warning/danger colour. */
+@Composable
+private fun amountColor(state: BudgetState): Color = when (state) {
+    BudgetState.UNDER -> MMTheme.colors.textTertiary
+    BudgetState.NEAR -> MMTheme.colors.warning
+    BudgetState.OVER -> MMTheme.colors.danger
+}
+
+/**
+ * One row in the hierarchy: shows budget progress when [status] is non-null
+ * (this category carries a cap), otherwise a plain "no cap" row. [modifier]
+ * carries the caller's indentation for a child row -- a top-level row passes
+ * the default.
+ */
+@Composable
+private fun CategoryRow(
+    category: Category,
+    status: CategoryBudgetCalculator.CategoryBudgetStatus?,
+    currency: String,
+    hidden: Boolean,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    onMoveUp: (() -> Unit)? = null,
+    onMoveDown: (() -> Unit)? = null,
+    onMerge: (() -> Unit)? = null,
+    onSwitchSide: (() -> Unit)? = null,
+    sideLabel: String = "",
+) {
+    var lifted by remember { mutableStateOf(false) }
+    MMCard(modifier.fillMaxWidth().then(Modifier.liftWhileDragging(lifted)), onClick = onEdit) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onMoveUp != null && onMoveDown != null) {
+                    // Dragging the grip moves the row; TalkBack gets Move up / Move down actions on it.
+                    com.xemmy.mmbank.ui.designsystem.ReorderHandle(
+                        onMove = { direction -> if (direction < 0) onMoveUp() else onMoveDown() },
+                        onDragStateChange = { lifted = it },
+                    )
+                }
+                Text(category.icon, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    category.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MMTheme.colors.textPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                MMMoreMenu(
+                    of = category.name,
+                    actions = listOfNotNull(
+                        stringResource(R.string.subscription_manual_ui_edit) to onEdit,
+                        onMerge?.let { stringResource(R.string.labels_merge_into) to it },
+                        onSwitchSide?.let { sideLabel to it },
+                        stringResource(R.string.bills_delete) to onDelete,
+                    ),
+                )
+            }
+            if (status != null) {
+                val text = categoryBudgetText(status, currency, hidden, rememberSay())
+                val labelStyle = MaterialTheme.typography.labelSmall
+                Spacer(Modifier.height(8.dp))
+                MMProgressBar(
+                    fraction = text.barFraction,
+                    tone = budgetTone(text.state),
+                    modifier = Modifier.height(8.dp),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    joinText(listOf(stringResource(R.string.categories_spent_of_cap, text.spent, text.cap), text.status)),
+                    style = labelStyle,
+                    color = amountColor(text.state),
+                )
+                text.carriedOver?.let {
+                    Text(it, style = labelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

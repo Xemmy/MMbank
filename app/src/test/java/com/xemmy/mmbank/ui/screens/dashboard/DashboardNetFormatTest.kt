@@ -19,8 +19,8 @@ class DashboardNetFormatTest {
         // Digits must survive (the reported "-¥" dropped them). Strip the
         // thousands separator so the grouping comma doesn't hide the match.
         assertTrue("expected digits in [$formatted]", formatted.replace(",", "").contains("1148.22"))
-        assertTrue("expected leading minus in [$formatted]", formatted.startsWith("-"))
-        assertEquals("-1,148.22 USD", formatted)
+        assertTrue("expected leading minus in [$formatted]", formatted.startsWith("−"))
+        assertEquals("−1,148.22 USD", formatted)
     }
 
     @Test

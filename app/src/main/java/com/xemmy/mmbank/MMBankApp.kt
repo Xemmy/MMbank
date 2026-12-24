@@ -17,12 +17,37 @@ class MMBankApp : Application() {
         installCrashRecorder()
         container = AppContainer(this)
         container.seedDefaultRulesOnce()
+        // One-time re-read of old messages for ATM/refund/card-payment wording
+        // after the transaction-kind upgrade. A no-op once it has run.
+        container.reclassifyLedgerOnce()
+        // One-time: existing Pay Later payments take their purchase's category and person.
+        container.refileSplitsOnce()
+        // One-time: loan payments captured before 0.145.0 get their name, the Loans category and their loan link.
+        container.fileLoanPaymentsOnce()
+        // Re-arms the opt-in reminders that are on. Idempotent (unique work, KEEP).
+        container.ensureReminders()
+        // Same idempotent re-arm for the opt-in transaction-retention prune.
+        container.ensureTransactionRetentionWork()
+        container.ensureAutoBackupWork()
+        container.startWidgetRefresh()
+        container.startAlertCleanup()
         // Whole-app foreground/background transitions drive the opt-in app
         // lock (ProcessLifecycleOwner, unlike Activity onStop, doesn't fire
         // on rotation or intra-app navigation).
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) = container.appLock.onAppForegrounded()
-            override fun onStop(owner: LifecycleOwner) = container.appLock.onAppBackgrounded()
+            override fun onStart(owner: LifecycleOwner) {
+                // The screen lock may have changed while we were away.
+                container.refreshLockAvailability()
+                container.appLock.onAppForegrounded()
+                container.ratesUpdater.start()
+                container.launchInApp("AutoBackup.overdue") { container.autoBackup.runIfOverdue() }
+            }
+            override fun onStop(owner: LifecycleOwner) {
+                container.appLock.onAppBackgrounded()
+                container.ratesUpdater.stop()
+                container.refreshWidgets()
+                container.scheduleWidgetLock()
+            }
         })
     }
 

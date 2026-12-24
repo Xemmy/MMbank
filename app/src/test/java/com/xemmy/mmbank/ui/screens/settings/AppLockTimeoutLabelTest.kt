@@ -28,7 +28,7 @@ class AppLockTimeoutLabelTest {
     fun `every offered option has a label`() {
         assertEquals(
             listOf("1 min", "2 min", "5 min", "15 min", "1 hr", "6 hr", "12 hr"),
-            APP_LOCK_TIMEOUT_OPTIONS_MIN.map(::appLockTimeoutLabel),
+            APP_LOCK_TIMEOUT_OPTIONS_MIN.map { appLockTimeoutLabel(it) },
         )
     }
 }

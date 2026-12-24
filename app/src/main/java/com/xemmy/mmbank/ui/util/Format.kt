@@ -1,41 +1,84 @@
 package com.xemmy.mmbank.ui.util
 
+import com.xemmy.mmbank.domain.model.Currencies
 import java.math.BigDecimal
-import java.text.SimpleDateFormat
+import com.xemmy.mmbank.domain.parser.MessageAmountMask
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.TextStyle
-import java.util.Date
 import java.util.Locale
 
-fun Double.asMoney(currencyCode: String): String =
-    String.format(Locale.US, "%,.2f %s", this, currencyCode)
+/**
+ * Decimal places to show for [currencyCode]: ISO-4217 default for fiat (JPY 0,
+ * KWD 3), up to 8 for crypto tickers (trailing zeros trimmed by [asMoney]),
+ * 2 for anything unrecognised.
+ */
+fun fractionDigitsFor(currencyCode: String): Int = Currencies.decimals(currencyCode)
+
+
+fun Double.asMoney(currencyCode: String): String {
+    val max = fractionDigitsFor(currencyCode)
+    val min = if (max > 2 && currencyCode in Currencies.CRYPTO) 2 else max
+    val nf = java.text.NumberFormat.getNumberInstance(Locale.US).apply {
+        minimumFractionDigits = min
+        maximumFractionDigits = max
+        roundingMode = java.math.RoundingMode.HALF_UP
+    }
+    return "${withMinus(nf.format(this))} $currencyCode"
+}
+
+/** The minus every other amount in the app has ("−", not "-"), and none on a figure that rounds to 0. */
+private fun withMinus(number: String): String = when {
+    !number.startsWith("-") -> number
+    number.none { it in '1'..'9' } -> number.drop(1)
+    else -> "−" + number.drop(1)
+}
+
+/**
+ * Whole-currency-unit rendering (cents rounded off) for compact stat tiles
+ * — e.g. the Dashboard's Income/Spent/Net — where a full 2-decimal figure
+ * plus the drawn AED glyph doesn't reliably fit a narrow column. Display
+ * only: the underlying amount stays full-precision everywhere else.
+ */
+fun Double.asMoneyWhole(currencyCode: String): String =
+    "${withMinus(String.format(Locale.US, "%,.0f", this))} $currencyCode"
+
+/**
+ * Ways to write an amount where room is short, the full one first: "1,234.50 AED", then
+ * "1,235 AED". A coin has only the full one, since rounding it would leave nothing.
+ */
+fun moneyTexts(amount: Double, currencyCode: String): List<String> =
+    if (currencyCode in Currencies.CRYPTO) listOf(amount.asMoney(currencyCode))
+    else listOf(amount.asMoney(currencyCode), amount.asMoneyWhole(currencyCode)).distinct()
 
 /** What the hide-balances toggle shows instead of any amount. */
 const val AMOUNT_MASK = "••••••"
+
+/**
+ * A bank message as a screen shows it: with Hide balances on ([hidden]) its money figures
+ * are masked like every other amount, while card endings, dates and references stay readable.
+ */
+fun messageText(message: String, hidden: Boolean): String =
+    if (hidden) MessageAmountMask.mask(message, AMOUNT_MASK) else message
 
 /** All maskable money rendering goes through this so the eye toggle works everywhere. */
 fun Double.asMoneyOrMask(currencyCode: String, hidden: Boolean): String =
     if (hidden) AMOUNT_MASK else asMoney(currencyCode)
 
+/** [asMoneyWhole] variant of [asMoneyOrMask], for compact stat tiles. */
+fun Double.asMoneyWholeOrMask(currencyCode: String, hidden: Boolean): String =
+    if (hidden) AMOUNT_MASK else asMoneyWhole(currencyCode)
+
 fun BigDecimal.asMoney(currencyCode: String): String =
     toDouble().asMoney(currencyCode)
 
 /**
- * Accepted currency-code length: 3–5 uppercase letters. Covers ISO-4217 fiat
- * (3, e.g. AED/USD) plus the crypto tickers the app now ingests — notably USDT
- * (4) from Binance, and up to 5 (MATIC). Single source of truth so the
- * transaction editor's validation and the split-typography formatter agree on
- * what a code is; before this, both hard-coded 3 and rejected USDT (an edited
- * USDT row could not be saved, and its code did not get the split styling).
+ * [asMoneyOrMask] for the exact type. Account balances are computed in
+ * BigDecimal (see [com.xemmy.mmbank.domain.account.AccountBalanceCalculator]),
+ * so they reach the UI without ever passing through a Double.
  */
-const val CURRENCY_CODE_MIN_LENGTH = 3
-const val CURRENCY_CODE_MAX_LENGTH = 5
-
-/** True for a trailing money token that is a 3–5 letter uppercase currency code. */
-fun isCurrencyCode(token: String): Boolean =
-    token.length in CURRENCY_CODE_MIN_LENGTH..CURRENCY_CODE_MAX_LENGTH && token.all { it in 'A'..'Z' }
+fun BigDecimal.asMoneyOrMask(currencyCode: String, hidden: Boolean): String =
+    if (hidden) AMOUNT_MASK else asMoney(currencyCode)
 
 /** The numeral and ISO-code halves of a rendered money string, for split styling. */
 data class MoneyParts(val numeral: String, val currencyCode: String?)
@@ -50,7 +93,7 @@ fun splitMoneyDisplay(display: String): MoneyParts {
     val spaceAt = display.lastIndexOf(' ')
     if (spaceAt <= 0) return MoneyParts(display, null)
     val tail = display.substring(spaceAt + 1)
-    return if (isCurrencyCode(tail)) {
+    return if (Currencies.isCode(tail)) {
         MoneyParts(display.substring(0, spaceAt), tail)
     } else {
         MoneyParts(display, null)
@@ -72,29 +115,20 @@ fun splitLeadingSign(numeral: String): Pair<String, String> {
 /** Crypto quantities keep full precision instead of 2-decimal money formatting. */
 fun BigDecimal.asQuantity(): String = stripTrailingZeros().toPlainString()
 
-private val dateTimeFormat = SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.US)
-
-fun Long.asDateTime(): String = dateTimeFormat.format(Date(this))
-
-private val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.US)
-
-fun Long.asDate(): String = dateFormat.format(Date(this))
-
 /** Calendar day a timestamp falls on, in [zone] — the Activity feed's day-pill grouping key. */
 fun Long.toLocalDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     Instant.ofEpochMilli(this).atZone(zone).toLocalDate()
 
 /**
- * Floating day-pill label for the Activity feed (Phase 5 spec 5.3), e.g.
- * "TODAY · 10 JUL" or "3 JUL" for older days.
+ * A day's heading in a list of payments: "Today · 10 Jul", "Yesterday · 9 Jul", then the date
+ * ("3 Jul"), with the year for days outside this year ("3 Jul 2025").
  */
-fun dayPillLabel(day: LocalDate, today: LocalDate = LocalDate.now()): String {
-    val monthAbbrev = day.month.getDisplayName(TextStyle.SHORT, Locale.US).uppercase(Locale.US)
-    val datePart = "${day.dayOfMonth} $monthAbbrev"
+fun dayPillLabel(day: LocalDate, today: LocalDate = LocalDate.now(), say: Say = Say.English): String {
+    val date = say.dates().short(day, today)
     return when (day) {
-        today -> "TODAY · $datePart"
-        today.minusDays(1) -> "YESTERDAY · $datePart"
-        else -> datePart
+        today -> say("day_today", "Today · %1\$s", date)
+        today.minusDays(1) -> say("day_yesterday", "Yesterday · %1\$s", date)
+        else -> date
     }
 }
 

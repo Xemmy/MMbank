@@ -46,9 +46,9 @@ data class CardSummary(
     val monthlyFee: BigDecimal,
     val belowMinSpend: Boolean,
     val capReached: Boolean,
+    /** The card's yearly fee is more than the cashback it brings in a year. */
+    val feeNotCovered: Boolean,
 )
-
-data class CashbackAlert(val message: String, val ok: Boolean)
 
 data class CashbackPlan(
     val routings: List<CategoryRouting>,
@@ -57,7 +57,6 @@ data class CashbackPlan(
     val monthlyFees: BigDecimal,
     val netMonthly: BigDecimal,
     val netAnnual: BigDecimal,
-    val alerts: List<CashbackAlert>,
 )
 
 /**
@@ -103,6 +102,7 @@ object CashbackEngine {
                     monthlyFee = fee,
                     belowMinSpend = card.minMonthlySpend.signum() > 0 && routedSpend < card.minMonthlySpend,
                     capReached = card.monthlyCap != null && raw >= card.monthlyCap,
+                    feeNotCovered = card.annualFee.signum() > 0 && capped.multiply(TWELVE) < card.annualFee,
                 )
             }
             .sortedByDescending { it.cappedCashback }
@@ -111,22 +111,6 @@ object CashbackEngine {
         val fees = summaries.fold(BigDecimal.ZERO) { a, b -> a + b.monthlyFee }
         val net = gross - fees
 
-        val alerts = buildList {
-            summaries.forEach { s ->
-                if (s.belowMinSpend) {
-                    add(CashbackAlert("${s.card.name}: route ≥ ${s.card.minMonthlySpend} AED/mo to earn (now ${s.routedSpend}).", false))
-                }
-                if (s.capReached) {
-                    add(CashbackAlert("${s.card.name}: monthly cap ${s.card.monthlyCap} reached — extra spend earns nothing here.", false))
-                }
-                if (s.card.annualFee.signum() > 0 && s.cappedCashback.multiply(TWELVE) < s.card.annualFee) {
-                    add(CashbackAlert("${s.card.name}: annual fee ${s.card.annualFee} may exceed its yearly cashback.", false))
-                }
-            }
-            add(CashbackAlert("Golden rule: pay every card in full monthly — interest wipes out all cashback.", true))
-            add(CashbackAlert("Foreign currency: use a 0% FX card, never a normal bank card.", true))
-        }
-
         return CashbackPlan(
             routings = routings,
             cardSummaries = summaries,
@@ -134,7 +118,6 @@ object CashbackEngine {
             monthlyFees = fees,
             netMonthly = net,
             netAnnual = net.multiply(TWELVE),
-            alerts = alerts,
         )
     }
 }

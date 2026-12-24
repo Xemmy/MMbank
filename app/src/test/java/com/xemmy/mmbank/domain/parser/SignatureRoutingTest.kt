@@ -249,4 +249,17 @@ class SignatureRoutingTest {
         assertEquals("CARREFOUR DUBAI", r.merchant)
         assertEquals(TransactionDirection.DEBIT, r.direction)
     }
+
+    @Test
+    fun `a declined binance mastercard message is not a spend`() {
+        val parser = TransactionParser(BuiltInRules.all, "USD")
+        assertNull(parser.parse(msg("Your Binance Mastercard purchase of AED 46.12 at NOON was declined")))
+    }
+
+    @Test
+    fun `a user's own signature rule is not stopped by the built-in guard`() {
+        val rule = sigRule("My declined log", listOf("MEGABANK CARD"))
+        val r = TransactionParser(listOf(rule), "USD").parse(msg("MEGABANK CARD purchase of AED 12.00 was declined"))
+        assertEquals("My declined log", r!!.matchedRuleName)
+    }
 }

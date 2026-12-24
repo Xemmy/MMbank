@@ -1,75 +1,77 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
+import com.xemmy.mmbank.ui.designsystem.MMKeyboard
+import com.xemmy.mmbank.ui.designsystem.MMRadioRow
+import com.xemmy.mmbank.ui.designsystem.last
+import com.xemmy.mmbank.ui.designsystem.sanitizeMoneyInput
+import com.xemmy.mmbank.ui.navigation.AppTab
+import com.xemmy.mmbank.ui.util.OnTabReselected
+import com.xemmy.mmbank.ui.util.backToTop
+import com.xemmy.mmbank.ui.util.Say
+import com.xemmy.mmbank.ui.util.pluralStringResource
+import com.xemmy.mmbank.ui.util.rememberSay
+import com.xemmy.mmbank.ui.util.sourceLabelRes
+
+
+import com.xemmy.mmbank.R
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Category as CategoryIcon
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material.icons.filled.Label
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DateRangePicker
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import com.xemmy.mmbank.ui.util.rememberCurrentDate
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,286 +87,206 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.xemmy.mmbank.ui.motion.motionItem
+import com.xemmy.mmbank.ui.motion.rememberListReveal
+import com.xemmy.mmbank.ui.motion.revealIn
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.AmountInput
 import java.time.LocalDate
 import kotlin.math.roundToInt
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.xemmy.mmbank.di.AppContainer
+import com.xemmy.mmbank.domain.people.PersonLists
 import com.xemmy.mmbank.domain.filter.AccountFilter
+import com.xemmy.mmbank.domain.filter.ActivityDrillDown
 import com.xemmy.mmbank.domain.filter.ActivityFilters
-import com.xemmy.mmbank.domain.filter.AnalyticsStatusFilter
-import com.xemmy.mmbank.domain.filter.DateRangeFilter
-import com.xemmy.mmbank.domain.filter.PersonFilter
 import com.xemmy.mmbank.domain.filter.TransactionFilterEngine
 import com.xemmy.mmbank.domain.model.Account
-import com.xemmy.mmbank.domain.model.BankNames
-import com.xemmy.mmbank.domain.model.SpendingCategory
+import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
-import com.xemmy.mmbank.domain.parser.MerchantCategorizer
-import com.xemmy.mmbank.domain.usecase.BulkTransactionPatch
 import com.xemmy.mmbank.ui.AppViewModelProvider
-import com.xemmy.mmbank.ui.theme.AppFonts
-import com.xemmy.mmbank.ui.theme.GlassDialogBackdrop
+import com.xemmy.mmbank.ui.designsystem.EmptyState
+import com.xemmy.mmbank.ui.designsystem.LoadingState
+import com.xemmy.mmbank.ui.designsystem.MoneyTone
+import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
+import com.xemmy.mmbank.ui.designsystem.MMAddButton
+import com.xemmy.mmbank.ui.designsystem.rememberAddButtonState
 import com.xemmy.mmbank.ui.theme.GlowPalette
 import com.xemmy.mmbank.ui.theme.GlowTone
 import com.xemmy.mmbank.ui.theme.GlowTones
-import com.xemmy.mmbank.ui.theme.MetaLabel
-import com.xemmy.mmbank.ui.theme.ObsidianTokens
-import com.xemmy.mmbank.ui.theme.RowAvatar
-import com.xemmy.mmbank.ui.theme.dottedLeader
-import com.xemmy.mmbank.ui.theme.glassSurface
-import com.xemmy.mmbank.ui.theme.obsidianCanvas
-import com.xemmy.mmbank.ui.theme.rowEdgeGlow
-import com.xemmy.mmbank.ui.util.AmountText
-import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MAX_LENGTH
-import com.xemmy.mmbank.ui.util.CURRENCY_CODE_MIN_LENGTH
-import com.xemmy.mmbank.ui.util.asDateTime
-import com.xemmy.mmbank.ui.util.asMoney
+import com.xemmy.mmbank.ui.theme.MMTheme
 import com.xemmy.mmbank.ui.util.dayPillLabel
-import com.xemmy.mmbank.ui.util.recoverAndRetry
-import com.xemmy.mmbank.ui.util.toLocalDate
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import com.xemmy.mmbank.util.replaceDocument
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** Shown as the "rule" on hand-entered rows so they read clearly in the list. */
-const val MANUAL_ENTRY_LABEL = "Manual entry"
-
-data class TransactionsUiState(
-    val transactions: List<Transaction> = emptyList(),
-    val accounts: List<Account> = emptyList(),
-    val senderLabels: Map<String, String> = emptyMap(),
-    val filters: ActivityFilters = ActivityFilters(),
-    /** Every person seen so far, for the quick-assign menu. */
-    val knownPersons: List<String> = emptyList(),
-    /** True when the filter (not an empty ledger) hid everything. */
-    val hasAnyTransactions: Boolean = false,
-    /** Currency a new manual entry defaults to. */
-    val defaultCurrency: String = "USD",
-    /** True once a long-press has entered multi-select bulk-edit mode. */
-    val isInBulkMode: Boolean = false,
-    /** Ids currently checked while in bulk mode. */
-    val selectedTransactionIds: Set<Long> = emptySet(),
-)
-
-/** Bulk-mode selection is UI-only state, layered onto the Room-backed pipeline below. */
-private data class BulkModeState(
-    val isInBulkMode: Boolean = false,
-    val selectedIds: Set<Long> = emptySet(),
-)
-
-/** Adds or removes [id] from [current] — the pure toggle behind bulk-mode row taps. */
-internal fun toggleSelection(current: Set<Long>, id: Long): Set<Long> =
-    if (id in current) current - id else current + id
-
-class TransactionsViewModel(private val container: AppContainer) : ViewModel() {
-
-    private val filters = MutableStateFlow(ActivityFilters())
-    private val bulkMode = MutableStateFlow(BulkModeState())
-
-    val uiState: StateFlow<TransactionsUiState> = combine(
-        container.transactionRepository.observeTransactions(),
-        container.accountRepository.observeActive(),
-        container.senderLabelRepository.observeLabels(),
-        filters,
-    ) { transactions, accounts, senderLabels, f ->
-        // All predicate logic lives in the pure-Kotlin engine so it's JVM-testable.
-        val visible = TransactionFilterEngine.filter(
-            transactions = transactions,
-            filters = f,
-            accounts = accounts,
-            bankNameOf = { sender -> bankNameFor(sender, senderLabels) },
-        )
-        // The menu is fed ONLY by the saved list (Settings > Preferences >
-        // People) so removing a person there really removes it here. Names
-        // dedupe case-insensitively to avoid "Ahmed" vs "ahmed" doubles.
-        val persons = buildList {
-            addAll(container.preferences.persons)
-            container.preferences.defaultPerson?.let(::add)
-        }.map { it.trim() }.filter { it.isNotEmpty() }
-            .distinctBy { it.lowercase() }
-            .sorted()
-        TransactionsUiState(
-            transactions = visible,
-            accounts = accounts,
-            senderLabels = senderLabels,
-            filters = f,
-            knownPersons = persons,
-            hasAnyTransactions = transactions.isNotEmpty(),
-            defaultCurrency = container.preferences.defaultCurrency,
-        )
-    }.combine(bulkMode) { base, bulk ->
-        base.copy(isInBulkMode = bulk.isInBulkMode, selectedTransactionIds = bulk.selectedIds)
-    }.recoverAndRetry("TransactionsViewModel", container) {
-        TransactionsUiState()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TransactionsUiState())
-
-    fun setDateRange(range: DateRangeFilter) { filters.value = filters.value.copy(dateRange = range) }
-    fun setQuery(query: String) { filters.value = filters.value.copy(query = query) }
-    fun setDirectionFilter(direction: TransactionDirection?) {
-        filters.value = filters.value.copy(direction = direction)
-    }
-    fun setAccountFilter(account: AccountFilter) { filters.value = filters.value.copy(account = account) }
-    fun setPersonFilter(person: PersonFilter) { filters.value = filters.value.copy(person = person) }
-    fun setTriageOnly(enabled: Boolean) { filters.value = filters.value.copy(triageOnly = enabled) }
-    fun setAmountRange(min: java.math.BigDecimal?, max: java.math.BigDecimal?) {
-        filters.value = filters.value.copy(minAmount = min, maxAmount = max)
-    }
-    fun setSourceFilter(source: TransactionSource?) { filters.value = filters.value.copy(source = source) }
-    fun setAnalyticsStatus(status: AnalyticsStatusFilter?) {
-        filters.value = filters.value.copy(analyticsStatus = status)
-    }
-    fun clearFilters() { filters.value = ActivityFilters() }
-
-    fun enterBulkMode(initialId: Long) {
-        bulkMode.value = BulkModeState(isInBulkMode = true, selectedIds = setOf(initialId))
-    }
-
-    fun exitBulkMode() { bulkMode.value = BulkModeState() }
-
-    fun toggleSelected(transactionId: Long) {
-        bulkMode.value = bulkMode.value.let { it.copy(selectedIds = toggleSelection(it.selectedIds, transactionId)) }
-    }
-
-    fun selectAll(ids: List<Long>) {
-        bulkMode.value = bulkMode.value.copy(selectedIds = ids.toSet())
-    }
-
-    fun bulkSetCategory(category: SpendingCategory) = safeWrite("bulkSetCategory") {
-        container.bulkUpdateTransactions(bulkMode.value.selectedIds.toList(), BulkTransactionPatch(spendingCategory = category))
-        bulkMode.value = BulkModeState()
-    }
-
-    fun bulkSetExcludeFromStats(excluded: Boolean) = safeWrite("bulkSetExcludeFromStats") {
-        container.bulkUpdateTransactions(bulkMode.value.selectedIds.toList(), BulkTransactionPatch(excludeFromStats = excluded))
-        bulkMode.value = BulkModeState()
-    }
-
-    fun bulkDelete() = safeWrite("bulkDelete") {
-        container.bulkUpdateTransactions.delete(bulkMode.value.selectedIds.toList())
-        bulkMode.value = BulkModeState()
-    }
-
-    private fun safeWrite(what: String, block: suspend () -> Unit) {
-        viewModelScope.launch {
-            runCatching { block() }
-                .onFailure { container.recordError("TransactionsViewModel.$what", it) }
-        }
-    }
-
-    fun assignAccount(transactionId: Long, accountId: Long?) =
-        safeWrite("assignAccount") { container.transactionRepository.assignAccount(transactionId, accountId) }
-
-    fun setPerson(transactionId: Long, person: String?) =
-        safeWrite("setPerson") {
-            // A newly typed name joins the saved list so it's reusable and exported.
-            person?.let(container.preferences::addPerson)
-            container.transactionRepository.setPerson(transactionId, person)
-        }
-
-    fun setCategory(transactionId: Long, category: SpendingCategory) =
-        safeWrite("setCategory") { container.transactionRepository.setSpendingCategory(transactionId, category) }
-
-    fun delete(transactionId: Long) =
-        safeWrite("delete") { container.transactionRepository.delete(transactionId) }
-
-    /** Adds a transaction the user typed in by hand (a missed/uncaptured one). */
-    fun addManual(
-        amount: java.math.BigDecimal,
-        currencyCode: String,
-        direction: TransactionDirection,
-        merchant: String?,
-        accountId: Long?,
-        person: String?,
-        spendingCategory: SpendingCategory,
-        timestampMillis: Long,
-        excludeFromStats: Boolean,
-    ) = safeWrite("addManual") {
-        person?.let(container.preferences::addPerson)
-        container.transactionRepository.recordManual(
-            Transaction(
-                amount = amount,
-                currencyCode = currencyCode.trim().uppercase(),
-                direction = direction,
-                merchant = merchant?.trim()?.takeIf { it.isNotBlank() },
-                source = com.xemmy.mmbank.domain.model.TransactionSource.MANUAL,
-                timestampMillis = timestampMillis,
-                accountId = accountId,
-                person = person,
-                spendingCategory = spendingCategory,
-                matchedRuleName = MANUAL_ENTRY_LABEL,
-                excludeFromStats = excludeFromStats,
+/** Entry point into the To review inbox ([com.xemmy.mmbank.ui.screens.review.ReviewTransactionsScreen]) -- shown only while there's something to review. */
+@Composable
+private fun UncategorizedBanner(count: Int, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.CategoryIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Spacer(Modifier.width(10.dp))
+            Text(
+                pluralStringResource(R.plurals.needs_category_banner, count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
             )
-        )
-    }
-
-    /** Saves edits to an existing transaction, preserving its untouched fields. */
-    fun updateTransaction(
-        original: Transaction,
-        amount: java.math.BigDecimal,
-        currencyCode: String,
-        direction: TransactionDirection,
-        merchant: String?,
-        accountId: Long?,
-        person: String?,
-        spendingCategory: SpendingCategory,
-        timestampMillis: Long,
-        excludeFromStats: Boolean,
-    ) = safeWrite("updateTransaction") {
-        person?.let(container.preferences::addPerson)
-        container.transactionRepository.update(
-            original.copy(
-                amount = amount,
-                currencyCode = currencyCode.trim().uppercase(),
-                direction = direction,
-                merchant = merchant?.trim()?.takeIf { it.isNotBlank() },
-                accountId = accountId,
-                person = person,
-                spendingCategory = spendingCategory,
-                timestampMillis = timestampMillis,
-                excludeFromStats = excludeFromStats,
+            Text(
+                stringResource(R.string.capture_duplicates_review_review),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-        )
-    }
-
-    fun setSenderLabel(sender: String, label: String) =
-        safeWrite("setSenderLabel") { container.senderLabelRepository.setLabel(sender, label) }
-
-    fun clearSenderLabel(sender: String) =
-        safeWrite("clearSenderLabel") { container.senderLabelRepository.clearLabel(sender) }
-
-    /** Resolved display name: user override wins, then the built-in bank map, then the raw sender. */
-    fun bankNameFor(sender: String?, labels: Map<String, String>): String? {
-        if (sender.isNullOrBlank()) return null
-        return labels[sender] ?: BankNames.displayName(sender)
+        }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TransactionsScreen(
+    /**
+     * Optional deep-link filter from the nav route. "unassigned" opens the
+     * screen already showing only transactions that belong to no account --
+     * what the Home and Accounts screens' "not in any account" card links to.
+     */
+    initialAccountFilter: String = "",
+    /** Optional [ActivityDrillDown.encode]d filter set, e.g. from a Copilot answer. */
+    initialDrill: String = "",
+    onOpenUncategorizedQueue: () -> Unit = {},
+    onOpenMerchant: (String) -> Unit = {},
+    /** Opens the full-screen editor: null = a new transaction, else the saved row's id. */
+    onOpenEditor: (Long?) -> Unit = {},
+    /** Opens the full Pay Later plan editor prefilled from a charge (the quick split's "More options"). */
+    onSplitWithPayLater: (Long) -> Unit = {},
+    /** Budgets, where the summary card's "Set a monthly budget" leads. */
+    onOpenBudgets: () -> Unit = {},
     viewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
+    // Each route argument is applied once per back-stack entry: the last applied one is saved, so
+    // coming back to this screen (editor, merchant page) doesn't re-apply a filter the user cleared.
+    var appliedAccountArg by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var appliedDrillArg by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(initialAccountFilter) {
+        if (ActivityDrillDown.shouldApply(initialAccountFilter, appliedAccountArg)) {
+            appliedAccountArg = initialAccountFilter
+            if (initialAccountFilter == "unassigned") viewModel.setAccountFilter(AccountFilter.Unassigned)
+        }
+    }
+    LaunchedEffect(initialDrill) {
+        if (ActivityDrillDown.shouldApply(initialDrill, appliedDrillArg)) {
+            appliedDrillArg = initialDrill
+            ActivityDrillDown.parse(initialDrill)?.let(viewModel::applyDrillDown)
+        }
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var addOpen by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<Transaction?>(null) }
-    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
+    // What the search box and the chips show: set at once, while the rows below are still being found.
+    val filters by viewModel.filters.collectAsStateWithLifecycle()
+    val labels by viewModel.labels.collectAsStateWithLifecycle()
+    val labelLinks by viewModel.labelLinks.collectAsStateWithLifecycle()
+    // Label names per transaction for the row line (up to two are shown).
+    val labelNamesByTx = remember(labels, labelLinks) {
+        val nameById = labels.associate { it.id to it.name }
+        com.xemmy.mmbank.domain.label.LabelRules.byTransaction(labelLinks)
+            .mapValues { (_, ids) -> ids.mapNotNull(nameById::get).sorted() }
+    }
+    val spendSummary by viewModel.spendSummaryState.collectAsStateWithLifecycle()
+    val uncategorizedCount by viewModel.uncategorizedCount.collectAsStateWithLifecycle()
+    // Tabby split checkouts waiting for "Create plan" (see TabbySplitReview).
+    val splitReview: com.xemmy.mmbank.ui.screens.paylater.TabbySplitReviewViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(factory = AppViewModelProvider.Factory)
+    val splitCandidates by splitReview.candidates.collectAsStateWithLifecycle()
+    val splitAccountNames by splitReview.accountNames.collectAsStateWithLifecycle()
+    val splitPlans by splitReview.plans.collectAsStateWithLifecycle()
+    // Payments recorded twice (see CaptureDuplicatesReview).
+    val duplicatesReview: CaptureDuplicatesViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(factory = AppViewModelProvider.Factory)
+    val captureDuplicates by duplicatesReview.matches.collectAsStateWithLifecycle()
+    var duplicatesOpen by remember { mutableStateOf(false) }
+    var splitListOpen by remember { mutableStateOf(false) }
+    var splitReviewId by remember { mutableStateOf<Long?>(null) }
+    // The open payment's id: the sheet watches the saved row, so in-place edits show at once.
+    var selectedId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
+    // Dynamic-category picker target: set by either an end-to-start swipe (see
+    // SwipeToActionBox) or tapping a row's category chip, cleared once a
+    // category is picked/created or the picker is dismissed.
+    var categoryPickerFor by remember { mutableStateOf<Transaction?>(null) }
+    // Bulk-mode's own category picker -- applies to every selected id at once,
+    // so it's a plain flag rather than a per-transaction target.
+    var bulkCategoryPickerOpen by remember { mutableStateOf(false) }
+
+    // Export: the dialog (null = closed, else "selected rows only?"), then the system save
+    // dialog. The choice is parked in saveable state because the picker is another activity.
+    val exportContext = androidx.compose.ui.platform.LocalContext.current
+    val exportStatus by viewModel.exportStatus.collectAsStateWithLifecycle()
+    var exportDialogSelectedOnly by remember { mutableStateOf<Boolean?>(null) }
+    var pendingExportFormat by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingExportSelectedOnly by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val writeExportTo: (android.net.Uri?) -> Unit = { uri ->
+        val format = pendingExportFormat?.let { com.xemmy.mmbank.domain.export.ExportFormat.fromStored(it) }
+        pendingExportFormat = null
+        if (uri != null && format != null) {
+            viewModel.exportTransactions(format, pendingExportSelectedOnly) { text ->
+                exportContext.contentResolver.replaceDocument(uri, text.toByteArray(Charsets.UTF_8))
+            }
+        }
+    }
+    val csvExportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/csv"),
+        writeExportTo,
+    )
+    val jsonExportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+        writeExportTo,
+    )
+    LaunchedEffect(exportStatus) {
+        exportStatus?.let {
+            android.widget.Toast.makeText(exportContext, it, android.widget.Toast.LENGTH_LONG).show()
+            viewModel.clearExportStatus()
+        }
+    }
+    exportDialogSelectedOnly?.let { selectedOnly ->
+        ExportDialog(
+            count = if (selectedOnly) state.selectedTransactionIds.size else state.transactions.size,
+            selectedOnly = selectedOnly,
+            initialFormat = viewModel.lastExportFormat,
+            onDismiss = { exportDialogSelectedOnly = null },
+            onConfirm = { format ->
+                exportDialogSelectedOnly = null
+                pendingExportFormat = format.name
+                pendingExportSelectedOnly = selectedOnly
+                val name = viewModel.exportFileName(format)
+                when (format) {
+                    com.xemmy.mmbank.domain.export.ExportFormat.CSV -> csvExportLauncher.launch(name)
+                    com.xemmy.mmbank.domain.export.ExportFormat.JSON -> jsonExportLauncher.launch(name)
+                }
+            },
+        )
+    }
 
     // Brand accent for a specific-account filter, reusing the same GlowTone
     // mapping every row already uses for its own origin glow — one source of
@@ -398,54 +320,133 @@ fun TransactionsScreen(
         }
     }
 
+    // Standard Material 3 collapse behavior for the Premium hero card, kept
+    // separate from the filter header's own hand-rolled FilterBarCollapse
+    // above. Attached as the OUTER nestedScroll (on the Scaffold, below) so it
+    // gets first claim on upward scroll: the hero collapses away completely
+    // before any leftover delta reaches feedScrollConnection to compact the
+    // filter header, and expands back in the reverse order on scroll down.
+    val heroScrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val heroVisible = !state.isInBulkMode
+    // The hero card stops measuring (and so stops updating heightOffsetLimit)
+    // whenever it's not shown -- Classic, or bulk mode temporarily hiding it.
+    // Without this, a mid-collapse offset from before it disappeared would
+    // silently keep eating scroll deltas meant for the list underneath.
+    LaunchedEffect(heroVisible) {
+        if (!heroVisible) {
+            heroScrollBehavior.state.heightOffsetLimit = 0f
+            heroScrollBehavior.state.heightOffset = 0f
+        }
+    }
+
+    // Tapping Activity again goes back to the newest payment, with the summary and filters open.
+    val listState = rememberLazyListState()
+    val addButton = rememberAddButtonState()
+    OnTabReselected(AppTab.ACTIVITY) { animate ->
+        listState.backToTop(animate)
+        collapse.expand()
+        collapseFraction = 0f
+        heroScrollBehavior.state.heightOffset = 0f
+        addButton.show()
+    }
+
+    // Back leaves multi-select instead of leaving the screen.
+    androidx.activity.compose.BackHandler(enabled = state.isInBulkMode) { viewModel.exitBulkMode() }
+
     Scaffold(
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+        modifier = Modifier.nestedScroll(addButton.scrolling).nestedScroll(heroScrollBehavior.nestedScrollConnection),
+        // The app root paints the background (theme and Settings → Appearance).
+        containerColor = Color.Transparent,
+        contentColor = MMTheme.colors.textPrimary,
+        // Not while choosing several rows: the + has nothing to do with them, and it covers their ends.
         floatingActionButton = {
-            FloatingActionButton(onClick = { addOpen = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "Add transaction")
-            }
+            MMAddButton({ onOpenEditor(null) }, stringResource(R.string.cd_add_transaction), addButton, enabled = !state.isInBulkMode)
         },
     ) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
-                .obsidianCanvas()
                 .padding(padding)
                 .nestedScroll(feedScrollConnection),
         ) {
             if (state.isInBulkMode) {
                 BulkModeBar(
                     selectedCount = state.selectedTransactionIds.size,
+                    accounts = state.accounts,
+                    knownPersons = state.assignablePersons,
                     onSelectAll = { viewModel.selectAll(state.transactions.map { it.id }) },
-                    onCategorize = { category -> viewModel.bulkSetCategory(category) },
+                    onCategorize = { bulkCategoryPickerOpen = true },
+                    onAssignAccount = { accountId -> viewModel.bulkAssignAccount(accountId) },
+                    onAssignPerson = { person -> viewModel.bulkSetPerson(person) },
                     onExclude = { viewModel.bulkSetExcludeFromStats(true) },
+                    onHistoryOnly = { viewModel.bulkSetHistoryOnly() },
                     onDelete = { viewModel.bulkDelete() },
+                    onDeleteIgnoreSimilar = { viewModel.bulkDeleteAndIgnoreSimilar() },
+                    onExport = { exportDialogSelectedOnly = true },
                     onClose = { viewModel.exitBulkMode() },
                 )
             } else {
                 CompactFilterBar(
-                    query = state.filters.query,
-                    filtersActive = state.filters.active,
+                    query = filters.query,
+                    filtersActive = filters.active,
                     fraction = collapseFraction,
                     onExpand = {
                         collapse.expand()
                         collapseFraction = 0f
                     },
                 )
+                if (uncategorizedCount > 0) {
+                    UncategorizedBanner(count = uncategorizedCount, onClick = onOpenUncategorizedQueue)
+                }
+                CaptureDuplicatesBanner(captureDuplicates.size) { duplicatesOpen = true }
+                com.xemmy.mmbank.ui.screens.paylater.TabbySplitBanner(splitCandidates) {
+                    val single = splitCandidates.singleOrNull()
+                    if (single != null) splitReviewId = single.purchase.id else splitListOpen = true
+                }
+                // What the shown rows add up to, directly above the filter bar.
+                if (heroVisible) {
+                    Box(
+                        Modifier
+                            .clipToBounds()
+                            .layout { measurable, constraints ->
+                                val placeable = measurable.measure(constraints)
+                                heroScrollBehavior.state.heightOffsetLimit = -placeable.height.toFloat()
+                                val heroFraction = heroScrollBehavior.state.collapsedFraction.coerceIn(0f, 1f)
+                                val visibleHeight = collapsedVisibleHeight(placeable.height, heroFraction)
+                                layout(placeable.width, visibleHeight) {
+                                    placeable.placeRelative(0, visibleHeight - placeable.height)
+                                }
+                            }
+                            .graphicsLayer { alpha = 1f - heroScrollBehavior.state.collapsedFraction },
+                    ) {
+                        HeroSpendSummaryCard(
+                            state = spendSummary,
+                            rangeLabel = dateRangeChipLabel(
+                                state.filters.dateRange,
+                                TransactionFilterEngine.activeAccount(state.filters.account, state.accounts)?.statementCycleDay,
+                                rememberSay(),
+                            ),
+                            onSetBudget = onOpenBudgets,
+                        )
+                    }
+                }
                 Box(
                     Modifier
                         .clipToBounds()
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             collapse.updateRange(placeable.height.toFloat())
-                            val visibleHeight = (placeable.height * (1f - collapseFraction)).roundToInt()
+                            val visibleHeight = collapsedVisibleHeight(placeable.height, collapseFraction)
                             layout(placeable.width, visibleHeight) {
                                 placeable.placeRelative(0, visibleHeight - placeable.height)
                             }
                         }
                         .graphicsLayer { alpha = 1f - collapseFraction },
                 ) {
-                    ActivityFilterBar(
-                        state = state,
+                    Column {
+                    TransactionFilterBar(
+                        state = state.copy(filters = filters),
                         onQuery = viewModel::setQuery,
                         onDateRange = viewModel::setDateRange,
                         onDirectionFilter = viewModel::setDirectionFilter,
@@ -456,72 +457,95 @@ fun TransactionsScreen(
                         onSourceFilter = viewModel::setSourceFilter,
                         onAnalyticsStatus = viewModel::setAnalyticsStatus,
                         onClear = viewModel::clearFilters,
+                        onKindFilter = viewModel::setKindFilter,
+                        labels = labels,
+                        onToggleLabel = viewModel::toggleLabelFilter,
+                        onExport = { exportDialogSelectedOnly = false },
                     )
+                    // The category filter has no picker in either bar, so it
+                    // is always shown here while active, with a way out.
+                    filters.categoryIds?.let { ids ->
+                        CategoryFilterRow(
+                            label = categoryFilterLabel(ids, state.categories, rememberSay()),
+                            onClear = { viewModel.setCategoryFilter(null) },
+                        )
+                    }
+                    }
                 }
             }
 
-            if (state.transactions.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        if (state.hasAnyTransactions) {
-                            "No transactions match your filters."
-                        } else {
-                            "No transactions yet.\nCaptured bank messages appear here automatically — " +
-                                "or tap + to add one the app missed."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            if (!state.loaded) {
+                LoadingState(Modifier.padding(16.dp))
+            } else if (state.transactions.isEmpty()) {
+                // Scrolls, so the button stays reachable in a short window or with large text.
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (state.hasAnyTransactions) {
+                        EmptyState(
+                            title = stringResource(R.string.activity_no_transactions_match_your_filters),
+                            icon = Icons.Filled.Search,
+                            actionLabel = stringResource(R.string.activity_clear_filters),
+                            onAction = viewModel::clearFilters,
+                        )
+                    } else {
+                        EmptyState(
+                            title = stringResource(R.string.activity_empty_title),
+                            body = stringResource(R.string.activity_empty_body),
+                        )
+                    }
                 }
             } else {
-                // Floating day pills (spec 5.3): group the already date-sorted
-                // feed by calendar day and float a sticky label over each
-                // section. groupBy preserves first-encounter key order, which
-                // matches the feed's order as long as it stays date-sorted.
-                val today = remember { LocalDate.now() }
-                val grouped = remember(state.transactions) {
-                    state.transactions.groupBy { it.timestampMillis.toLocalDate() }
-                }
+                // Floating day pills (spec 5.3): a sticky label floats over each day's section.
+                val today = rememberCurrentDate()
+                val dayTotals by viewModel.dayTotals.collectAsStateWithLifecycle()
+                val hideBalances by viewModel.hideBalances.collectAsStateWithLifecycle()
+                val categoriesById = remember(state.categories) { state.categories.associateBy { it.id } }
+                // Rows fade/slide in on first show and animate as filters add or remove them.
+                val reveal = rememberListReveal()
+                val listHaptic = LocalHapticFeedback.current
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier.fillMaxSize(),
-                    // Bottom clearance so the "+" FAB never floats over the last
-                    // row's edit/delete actions (56dp FAB + 16dp margin + 16dp).
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+                    // Bottom clearance so the "+" never floats over the last row.
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = com.xemmy.mmbank.ui.theme.MMSpacing.fabClearance),
                 ) {
-                    grouped.forEach { (day, dayTransactions) ->
+                    state.days.forEach { (day, dayTransactions) ->
                         stickyHeader(key = "day-$day") {
-                            DayPill(day = day, today = today)
+                            DayPill(day = day, today = today, total = dayTotals[day], currency = state.defaultCurrency, hidden = hideBalances)
                         }
                         items(dayTransactions, key = { it.id }) { tx ->
-                            Column {
-                                TransactionCard(
+                            Column(motionItem().revealIn(reveal, tx.id).padding(bottom = 8.dp)) {
+                                SwipeToActionBox(
                                     tx = tx,
-                                    accounts = state.accounts,
-                                    knownPersons = state.knownPersons,
-                                    bankName = viewModel.bankNameFor(tx.sender, state.senderLabels),
-                                    accountFilterTint = activeAccountGlow,
-                                    isInBulkMode = state.isInBulkMode,
-                                    isSelected = tx.id in state.selectedTransactionIds,
-                                    onAssignAccount = { accountId -> viewModel.assignAccount(tx.id, accountId) },
-                                    onAssignPerson = { person -> viewModel.setPerson(tx.id, person) },
-                                    onAssignCategory = { category -> viewModel.setCategory(tx.id, category) },
-                                    onRenameSender = { label -> tx.sender?.let { viewModel.setSenderLabel(it, label) } },
-                                    onResetSender = { tx.sender?.let { viewModel.clearSenderLabel(it) } },
-                                    onEdit = { editing = tx },
-                                    onDelete = { viewModel.delete(tx.id) },
-                                    onCardClick = { selectedTransaction = tx },
-                                    onLongPress = { viewModel.enterBulkMode(tx.id) },
-                                    onToggleSelected = { viewModel.toggleSelected(tx.id) },
-                                )
-                                // White base, not DividerDefaults: the theme's divider
-                                // gray at 10% alpha would vanish on the obsidian canvas.
-                                HorizontalDivider(
-                                    modifier = Modifier
-                                        .padding(vertical = 8.dp)
-                                        .alpha(0.1f),
-                                    thickness = 1.dp,
-                                    color = Color.White,
-                                )
+                                    enabled = !state.isInBulkMode,
+                                    onToggleExcluded = { viewModel.toggleExcludeFromStats(tx) },
+                                    onCategorize = { categoryPickerFor = tx },
+                                ) {
+                                    ActivityRow(
+                                        tx = tx,
+                                        accounts = state.accounts,
+                                        // Active people only, plus this row's own person if it is an inactive one.
+                                        knownPersons = PersonLists.withCurrent(state.assignablePersons, tx.person),
+                                        category = categoriesById[tx.categoryId],
+                                        bankName = viewModel.bankNameFor(tx.sender, state.senderLabels),
+                                        accountFilterTint = activeAccountGlow,
+                                        isInBulkMode = state.isInBulkMode,
+                                        isSelected = tx.id in state.selectedTransactionIds,
+                                        onAssignAccount = { accountId -> viewModel.assignAccount(tx, accountId) },
+                                        onAssignPerson = { person -> viewModel.setPerson(tx.id, person) },
+                                        onOpenCategoryPicker = { categoryPickerFor = tx },
+                                        onToggleExcluded = { viewModel.toggleExcludeFromStats(tx) },
+                                        onClick = { selectedId = tx.id },
+                                        onLongPress = {
+                                            listHaptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            viewModel.enterBulkMode(tx.id)
+                                        },
+                                        onToggleSelected = { viewModel.toggleSelected(tx.id) },
+                                        labelNames = labelNamesByTx[tx.id].orEmpty(),
+                                    )
+                                }
                             }
                         }
                     }
@@ -530,48 +554,80 @@ fun TransactionsScreen(
         }
     }
 
-    if (addOpen) {
-        TransactionEditorDialog(
-            existing = null,
-            accounts = state.accounts,
-            knownPersons = state.knownPersons,
-            defaultCurrency = state.defaultCurrency,
-            onDismiss = { addOpen = false },
-            onSave = { amount, currency, direction, merchant, accountId, person, category, timestamp, excludeFromStats ->
-                viewModel.addManual(amount, currency, direction, merchant, accountId, person, category, timestamp, excludeFromStats)
-                addOpen = false
+    categoryPickerFor?.let { tx ->
+        CategoryPickerBottomSheet(
+            categories = state.categories,
+            currency = state.defaultCurrency,
+            onSelect = { category ->
+                viewModel.setCategoryId(tx, category.id)
+                categoryPickerFor = null
             },
+            onCreateNew = { name, colorHex, icon, cap, parentId ->
+                viewModel.createAndAssignCategory(tx, name, colorHex, icon, cap, parentId)
+                categoryPickerFor = null
+            },
+            onDismiss = { categoryPickerFor = null },
+            preferIncome = tx.direction == TransactionDirection.CREDIT,
         )
     }
 
-    editing?.let { tx ->
-        TransactionEditorDialog(
-            existing = tx,
-            accounts = state.accounts,
-            knownPersons = state.knownPersons,
-            defaultCurrency = state.defaultCurrency,
-            onDismiss = { editing = null },
-            onSave = { amount, currency, direction, merchant, accountId, person, category, timestamp, excludeFromStats ->
-                viewModel.updateTransaction(tx, amount, currency, direction, merchant, accountId, person, category, timestamp, excludeFromStats)
-                editing = null
+    if (bulkCategoryPickerOpen) {
+        CategoryPickerBottomSheet(
+            categories = state.categories,
+            currency = state.defaultCurrency,
+            onSelect = { category ->
+                viewModel.bulkSetCategoryId(category.id)
+                bulkCategoryPickerOpen = false
             },
+            onCreateNew = { name, colorHex, icon, cap, parentId ->
+                viewModel.bulkCreateAndAssignCategory(name, colorHex, icon, cap, parentId)
+                bulkCategoryPickerOpen = false
+            },
+            onDismiss = { bulkCategoryPickerOpen = false },
         )
     }
 
-    selectedTransaction?.let { tx ->
-        TransactionDetailSheet(
-            transaction = tx,
-            accountName = state.accounts.firstOrNull { it.id == tx.accountId }?.name,
-            bankName = viewModel.bankNameFor(tx.sender, state.senderLabels),
-            onEditClick = {
-                selectedTransaction = null
-                editing = tx
+    if (duplicatesOpen && captureDuplicates.isNotEmpty()) {
+        CaptureDuplicatesDialog(
+            matches = captureDuplicates,
+            bankName = { sender -> viewModel.bankNameFor(sender, state.senderLabels) },
+            onMerge = duplicatesReview::merge,
+            onMergeAll = duplicatesReview::mergeAll,
+            onNotADuplicate = duplicatesReview::dismiss,
+            onDismiss = { duplicatesOpen = false },
+        )
+    }
+
+    val reviewedSplit = splitReviewId?.let { id -> splitCandidates.firstOrNull { it.purchase.id == id } }
+    if (reviewedSplit != null) {
+        com.xemmy.mmbank.ui.screens.paylater.TabbySplitReviewDialog(
+            candidate = reviewedSplit,
+            accountNames = splitAccountNames,
+            plans = splitPlans,
+            onCreate = { count, mode, markMissingPaid, paidFrom ->
+                splitReviewId = null
+                splitReview.create(reviewedSplit, count, mode, markMissingPaid, paidFrom)
             },
-            onDeleteClick = {
-                viewModel.delete(tx.id)
-                selectedTransaction = null
-            },
-            onDismiss = { selectedTransaction = null },
+            onNotASplit = { splitReviewId = null; splitReview.dismiss(reviewedSplit) },
+            onDismiss = { splitReviewId = null },
+        )
+    } else if (splitListOpen && splitCandidates.isNotEmpty()) {
+        com.xemmy.mmbank.ui.screens.paylater.TabbySplitListDialog(
+            candidates = splitCandidates,
+            onOpen = { splitReviewId = it.purchase.id },
+            onCreateAll = { mode -> splitListOpen = false; splitReview.createAll(splitCandidates, mode) },
+            onDismiss = { splitListOpen = false },
+        )
+    }
+
+    selectedId?.let { id ->
+        TransactionDetailHost(
+            transactionId = id,
+            onClose = { selectedId = null },
+            onOpenEditor = onOpenEditor,
+            onOpenMerchant = onOpenMerchant,
+            onSplitWithPayLater = onSplitWithPayLater,
+            viewModel = viewModel,
         )
     }
 }
@@ -581,94 +637,170 @@ fun TransactionsScreen(
  * hovers over its section while scrolling, labeling the calendar day below it.
  */
 @Composable
-private fun DayPill(day: LocalDate, today: LocalDate) {
+private fun DayPill(
+    day: LocalDate,
+    today: LocalDate,
+    total: com.xemmy.mmbank.domain.report.DayTotal? = null,
+    currency: String = "",
+    hidden: Boolean = false,
+) {
+    val colors = MMTheme.colors
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(ObsidianTokens.pillRadius))
-                .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(ObsidianTokens.pillRadius))
-                .border(1.dp, ObsidianTokens.hairline, RoundedCornerShape(ObsidianTokens.pillRadius))
+                .clip(CircleShape)
+                .background(colors.surfaceRaised, CircleShape)
+                .border(1.dp, colors.borderSubtle, CircleShape)
                 .padding(horizontal = 12.dp, vertical = 5.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
-                dayPillLabel(day, today),
-                color = ObsidianTokens.textMeta,
-                fontFamily = AppFonts.inter,
-                fontWeight = FontWeight.Medium,
-                fontSize = ObsidianTokens.metaFontSize,
-                letterSpacing = ObsidianTokens.pillTracking,
+                dayPillLabel(day, today, rememberSay()),
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.labelSmall,
             )
+            if (total != null && total.netSign != 0) {
+                Text(
+                    com.xemmy.mmbank.ui.util.dayTotalLabel(total, currency, hidden),
+                    color = colors.textPrimary,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
         }
     }
 }
 
 /**
  * Contextual bar shown in place of the filter header while the Transactions
- * screen is in bulk-edit mode: selection count, Select All, and the three
- * bulk actions (Categorize / Exclude / Delete), plus a close button to drop
- * back to the normal filter header.
+ * screen is in bulk-edit mode: selection count, Select All, and the bulk
+ * actions (Categorize / Account / Person, plus Exclude / Delete tucked into
+ * a "More" overflow), plus a close button to drop back to the normal filter
+ * header.
  */
 @Composable
 private fun BulkModeBar(
     selectedCount: Int,
+    accounts: List<Account>,
+    knownPersons: List<String>,
     onSelectAll: () -> Unit,
-    onCategorize: (SpendingCategory) -> Unit,
+    onCategorize: () -> Unit,
+    onAssignAccount: (Long?) -> Unit,
+    onAssignPerson: (String?) -> Unit,
     onExclude: () -> Unit,
+    onHistoryOnly: () -> Unit,
     onDelete: () -> Unit,
+    onDeleteIgnoreSimilar: () -> Unit,
+    onExport: () -> Unit,
     onClose: () -> Unit,
 ) {
-    var categoryMenuOpen by remember { mutableStateOf(false) }
+    var accountMenuOpen by remember { mutableStateOf(false) }
+    var personMenuOpen by remember { mutableStateOf(false) }
+    var newPersonOpen by remember { mutableStateOf(false) }
+    var moreMenuOpen by remember { mutableStateOf(false) }
     var deleteConfirmOpen by remember { mutableStateOf(false) }
     val hasSelection = selectedCount > 0
-    Surface(color = ObsidianTokens.canvas, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = MMTheme.colors.canvas, modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
         ) {
             IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = "Exit bulk mode")
+                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.cd_exit_bulk_mode))
             }
             Text(
-                "$selectedCount selected",
+                stringResource(R.string.activity_selected, selectedCount),
                 style = MaterialTheme.typography.labelLarge,
-                color = ObsidianTokens.textPrimary,
+                color = MMTheme.colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             IconButton(onClick = onSelectAll) {
-                Icon(Icons.Filled.DoneAll, contentDescription = "Select all")
+                Icon(Icons.Filled.DoneAll, contentDescription = stringResource(R.string.cd_select_all))
+            }
+            IconButton(onClick = onCategorize, enabled = hasSelection) {
+                Icon(Icons.Filled.CategoryIcon, contentDescription = stringResource(R.string.cd_categorize_selected))
             }
             Box {
-                IconButton(onClick = { categoryMenuOpen = true }, enabled = hasSelection) {
-                    Icon(Icons.Filled.Category, contentDescription = "Categorize selected")
+                IconButton(onClick = { accountMenuOpen = true }, enabled = hasSelection) {
+                    Icon(Icons.Filled.AccountBalanceWallet, contentDescription = stringResource(R.string.cd_assign_account_to_selected))
                 }
-                DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                    SpendingCategory.entries.forEach { category ->
+                DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transactions_unassigned)) },
+                        onClick = { accountMenuOpen = false; onAssignAccount(null) },
+                    )
+                    accounts.forEach { account ->
                         DropdownMenuItem(
-                            text = { Text("${category.emoji} ${category.label}") },
-                            onClick = { categoryMenuOpen = false; onCategorize(category) },
+                            text = { Text(account.name) },
+                            onClick = { accountMenuOpen = false; onAssignAccount(account.id) },
                         )
                     }
                 }
             }
-            IconButton(onClick = onExclude, enabled = hasSelection) {
-                Icon(Icons.Filled.VisibilityOff, contentDescription = "Exclude selected from analytics")
+            Box {
+                IconButton(onClick = { personMenuOpen = true }, enabled = hasSelection) {
+                    Icon(Icons.Filled.Person, contentDescription = stringResource(R.string.cd_assign_person_to_selected))
+                }
+                DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transactions_nobody)) },
+                        onClick = { personMenuOpen = false; onAssignPerson(null) },
+                    )
+                    knownPersons.forEach { person ->
+                        DropdownMenuItem(
+                            text = { Text(person) },
+                            onClick = { personMenuOpen = false; onAssignPerson(person) },
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transactions_new_person)) },
+                        onClick = { personMenuOpen = false; newPersonOpen = true },
+                    )
+                }
             }
-            IconButton(onClick = { deleteConfirmOpen = true }, enabled = hasSelection) {
-                Icon(Icons.Filled.Delete, contentDescription = "Delete selected")
+            Box {
+                IconButton(onClick = { moreMenuOpen = true }, enabled = hasSelection) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_bulk_actions))
+                }
+                DropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transactions_export_selected)) },
+                        onClick = { moreMenuOpen = false; onExport() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transaction_editor_exclude_from_analytics)) },
+                        onClick = { moreMenuOpen = false; onExclude() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.transactions_mark_as_history_only)) },
+                        onClick = { moreMenuOpen = false; onHistoryOnly() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.bills_delete)) },
+                        onClick = { moreMenuOpen = false; deleteConfirmOpen = true },
+                    )
+                }
             }
         }
     }
+    if (newPersonOpen) {
+        NewPersonDialog(
+            onDismiss = { newPersonOpen = false },
+            onSave = { person -> newPersonOpen = false; onAssignPerson(person) },
+        )
+    }
     if (deleteConfirmOpen) {
-        AlertDialog(
-            onDismissRequest = { deleteConfirmOpen = false },
-            title = { Text("Delete $selectedCount transaction${if (selectedCount == 1) "" else "s"}?") },
-            text = { Text("This can't be undone.") },
-            confirmButton = {
-                TextButton(onClick = { deleteConfirmOpen = false; onDelete() }) { Text("Delete") }
-            },
-            dismissButton = {
-                TextButton(onClick = { deleteConfirmOpen = false }) { Text("Cancel") }
-            },
+        DeleteWithIgnoreDialog(
+            title = pluralStringResource(R.plurals.delete_transactions_title, selectedCount.toInt(), selectedCount.toInt()),
+            // Bulk can't know which messages are captured, so the option is
+            // always offered; manual entries simply have no text to mute.
+            rawMessage = "bulk",
+            merchant = null,
+            onDelete = { deleteConfirmOpen = false; onDelete() },
+            onDeleteIgnoreSimilar = { deleteConfirmOpen = false; onDeleteIgnoreSimilar() },
+            onDeleteIgnoreKeyword = null,
+            onDismiss = { deleteConfirmOpen = false },
         )
     }
 }
@@ -688,7 +820,7 @@ private fun CompactFilterBar(
 ) {
     if (fraction <= 0f) return
     Surface(
-        color = ObsidianTokens.canvas,
+        color = MMTheme.colors.canvas,
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
@@ -716,8 +848,8 @@ private fun CompactFilterBar(
             Text(
                 when {
                     query.isNotBlank() -> "“$query”"
-                    filtersActive -> "Filters active"
-                    else -> "Search & filters"
+                    filtersActive -> stringResource(R.string.activity_filters_active)
+                    else -> stringResource(R.string.activity_search_filters)
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -727,7 +859,7 @@ private fun CompactFilterBar(
             )
             Icon(
                 Icons.Filled.ExpandMore,
-                contentDescription = "Expand filters",
+                contentDescription = stringResource(R.string.cd_expand_filters),
                 modifier = Modifier.size(16.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -736,60 +868,106 @@ private fun CompactFilterBar(
 }
 
 /**
- * Glass filter chip (spec 5.3): idle White@4% fill / hairline label, active
- * White@12% fill / bright label. A thin wrapper around Material's FilterChip,
- * used by the transaction editor dialog; the filter header uses the denser
- * [FilterBarChip].
+ * Asks which format to export in, and warns the file is plain text. [count] is how many rows go
+ * out: the filtered list, or just the bulk selection.
  */
 @Composable
-private fun ObsidianChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: @Composable () -> Unit,
-    leadingIcon: (@Composable () -> Unit)? = null,
+private fun ExportDialog(
+    count: Int,
+    selectedOnly: Boolean,
+    initialFormat: com.xemmy.mmbank.domain.export.ExportFormat,
+    onDismiss: () -> Unit,
+    onConfirm: (com.xemmy.mmbank.domain.export.ExportFormat) -> Unit,
 ) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = label,
-        leadingIcon = leadingIcon,
-        shape = RoundedCornerShape(ObsidianTokens.pillRadius),
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.White.copy(alpha = 0.04f),
-            labelColor = ObsidianTokens.textMeta,
-            iconColor = ObsidianTokens.textMeta,
-            selectedContainerColor = Color.White.copy(alpha = 0.12f),
-            selectedLabelColor = ObsidianTokens.textPrimary,
-            selectedLeadingIconColor = ObsidianTokens.textPrimary,
-        ),
+    var format by remember { mutableStateOf(initialFormat) }
+    MMAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(pluralStringResource(R.plurals.export_transactions_title, count, count)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (selectedOnly) stringResource(R.string.activity_only_the_rows_you_ticked) else stringResource(R.string.activity_exactly_what_activity_shows_now_with_you),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                com.xemmy.mmbank.domain.export.ExportFormat.entries.forEach { option ->
+                    MMRadioRow(
+                        label = option.label,
+                        selected = format == option,
+                        onClick = { format = option },
+                        supporting = when (option) {
+                            com.xemmy.mmbank.domain.export.ExportFormat.CSV -> stringResource(R.string.export_csv_about)
+                            com.xemmy.mmbank.domain.export.ExportFormat.JSON -> stringResource(R.string.export_json_about)
+                        },
+                    )
+                }
+                Text(
+                    stringResource(R.string.activity_the_file_is_not_encrypted_or_password_pr),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(format) }) { Text(stringResource(R.string.transactions_choose_where_to_save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.backup_diagnostics_cancel)) } },
     )
 }
 
 /**
- * Dense primary filter chip for the Activity filter header: 28dp tall, 8dp
- * corners, 12sp label. Same glass treatment as [ObsidianChip] (idle White@4% /
- * active White@12%) but hand-rolled so height and padding aren't inflated by
- * Material's chip defaults.
+ * "Dining" / "Food + 1 more" -- the parent first when a sub-category tree was selected. The "no
+ * category" id reads as "Uncategorized", and adds nothing when a category of that name is in the set.
+ */
+internal fun categoryFilterLabel(ids: Set<Long>, categories: List<com.xemmy.mmbank.domain.model.Category>, say: Say = Say.English): String {
+    val chosen = categories.filter { it.id in ids }
+    val noCategory = ActivityFilters.NO_CATEGORY_ID in ids
+    if (chosen.isEmpty()) {
+        return if (noCategory) say("transaction_detail_uncategorized", "Uncategorized") else say("activity_selected_categories", "Selected categories")
+    }
+    val root = chosen.firstOrNull { c -> c.parentCategoryId == null || c.parentCategoryId !in ids } ?: chosen.first()
+    val noCategoryIsCovered = chosen.any { it.name.equals("Uncategorized", ignoreCase = true) }
+    val others = chosen.size - 1 + if (noCategory && !noCategoryIsCovered) 1 else 0
+    return if (others == 0) root.name else say("activity_category_and_more", "%1\$s + %2\$s more", root.name, others)
+}
+
+@Composable
+private fun CategoryFilterRow(label: String, onClear: () -> Unit) {
+    Row(
+        Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FilterBarChip(
+            selected = true,
+            onClick = onClear,
+            label = stringResource(R.string.activity_category, label),
+            icon = Icons.Filled.CategoryIcon,
+        )
+    }
+}
+
+/**
+ * Filter chip of the Activity filter header: at least 32dp tall, growing with the text size.
+ * Hand-rolled, rather than MMFilterChip, so the 48dp touch target doesn't add its own spacing.
  */
 @Composable
-private fun FilterBarChip(
+internal fun FilterBarChip(
     selected: Boolean,
     onClick: () -> Unit,
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
 ) {
-    val shape = RoundedCornerShape(8.dp)
-    val background = if (selected) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f)
-    val border = if (selected) Color.White.copy(alpha = 0.28f) else ObsidianTokens.hairline
-    val labelColor = if (selected) ObsidianTokens.textPrimary else ObsidianTokens.textMeta
+    val colors = MMTheme.colors
+    val shape = MaterialTheme.shapes.extraSmall
+    val background = if (selected) colors.secondaryContainer else Color.Transparent
+    val border = if (selected) colors.secondaryContainer else colors.borderControl
+    val labelColor = if (selected) colors.onSecondaryContainer else colors.textSecondary
     Row(
         modifier = Modifier
-            .height(28.dp)
+            .heightIn(min = 32.dp)
             .clip(shape)
             .background(background, shape)
             .border(1.dp, border, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 0.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -798,79 +976,44 @@ private fun FilterBarChip(
         }
         Text(
             label,
-            fontSize = 12.sp,
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
             color = labelColor,
-            fontFamily = AppFonts.inter,
-            fontWeight = FontWeight.Medium,
             maxLines = 1,
         )
     }
 }
 
 /**
- * Subtle secondary action for the filter header's bottom row (Inbox Zero,
- * Amount, Source, Analytics): no fill and a thinner border when idle, so it
- * reads a clear step below the primary [FilterBarChip]s.
- */
-@Composable
-private fun SecondaryActionChip(
-    selected: Boolean,
-    onClick: () -> Unit,
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-) {
-    val shape = RoundedCornerShape(8.dp)
-    val labelColor = if (selected) ObsidianTokens.textPrimary else ObsidianTokens.textMeta
-    Row(
-        modifier = Modifier
-            .height(24.dp)
-            .clip(shape)
-            .background(if (selected) Color.White.copy(alpha = 0.10f) else Color.Transparent, shape)
-            .border(0.5.dp, if (selected) Color.White.copy(alpha = 0.24f) else ObsidianTokens.hairline, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(13.dp), tint = labelColor)
-        }
-        Text(
-            label,
-            fontSize = 11.sp,
-            color = labelColor,
-            fontFamily = AppFonts.inter,
-            maxLines = 1,
-        )
-    }
-}
-
-/**
- * 40dp-tall glass search field. A BasicTextField with a hand-built decoration
+ * Glass search field, 48dp tall and taller with large text. A BasicTextField with a hand-built decoration
  * box, because OutlinedTextField's 56dp minimum and 16dp vertical padding
  * can't be reduced without clipping.
  */
 @Composable
-private fun CompactSearchField(
+internal fun CompactSearchField(
     query: String,
     onQuery: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val colors = MMTheme.colors
+    val shape = MaterialTheme.shapes.small
     var focused by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     BasicTextField(
         value = query,
         onValueChange = onQuery,
         singleLine = true,
-        textStyle = MaterialTheme.typography.bodySmall.copy(color = ObsidianTokens.textPrimary),
-        cursorBrush = SolidColor(ObsidianTokens.textPrimary),
+        // The list follows every letter, so the key only puts the keyboard away.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        textStyle = MaterialTheme.typography.bodySmall.copy(color = colors.textPrimary),
+        cursorBrush = SolidColor(colors.textPrimary),
         modifier = modifier
-            .height(40.dp)
+            .heightIn(min = 48.dp)
             .clip(shape)
-            .background(ObsidianTokens.surfaceGlass, shape)
+            .background(colors.surface, shape)
             .border(
                 1.dp,
-                if (focused) Color.White.copy(alpha = 0.28f) else ObsidianTokens.hairline,
+                if (focused) colors.accent else colors.borderControl,
                 shape,
             )
             .onFocusChanged { focused = it.isFocused },
@@ -879,21 +1022,22 @@ private fun CompactSearchField(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp),
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .padding(start = 12.dp, end = if (query.isEmpty()) 12.dp else 0.dp),
             ) {
                 Icon(
                     Icons.Filled.Search,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = ObsidianTokens.textMeta,
+                    tint = colors.textSecondary,
                 )
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
                         Text(
-                            "Search merchant, bank, amount…",
+                            stringResource(R.string.activity_search_merchant_bank_amount),
                             style = MaterialTheme.typography.bodySmall,
-                            color = ObsidianTokens.textMeta,
+                            color = colors.textSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -901,396 +1045,78 @@ private fun CompactSearchField(
                     innerTextField()
                 }
                 if (query.isNotEmpty()) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = "Clear search",
-                        modifier = Modifier
-                            .size(16.dp)
-                            .clickable { onQuery("") },
-                        tint = ObsidianTokens.textMeta,
-                    )
+                    Box(
+                        Modifier.size(48.dp).clickable(role = Role.Button) { onQuery("") },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.cd_clear_search),
+                            modifier = Modifier.size(18.dp),
+                            tint = colors.textSecondary,
+                        )
+                    }
                 }
             }
         },
     )
 }
 
-/** Glass field colors (spec 5.3): surfaceGlass fill, hairline/focus border — shared by every OutlinedTextField in the glass dialogs. */
+/** Field colors: surface fill, control/accent border — shared by every OutlinedTextField in the glass dialogs. */
 @Composable
-private fun glassFieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = ObsidianTokens.surfaceGlass,
-    focusedContainerColor = ObsidianTokens.surfaceGlass,
-    unfocusedBorderColor = ObsidianTokens.hairline,
-    focusedBorderColor = Color.White.copy(alpha = 0.28f),
+internal fun glassFieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedContainerColor = MMTheme.colors.surface,
+    focusedContainerColor = MMTheme.colors.surface,
+    unfocusedBorderColor = MMTheme.colors.borderControl,
+    focusedBorderColor = MMTheme.colors.accent,
 )
 
-/**
- * Search box + date/direction/account/person/triage/amount/source/analytics
- * filter chips for the Activity list. Filtering is purely in-memory
- * (personal-scale data), so it's instant and needs no new queries. Primary
- * chips share one FlowRow and wrap only on narrow phones; the quieter
- * secondary row scrolls horizontally.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ActivityFilterBar(
-    state: TransactionsUiState,
-    onQuery: (String) -> Unit,
-    onDateRange: (DateRangeFilter) -> Unit,
-    onDirectionFilter: (TransactionDirection?) -> Unit,
-    onAccountFilter: (AccountFilter) -> Unit,
-    onPersonFilter: (PersonFilter) -> Unit,
-    onTriageOnly: (Boolean) -> Unit,
-    onAmountRange: (java.math.BigDecimal?, java.math.BigDecimal?) -> Unit,
-    onSourceFilter: (TransactionSource?) -> Unit,
-    onAnalyticsStatus: (AnalyticsStatusFilter?) -> Unit,
-    onClear: () -> Unit,
-) {
-    val f = state.filters
-    var accountMenuOpen by remember { mutableStateOf(false) }
-    var personMenuOpen by remember { mutableStateOf(false) }
-    var sourceMenuOpen by remember { mutableStateOf(false) }
-    var analyticsMenuOpen by remember { mutableStateOf(false) }
-    var customRangeOpen by remember { mutableStateOf(false) }
-    var amountOpen by remember { mutableStateOf(false) }
-
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Compact glass search bar (spec 5.3): surfaceGlass fill, 14dp radius,
-        // 40dp tall.
-        CompactSearchField(
-            query = f.query,
-            onQuery = onQuery,
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        // Primary filters — date range presets (incl. the data-driven statement
-        // cycle and a twin-calendar custom range) plus direction/account/person
-        // — share one FlowRow, wrapping onto extra lines only when the screen
-        // is too narrow to fit them.
-        FlowRow(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            val presets = listOf(
-                DateRangeFilter.All to "All",
-                DateRangeFilter.Today to "Today",
-                DateRangeFilter.Past7Days to "Past 7 days",
-                DateRangeFilter.Past30Days to "Past 30 days",
-                DateRangeFilter.YearToDate to "Year-to-date",
-            )
-            presets.forEach { (range, label) ->
-                FilterBarChip(
-                    selected = f.dateRange == range,
-                    onClick = { onDateRange(range) },
-                    label = label,
-                )
-            }
-            // Label the statement chip with the cycle when one applies, so the
-            // rolling-30-day fallback (no account / no cycle day) is visible.
-            val cycleDay = TransactionFilterEngine
-                .activeAccount(f.account, state.accounts)?.statementCycleDay
-            FilterBarChip(
-                selected = f.dateRange == DateRangeFilter.StatementCycle,
-                onClick = { onDateRange(DateRangeFilter.StatementCycle) },
-                label = if (cycleDay != null) "Statement (day $cycleDay)" else "Statement",
-            )
-            val custom = f.dateRange as? DateRangeFilter.Custom
-            FilterBarChip(
-                selected = custom != null,
-                onClick = { customRangeOpen = true },
-                label = custom?.let { "${it.start.format(chipDateFormat)} – ${it.end.format(chipDateFormat)}" }
-                    ?: "Custom…",
-                icon = Icons.Filled.DateRange,
-            )
-
-            FilterBarChip(
-                selected = f.direction == null,
-                onClick = { onDirectionFilter(null) },
-                label = "All",
-            )
-            FilterBarChip(
-                selected = f.direction == TransactionDirection.DEBIT,
-                onClick = { onDirectionFilter(TransactionDirection.DEBIT) },
-                label = "Spent",
-            )
-            FilterBarChip(
-                selected = f.direction == TransactionDirection.CREDIT,
-                onClick = { onDirectionFilter(TransactionDirection.CREDIT) },
-                label = "Received",
-            )
-
-            // Account filter chip + menu.
-            Box {
-                val accountLabel = when (val a = f.account) {
-                    AccountFilter.Any -> "Account"
-                    AccountFilter.Unassigned -> "Unassigned"
-                    is AccountFilter.Specific ->
-                        state.accounts.firstOrNull { it.id == a.id }?.name ?: "Account"
-                }
-                FilterBarChip(
-                    selected = f.account != AccountFilter.Any,
-                    onClick = { accountMenuOpen = true },
-                    label = accountLabel,
-                    icon = Icons.Filled.AccountBalanceWallet,
-                )
-                DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Any account") },
-                        onClick = { accountMenuOpen = false; onAccountFilter(AccountFilter.Any) },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Unassigned") },
-                        onClick = { accountMenuOpen = false; onAccountFilter(AccountFilter.Unassigned) },
-                    )
-                    state.accounts.forEach { account ->
-                        DropdownMenuItem(
-                            text = { Text(account.name) },
-                            onClick = { accountMenuOpen = false; onAccountFilter(AccountFilter.Specific(account.id)) },
-                        )
-                    }
-                }
-            }
-
-            // Person filter chip + menu.
-            Box {
-                val personLabel = when (val p = f.person) {
-                    PersonFilter.Any -> "Person"
-                    PersonFilter.Unassigned -> "Unassigned"
-                    is PersonFilter.Specific -> p.name
-                }
-                FilterBarChip(
-                    selected = f.person != PersonFilter.Any,
-                    onClick = { personMenuOpen = true },
-                    label = personLabel,
-                    icon = Icons.Filled.Person,
-                )
-                DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Any person") },
-                        onClick = { personMenuOpen = false; onPersonFilter(PersonFilter.Any) },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Unassigned") },
-                        onClick = { personMenuOpen = false; onPersonFilter(PersonFilter.Unassigned) },
-                    )
-                    state.knownPersons.forEach { name ->
-                        DropdownMenuItem(
-                            text = { Text(name) },
-                            onClick = { personMenuOpen = false; onPersonFilter(PersonFilter.Specific(name)) },
-                        )
-                    }
-                }
-            }
-
-        }
-
-        // Secondary filters — triage + amount + source + analytics status.
-        // Deliberately quieter than the FilterBarChips above (no fill, thinner
-        // border when idle) so the two tiers read as a hierarchy.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // "Inbox Zero": rows still needing review — uncategorized captures
-            // and system-generated balance adjustments.
-            SecondaryActionChip(
-                selected = f.triageOnly,
-                onClick = { onTriageOnly(!f.triageOnly) },
-                label = "Inbox Zero",
-                icon = Icons.Filled.Inbox,
-            )
-
-            // Amount threshold / range.
-            val amountLabel = when {
-                f.minAmount != null && f.maxAmount != null -> "${f.minAmount}–${f.maxAmount}"
-                f.minAmount != null -> "≥ ${f.minAmount}"
-                f.maxAmount != null -> "≤ ${f.maxAmount}"
-                else -> "Amount"
-            }
-            SecondaryActionChip(
-                selected = f.minAmount != null || f.maxAmount != null,
-                onClick = { amountOpen = true },
-                label = amountLabel,
-            )
-
-            // Capture source.
-            Box {
-                SecondaryActionChip(
-                    selected = f.source != null,
-                    onClick = { sourceMenuOpen = true },
-                    label = f.source?.let(::sourceLabel) ?: "Source",
-                )
-                DropdownMenu(expanded = sourceMenuOpen, onDismissRequest = { sourceMenuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("Any source") },
-                        onClick = { sourceMenuOpen = false; onSourceFilter(null) },
-                    )
-                    TransactionSource.entries.forEach { source ->
-                        DropdownMenuItem(
-                            text = { Text(sourceLabel(source)) },
-                            onClick = { sourceMenuOpen = false; onSourceFilter(source) },
-                        )
-                    }
-                }
-            }
-
-            // Analytics status (the Phase 1 excludeFromStats flag).
-            Box {
-                SecondaryActionChip(
-                    selected = f.analyticsStatus != null,
-                    onClick = { analyticsMenuOpen = true },
-                    label = f.analyticsStatus?.label ?: "Analytics",
-                )
-                DropdownMenu(expanded = analyticsMenuOpen, onDismissRequest = { analyticsMenuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text("All rows") },
-                        onClick = { analyticsMenuOpen = false; onAnalyticsStatus(null) },
-                    )
-                    AnalyticsStatusFilter.entries.forEach { status ->
-                        DropdownMenuItem(
-                            text = { Text(status.label) },
-                            onClick = { analyticsMenuOpen = false; onAnalyticsStatus(status) },
-                        )
-                    }
-                }
-            }
-
-            if (f.active) {
-                // Plain text action, not a TextButton: Material's 48dp minimum
-                // touch target would make this row taller than its chips.
-                Text(
-                    "Clear",
-                    fontSize = 11.sp,
-                    color = ObsidianTokens.textPrimary,
-                    fontFamily = AppFonts.inter,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onClear)
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-            }
-        }
-    }
-
-    if (customRangeOpen) {
-        CustomDateRangeDialog(
-            initial = f.dateRange as? DateRangeFilter.Custom,
-            onDismiss = { customRangeOpen = false },
-            onSelect = { start, end ->
-                onDateRange(DateRangeFilter.Custom(start, end))
-                customRangeOpen = false
-            },
-        )
-    }
-
-    if (amountOpen) {
-        AmountRangeDialog(
-            currentMin = f.minAmount,
-            currentMax = f.maxAmount,
-            onDismiss = { amountOpen = false },
-            onApply = { min, max ->
-                onAmountRange(min, max)
-                amountOpen = false
-            },
-        )
-    }
-}
-
 /** Short human label for a capture source in the filter UI. */
-internal fun sourceLabel(source: TransactionSource): String = when (source) {
-    TransactionSource.MANUAL -> "Manual"
-    TransactionSource.SMS -> "SMS"
-    TransactionSource.PUSH_NOTIFICATION -> "Notification"
-    TransactionSource.BINANCE_SYNC -> "Binance sync"
-}
-
-private val chipDateFormat = java.time.format.DateTimeFormatter.ofPattern("d MMM")
-
-/** Twin-calendar picker for an arbitrary inclusive Start→End window. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CustomDateRangeDialog(
-    initial: DateRangeFilter.Custom?,
-    onDismiss: () -> Unit,
-    onSelect: (java.time.LocalDate, java.time.LocalDate) -> Unit,
-) {
-    // The Material picker works in UTC day-millis, so conversions stay in UTC.
-    fun java.time.LocalDate.toUtcMillis() =
-        atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
-    fun Long.toUtcDate() =
-        java.time.Instant.ofEpochMilli(this).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-
-    val pickerState = rememberDateRangePickerState(
-        initialSelectedStartDateMillis = initial?.start?.toUtcMillis(),
-        initialSelectedEndDateMillis = initial?.end?.toUtcMillis(),
-    )
-    DatePickerDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                enabled = pickerState.selectedStartDateMillis != null &&
-                    pickerState.selectedEndDateMillis != null,
-                onClick = {
-                    val start = pickerState.selectedStartDateMillis
-                    val end = pickerState.selectedEndDateMillis
-                    if (start != null && end != null) onSelect(start.toUtcDate(), end.toUtcDate())
-                },
-            ) { Text("Apply") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    ) {
-        DateRangePicker(
-            state = pickerState,
-            modifier = Modifier.weight(1f),
-            showModeToggle = false,
-        )
-    }
-}
+internal fun sourceLabel(source: TransactionSource): String = stringResource(sourceLabelRes(source))
 
 /** Min/max amount bounds; either side may be left blank for an open threshold. */
 @Composable
-private fun AmountRangeDialog(
+internal fun AmountRangeDialog(
     currentMin: java.math.BigDecimal?,
     currentMax: java.math.BigDecimal?,
     onDismiss: () -> Unit,
     onApply: (java.math.BigDecimal?, java.math.BigDecimal?) -> Unit,
 ) {
-    var minText by remember { mutableStateOf(currentMin?.toPlainString().orEmpty()) }
-    var maxText by remember { mutableStateOf(currentMax?.toPlainString().orEmpty()) }
-    val min = minText.trim().replace(",", "").takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
-    val max = maxText.trim().replace(",", "").takeIf { it.isNotEmpty() }?.toBigDecimalOrNull()
+    var minText by remember { mutableStateOf(currentMin?.let(AmountInput::fieldText).orEmpty()) }
+    var maxText by remember { mutableStateOf(currentMax?.let(AmountInput::fieldText).orEmpty()) }
+    val min = AmountInput.parse(minText)
+    val max = AmountInput.parse(maxText)
     val minValid = minText.isBlank() || min != null
     val maxValid = maxText.isBlank() || max != null
 
-    AlertDialog(
+    MMAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Filter by amount") },
+        form = true,
+        title = { Text(stringResource(R.string.transactions_filter_by_amount)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    "Leave a field blank for an open bound (e.g. only “Min” = everything above it).",
+                    stringResource(R.string.activity_leave_a_field_blank_for_an_open_bound_e),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = minText,
-                        onValueChange = { minText = it },
-                        label = { Text("Min") },
+                        onValueChange = { minText = sanitizeMoneyInput(it) },
+                        label = { Text(stringResource(R.string.transactions_min)) },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Decimal,
                         isError = !minValid,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = maxText,
-                        onValueChange = { maxText = it },
-                        label = { Text("Max") },
+                        onValueChange = { maxText = sanitizeMoneyInput(it) },
+                        label = { Text(stringResource(R.string.transactions_max)) },
                         singleLine = true,
+                        keyboardOptions = MMKeyboard.Decimal.last(),
                         isError = !maxValid,
                         modifier = Modifier.weight(1f),
                     )
@@ -1301,10 +1127,10 @@ private fun AmountRangeDialog(
             TextButton(
                 enabled = minValid && maxValid,
                 onClick = { onApply(min, max) },
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.transactions_apply)) }
         },
         dismissButton = {
-            TextButton(onClick = { onApply(null, null) }) { Text("Clear") }
+            TextButton(onClick = { onApply(null, null) }) { Text(stringResource(R.string.backup_diagnostics_clear)) }
         },
     )
 }
@@ -1323,642 +1149,19 @@ internal fun amountTone(amount: java.math.BigDecimal, direction: TransactionDire
     else -> AmountTone.NEGATIVE
 }
 
-/** Soft copper for money going out, desaturated mint for money coming in. */
-internal val amountNegativeColor = Color(0xFFE07A5F)
-internal val amountPositiveColor = Color(0xFF4ECDC4)
-
-/** Shared treatment for the card's secondary meta lines and chip labels. */
-private val metaTextColor = Color.Gray
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TransactionCard(
-    tx: Transaction,
-    accounts: List<Account>,
-    knownPersons: List<String>,
-    bankName: String?,
-    /** Brand accent from the active account filter, or null for the default hairline. */
-    accountFilterTint: Color? = null,
-    /** True while the screen is in multi-select bulk-edit mode. */
-    isInBulkMode: Boolean = false,
-    /** True when this row is checked while [isInBulkMode]. */
-    isSelected: Boolean = false,
-    onAssignAccount: (Long?) -> Unit,
-    onAssignPerson: (String?) -> Unit,
-    onAssignCategory: (SpendingCategory) -> Unit,
-    onRenameSender: (String) -> Unit,
-    onResetSender: () -> Unit,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit,
-    onCardClick: () -> Unit,
-    /** Long-press enters bulk mode, selecting this row as the first pick. */
-    onLongPress: () -> Unit = {},
-    /** Tap while already in bulk mode toggles this row's selection instead of opening detail. */
-    onToggleSelected: () -> Unit = {},
-) {
-    val isCredit = tx.direction == TransactionDirection.CREDIT
-    var accountMenuOpen by remember { mutableStateOf(false) }
-    var personMenuOpen by remember { mutableStateOf(false) }
-    var categoryMenuOpen by remember { mutableStateOf(false) }
-    var newPersonOpen by remember { mutableStateOf(false) }
-    var renameOpen by remember { mutableStateOf(false) }
-    val accountName = accounts.firstOrNull { it.id == tx.accountId }?.name
-
-    // Audit-friendly presentation: rows excluded from analytics stay in the
-    // feed (never filtered here) but read as muted — dimmed card plus a
-    // slashed-eye marker beside the amount.
-    val cardAlpha = if (tx.excludeFromStats) 0.55f else 1f
-    // Edge glow (spec 5.3): the row's brand origin, or a neutral slate for
-    // system/manual accounts with none registered.
-    val originTone = GlowTones.forAccountOrigin(accountName, bankName, tx.sender) ?: GlowTone.SYSTEM_SLATE
-    val avatarName = tx.merchant ?: accountName ?: bankName ?: tx.sender ?: tx.source.name
-    val shape = RoundedCornerShape(ObsidianTokens.rowRadius)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            // Filter/expansion-driven size changes glide instead of snapping.
-            .animateContentSize()
-            .alpha(cardAlpha)
-            .clip(shape)
-            .background(ObsidianTokens.surfaceGlass, shape)
-            .border(
-                1.dp,
-                when {
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    accountFilterTint != null -> accountFilterTint.copy(alpha = 0.35f)
-                    else -> ObsidianTokens.hairline
-                },
-                shape,
-            )
-            .rowEdgeGlow(originTone)
-            .combinedClickable(
-                onClick = { if (isInBulkMode) onToggleSelected() else onCardClick() },
-                onLongClick = onLongPress,
-            )
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isInBulkMode) {
-                    Icon(
-                        if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
-                        contentDescription = if (isSelected) "Selected" else "Not selected",
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else ObsidianTokens.textMeta,
-                        modifier = Modifier.size(34.dp).padding(4.dp),
-                    )
-                } else {
-                    RowAvatar(name = avatarName, tone = originTone)
-                }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f, fill = false)) {
-                    // Primary line: merchant if we have one, else the friendly bank name.
-                    // Excluded rows also get a strikethrough here, on top of the
-                    // existing card-wide dimming and trailing icon (additive, not
-                    // a replacement for either).
-                    Text(
-                        tx.merchant ?: bankName ?: tx.sender ?: tx.source.name,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            textDecoration = if (tx.excludeFromStats) TextDecoration.LineThrough else TextDecoration.None,
-                        ),
-                        color = ObsidianTokens.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    // Bank + account line, tappable to rename the bank/sender.
-                    val bankLine = buildString {
-                        append(bankName ?: tx.sender ?: tx.source.name)
-                        tx.accountNumberSuffix?.takeIf { it.isNotBlank() }?.let {
-                            append(" · ••")
-                            append(it)
-                        }
-                    }
-                    Text(
-                        bankLine,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Normal,
-                        color = metaTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable(enabled = tx.sender != null) { renameOpen = true },
-                    )
-                }
-                Spacer(
-                    Modifier
-                        .weight(1f)
-                        .widthIn(min = 12.dp)
-                        .padding(horizontal = 6.dp)
-                        .dottedLeader(),
-                )
-                AmountText(
-                    display = (if (isCredit) "+" else "-") + tx.amount.asMoney(tx.currencyCode),
-                    color = when (amountTone(tx.amount, tx.direction)) {
-                        AmountTone.NEGATIVE -> amountNegativeColor
-                        AmountTone.POSITIVE -> amountPositiveColor
-                        AmountTone.NEUTRAL -> ObsidianTokens.textPrimary
-                    },
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        // Tabular figures so decimal points align down the list.
-                        fontFeatureSettings = "tnum",
-                    ),
-                )
-                if (tx.excludeFromStats) {
-                    Icon(
-                        Icons.Filled.VisibilityOff,
-                        contentDescription = "Excluded from analytics",
-                        modifier = Modifier
-                            .padding(start = 4.dp)
-                            .size(12.dp)
-                            .alpha(0.7f),
-                        tint = ObsidianTokens.textMeta,
-                    )
-                }
-            }
-
-            tx.rawMessage?.let {
-                Text(
-                    it,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = metaTextColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-            Text(
-                listOfNotNull(tx.timestampMillis.asDateTime(), tx.matchedRuleName).joinToString(" · "),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Normal,
-                color = metaTextColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-
-            // One compact meta row: account · person · category chips scroll
-            // horizontally so long names never blow up the card, with edit &
-            // delete pinned on the right.
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 6.dp),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box {
-                        MetaChip(
-                            text = accountName ?: "Account",
-                            active = tx.accountId != null,
-                            icon = Icons.Filled.AccountBalanceWallet,
-                            onClick = { accountMenuOpen = true },
-                        )
-                        DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
-                            DropdownMenuItem(text = { Text("Unassigned") }, onClick = { accountMenuOpen = false; onAssignAccount(null) })
-                            accounts.forEach { account ->
-                                DropdownMenuItem(text = { Text(account.name) }, onClick = { accountMenuOpen = false; onAssignAccount(account.id) })
-                            }
-                        }
-                    }
-                    Box {
-                        MetaChip(
-                            text = tx.person ?: "Person",
-                            active = tx.person != null,
-                            icon = Icons.Filled.Person,
-                            onClick = { personMenuOpen = true },
-                        )
-                        DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
-                            DropdownMenuItem(text = { Text("Nobody") }, onClick = { personMenuOpen = false; onAssignPerson(null) })
-                            knownPersons.forEach { person ->
-                                DropdownMenuItem(text = { Text(person) }, onClick = { personMenuOpen = false; onAssignPerson(person) })
-                            }
-                            DropdownMenuItem(text = { Text("New person…") }, onClick = { personMenuOpen = false; newPersonOpen = true })
-                        }
-                    }
-                    Box {
-                        MetaChip(
-                            text = tx.spendingCategory.label,
-                            active = tx.spendingCategory != SpendingCategory.UNCATEGORIZED,
-                            emoji = tx.spendingCategory.emoji,
-                            onClick = { categoryMenuOpen = true },
-                        )
-                        DropdownMenu(expanded = categoryMenuOpen, onDismissRequest = { categoryMenuOpen = false }) {
-                            SpendingCategory.entries.forEach { category ->
-                                DropdownMenuItem(text = { Text("${category.emoji}  ${category.label}") }, onClick = { categoryMenuOpen = false; onAssignCategory(category) })
-                            }
-                        }
-                    }
-                }
-                IconButton(onClick = onEdit, modifier = Modifier.size(30.dp)) {
-                    Icon(
-                        Icons.Filled.Edit,
-                        contentDescription = "Edit transaction",
-                        modifier = Modifier.size(17.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = "Delete transaction",
-                        modifier = Modifier.size(17.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-
-    if (newPersonOpen) {
-        NewPersonDialog(
-            onDismiss = { newPersonOpen = false },
-            onSave = { person ->
-                onAssignPerson(person)
-                newPersonOpen = false
-            },
-        )
-    }
-
-    if (renameOpen && tx.sender != null) {
-        RenameSenderDialog(
-            sender = tx.sender,
-            current = bankName ?: tx.sender,
-            onDismiss = { renameOpen = false },
-            onSave = { label ->
-                onRenameSender(label)
-                renameOpen = false
-            },
-            onReset = {
-                onResetSender()
-                renameOpen = false
-            },
-        )
-    }
+/** Which design-system money tone an [AmountTone] renders in: out / in / neutral. */
+internal fun AmountTone.toMoneyTone(): MoneyTone = when (this) {
+    AmountTone.NEGATIVE -> MoneyTone.OUT
+    AmountTone.POSITIVE -> MoneyTone.IN
+    AmountTone.NEUTRAL -> MoneyTone.NEUTRAL
 }
 
-/**
- * Dense tappable chip for the per-transaction account/person/category selectors.
- * Smaller than a Material AssistChip (labelSmall text, tighter padding) and tinted when
- * a value is set, so a card's meta row stays compact instead of looking cluttered.
- * Long values ellipsize within a capped width rather than widening the card.
- */
-@Composable
-private fun MetaChip(
-    text: String,
-    active: Boolean,
-    onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    emoji: String? = null,
-) {
-    // Glass pill (spec 5.3): idle White@4%/hairline border/meta label; active
-    // White@12%/White@28% border/full-bright label.
-    val shape = RoundedCornerShape(ObsidianTokens.pillRadius)
-    val background = if (active) Color.White.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f)
-    val border = if (active) Color.White.copy(alpha = 0.28f) else ObsidianTokens.hairline
-    // Assigned values stay full-bright so set/unset chips remain distinguishable.
-    val labelColor = if (active) ObsidianTokens.textPrimary else metaTextColor
-    Row(
-        modifier = Modifier
-            .clip(shape)
-            .background(background, shape)
-            .border(1.dp, border, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
-            .widthIn(max = 150.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        when {
-            icon != null -> Icon(icon, contentDescription = null, modifier = Modifier.size(12.dp), tint = labelColor)
-            emoji != null -> Text(emoji, style = MaterialTheme.typography.labelSmall)
-        }
-        Text(
-            text,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Normal,
-            color = labelColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+/** Visible height of a collapsing section; never negative (Compose rejects negative layout sizes). */
+internal fun collapsedVisibleHeight(fullHeight: Int, fraction: Float): Int {
+    val f = if (fraction.isNaN()) 0f else fraction.coerceIn(0f, 1f)
+    return (fullHeight * (1f - f)).roundToInt().coerceIn(0, fullHeight.coerceAtLeast(0))
 }
 
-@Composable
-private fun NewPersonDialog(
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-    var name by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Assign person") },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Name") },
-                singleLine = true,
-            )
-        },
-        confirmButton = {
-            TextButton(enabled = name.isNotBlank(), onClick = { onSave(name.trim()) }) { Text("Assign") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-/**
- * Add or edit a transaction. With [existing] null it hand-enters one the capture
- * pipeline missed; with [existing] set it edits that row's fields in place. Either
- * way the result behaves identically to a captured row in balances and filters.
- */
-@Composable
-private fun TransactionEditorDialog(
-    existing: Transaction?,
-    accounts: List<Account>,
-    knownPersons: List<String>,
-    defaultCurrency: String,
-    onDismiss: () -> Unit,
-    onSave: (
-        amount: java.math.BigDecimal,
-        currency: String,
-        direction: TransactionDirection,
-        merchant: String?,
-        accountId: Long?,
-        person: String?,
-        spendingCategory: SpendingCategory,
-        timestampMillis: Long,
-        excludeFromStats: Boolean,
-    ) -> Unit,
-) {
-    val zone = java.time.ZoneId.systemDefault()
-    val isEdit = existing != null
-    var amount by remember { mutableStateOf(existing?.amount?.stripTrailingZeros()?.toPlainString() ?: "") }
-    var currency by remember { mutableStateOf(existing?.currencyCode ?: defaultCurrency) }
-    var direction by remember { mutableStateOf(existing?.direction ?: TransactionDirection.DEBIT) }
-    var merchant by remember { mutableStateOf(existing?.merchant.orEmpty()) }
-    var accountId by remember { mutableStateOf(existing?.accountId) }
-    var person by remember { mutableStateOf(existing?.person) }
-    // null = follow the merchant-derived suggestion; a value = explicit choice.
-    // Editing starts from the row's saved category so it never silently changes.
-    var categoryOverride by remember { mutableStateOf(existing?.spendingCategory) }
-    var excludeFromStats by remember { mutableStateOf(existing?.excludeFromStats ?: false) }
-    var dateIso by remember {
-        mutableStateOf(
-            java.time.Instant.ofEpochMilli(existing?.timestampMillis ?: System.currentTimeMillis())
-                .atZone(zone).toLocalDate().toString()
-        )
-    }
-
-    var accountMenuOpen by remember { mutableStateOf(false) }
-    var personMenuOpen by remember { mutableStateOf(false) }
-
-    val amountValue = amount.replace(",", "").toBigDecimalOrNull()
-    val date = runCatching { java.time.LocalDate.parse(dateIso.trim()) }.getOrNull()
-    val valid = amountValue != null && amountValue.signum() > 0 &&
-        currency.trim().length in CURRENCY_CODE_MIN_LENGTH..CURRENCY_CODE_MAX_LENGTH && date != null
-    val accountName = accounts.firstOrNull { it.id == accountId }?.name
-    val suggestedCategory = remember(merchant) {
-        MerchantCategorizer.categorize(merchant.takeIf { it.isNotBlank() })
-    }
-    val effectiveCategory = categoryOverride ?: suggestedCategory
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        // Glass overlay: translucent container + hairline border, with a real
-        // backdrop blur on API 31+ (falls back to a more opaque surface below).
-        modifier = Modifier.glassSurface(AlertDialogDefaults.shape),
-        containerColor = Color.Transparent,
-        title = { Text(if (isEdit) "Edit transaction" else "Add transaction", style = MaterialTheme.typography.titleLarge) },
-        text = {
-            GlassDialogBackdrop()
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                // Debit / credit picker: drives the sign in every balance sum.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TransactionDirection.entries.forEach { entry ->
-                        ObsidianChip(
-                            selected = direction == entry,
-                            onClick = { direction = entry },
-                            label = { Text(if (entry == TransactionDirection.DEBIT) "Spent" else "Received") },
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = amount,
-                        onValueChange = { amount = it },
-                        label = { MetaLabel("Amount") },
-                        textStyle = androidx.compose.ui.text.TextStyle(
-                            fontFamily = AppFonts.plexMono,
-                            fontSize = ObsidianTokens.amountFontSize,
-                        ),
-                        singleLine = true,
-                        isError = amount.isNotBlank() && amountValue == null,
-                        colors = glassFieldColors(),
-                        modifier = Modifier.weight(0.6f),
-                    )
-                    OutlinedTextField(
-                        value = currency,
-                        onValueChange = { currency = it.uppercase().take(CURRENCY_CODE_MAX_LENGTH) },
-                        label = { MetaLabel("Currency") },
-                        singleLine = true,
-                        colors = glassFieldColors(),
-                        modifier = Modifier.weight(0.4f),
-                    )
-                }
-                OutlinedTextField(
-                    value = merchant,
-                    onValueChange = { merchant = it },
-                    label = { MetaLabel("Merchant / description (optional)") },
-                    singleLine = true,
-                    colors = glassFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = dateIso,
-                    onValueChange = { dateIso = it },
-                    label = { MetaLabel("Date (YYYY-MM-DD)") },
-                    singleLine = true,
-                    isError = date == null,
-                    colors = glassFieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                // Account picker — same target the capture pipeline assigns to.
-                // A glowing brand dot previews the row's edge glow before saving.
-                Box {
-                    val accountTone = GlowTones.forAccountOrigin(
-                        accountName,
-                        accounts.firstOrNull { it.id == accountId }?.bankName,
-                    ) ?: GlowTone.SYSTEM_SLATE
-                    OutlinedButton(onClick = { accountMenuOpen = true }) {
-                        Box(
-                            Modifier
-                                .size(7.dp)
-                                .clip(androidx.compose.foundation.shape.CircleShape)
-                                .background(GlowPalette.color(accountTone)),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Account: " + (accountName ?: "Unassigned"))
-                    }
-                    DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Unassigned") },
-                            onClick = { accountMenuOpen = false; accountId = null },
-                        )
-                        accounts.forEach { account ->
-                            DropdownMenuItem(
-                                text = { Text(account.name) },
-                                onClick = { accountMenuOpen = false; accountId = account.id },
-                            )
-                        }
-                    }
-                }
-
-                Box {
-                    OutlinedButton(onClick = { personMenuOpen = true }) {
-                        Text("Person: " + (person ?: "Nobody"))
-                    }
-                    DropdownMenu(expanded = personMenuOpen, onDismissRequest = { personMenuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text("Nobody") },
-                            onClick = { personMenuOpen = false; person = null },
-                        )
-                        knownPersons.forEach { name ->
-                            DropdownMenuItem(
-                                text = { Text(name) },
-                                onClick = { personMenuOpen = false; person = name },
-                            )
-                        }
-                    }
-                }
-
-                // Category chip row — defaults to the merchant-derived guess
-                // ("Auto"), overridable. Mirrors the auto-categorization done on
-                // capture. Active chip reads teal (spec 5.3).
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    MetaLabel("Category")
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        ObsidianChip(
-                            selected = categoryOverride == null,
-                            onClick = { categoryOverride = null },
-                            label = { Text("Auto · ${suggestedCategory.emoji} ${suggestedCategory.label}") },
-                        )
-                        SpendingCategory.entries.forEach { category ->
-                            ObsidianChip(
-                                selected = categoryOverride == category,
-                                onClick = { categoryOverride = category },
-                                label = { Text("${category.emoji} ${category.label}") },
-                            )
-                        }
-                    }
-                }
-
-                androidx.compose.material3.HorizontalDivider(color = ObsidianTokens.hairline)
-
-                // Analytics purity control: internal transfers, cash refunds and
-                // the like stay in the ledger but shouldn't skew the stats.
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Exclude from Analytics", style = MaterialTheme.typography.bodyLarge)
-                        MetaLabel("Kept in ledger, hidden from stats & charts", maxLines = 2)
-                    }
-                    Switch(
-                        checked = excludeFromStats,
-                        onCheckedChange = { excludeFromStats = it },
-                        colors = SwitchDefaults.colors(checkedTrackColor = ObsidianTokens.credit),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            androidx.compose.material3.Button(
-                enabled = valid,
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = ObsidianTokens.textPrimary,
-                    contentColor = ObsidianTokens.canvas,
-                ),
-                onClick = {
-                    // Button is only enabled when both parse, so this is safe.
-                    val parsedDate = date
-                    val value = amountValue
-                    if (parsedDate != null && value != null) {
-                        // Keep the original time-of-day when editing (so unchanged
-                        // dates keep their exact timestamp and intra-day order);
-                        // use the current time for a fresh manual entry.
-                        val timeOfDay = existing
-                            ?.let { java.time.Instant.ofEpochMilli(it.timestampMillis).atZone(zone).toLocalTime() }
-                            ?: java.time.LocalTime.now()
-                        val timestamp = parsedDate.atTime(timeOfDay).atZone(zone).toInstant().toEpochMilli()
-                        onSave(
-                            value,
-                            currency.trim().uppercase(),
-                            direction,
-                            merchant.trim().takeIf { it.isNotBlank() },
-                            accountId,
-                            person,
-                            effectiveCategory,
-                            timestamp,
-                            excludeFromStats,
-                        )
-                    }
-                },
-            ) { Text(if (isEdit) "Save changes" else "Add transaction") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
-}
-
-@Composable
-private fun RenameSenderDialog(
-    sender: String,
-    current: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-    onReset: () -> Unit,
-) {
-    var label by remember { mutableStateOf(current) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Rename bank") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Show a friendly name for “$sender” everywhere it appears.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
-                    label = { Text("Display name") },
-                    singleLine = true,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = label.isNotBlank(), onClick = { onSave(label.trim()) }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onReset) { Text("Reset to default") } },
-    )
-}
+/** Quick actions (split with Tabby, add to subscription) apply to saved spending debits. */
+internal fun isSplittable(tx: Transaction): Boolean =
+    tx.direction == TransactionDirection.DEBIT && tx.kind == TransactionKind.SPEND && tx.id != 0L
