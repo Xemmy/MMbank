@@ -7,17 +7,21 @@ import com.xemmy.mmbank.data.local.entity.ExpenseSplitEntity
 import com.xemmy.mmbank.data.local.entity.FriendEntity
 import com.xemmy.mmbank.data.local.entity.GroupExpenseEntity
 import com.xemmy.mmbank.data.local.entity.ParsingRuleEntity
+import com.xemmy.mmbank.data.local.entity.PayLaterInstallmentEntity
+import com.xemmy.mmbank.data.local.entity.PayLaterPlanEntity
 import com.xemmy.mmbank.data.local.entity.SavingsGoalEntity
 import com.xemmy.mmbank.data.local.entity.SplitGroupEntity
 import com.xemmy.mmbank.data.local.entity.TransactionEntity
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.BillRecurrence
 import com.xemmy.mmbank.domain.model.Currencies
+import com.xemmy.mmbank.domain.model.PayLaterCadence
 import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.SplitType
 import com.xemmy.mmbank.domain.model.TransactionCategory
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.domain.paylater.PayLaterSchedule
 import com.xemmy.mmbank.domain.split.SplitAllocator
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -29,7 +33,7 @@ import kotlin.random.Random
 /**
  * Builds a realistic, disposable batch of sample accounts (incl. a credit card
  * and a loan), plus transactions spanning several months, spending categories
- * and both directions, two bills, two savings goals and a shared group. They tell
+ * and both directions, two bills, two savings goals, a Pay Later purchase and a shared group. They tell
  * one story, whatever day it is: a salary on the 1st, bills and the loan paid on
  * time, every card statement but the latest paid in full. Every row
  * is tagged `isDemo = true` so the "Demo mode" toggle can show them in place of
@@ -64,6 +68,7 @@ object DemoDataGenerator {
         val bills: List<BillEntity>,
         val goals: List<SavingsGoalEntity>,
         val group: SeedGroup,
+        val payLater: SeedPayLater,
         private val pending: List<PendingTransaction>,
     ) {
         /**
@@ -81,6 +86,42 @@ object DemoDataGenerator {
         /** The two sides of each move between accounts, as places in [transactions]; link them once they have ids. */
         val moves: List<Pair<Int, Int>> =
             pending.indices.filter { pending[it].pair != null }.groupBy { pending[it].pair }.values.map { (a, b) -> a to b }
+    }
+
+    /**
+     * A purchase being paid in parts, the first [paid] of them already. The payments are marked paid
+     * without rows of their own, so nothing in the ledger reads as a subscription.
+     */
+    data class SeedPayLater(
+        val merchant: String,
+        val instalment: BigDecimal,
+        val currencyCode: String,
+        val dueDates: List<Long>,
+        val paid: Int,
+        val createdAt: Long,
+    ) {
+        fun plan(payFromAccountId: Long?, categoryId: Long?) = PayLaterPlanEntity(
+            merchant = merchant,
+            provider = "Tabby",
+            totalAmount = instalment * BigDecimal(dueDates.size),
+            currencyCode = currencyCode,
+            installmentCount = dueDates.size,
+            cadence = PayLaterCadence.MONTHLY,
+            payFromAccountId = payFromAccountId,
+            categoryId = categoryId,
+            createdAt = createdAt,
+            isDemo = true,
+        )
+
+        fun installments(planId: Long): List<PayLaterInstallmentEntity> = dueDates.mapIndexed { i, due ->
+            PayLaterInstallmentEntity(
+                planId = planId,
+                number = i + 1,
+                amount = instalment,
+                dueDateMillis = due,
+                paidAtMillis = due.takeIf { i < paid },
+            )
+        }
     }
 
     /** A shared group to insert: [friends] first, then [entity], then each expense with the ids those two got. */
@@ -331,6 +372,7 @@ object DemoDataGenerator {
             bills = listOf(power, internet).map { bill(it.maxBy { payment -> payment.timestampMillis }, currency, now, zone) },
             goals = demoGoals(now, zone),
             group = demoGroup(now),
+            payLater = demoPayLater(currency, now, zone),
             pending = withPeople,
         )
     }
@@ -371,6 +413,19 @@ object DemoDataGenerator {
                 createdAt = now - DAY_MS,
                 isDemo = true,
             ),
+        )
+    }
+
+    /** Four monthly payments: two made, the third due in a few days. */
+    private fun demoPayLater(currency: String, now: Long, zone: ZoneId): SeedPayLater {
+        val first = now.dayIn(zone).plusDays(PAY_LATER_DUE_IN_DAYS).minusMonths(2)
+        return SeedPayLater(
+            merchant = "Best Buy",
+            instalment = BigDecimal("60.00"),
+            currencyCode = currency,
+            dueDates = (0L until 4).map { PayLaterSchedule.millisOf(first.plusMonths(it), zone) },
+            paid = 2,
+            createdAt = now,
         )
     }
 
@@ -458,5 +513,6 @@ object DemoDataGenerator {
     private const val CARD_STATEMENT_DAYS_AGO = 14L
     private const val CARD_DUE_IN_DAYS = 6L
     private const val CARD_PAID_AFTER_DAYS = 17L
+    private const val PAY_LATER_DUE_IN_DAYS = 9L
     private const val DAY_MS = 86_400_000L
 }

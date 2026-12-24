@@ -73,13 +73,13 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val context = LocalContext.current
-    var captureOk by remember { mutableStateOf(true) }
+    var capture by remember { mutableStateOf(CaptureLine.WORKING) }
     var crashRecorded by remember { mutableStateOf(false) }
     val say = rememberSay()
     val currency by viewModel.defaultCurrency.collectAsStateWithLifecycle()
     val backup by viewModel.autoBackup.collectAsStateWithLifecycle()
     val menu = SettingsMenuState(
-        captureOk = captureOk,
+        capture = capture,
         crashRecorded = crashRecorded,
         currency = currency,
         alerts = listOf(
@@ -102,7 +102,10 @@ fun SettingsScreen(
     )
 
     LifecycleResumeEffect(Unit) {
-        captureOk = isNotificationAccessGranted(context) && isSmsGranted(context) && isBatteryExempt(context)
+        capture = captureLine(
+            isNotificationAccessGranted(context), isSmsGranted(context), isBatteryExempt(context),
+            viewModel::notificationsStoppedArriving,
+        )
         crashRecorded = Diagnostics.readCrash(context) != null
         viewModel.refreshAppLockState()
         viewModel.refreshDemoState()
@@ -130,8 +133,10 @@ fun SettingsScreen(
                             title = entry.title(say),
                             subtitle = entry.about(menu, say),
                             subtitleColor = when {
-                                entry == SettingsEntry.CAPTURE && captureOk -> LedgerColors.credit
-                                entry == SettingsEntry.CAPTURE -> MaterialTheme.colorScheme.error
+                                entry == SettingsEntry.CAPTURE && capture == CaptureLine.WORKING -> LedgerColors.credit
+                                entry == SettingsEntry.CAPTURE &&
+                                    (capture == CaptureLine.STOPPED || capture == CaptureLine.NO_ACCESS) ->
+                                    MaterialTheme.colorScheme.error
                                 entry == SettingsEntry.DIAGNOSTICS && crashRecorded -> MaterialTheme.colorScheme.error
                                 entry == SettingsEntry.BACKUP && backup.failure != null && !viewModel.demoModeEnabled ->
                                     MaterialTheme.colorScheme.error

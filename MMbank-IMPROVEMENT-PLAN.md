@@ -1069,8 +1069,11 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M38 | Small phone with large text: search hints, the exchange-rate note and account names cut short; Activity's search field and the shop name in a payment were small to tap | 0.203.1 | ✅ |
 | M39 | Long shop and account names still lost their end in Activity, To review and Home's cards with large text | 0.203.2 | ✅ |
 | M40 | Tapping "Back up now" a few times in one day deleted the older weekly copies | 0.203.3 | ✅ |
+| M41 | A bank that sends two messages for one transfer (the order, then the deduction) had it recorded twice, so the account went down twice. Also: Settings' capture line was red when only the battery setting was missing and green while Home said capture had stopped; alerts named amounts with Hide balances on; Demo mode had no Pay Later purchase | 0.203.4 | ✅ |
 
-## Where things stand after 0.99.0
+## Where things stood after 0.99.0
+
+An old snapshot, kept as written. What is open now is in `MMbank-WHATS-LEFT.md`.
 
 Every batch above is verified by a green CI run (unit tests, the design-lint ratchet, and a built APK). The latest feature run is 43335508720 for 0.99.0. CI proves logic and that the APK builds; it does **not** prove how anything looks or feels on a device.
 

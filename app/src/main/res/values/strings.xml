@@ -1720,6 +1720,8 @@
     <string name="settings_row_binance">Binance</string>
     <string name="settings_row_diagnostics">Diagnostics</string>
     <string name="settings_about_capture_ok">On: your bank messages are being read</string>
+    <string name="settings_about_capture_partial">On, but a recommended setting is missing</string>
+    <string name="settings_about_capture_stopped">Reading seems to have stopped. Tap to fix</string>
     <string name="settings_about_capture_missing">Needs a permission. Tap to fix</string>
     <string name="settings_about_import">Paste old messages, or one to stop capturing</string>
     <string name="settings_about_rules">Teach the app a new bank message format</string>

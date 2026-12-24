@@ -29,9 +29,34 @@ internal fun SettingsEntry.title(say: Say = Say.English): String = when (this) {
     SettingsEntry.DEMO -> say("demo_demo_mode", "Demo mode")
 }
 
+/** Whether bank messages are being read, judged the way Home judges it. */
+internal enum class CaptureLine {
+    WORKING,
+    /** Messages are read, but one of the two ways in, or the battery setting, is missing. */
+    SETTING_MISSING,
+    STOPPED,
+    NO_ACCESS,
+}
+
+/**
+ * [notificationsStopped] is asked only when notification access is granted: without it nothing was
+ * ever going to arrive that way.
+ */
+internal fun captureLine(
+    notificationAccess: Boolean,
+    sms: Boolean,
+    batteryExempt: Boolean,
+    notificationsStopped: () -> Boolean,
+): CaptureLine = when {
+    !notificationAccess && !sms -> CaptureLine.NO_ACCESS
+    notificationAccess && notificationsStopped() -> CaptureLine.STOPPED
+    notificationAccess && sms && batteryExempt -> CaptureLine.WORKING
+    else -> CaptureLine.SETTING_MISSING
+}
+
 /** What the menu needs to know to say how each page is set right now. */
 internal data class SettingsMenuState(
-    val captureOk: Boolean = true,
+    val capture: CaptureLine = CaptureLine.WORKING,
     val crashRecorded: Boolean = false,
     val currency: String = "AED",
     /** Every notification switch, on or off. */
@@ -49,12 +74,12 @@ internal data class SettingsMenuState(
 
 /** The line under a page's name in the menu: how it is set, or what it is for. */
 internal fun SettingsEntry.about(state: SettingsMenuState, say: Say = Say.English): String = when (this) {
-    SettingsEntry.CAPTURE ->
-        if (state.captureOk) {
-            say("settings_about_capture_ok", "On: your bank messages are being read")
-        } else {
-            say("settings_about_capture_missing", "Needs a permission. Tap to fix")
-        }
+    SettingsEntry.CAPTURE -> when (state.capture) {
+        CaptureLine.WORKING -> say("settings_about_capture_ok", "On: your bank messages are being read")
+        CaptureLine.SETTING_MISSING -> say("settings_about_capture_partial", "On, but a recommended setting is missing")
+        CaptureLine.STOPPED -> say("settings_about_capture_stopped", "Reading seems to have stopped. Tap to fix")
+        CaptureLine.NO_ACCESS -> say("settings_about_capture_missing", "Needs a permission. Tap to fix")
+    }
     SettingsEntry.IMPORT -> say("settings_about_import", "Paste old messages, or one to stop capturing")
     SettingsEntry.RULES -> say("settings_about_rules", "Teach the app a new bank message format")
     SettingsEntry.AI -> when {

@@ -11,7 +11,6 @@ import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.domain.notify.AlertTag
 import com.xemmy.mmbank.domain.notify.NewPaymentAlert
 import com.xemmy.mmbank.service.CategorizeActionReceiver
-import com.xemmy.mmbank.ui.util.asMoney
 
 /**
  * Words the opt-in "new payment" alert (L7, 0.182.0): a captured payment with no category, with
@@ -27,7 +26,7 @@ object NewPaymentNotificationHelper {
         val title = if (hideAmount) {
             context.sentence(R.string.alert_new_payment_title_hidden, merchant)
         } else {
-            context.sentence(R.string.alert_new_payment_title, tx.amount.asMoney(tx.currencyCode), merchant)
+            context.sentence(R.string.alert_new_payment_title, AlertMoney(hideAmount).of(tx.amount, tx.currencyCode), merchant)
         }
         return AlertNotifications.post(
             context, AlertChannel.NEW_PAYMENT, tagOf(tx.id),

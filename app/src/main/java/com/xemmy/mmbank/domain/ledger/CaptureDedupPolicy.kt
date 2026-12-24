@@ -2,6 +2,7 @@ package com.xemmy.mmbank.domain.ledger
 
 import com.xemmy.mmbank.domain.intelligence.BillDetector
 import com.xemmy.mmbank.domain.model.ReportedBalanceKind
+import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
 import com.xemmy.mmbank.util.Digits
@@ -22,6 +23,12 @@ import kotlin.math.abs
  * second, different message from a channel the row already holds is a second payment (two AED 4
  * Salik gates a minute apart); only an identical redelivery merges ([CaptureCopies] remembers
  * which channels a row has absorbed). "Identical" ignores layout ([CaptureText]).
+ *
+ * **Halves of a transfer** (0.203.4). A bank can report one transfer as an order and then as a
+ * deduction ([TransferHalf]): different texts from one channel for one payment. So a row takes one
+ * text per channel *and half*, the two halves may be [TRANSFER_WINDOW_MILLIS] apart, and the row
+ * takes what only the other half says ([fromOtherHalf]). A message that is no half is judged by the
+ * rules above alone.
  *
  * **Late copies.** A notification carries its delivery time. With mobile data off the bank app's
  * push trails its SMS by hours (with no signal it is the other way round), so beyond
@@ -59,6 +66,9 @@ object CaptureDedupPolicy {
      */
     const val DELAYED_WINDOW_MILLIS: Long = 72 * 60 * 60 * 1000
 
+    /** How far apart the order and the deduction of one transfer may arrive, or print their time. */
+    const val TRANSFER_WINDOW_MILLIS: Long = 15 * 60 * 1000
+
     /** How far apart the Activity review still offers two captures as a possible duplicate. */
     const val POSSIBLE_WINDOW_MILLIS: Long = 24 * 60 * 60 * 1000
 
@@ -76,14 +86,30 @@ object CaptureDedupPolicy {
         /** The balance the bank printed in this message, if any. */
         val reportedBalance: BigDecimal? = null,
         val reportedBalanceKind: ReportedBalanceKind? = null,
+        val direction: TransactionDirection? = null,
     ) {
         val channel: String get() = CaptureDedupPolicy.channelKey(source, sender)
 
-        /** This side's own channel and text. */
-        fun ownCopy(): CaptureCopies.Copy = CaptureCopies.Copy(channel, CaptureText.hash(rawMessage))
+        /** Which half of a transfer this side's own text is; only money going out has halves. */
+        val half: Half? by lazy { if (direction == TransactionDirection.DEBIT) TransferHalf.of(rawMessage) else null }
 
-        /** Every channel this row has heard from: its own, then each merged copy. */
-        fun heardFrom(): List<CaptureCopies.Copy> = listOf(ownCopy()) + copies
+        /** This side's own channel and text. */
+        fun ownCopy(): CaptureCopies.Copy = CaptureCopies.Copy(channel, CaptureText.hash(rawMessage), half)
+
+        /**
+         * Every channel this row has heard from: its own, then each merged copy. A copy of the
+         * row's own text stored before halves were remembered has the row's half.
+         */
+        fun heardFrom(): List<CaptureCopies.Copy> {
+            val own = ownCopy()
+            return listOf(own) + copies.map {
+                if (it.half == null && own.half != null && it.textHash == own.textHash) {
+                    CaptureCopies.Copy(it.channel, it.textHash, own.half)
+                } else {
+                    it
+                }
+            }
+        }
     }
 
     /**
@@ -113,18 +139,23 @@ object CaptureDedupPolicy {
         if (gap <= BILL_WINDOW_MILLIS && isBillPair(existing, incoming)) return true
         if (gap <= MIRROR_WINDOW_MILLIS && isPayLaterReceiptPair(existing, incoming)) return true
         if (balancesConflict(existing, incoming)) return false
-        if (printedTimesConflict(existing, existingAt, incoming, incomingAt)) return false
+        val half = halfToMatch(existing, incoming)
+        val otherHalf = half != null && half != existing.half
+        if (printedTimesConflict(existing, existingAt, incoming, incomingAt, otherHalf)) return false
 
-        // One copy per channel: from a channel the row already heard, only a redelivery of that
-        // very message (moments later) is the same payment.
+        // One copy per channel and half: from a channel the row already heard this half from, only a
+        // redelivery of that very message (moments later) is the same payment.
+        val near = if (otherHalf) TRANSFER_WINDOW_MILLIS else NEAR_WINDOW_MILLIS
         val incomingHash = CaptureText.hash(incoming.rawMessage)
-        val heardHere = existing.heardFrom().filter { sameChannel(it.channel, incoming.channel) }
+        val heardHere = existing.heardFrom().filter {
+            sameChannel(it.channel, incoming.channel) && (half == null || it.half == null || it.half == half)
+        }
         if (heardHere.isNotEmpty()) {
-            return gap <= NEAR_WINDOW_MILLIS && incomingHash.isNotEmpty() && heardHere.any { it.textHash == incomingHash }
+            return gap <= near && incomingHash.isNotEmpty() && heardHere.any { it.textHash == incomingHash }
         }
 
-        // A channel new to this row.
-        if (gap <= NEAR_WINDOW_MILLIS) return true
+        // A channel, or a half, new to this row.
+        if (gap <= near) return true
         if (isAnchoredCopy(existing, existingAt, incoming, incomingAt)) return true
         return gap <= MIRROR_WINDOW_MILLIS && isLateCopyOfSameText(existing, existingAt, incoming, incomingAt)
     }
@@ -144,6 +175,59 @@ object CaptureDedupPolicy {
     fun isSameTransaction(existing: Side, incoming: Side): Boolean = isDuplicate(existing, 0L, incoming, 0L)
 
     /**
+     * The half [incoming] is to be matched as, or null to judge it as any other message: either side
+     * is no half of a transfer, or the two name different people or banks.
+     */
+    private fun halfToMatch(existing: Side, incoming: Side): Half? =
+        incoming.half?.takeIf { existing.half != null && !payeesDiffer(existing, incoming) && !sendersDiffer(existing, incoming) }
+
+    /** Both messages name someone and the two names share no word. */
+    private fun payeesDiffer(a: Side, b: Side): Boolean {
+        val x = words(a.merchant)
+        val y = words(b.merchant)
+        return x.isNotEmpty() && y.isNotEmpty() && x.none { it in y }
+    }
+
+    private fun words(name: String?): Set<String> =
+        name.orEmpty().lowercase(Locale.ROOT).split(NOT_A_WORD).filter { it.isNotEmpty() }.toSet()
+
+    /** Both are SMS from known senders, and not the same one: two banks. */
+    private fun sendersDiffer(a: Side, b: Side): Boolean =
+        a.source == TransactionSource.SMS && b.source == TransactionSource.SMS &&
+            !a.sender.isNullOrBlank() && !b.sender.isNullOrBlank() && !sameSender(a, b)
+
+    /** What a payment takes from the message of its other half; a null field stays as it is. */
+    data class OtherHalf(
+        val merchant: String?,
+        val balance: BigDecimal?,
+        val balanceKind: ReportedBalanceKind?,
+        /** The time the printed [balance] was true; only ever set with it. */
+        val at: Long?,
+    )
+
+    /**
+     * What the payment [kept] (recorded at [keptAt]) takes from [other], a message merged into it:
+     * only when the two are the two halves of a transfer, and null when there is nothing to take.
+     * The name, when the payment has none. The printed balance with its time, when the payment's own
+     * text is the order and prints none: the balance check compares a printed balance with the
+     * account at that payment's time, so the balance never moves alone.
+     */
+    fun fromOtherHalf(kept: Side, keptAt: Long, other: Side, otherAt: Long): OtherHalf? {
+        val half = halfToMatch(kept, other) ?: return null
+        if (half == kept.half) return null
+        val merchant = other.merchant?.takeIf { it.isNotBlank() && kept.merchant.isNullOrBlank() }
+        val takesBalance = kept.half == Half.ORDER && kept.reportedBalance == null && other.reportedBalance != null &&
+            abs(keptAt - otherAt) <= TRANSFER_WINDOW_MILLIS
+        if (merchant == null && !takesBalance) return null
+        return OtherHalf(
+            merchant = merchant,
+            balance = other.reportedBalance.takeIf { takesBalance },
+            balanceKind = other.reportedBalanceKind.takeIf { takesBalance },
+            at = otherAt.takeIf { takesBalance },
+        )
+    }
+
+    /**
      * Looser than [isDuplicate], for the Activity review only (the user confirms): another
      * channel's capture of the same amount within [POSSIBLE_WINDOW_MILLIS] that nothing says is a
      * different payment -- no conflicting card ending, printed balance or printed time, and a
@@ -153,8 +237,14 @@ object CaptureDedupPolicy {
         if (abs(existingAt - incomingAt) > POSSIBLE_WINDOW_MILLIS) return false
         if (endingsConflict(existing.cardEnding, incoming.cardEnding)) return false
         if (balancesConflict(existing, incoming)) return false
-        if (printedTimesConflict(existing, existingAt, incoming, incomingAt)) return false
-        return existing.heardFrom().none { sameChannel(it.channel, incoming.channel) }
+        val half = halfToMatch(existing, incoming)
+        val otherHalf = half != null && half != existing.half
+        if (printedTimesConflict(existing, existingAt, incoming, incomingAt, otherHalf)) return false
+        // Between the two halves of a transfer, an old copy that doesn't say its half doesn't block
+        // the offer: the user confirms each merge.
+        return existing.heardFrom().none {
+            sameChannel(it.channel, incoming.channel) && (half == null || it.half == half || (it.half == null && !otherHalf))
+        }
     }
 
     /**
@@ -177,22 +267,30 @@ object CaptureDedupPolicy {
      */
     private fun isLateCopyOfSameText(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
         val hash = CaptureText.hash(incoming.rawMessage)
-        if (hash.isEmpty() || existing.heardFrom().none { it.textHash == hash }) return false
+        val heard = existing.heardFrom()
+        if (hash.isEmpty() || heard.none { it.textHash == hash }) return false
         val existingSms = existing.source == TransactionSource.SMS
         val incomingSms = incoming.source == TransactionSource.SMS
         if (existingSms != incomingSms) {
             val lag = if (existingSms) incomingAt - existingAt else existingAt - incomingAt
-            if (lag < -NEAR_WINDOW_MILLIS) return false
+            // A payment with both halves may carry the later half's time ([fromOtherHalf]).
+            val bothHalves = heard.any { it.half == Half.ORDER } && heard.any { it.half == Half.DEDUCTION }
+            if (lag < -(if (bothHalves) TRANSFER_WINDOW_MILLIS else NEAR_WINDOW_MILLIS)) return false
         }
         return true
     }
 
-    private fun printedTimesConflict(a: Side, aAt: Long, b: Side, bAt: Long): Boolean =
-        CaptureAnchors.timesConflict(CaptureAnchors.printedTime(a.rawMessage, aAt), CaptureAnchors.printedTime(b.rawMessage, bAt))
+    private fun printedTimesConflict(a: Side, aAt: Long, b: Side, bAt: Long, otherHalf: Boolean): Boolean =
+        CaptureAnchors.timesConflict(
+            CaptureAnchors.printedTime(a.rawMessage, aAt),
+            CaptureAnchors.printedTime(b.rawMessage, bAt),
+            if (otherHalf) TRANSFER_WINDOW_MILLIS else CaptureAnchors.TIME_TOLERANCE_MILLIS,
+        )
 
     private fun balancesConflict(a: Side, b: Side): Boolean =
         CaptureAnchors.balancesConflict(a.reportedBalance, a.reportedBalanceKind, b.reportedBalance, b.reportedBalanceKind)
 
+    private val NOT_A_WORD = Regex("[^\\p{L}\\p{N}]+")
     private const val PUSH = "push"
     private const val PUSH_PREFIX = "push:"
 

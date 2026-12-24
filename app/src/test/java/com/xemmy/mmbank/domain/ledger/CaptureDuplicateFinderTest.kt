@@ -198,4 +198,44 @@ class CaptureDuplicateFinderTest {
         assertTrue(CaptureDuplicateFinder.find(listOf(rows[0].copy(linkedTransactionId = 8), rows[1])).isEmpty())
         assertTrue(CaptureDuplicateFinder.find(listOf(rows[0], rows[1].copy(linkedTransactionId = 8))).isEmpty())
     }
+
+    private val order = "You have sent AED 500.00 to Sara Ali."
+    private val deduction = "AED 500.00 has been debited from your account."
+
+    private fun half(id: Long, at: Long, body: String, merchant: String? = null) =
+        tx(id, "ADCB", at, body, source = TransactionSource.SMS, amount = "500.00").copy(merchant = merchant)
+
+    @Test fun anOldDoubledTransferIsFound() {
+        val found = CaptureDuplicateFinder.find(listOf(half(1, t0, order, "Sara Ali"), half(2, t0 + min, deduction)))
+        assertEquals(1, found.size)
+        assertEquals(Tier.DUPLICATE, found[0].tier)
+        assertEquals(1L, found[0].keep.id)
+    }
+
+    @Test fun anOldDoubleHoursApartIsOnlyOffered() {
+        val found = CaptureDuplicateFinder.find(listOf(half(1, t0, order), half(2, t0 + 3 * hour, deduction)))
+        assertEquals(1, found.size)
+        assertEquals(Tier.POSSIBLE, found[0].tier)
+    }
+
+    @Test fun twoOrdersAreNotADoubledTransfer() {
+        assertTrue(
+            CaptureDuplicateFinder.find(
+                listOf(half(1, t0, order, "Sara Ali"), half(2, t0 + 10 * min, "You have sent AED 500.00 to Omar Haddad.", "Omar Haddad")),
+            ).isEmpty(),
+        )
+    }
+
+    @Test fun theKeptRowStillKnowsEveryCopyOfTheRowItAbsorbed() {
+        // Each transfer half was doubled by the bank's app as well: four rows, one payment.
+        val rows = listOf(
+            half(1, t0, order),
+            tx(2, bankApp, t0 + 5_000, order, amount = "500.00"),
+            half(3, t0 + 30_000, deduction),
+            tx(4, bankApp, t0 + 35_000, deduction, amount = "500.00"),
+        )
+        val found = CaptureDuplicateFinder.find(rows)
+        assertEquals(3, found.size)
+        assertEquals(listOf(1L, 1L, 1L), found.map { it.keep.id })
+    }
 }

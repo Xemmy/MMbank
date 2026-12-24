@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.intelligence.BillDetector
 import com.xemmy.mmbank.domain.intelligence.LoanPayment
 import com.xemmy.mmbank.domain.intelligence.NeverSubscription
 import com.xemmy.mmbank.domain.ledger.TransactionKindDetector
+import com.xemmy.mmbank.domain.ledger.TransferHalf
 import com.xemmy.mmbank.domain.model.CapturedMessage
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
@@ -31,7 +32,7 @@ class PhoneRegexTest {
         BuiltInRules, ParseGuards, OfferGuard, GenericExtractors, BuiltInFill, BalanceExtractor, MerchantTail,
         CardEndingExtractor, MessageDateExtractor, MessageAmountMask, BankDetailsParser, CaptureLogFormatter,
         TextNormalizer, TransactionParser.Companion, TransactionKindDetector, BillDetector, LoanPayment, NeverSubscription,
-        PayLaterProviders, AiPayloadRedactor, LogRedactor,
+        PayLaterProviders, AiPayloadRedactor, LogRedactor, TransferHalf,
     )
 
     /** Every pattern [reader] holds: on its own, in a list, or inside a rule of a list. */

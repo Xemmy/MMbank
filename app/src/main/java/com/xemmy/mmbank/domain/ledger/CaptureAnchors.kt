@@ -46,11 +46,11 @@ object CaptureAnchors {
 
     /**
      * Both print a time and they name different events: two clock times more than
-     * [TIME_TOLERANCE_MILLIS] apart, or (when either prints only a date) different days.
+     * [tolerance] apart, or (when either prints only a date) different days.
      */
-    fun timesConflict(a: Printed?, b: Printed?): Boolean {
+    fun timesConflict(a: Printed?, b: Printed?, tolerance: Long = TIME_TOLERANCE_MILLIS): Boolean {
         if (a == null || b == null) return false
-        if (a.hasTimeOfDay && b.hasTimeOfDay) return abs(a.epochMillis - b.epochMillis) > TIME_TOLERANCE_MILLIS
+        if (a.hasTimeOfDay && b.hasTimeOfDay) return abs(a.epochMillis - b.epochMillis) > tolerance
         return Math.floorDiv(a.epochMillis, DAY_MILLIS) != Math.floorDiv(b.epochMillis, DAY_MILLIS)
     }
 

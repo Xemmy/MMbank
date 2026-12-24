@@ -62,7 +62,6 @@ import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
 import com.xemmy.mmbank.ui.util.CurrencyMath
-import com.xemmy.mmbank.ui.util.asMoney
 import com.xemmy.mmbank.util.CaptureAccess
 import com.xemmy.mmbank.domain.intelligence.SubscriptionRadarEngine
 import com.xemmy.mmbank.domain.demo.DemoDataGenerator
@@ -375,6 +374,10 @@ class AppContainer(context: Context) {
             database.parsingRuleDao().insertAll(batch.rules)
             batch.bills.forEach { database.billDao().insert(it) }
             batch.goals.forEach { database.savingsGoalDao().insert(it) }
+            val planId = database.payLaterDao().insertPlan(
+                batch.payLater.plan(idByKey.getValue(DemoDataGenerator.KEY_CARD), categoryIdByEnum[com.xemmy.mmbank.domain.model.SpendingCategory.SHOPPING]),
+            )
+            database.payLaterDao().insertInstallments(batch.payLater.installments(planId))
             insertDemoGroup(batch.group)
         }
         demoPreferences.reset(DemoDataGenerator.DEMO_PEOPLE)
@@ -1644,7 +1647,8 @@ class AppContainer(context: Context) {
             com.xemmy.mmbank.domain.advice.AdviceDismissals.decode(preferences.adviceDismissalsRaw),
             System.currentTimeMillis(),
         ) ?: return@runCatching null
-        appContext.adviceWording { it.asMoney(base) }.render(advice).title
+        val money = com.xemmy.mmbank.util.AlertMoney.now(appContext)
+        appContext.adviceWording { money.of(it, base) }.render(advice).title
     }.onFailure { recordError("AppContainer.digestTopAdvice", it) }.getOrNull()
 
     /**

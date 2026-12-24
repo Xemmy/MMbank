@@ -94,6 +94,8 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - A channel is the SMS inbox or one notifying app package (`CaptureDedupPolicy.channelKey`), not just `TransactionSource`. A row takes one copy per channel; `transactions.captureCopies` remembers them. Compare message text only with `CaptureText.key`/`same` (never `trim()`/`==`).
 - Late copies (mobile data off, no signal) match on the bank's printed time or balance (`CaptureAnchors`), up to 72 h; printed times are never compared with the phone clock. Different printed balances/times always mean two payments.
 - Already-doubled rows are cleaned by the user from Activity (`CaptureDuplicateFinder`, `mergeCaptureDuplicate`); never auto-delete.
+- A transfer's two messages (0.203.4): `TransferHalf.of` says ORDER or DEDUCTION from the text only (never from the payment's name, which the other half may have given), and a row takes one text per channel *and half*, up to 15 minutes apart; a message that is no half is judged by the rules above. What the kept row learns is `CaptureDedupPolicy.fromOtherHalf`, used by capture, by the Activity merge and by the finder (`CaptureDuplicateFinder.absorbed`): a printed balance moves only together with its time, or the balance check reports a difference that isn't there. Two equal transfers must stay two.
+- Alerts name amounts only through `util/AlertMoney` (masked while Hide balances is on).
 
 ## Working notes: Colour & Motion (0.146 → 0.148, Dec 2026)
 - Every animation reads `LocalMotion.current` / `MMTheme.motion` (`MotionSpec`, from Settings → Appearance → Motion: Full / Subtle / Off). Never read `ANIMATOR_DURATION_SCALE` elsewhere: only `MMbankTheme` does (`rememberSystemReduceMotion`), and it forces Off.

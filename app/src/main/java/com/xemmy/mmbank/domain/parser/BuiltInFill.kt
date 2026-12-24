@@ -60,7 +60,7 @@ object BuiltInFill {
     private fun sentenceWithAmount(parsed: ParsedTransaction, text: String): String? =
         text.split(SENTENCE_END).firstOrNull { part -> GenericExtractors.amounts(part).any { it.amount.compareTo(parsed.amount) == 0 } }
 
-    private val SENTENCE_END = Regex(
+    internal val SENTENCE_END = Regex(
         "(?<=[\\p{L}\\d)])[.!?؟](?=\\s|$)(?<!\\b(?:trx|txn|nos?|ref|avl|avbl|avail|amt|dhs|dh|rs|acc|acct|a/c|mr|mrs|ms|st)\\.)|\\n",
         RegexOption.IGNORE_CASE,
     )

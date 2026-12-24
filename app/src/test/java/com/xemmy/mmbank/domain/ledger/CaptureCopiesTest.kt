@@ -35,4 +35,27 @@ class CaptureCopiesTest {
     @Test fun malformedLinesAreSkipped() {
         assertEquals(listOf(Copy("sms", "aaaa")), CaptureCopies.parse("garbage\n|nochannel\nsms|aaaa"))
     }
+
+    @Test fun theHalfOfATransferIsRememberedWithItsCopy() {
+        val stored = CaptureCopies.encode(listOf(Copy("sms", "aaaa", Half.ORDER), Copy("sms", "bbbb", Half.DEDUCTION), Copy("sms", "cccc")))
+        assertEquals(listOf(Half.ORDER, Half.DEDUCTION, null), CaptureCopies.parse(stored).map { it.half })
+        assertEquals(listOf("aaaa", "bbbb", "cccc"), CaptureCopies.parse(stored).map { it.textHash })
+    }
+
+    @Test fun aCopyIsTheSameWhateverItsHalfAndTheKnownHalfStays() {
+        assertEquals(Copy("sms", "aaaa"), Copy("sms", "aaaa", Half.ORDER))
+        val old = CaptureCopies.append(null, Copy("sms", "aaaa"))
+        val learned = CaptureCopies.append(old, Copy("sms", "aaaa", Half.ORDER))
+        assertEquals(listOf(Half.ORDER), CaptureCopies.parse(learned).map { it.half })
+        assertEquals(learned, CaptureCopies.append(learned, Copy("sms", "aaaa")))
+    }
+
+    @Test fun mergedDropsOwnAndDoublesAndKeepsTheKnownHalf() {
+        val own = Copy("sms", "own")
+        val merged = CaptureCopies.merged(
+            listOf(Copy("sms", "own"), Copy("push:a", "x"), Copy("sms", "y"), Copy("push:a", "x", Half.DEDUCTION)),
+            own,
+        )
+        assertEquals(listOf("x" to Half.DEDUCTION, "y" to null), merged.map { it.textHash to it.half })
+    }
 }

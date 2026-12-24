@@ -7,15 +7,15 @@ import com.xemmy.mmbank.domain.intelligence.WhatChangedText
 import com.xemmy.mmbank.domain.intelligence.WhatChangedWording
 import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.domain.notify.AlertTag
-import com.xemmy.mmbank.ui.util.asMoney
 
 /** Words the weekly "what changed" alert (see [com.xemmy.mmbank.data.digest.WeeklyDigestWorker]). */
 object WeeklyDigestNotificationHelper {
 
     fun post(context: Context, digest: WhatChangedDigest.Digest, currencyCode: String): Boolean {
+        val money = AlertMoney.now(context)
         val wording = WhatChangedWording(
-            money = { it.asMoney(currencyCode) },
-            moneyIn = { amount, code -> amount.asMoney(code) },
+            money = { money.of(it, currencyCode) },
+            moneyIn = { amount, code -> money.of(amount, code) },
             text = { key, args -> context.digestText(key, args) },
         )
         val headline = wording.headline(digest)

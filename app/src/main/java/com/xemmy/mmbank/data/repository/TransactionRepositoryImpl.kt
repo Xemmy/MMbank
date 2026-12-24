@@ -15,6 +15,7 @@ import com.xemmy.mmbank.data.local.entity.MerchantKindMappingEntity
 import com.xemmy.mmbank.domain.intelligence.BillDetector
 import com.xemmy.mmbank.domain.ledger.CaptureCopies
 import com.xemmy.mmbank.domain.ledger.CaptureDedupPolicy
+import com.xemmy.mmbank.domain.ledger.CaptureDuplicateFinder
 import com.xemmy.mmbank.domain.ledger.MerchantKindMatcher
 import com.xemmy.mmbank.domain.ledger.PersonLearner
 import com.xemmy.mmbank.domain.ledger.RefundMatcher
@@ -198,6 +199,7 @@ class TransactionRepositoryImpl(
         val incoming = CaptureDedupPolicy.Side(
             message.source, message.body, parsed.accountNumberSuffix, parsed.merchant, sender = message.sender,
             reportedBalance = parsed.reportedBalance, reportedBalanceKind = parsed.reportedBalanceKind,
+            direction = parsed.direction,
         )
         // A pasted message that was already captured, whenever that was: the paste importer has
         // collapsed its line breaks, so the exact-text lookup can miss it. The row is left as it is.
@@ -250,6 +252,8 @@ class TransactionRepositoryImpl(
                     if (pinned.isInternalMove) tryLinkTransfer(row)
                 }
             }
+            // The other half of a transfer may know the name and the balance (0.203.4).
+            takeFromOtherHalf(existing, incoming, message.timestampMillis)
             // Remember which channel and text this copy came from, so the row never takes a second,
             // different message from that channel (a second payment) -- see CaptureCopies.
             val copies = CaptureCopies.append(existing.captureCopies, incoming.ownCopy())
@@ -435,7 +439,40 @@ class TransactionRepositoryImpl(
         source, rawMessage, accountNumberSuffix, merchant, billRef, sender,
         copies = CaptureCopies.parse(captureCopies),
         reportedBalance = reportedBalance, reportedBalanceKind = reportedBalanceKind,
+        direction = direction,
     )
+
+    /** What [existing] learns from [incoming], the other half of its transfer, written as one update. */
+    private suspend fun takeFromOtherHalf(existing: TransactionEntity, incoming: CaptureDedupPolicy.Side, incomingAt: Long) {
+        val taken = CaptureDedupPolicy.fromOtherHalf(existing.toDedupSide(), existing.timestamp, incoming, incomingAt) ?: return
+        // Read again: the row may have just taken an account, a bill line or a kind above.
+        val row = dao.getById(existing.id) ?: return
+        var next = row.copy(
+            merchant = taken.merchant ?: row.merchant,
+            reportedBalance = taken.balance ?: row.reportedBalance,
+            reportedBalanceKind = if (taken.balance != null) taken.balanceKind else row.reportedBalanceKind,
+            timestamp = taken.at ?: row.timestamp,
+        )
+        if (taken.merchant != null) next = withWhatWasTaught(next)
+        dao.update(next)
+        if (next.kind != row.kind && next.kind.isInternalMove) tryLinkTransfer(next)
+    }
+
+    /**
+     * [row], which has just been given a name, with what the user taught the app about that name:
+     * the category and the type, never over a choice of their own.
+     */
+    private suspend fun withWhatWasTaught(row: TransactionEntity): TransactionEntity {
+        val name = row.merchant ?: return row
+        var next = row
+        if (next.categorySource != AssignmentSource.USER && next.categorySource != AssignmentSource.PLAN) {
+            categoryRepository?.findCategoryForMerchant(name)?.let {
+                next = next.copy(categoryId = it, categorySource = AssignmentSource.LEARNED)
+            }
+        }
+        TransactionKindDetector.mergedKind(findKindForMerchant(name), next.toDomain())?.let { next = next.copy(kind = it) }
+        return next
+    }
 
     override suspend fun mergeCaptureDuplicate(keepId: Long, removeId: Long): Boolean = database.withTransaction {
         if (keepId == removeId) return@withTransaction false
@@ -451,7 +488,9 @@ class TransactionRepositoryImpl(
         val takeCategory = keep.categorySource != AssignmentSource.USER && remove.categorySource == AssignmentSource.USER
         val takePerson = keep.personSource != AssignmentSource.USER && remove.personSource == AssignmentSource.USER
         val takeKind = !keep.kindUserSet && remove.kindUserSet && keep.linkedTransactionId == null
-        val merged = keep.copy(
+        // What both rows have heard, and what one half of a transfer adds to the other.
+        val both = CaptureDuplicateFinder.absorbed(keep.toDomain(), remove.toDomain())
+        var merged = keep.copy(
             accountId = keep.accountId ?: remove.accountId,
             accountNumberSuffix = keep.accountNumberSuffix ?: remove.accountNumberSuffix,
             merchant = keep.merchant?.takeIf { it.isNotBlank() } ?: remove.merchant,
@@ -465,16 +504,17 @@ class TransactionRepositoryImpl(
             kind = if (takeKind) remove.kind else keep.kind,
             kindUserSet = keep.kindUserSet || takeKind,
             // The kept row now also heard from the copy's channel (and whatever the copy had absorbed).
-            // A row's own channel lives in source/sender, never in the copies.
-            captureCopies = CaptureCopies.encode(
-                (CaptureCopies.parse(keep.captureCopies) + remove.toDedupSide().ownCopy() + CaptureCopies.parse(remove.captureCopies))
-                    .filterNot { it == keep.toDedupSide().ownCopy() }
-                    .distinct(),
-            ),
+            captureCopies = both.captureCopies,
+            reportedBalance = both.reportedBalance,
+            reportedBalanceKind = both.reportedBalanceKind,
+            timestamp = both.timestampMillis,
         )
+        val named = both.merchant != keep.merchant
+        if (named) merged = withWhatWasTaught(merged)
         if (merged != keep) dao.update(merged)
         // Removing the copy also writes the account change log, so the balance moves back by its amount.
         deleteAndRelease(listOf(removeId))
+        if (named && merged.kind != keep.kind && merged.kind.isInternalMove) tryLinkTransfer(merged)
         true
     }
 

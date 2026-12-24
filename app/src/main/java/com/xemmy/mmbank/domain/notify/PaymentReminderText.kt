@@ -4,10 +4,10 @@ import com.xemmy.mmbank.domain.account.CardPaymentReminders
 import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
 import com.xemmy.mmbank.domain.intelligence.UpcomingPayments.Kind
 import com.xemmy.mmbank.ui.util.Say
-import com.xemmy.mmbank.ui.util.asMoney
 import com.xemmy.mmbank.ui.util.dates
 import com.xemmy.mmbank.ui.util.days
 import com.xemmy.mmbank.ui.util.join
+import com.xemmy.mmbank.util.AlertMoney
 import java.time.LocalDate
 
 /**
@@ -35,11 +35,11 @@ object PaymentReminderText {
         }
     }
 
-    fun text(item: UpcomingPayments.Item, today: LocalDate, say: Say = Say.English): String = say.join(
+    fun text(item: UpcomingPayments.Item, today: LocalDate, money: AlertMoney, say: Say = Say.English): String = say.join(
         listOfNotNull(
             say.dates().short(item.dueDate, today),
-            item.amount?.asMoney(item.currencyCode),
-            item.previousAmount?.let { say("subscriptions_was", "was %1\$s", it.asMoney(item.currencyCode)) },
+            item.amount?.let { money.of(it, item.currencyCode) },
+            item.previousAmount?.let { say("subscriptions_was", "was %1\$s", money.of(it, item.currencyCode)) },
         ),
     )
 

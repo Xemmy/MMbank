@@ -6954,3 +6954,28 @@ Tests:
 
 Not covered by CI:
 - A backup into a real phone's folder or a cloud app's.
+
+## 0.203.4 — one transfer counts once (24 Dec 2026)
+A transfer out of an account could make a mess in the app. A bank can report one transfer twice, first the order ("You have sent AED 500 to …", "تم بنجاح تسجيل طلبك للتحويل…") and then the deduction ("AED 500 has been debited…", "Dr. مبلغ: …"). Both were saved, and the account went down twice.
+- The two messages are now one payment, up to 15 minutes apart, through the SMS inbox, the SMS app's notification and the bank's app, in any order. The payment takes the name from whichever names it (with the category and type you taught for that name) and the printed balance together with its time.
+- Two real transfers of one amount stay two. So do two different people, two banks' SMS, cash withdrawals, bills, shops, fees and loan instalments.
+- Transfers already counted twice are offered in Activity under "recorded twice". Nothing is merged or deleted without a tap.
+- Settings' "Capture & permissions" line judges access and a dropped notification listener the way Home does: green when working, plain when only a recommended setting is missing, red when reading has stopped or there is no access. Home's "no bank messages for longer than usual" warning is not repeated on this line.
+- With "Hide balances" on, no alert names an amount.
+- Demo mode has a Pay Later purchase, two of its four payments made.
+
+Limits:
+- A fee inside the deduction makes the amounts differ, so it stays two payments.
+- A deduction more than 15 minutes later that prints nothing to match is offered in Activity, not merged by itself.
+- If a bank sends only the order, and another plain deduction of the same amount follows within 15 minutes, the two become one. The balance check shows the difference.
+- Two banks heard only through a messaging app's notifications can be told apart only by the account endings they print.
+- The merged payment still counts as spending until its type is changed.
+- No real pair of messages from one transfer has been seen yet; the wordings come from the tests.
+
+Tests:
+- `TransferHalfTest`, `TransferPairScenarioTest` (both languages, every channel, every arrival order), and new cases in `CaptureCopiesTest` and `CaptureDuplicateFinderTest`. `TransferHalf` is in `PhoneRegexTest`.
+- `AlertMoneyTest` (also: no alert file formats an amount itself), `PaymentReminderTextTest`, `SettingsGroupsTest.theCaptureLineSaysWhatHomeSays`, `DemoDataGeneratorTest`.
+
+Not covered by CI:
+- The merge as the phone writes it to the database (`TransactionRepositoryImpl`: the live capture and the merge from Activity).
+- The alerts, the Settings line's colour and Demo mode's Pay Later page.

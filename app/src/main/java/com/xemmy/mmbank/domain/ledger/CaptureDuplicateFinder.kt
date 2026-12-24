@@ -81,10 +81,9 @@ object CaptureDuplicateFinder {
                 val keep = preferred(found, row)
                 val remove = if (keep.id == found.id) row else found
                 used += remove.id
-                // The survivor carries the copy it absorbed, so a third capture is judged against both.
-                val survivor = keep.copy(
-                    captureCopies = CaptureCopies.append(keep.captureCopies, remove.toSide().ownCopy()),
-                )
+                // The survivor carries everything the removed row had heard, and what the other half
+                // of a transfer knows, so a third capture is judged against both.
+                val survivor = absorbed(keep, remove)
                 kept.removeAll { it.id == found.id }
                 kept += survivor
                 pending += Match(keep, remove, tier)
@@ -94,6 +93,30 @@ object CaptureDuplicateFinder {
         val gone = result.map { it.remove.id }.toSet()
         result += typedMatches(transactions, captures.filter { it.id !in gone }, dismissedKeys)
         return result.sortedByDescending { it.keep.timestampMillis }
+    }
+
+    /**
+     * [keep] as it stands once [remove] is merged into it: the captures both have heard, and what
+     * the other half of a transfer adds ([CaptureDedupPolicy.fromOtherHalf]). The one version of
+     * it, for the search here and the merge in the repository.
+     */
+    fun absorbed(keep: Transaction, remove: Transaction): Transaction {
+        val own = keep.toSide()
+        val other = remove.toSide()
+        val taken = CaptureDedupPolicy.fromOtherHalf(own, keep.timestampMillis, other, remove.timestampMillis)
+        return keep.copy(
+            merchant = taken?.merchant ?: keep.merchant,
+            reportedBalance = taken?.balance ?: keep.reportedBalance,
+            reportedBalanceKind = if (taken?.balance != null) taken.balanceKind else keep.reportedBalanceKind,
+            timestampMillis = taken?.at ?: keep.timestampMillis,
+            // A row's own channel lives in source/sender, never in the copies.
+            captureCopies = CaptureCopies.encode(
+                CaptureCopies.merged(
+                    CaptureCopies.parse(keep.captureCopies) + other.ownCopy() + CaptureCopies.parse(remove.captureCopies),
+                    own.ownCopy(),
+                ),
+            ),
+        )
     }
 
     /**
@@ -161,6 +184,7 @@ object CaptureDuplicateFinder {
         source, rawMessage, accountNumberSuffix, merchant, billRef, sender,
         copies = CaptureCopies.parse(captureCopies),
         reportedBalance = reportedBalance, reportedBalanceKind = reportedBalanceKind,
+        direction = direction,
     )
 
     /** The row that stays: transfer-linked, then filed in an account, then the more edited, then the earlier. */

@@ -244,4 +244,20 @@ class DemoDataGeneratorTest {
             assertEquals(0, seed.amount.compareTo(shares.fold(BigDecimal.ZERO) { sum, share -> sum + share.owedAmount }))
         }
     }
+
+    @Test
+    fun `a pay later purchase is half paid and due soon`() {
+        val batch = DemoDataGenerator.generate(currency = "EUR", random = Random(4), now = now, zone = ZoneOffset.UTC)
+        val plan = batch.payLater.plan(payFromAccountId = 3, categoryId = null)
+        val payments = batch.payLater.installments(planId = 7)
+        assertTrue(plan.isDemo)
+        assertEquals("EUR", plan.currencyCode)
+        assertEquals(4, plan.installmentCount)
+        assertEquals(0, plan.totalAmount.compareTo(payments.sumOf { it.amount }))
+        assertEquals(listOf(1, 2, 3, 4), payments.map { it.number })
+        assertTrue(payments.all { it.planId == 7L })
+        assertEquals(listOf(true, true, false, false), payments.map { it.paidAtMillis != null })
+        assertTrue("paid in the past", payments.take(2).all { it.paidAtMillis!! < now })
+        assertTrue("the next one is still to come", payments[2].dueDateMillis > now)
+    }
 }

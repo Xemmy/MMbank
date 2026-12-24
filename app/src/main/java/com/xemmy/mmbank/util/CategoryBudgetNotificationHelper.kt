@@ -5,7 +5,6 @@ import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.budget.CategoryBudgetCalculator
 import com.xemmy.mmbank.domain.notify.AlertKind
 import com.xemmy.mmbank.domain.notify.AlertTag
-import com.xemmy.mmbank.ui.util.asMoney
 
 /**
  * Words the "this category is near / over its monthly cap" alert (see
@@ -20,6 +19,7 @@ object CategoryBudgetNotificationHelper {
         currencyCode: String,
     ) {
         val name = "${status.category.icon} ${status.category.name}".trim()
+        val money = AlertMoney.now(context)
         val title = when (status.state) {
             CategoryBudgetCalculator.BudgetState.OVER -> context.sentence(R.string.alert_cap_over_title, status.category.name)
             else -> context.sentence(R.string.alert_cap_near_title, status.category.name)
@@ -28,12 +28,12 @@ object CategoryBudgetNotificationHelper {
             CategoryBudgetCalculator.BudgetState.OVER ->
                 context.sentence(
                     R.string.alert_cap_over_text, name,
-                    status.spent.asMoney(currencyCode), status.cap.asMoney(currencyCode),
+                    money.of(status.spent, currencyCode), money.of(status.cap, currencyCode),
                 )
             else ->
                 context.sentence(
                     R.string.alert_cap_near_text, name, (status.fraction * 100).toInt(),
-                    status.cap.asMoney(currencyCode), status.remaining.asMoney(currencyCode),
+                    money.of(status.cap, currencyCode), money.of(status.remaining, currencyCode),
                 )
         }
         AlertNotifications.post(

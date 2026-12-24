@@ -17,7 +17,7 @@ object PaymentReminderNotificationHelper {
             if (item.kind == UpcomingPayments.Kind.SUBSCRIPTION) AlertChannel.SUBSCRIPTIONS else AlertChannel.PAYMENTS_DUE,
             PaymentReminders.tagOf(item),
             title = PaymentReminderText.title(item, say),
-            text = PaymentReminderText.text(item, today, say),
+            text = PaymentReminderText.text(item, today, AlertMoney.now(context), say),
             targetId = item.sourceId.takeIf { it > 0 },
             silentUpdate = silentUpdate,
         )

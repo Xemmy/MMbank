@@ -1880,6 +1880,8 @@
     <string name="settings_row_binance">Binance</string>
     <string name="settings_row_diagnostics">التشخيص</string>
     <string name="settings_about_capture_ok">يعمل: تتم قراءة رسائل بنكك</string>
+    <string name="settings_about_capture_partial">يعمل، لكن ينقصه إعداد يُنصح به</string>
+    <string name="settings_about_capture_stopped">يبدو أن القراءة توقفت. اضغط للإصلاح</string>
     <string name="settings_about_capture_missing">يحتاج إلى إذن. اضغط للإصلاح</string>
     <string name="settings_about_import">الصق رسائل قديمة، أو رسالة لإيقاف التقاط مثلها</string>
     <string name="settings_about_rules">علّم التطبيق صيغة رسالة بنكية جديدة</string>

@@ -66,12 +66,33 @@ class SettingsGroupsTest {
     @Test
     fun theMenuSaysWhatNeedsAttention() {
         val calm = SettingsMenuState()
-        val off = SettingsMenuState(captureOk = false, crashRecorded = true, demoMode = true, appLockEnabled = true, appLockMinutes = 60)
+        val off = SettingsMenuState(
+            capture = CaptureLine.NO_ACCESS, crashRecorded = true, demoMode = true, appLockEnabled = true, appLockMinutes = 60,
+        )
         assertEquals("Needs a permission. Tap to fix", SettingsEntry.CAPTURE.about(off))
         assertEquals("On: your bank messages are being read", SettingsEntry.CAPTURE.about(calm))
         assertEquals("The app crashed. Tap to see the report", SettingsEntry.DIAGNOSTICS.about(off))
         assertEquals("On, asks again after 1 hr", SettingsEntry.SECURITY.about(off))
         assertEquals("On: your real data is hidden", SettingsEntry.DEMO.about(off))
+    }
+
+    @Test
+    fun theCaptureLineSaysWhatHomeSays() {
+        fun line(notifications: Boolean, sms: Boolean, battery: Boolean, stopped: Boolean = false) =
+            captureLine(notifications, sms, battery) { stopped }
+        assertEquals(CaptureLine.WORKING, line(true, true, true))
+        // Only a recommended setting is missing: messages are still read.
+        assertEquals(CaptureLine.SETTING_MISSING, line(true, true, false))
+        assertEquals(CaptureLine.SETTING_MISSING, line(true, false, true))
+        assertEquals(CaptureLine.SETTING_MISSING, line(false, true, true))
+        assertEquals(CaptureLine.NO_ACCESS, line(false, false, true))
+        assertEquals(CaptureLine.STOPPED, line(true, true, true, stopped = true))
+        // Without notification access, silence from that side means nothing.
+        assertEquals(CaptureLine.SETTING_MISSING, line(false, true, true, stopped = true))
+
+        fun words(capture: CaptureLine) = SettingsEntry.CAPTURE.about(SettingsMenuState(capture = capture))
+        assertEquals("On, but a recommended setting is missing", words(CaptureLine.SETTING_MISSING))
+        assertEquals("Reading seems to have stopped. Tap to fix", words(CaptureLine.STOPPED))
     }
 
     @Test
