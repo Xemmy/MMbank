@@ -206,7 +206,7 @@
     <string name="integrity_set_up_card">إعداد البطاقة</string>
     <string name="integrity_no_due_day">لا يوم استحقاق</string>
     <string name="dashboard_customize_home">تخصيص الرئيسية</string>
-    <string name="dashboard_cards_due">بطاقات مستحقة</string>
+    <string name="home_due_soon">مستحق قريبًا</string>
     <string name="dashboard_snooze_24h">تأجيل 24 ساعة</string>
     <string name="dashboard_fix">إصلاح</string>
     <string name="dashboard_do_this">نفّذ هذا</string>
@@ -2565,7 +2565,7 @@
     <string name="section_next_step">الخطوة التالية</string>
     <string name="section_month_card">هذا الشهر</string>
     <string name="section_accounts">الحسابات</string>
-    <string name="section_cards_due">بطاقات مستحقة</string>
+    <string name="section_cards_due">مستحق قريبًا</string>
     <string name="section_unassigned">أموال بلا حساب</string>
     <string name="section_crypto">العملات الرقمية</string>
     <string name="section_recent">آخر النشاط</string>

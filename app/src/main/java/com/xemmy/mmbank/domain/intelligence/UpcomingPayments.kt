@@ -176,6 +176,12 @@ object UpcomingPayments {
             abs(bill.nextDueDateMillis - s.nextDueDateMillis) <= (s.cadence.nominalDays + BILL_DATE_SLACK_DAYS) * DAY_MILLIS
     }
 
+    /**
+     * What has to be paid within a week or is already late, for Home's "Due soon" card and the
+     * weekly digest. Subscriptions charge themselves, so they are left to the Upcoming page.
+     */
+    fun dueSoon(items: List<Item>): List<Item> = items.filter { it.kind != Kind.SUBSCRIPTION && it.daysUntil <= WEEK_DAYS }
+
     fun sectionOf(item: Item): Section = when {
         item.daysUntil < 0 -> Section.OVERDUE
         item.daysUntil <= WEEK_DAYS -> Section.THIS_WEEK

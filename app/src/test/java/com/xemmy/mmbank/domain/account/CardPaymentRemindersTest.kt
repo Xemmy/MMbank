@@ -24,7 +24,6 @@ class CardPaymentRemindersTest {
         assertEquals(listOf(2L), built.map { it.accountId })
         assertEquals(0, BigDecimal("300").compareTo(built.single().status.outstanding))
         assertEquals(Status.DUE_SOON, built.single().status.status)
-        assertEquals(built, CardPaymentReminders.dueSoon(built))
     }
 
     @Test

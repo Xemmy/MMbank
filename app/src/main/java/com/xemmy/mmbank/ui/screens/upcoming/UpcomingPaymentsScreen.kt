@@ -188,8 +188,9 @@ private fun SectionHeading(section: UpcomingPayments.Section, items: List<Upcomi
     }
 }
 
+/** One payment to come; also the rows of Home's "Due soon". */
 @Composable
-private fun UpcomingRow(item: UpcomingPayments.Item, hidden: Boolean, onOpen: (String) -> Unit, onPaid: (UpcomingPayments.Item) -> Unit) {
+internal fun UpcomingRow(item: UpcomingPayments.Item, hidden: Boolean, onOpen: (String) -> Unit, onPaid: (UpcomingPayments.Item) -> Unit) {
     val amount = item.amount?.let { moneyLabel(it, item.currencyCode, hidden) }
     val amountBeside = fitsSideBySide(LocalConfiguration.current.screenWidthDp, LocalDensity.current.fontScale)
     val due = whenLabel(item, rememberSay())

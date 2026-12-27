@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -105,11 +106,20 @@ fun MMAssistChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     leadingIcon: (@Composable () -> Unit)? = null,
+    /** Cut off with … rather than wrapping: a chip is one line high, so a long name would spill out of it. */
+    singleLine: Boolean = false,
 ) {
     val colors = MMTheme.colors
     AssistChip(
         onClick = onClick,
-        label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+        label = {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
         leadingIcon = leadingIcon,
         shape = MaterialTheme.shapes.small,
         colors = AssistChipDefaults.assistChipColors(

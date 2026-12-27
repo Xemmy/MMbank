@@ -94,6 +94,7 @@ import com.xemmy.mmbank.ui.util.messageText
 import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
+import com.xemmy.mmbank.util.Digits
 
 /** Linked moves as one line each: [rows] to show, and the other side of each shown paying row. */
 internal data class FoldedMoves(val rows: List<Transaction>, val arrivals: Map<Long, Transaction>)
@@ -111,6 +112,13 @@ internal fun foldMoves(rows: List<Transaction>): FoldedMoves {
         hidden += other.id
     }
     return FoldedMoves(if (hidden.isEmpty()) rows else rows.filter { it.id !in hidden }, arrivals)
+}
+
+/** "ADCB ••1234" when the account has a bank and a number, else its own name: a row has little room. */
+internal fun shortAccountName(account: Account): String {
+    val bank = account.bankName?.trim().orEmpty()
+    val digits = Digits.only(account.accountNumber)
+    return if (bank.isNotEmpty() && digits.length >= 3) "$bank ••${digits.takeLast(4)}" else account.name
 }
 
 /** What one Activity row says: its [title], and the [details] after its chips. */
@@ -234,10 +242,11 @@ internal fun ActivityRow(
     val hidden = LocalHideBalances.current
     val colors = MMTheme.colors
     val shape = MaterialTheme.shapes.medium
-    val accountName = accounts.firstOrNull { it.id == tx.accountId }?.name
+    val account = accounts.firstOrNull { it.id == tx.accountId }
+    val accountName = account?.name
     val text = activityRowText(
         tx = tx,
-        accountName = accountName,
+        accountName = account?.let(::shortAccountName),
         bankName = bankName,
         sourceName = sourceLabel(tx.source),
         kindName = kindLabel(tx.kind),
@@ -298,7 +307,7 @@ internal fun ActivityRow(
                 }
             },
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             if (isInBulkMode) {
                 Icon(
                     if (isSelected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
@@ -310,7 +319,7 @@ internal fun ActivityRow(
                 RowAvatar(name = tx.merchant ?: accountName ?: text.title, tone = originTone)
             }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SideOrBelow(start = {
                     Text(
                         text.title,
@@ -343,8 +352,8 @@ internal fun ActivityRow(
                     }
                 })
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     // A transfer or card payment needs no category, so it isn't asked for one (a swipe still sets it).
@@ -444,8 +453,8 @@ private fun PersonChip(
 }
 
 /**
- * A small tappable pill: filled when it holds a value, outlined when it asks for one. Read out as
- * "Category: Dining", since the emoji or the icon that says so on screen isn't.
+ * A tappable word in the row: plain when it holds a value, an outlined pill when it asks for one.
+ * Read out as "Category: Dining", since the emoji or the icon that says so on screen isn't.
  */
 @Composable
 private fun RowChip(
@@ -459,14 +468,14 @@ private fun RowChip(
     val colors = MMTheme.colors
     val inkColor = if (active) colors.textPrimary else colors.textSecondary
     val spoken = stringResource(R.string.cd_action_about, what, text)
+    val shape = if (active) MaterialTheme.shapes.small else CircleShape
     Row(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(if (active) colors.surfaceContainer else Color.Transparent, CircleShape)
-            .border(1.dp, if (active) colors.borderStrong else colors.borderControl, CircleShape)
+            .clip(shape)
+            .then(if (active) Modifier else Modifier.border(1.dp, colors.borderControl, shape))
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { contentDescription = spoken }
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = if (active) 0.dp else 10.dp, vertical = if (active) 2.dp else 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {

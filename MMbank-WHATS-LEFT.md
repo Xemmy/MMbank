@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.204.0, 27 Dec 2026)
+# MMbank — what is left (after 0.205.0, 27 Dec 2026)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`. What each release did, with its CI runs, is in the feature log.
 
@@ -22,6 +22,11 @@ Limits of "one transfer counts once" (0.203.4):
 - If a bank sends only the order, and another plain deduction of the same amount follows within 15 minutes, the two become one. The balance check shows the difference.
 - Two banks heard only through a messaging app's notifications can be told apart only by the account endings they print.
 
+Limits of "fewer taps" (0.205.0):
+- "Due soon" leaves subscriptions to the Upcoming page: they charge by themselves.
+- A new transfer's "From" is filled in only once a payment has been typed by hand, or when there is one account.
+- Shops aren't offered in the quick-add sheet while App lock is on, because it opens past the lock.
+
 Limits of "money you move to yourself" (0.204.0):
 - A payment that names someone and never says "transfer" or "sent" isn't asked; choosing "Transfer" on its sheet asks.
 - A later bank message replaces an added side only when it names that account; otherwise it stands beside it.
@@ -34,14 +39,7 @@ Limits of "a Tabby purchase counts once" (0.203.7):
 
 ## 3. Next, only when the user asks
 
-**Fewer taps, calmer screens (0.205.0).**
-- Home: one "Due soon" card (bills, cards, Pay Later, loans; overdue or due within 7 days; four rows, then "See all") instead of `CardsDueCard`, right under Net worth and with the same id `cards_due`. A tap opens the item, a circle marks it paid with Undo. "This week" stops repeating those payments. Reuse `AppContainer.observeUpcoming`, the rows of `UpcomingPaymentsScreen.kt`, `PaidFlow` and `PaidDialogHost`.
-- Every figure once on Home. Home's ViewModel should read `container.today`, not `LocalDate.now()`, where it still does.
-- Activity: shorter rows. Category and person without boxes but still tappable; the account as "BANK ••1234".
-- A new payment opens ready to type the amount. Up to three shops used before are offered while typing, and `container.typedCategory` fills in the category.
-- Count the taps for ten everyday tasks and shorten the long ones.
-
-**After that:** random use on a tablet and in Light mode.
+**Next:** random use on a tablet and in Light mode.
 
 **Not now:** the encryption library (`android-database-sqlcipher` 4.5.4 is not built for phones with 16 KB memory pages; moving to `net.zetetic:sqlcipher-android` needs its own release after a confirmed backup).
 
@@ -54,6 +52,8 @@ Limits of "a Tabby purchase counts once" (0.203.7):
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions.
 
+- Home: "Due soon" sits under Net worth; its circle marks a bill paid and Undo brings it back.
+- Add a payment: the number keyboard is already open, and Next goes to the shop.
 - Activity: the next transfer asks "Where did it go?"; after "one of my accounts" both balances are right and it shows as one line.
 - Activity: a Tabby purchase offered as "counted twice" is fixed by reviewing it; the next Tabby payment shows once.
 - Activity: a transfer that was counted twice before is offered under "recorded twice"; after a merge the account's balance is right. If the balance was once corrected by hand because of a double, the merge moves it again and the balance check shows the difference.

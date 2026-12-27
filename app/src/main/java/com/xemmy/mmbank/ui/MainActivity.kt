@@ -673,6 +673,7 @@ private fun AppNavHost(
                 onSplitWithPayLater = { id -> navController.navigate(Routes.payLaterEditor(fromTransactionId = id)) },
                 onOpenAccountHistory = { accountId -> navController.navigate(Routes.accountHistory(accountId)) },
                 onOpenActivity = { openTab(AppTab.ACTIVITY) },
+                onOpen = { route -> navController.navigate(route) },
             )
         }
         // The optional args let Home and Accounts deep-link straight into the

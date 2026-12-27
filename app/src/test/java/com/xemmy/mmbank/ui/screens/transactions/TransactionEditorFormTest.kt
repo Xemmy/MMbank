@@ -196,4 +196,45 @@ class TransactionEditorFormTest {
         assertEquals("0.00012345", amountForField(java.math.BigDecimal("0.000123450")))
         assertEquals("1.234", amountForField(java.math.BigDecimal("1.234")))
     }
+
+    @Test
+    fun `a transfer starts from the account a new payment goes to`() {
+        val picked = TransactionEditorForm.initial(null, "AED", zone, now, defaultAccountId = 2L)
+            .choose(TransactionKind.TRANSFER, accounts)
+        assertEquals(2L, picked.fromAccountId)
+        assertNull(picked.toAccountId)
+        assertEquals("USD", picked.currency)
+    }
+
+    @Test
+    fun `a card payment also goes to the only card there is`() {
+        val start = TransactionEditorForm.initial(null, "AED", zone, now, defaultAccountId = 1L)
+        val one = start.choose(TransactionKind.CARD_PAYMENT, accounts)
+        assertEquals(1L to 3L, one.fromAccountId to one.toAccountId)
+        val two = start.choose(TransactionKind.CARD_PAYMENT, accounts + card.copy(id = 4, name = "Second card"))
+        assertNull(two.toAccountId)
+        // A card isn't where its own payment comes from.
+        val onCard = TransactionEditorForm.initial(null, "AED", zone, now, defaultAccountId = 3L)
+            .choose(TransactionKind.CARD_PAYMENT, accounts)
+        assertNull(onCard.fromAccountId)
+        assertEquals(3L, onCard.toAccountId)
+    }
+
+    @Test
+    fun `picking a kind keeps what was already picked`() {
+        val start = TransactionEditorForm.initial(null, "AED", zone, now, defaultAccountId = 1L)
+            .copy(toAccountId = 2L)
+        val picked = start.choose(TransactionKind.TRANSFER, accounts)
+        assertNull(picked.fromAccountId)
+        assertEquals(2L, picked.toAccountId)
+        assertEquals(TransactionKind.INCOME, start.choose(TransactionKind.INCOME, accounts).kind)
+        // From transfer to card payment, the source stays and the only card is filled in.
+        val asTransfer = TransactionEditorForm.initial(null, "AED", zone, now, defaultAccountId = 1L)
+            .choose(TransactionKind.TRANSFER, accounts)
+        val asPayment = asTransfer.choose(TransactionKind.CARD_PAYMENT, accounts)
+        assertEquals(1L to 3L, asPayment.fromAccountId to asPayment.toAccountId)
+        // Never the card onto itself.
+        val fromCard = start.copy(toAccountId = null, fromAccountId = 3L).choose(TransactionKind.CARD_PAYMENT, accounts)
+        assertNull(fromCard.toAccountId)
+    }
 }

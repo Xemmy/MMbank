@@ -10,7 +10,6 @@ import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.sourceLabelRes
 import com.xemmy.mmbank.ui.util.stringResource
-import com.xemmy.mmbank.util.cardDueWhen
 import com.xemmy.mmbank.util.digestText
 import com.xemmy.mmbank.R
 import androidx.compose.animation.AnimatedVisibility
@@ -22,7 +21,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,7 +64,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.backup.AutoBackupState
-import com.xemmy.mmbank.domain.account.CardPaymentReminders
+import com.xemmy.mmbank.domain.advice.AdviceFacts
+import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
+import com.xemmy.mmbank.ui.navigation.Routes
+import com.xemmy.mmbank.ui.screens.paid.PaidDialogHost
+import com.xemmy.mmbank.ui.screens.upcoming.UpcomingRow
 import com.xemmy.mmbank.domain.intelligence.WhatChangedDigest
 import com.xemmy.mmbank.domain.intelligence.WhatChangedWording
 import com.xemmy.mmbank.domain.intelligence.CaptureHealthEvaluator
@@ -129,15 +131,17 @@ fun DashboardScreen(
     onOpenEditor: (Long?) -> Unit = {},
     onOpenMerchant: (String) -> Unit = {},
     onSplitWithPayLater: (Long) -> Unit = {},
-    /** One account's history: where a Cards due row leads. */
+    /** One account's history, where "See all" leads while Home is narrowed to an account. */
     onOpenAccountHistory: (Long) -> Unit = {},
+    /** A "Due soon" row's own page, everything upcoming, or the page that records a bill's payment. */
+    onOpen: (String) -> Unit = {},
     /** Every payment, where "See all" on Recent activity leads. */
     onOpenActivity: () -> Unit = {},
     viewModel: DashboardViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val state = viewModel.uiState.collectAsStateWithLifecycle().value
     val adviceViewModel: AdviceViewModel = viewModel(factory = AppViewModelProvider.Factory)
-    val advice = adviceViewModel.uiState.collectAsStateWithLifecycle().value
+    val adviceState = adviceViewModel.uiState.collectAsStateWithLifecycle().value
     val captureHealth = viewModel.captureHealth.collectAsStateWithLifecycle().value
     val backupTrouble = viewModel.backupTrouble.collectAsStateWithLifecycle().value
     val onboarding = viewModel.onboarding.collectAsStateWithLifecycle().value
@@ -155,15 +159,22 @@ fun DashboardScreen(
     val financialHealth = viewModel.financialHealth.collectAsStateWithLifecycle().value
     val dayTotals = viewModel.dayTotals.collectAsStateWithLifecycle().value
     val pendingReviewCount = viewModel.pendingReviewCount.collectAsStateWithLifecycle().value
-    val cardsDue = viewModel.cardsDue.collectAsStateWithLifecycle().value
+    val dueSoon = viewModel.dueSoon.collectAsStateWithLifecycle().value
     val snackbar = remember { SnackbarHostState() }
     // The payment sheet's own view model: what "Where did it go?" did shows here, with Undo.
     val payments: com.xemmy.mmbank.ui.screens.transactions.TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
     com.xemmy.mmbank.ui.util.ShowUndoEvents(snackbar, payments.moveEvents)
+    // And what the circle on a "Due soon" row did.
+    com.xemmy.mmbank.ui.util.ShowUndoEvents(snackbar, viewModel.paid.events)
     val hidden = state.hideBalances
     var showManageAccounts by remember { mutableStateOf(false) }
     var showCustomize by remember { mutableStateOf(false) }
     val layout = viewModel.homeLayout.collectAsStateWithLifecycle().value
+    // Each figure once on Home: what "Due soon" and "This month" show isn't said again by another card.
+    val dueSoonShown = HomeSections.CARDS_DUE !in layout.hidden && dueSoon.isNotEmpty()
+    val advice = if (dueSoonShown) adviceState.copy(advice = adviceState.advice.filterNot { it.facts is AdviceFacts.CardDue }) else adviceState
+    val monthShown = HomeSections.MONTH_CARD !in layout.hidden && state.stats.monthly.any { it.income != 0.0 || it.spend != 0.0 }
+    val netWorthShown = HomeSections.NET_WORTH !in layout.hidden
 
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -210,7 +221,7 @@ fun DashboardScreen(
             weeklyDigest != null,
             financialHealth.metrics != null,
             advice.loaded && advice.advice.isNotEmpty(),
-            cardsDue.isNotEmpty(),
+            dueSoon.isNotEmpty(),
             state.unassigned.isEmpty,
             layout.visibleOrder,
         )
@@ -292,7 +303,7 @@ fun DashboardScreen(
                     HomeSections.FINANCIAL_HEALTH -> {
                         financialHealth.metrics?.let { metrics ->
                             revealItem("financial_health", reveal) {
-                                FinancialHealthCard(metrics, financialHealth.cashFlow, state.baseCurrency, hidden)
+                                FinancialHealthCard(metrics, financialHealth.cashFlow, state.baseCurrency, hidden, showNetFlow = !monthShown)
                             }
                         }
                     }
@@ -315,6 +326,8 @@ fun DashboardScreen(
                                 selectedAccountId = state.selectedAccountId,
                                 hidden = hidden,
                                 allAccountsTotal = state.fiatTotalInBase,
+                                // Without crypto it is the net worth again, which is at the top already.
+                                showTotal = !netWorthShown || kotlin.math.abs(state.netWorthInBase - state.fiatTotalInBase) >= 0.005,
                                 baseCurrency = state.baseCurrency,
                                 onSelectAccount = viewModel::selectAccount,
                                 onManageAccounts = { showManageAccounts = true },
@@ -322,8 +335,8 @@ fun DashboardScreen(
                         }
                     }
                     HomeSections.CARDS_DUE -> {
-                        if (cardsDue.isNotEmpty()) {
-                            revealItem("cards_due", reveal) { CardsDueCard(cardsDue, hidden, onOpen = onOpenAccountHistory) }
+                        if (dueSoon.isNotEmpty()) {
+                            revealItem("cards_due", reveal) { DueSoonCard(dueSoon, hidden, onOpen, onPaid = viewModel.paid::ask) }
                         }
                     }
                     HomeSections.UNASSIGNED -> {
@@ -421,6 +434,8 @@ fun DashboardScreen(
         SnackbarHost(snackbar)
     }
 
+    PaidDialogHost(viewModel.paid, onRecordBill = { id -> onOpen(Routes.transactionEditorForBill(id)) })
+
     if (showCustomize) {
         CustomizeLayoutSheet(
             title = stringResource(R.string.dashboard_customize_home),
@@ -446,46 +461,26 @@ fun DashboardScreen(
     }
 }
 
-/** Card payments due within a week or overdue, most urgent first. */
+/** What has to be paid within a week or is late: four rows, then everything on the Upcoming page. */
 @Composable
-private fun CardsDueCard(
-    cards: List<CardPaymentReminders.CardReminder>,
+private fun DueSoonCard(
+    items: List<UpcomingPayments.Item>,
     hidden: Boolean,
-    /** Opens the card's account history (0.181.0: the row used to lead nowhere). */
-    onOpen: (Long) -> Unit,
+    onOpen: (String) -> Unit,
+    onPaid: (UpcomingPayments.Item) -> Unit,
 ) {
-    val context = LocalContext.current
-    // The LazyColumn's contentPadding already supplies the gutter; no extra inset here.
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = MMSpacing.xs),
-        verticalArrangement = Arrangement.spacedBy(MMSpacing.xs),
-    ) {
-        Text(stringResource(R.string.dashboard_cards_due), style = MaterialTheme.typography.titleSmall)
-        cards.forEach { card ->
-            val days = card.status.daysUntilDue ?: return@forEach
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpen(card.accountId) }
-                    .heightIn(min = 48.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    joinText(listOf(card.accountName, context.cardDueWhen(days))),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = if (days < 0) MMTheme.colors.danger else MMTheme.colors.textPrimary,
-                    modifier = Modifier.weight(1f).padding(end = MMSpacing.sm),
-                )
-                Text(
-                    moneyLabel(card.status.amountDue, card.currencyCode, hidden),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-        }
+    MMCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(vertical = MMSpacing.xs)) {
+        SectionHeader(
+            stringResource(R.string.home_due_soon),
+            modifier = Modifier.padding(horizontal = MMSpacing.lg),
+            actionLabel = stringResource(R.string.insights_see_all),
+            onAction = { onOpen(Routes.UPCOMING) },
+        )
+        items.take(DUE_SOON_ROWS).forEach { item -> UpcomingRow(item, hidden, onOpen, onPaid) }
     }
 }
+
+private const val DUE_SOON_ROWS = 4
 
 /** Compact "filtered by [label]" chip above the feed, with an X to clear the carousel's account selection. */
 @Composable
@@ -784,13 +779,15 @@ private fun FinancialHealthCard(
     cashFlow: CashFlowForecaster.SafeToSpendResult?,
     currency: String,
     hidden: Boolean,
+    /** False while "This month" shows the same figure. */
+    showNetFlow: Boolean,
 ) {
     val colors = MMTheme.colors
     MMCard(Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.dashboard_financial_health), style = MaterialTheme.typography.labelLarge, color = colors.textSecondary)
         Spacer(Modifier.height(10.dp))
         HealthFigures(
-            listOf(
+            listOfNotNull(
                 HealthFigure(
                     label = stringResource(R.string.home_savings_rate),
                     value = "${metrics.savingsRatePercent.roundToInt()}%",
@@ -801,11 +798,15 @@ private fun FinancialHealthCard(
                     value = metrics.cashRunwayMonths?.roundToInt()?.let { pluralStringResource(R.plurals.home_runway_months, it, it) } ?: "—",
                     color = colors.textPrimary,
                 ),
-                HealthFigure(
-                    label = stringResource(R.string.home_net_cash_flow),
-                    value = moneyLabelWhole(metrics.netCashFlow, currency, hidden),
-                    color = if (metrics.netCashFlow >= 0) colors.moneyIn else colors.moneyOut,
-                ),
+                if (showNetFlow) {
+                    HealthFigure(
+                        label = stringResource(R.string.home_net_cash_flow),
+                        value = moneyLabelWhole(metrics.netCashFlow, currency, hidden),
+                        color = if (metrics.netCashFlow >= 0) colors.moneyIn else colors.moneyOut,
+                    )
+                } else {
+                    null
+                },
             )
         )
         if (cashFlow != null) {

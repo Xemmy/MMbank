@@ -6,7 +6,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xemmy.mmbank.domain.backup.AutoBackupState
-import com.xemmy.mmbank.domain.account.CardPaymentReminders
+import com.xemmy.mmbank.domain.intelligence.UpcomingPayments
+import com.xemmy.mmbank.ui.screens.paid.PaidFlow
 import com.xemmy.mmbank.domain.layout.HomeSections
 import com.xemmy.mmbank.domain.layout.InsightsSections
 import com.xemmy.mmbank.domain.layout.ScreenLayout
@@ -282,6 +283,37 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             .recoverAndRetry("DashboardViewModel.ledgerEntries", container) { null }
             .sharedLatest(viewModelScope)
 
+    private val _homeLayout = MutableStateFlow(savedHomeLayout())
+    /** Order and visibility of the customizable Home boxes. */
+    val homeLayout: StateFlow<ScreenLayout> = _homeLayout.asStateFlow()
+
+    /** The arrangement as saved, with "Due soon" moved under Net worth once (0.205.0). */
+    private fun savedHomeLayout(): ScreenLayout {
+        val raw = container.preferences.homeLayoutRaw
+        val saved = ScreenLayoutCodec.decode(raw, HomeSections.specs)
+        if (container.preferences.homeDueSoonPlaced) return saved
+        container.preferences.homeDueSoonPlaced = true
+        if (raw.isNullOrBlank()) return saved
+        return HomeSections.withDueSoonUnderNetWorth(saved).also {
+            if (it != saved) container.preferences.homeLayoutRaw = ScreenLayoutCodec.encode(it)
+        }
+    }
+
+    /** Everything about to be paid, read once for the cards on Home that use it. */
+    private val upcoming: Flow<List<UpcomingPayments.Item>> = container.observeUpcoming(transactions, ledgerEntries)
+        .flowOn(Dispatchers.Default)
+        .recoverAndRetry("DashboardViewModel.upcoming", container) { null }
+        .sharedLatest(viewModelScope)
+
+    /** "Due soon": what has to be paid within a week or is late (see [UpcomingPayments.dueSoon]). */
+    val dueSoon: StateFlow<List<UpcomingPayments.Item>> = upcoming
+        .map(UpcomingPayments::dueSoon)
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The circle on a "Due soon" row: which payment it was, with Undo. */
+    val paid = PaidFlow(container)
+
     private data class PrefsSnapshot(val hideBalances: Boolean, val goal: GoalState)
 
     private fun readPrefs() = PrefsSnapshot(
@@ -447,6 +479,7 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             history = history,
             baseCurrency = container.preferences.defaultCurrency,
             excludeCreditCardFromTotal = container.preferences.excludeCreditCardFromTotal,
+            thisMonth = YearMonth.from(container.today.value),
         )
     }.flowOn(Dispatchers.Default)
         .recoverAndRetry("DashboardViewModel.netWorthTrend", container) { null }
@@ -521,8 +554,12 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
 
     private val digestSources = combine(
         container.subscriptionRepository.observeActive(),
-        container.observeUpcoming(transactions, ledgerEntries),
-    ) { subscriptions, upcoming -> subscriptions to upcoming }
+        upcoming,
+        _homeLayout,
+    ) { subscriptions, upcoming, layout ->
+        // What "Due soon" shows isn't said again in "This week".
+        subscriptions to if (HomeSections.CARDS_DUE in layout.hidden) upcoming else emptyList()
+    }
 
     /**
      * Home's "This week" card: spend against last week, plus what changed --
@@ -542,7 +579,7 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
         val ratesFromBase = rates
             .filter { it.baseCode.equals(base, ignoreCase = true) }
             .associate { it.quoteCode.uppercase() to it.rate.toDouble() }
-        val today = LocalDate.now()
+        val today = container.today.value
         WhatChangedDigest.build(
             transactions = transactions,
             categories = categories,
@@ -566,20 +603,6 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
     val pendingReviewCount: StateFlow<Int> = container.transactionRepository.observeUncategorizedCount()
         .recoverAndRetry("DashboardViewModel.pendingReviewCount", container) { 0 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
-
-    /** Credit cards with a payment due within a week, or overdue -- the Dashboard's "Cards due" strip. */
-    val cardsDue: StateFlow<List<CardPaymentReminders.CardReminder>> = combine(
-        container.accountRepository.observeActive(),
-        transactions,
-        ledgerEntries,
-        container.ledgerFxFlow,
-    ) { accounts, transactions, entries, fx ->
-        CardPaymentReminders.dueSoon(
-            CardPaymentReminders.build(accounts, transactions, entries, java.time.LocalDate.now(), fx),
-        )
-    }.flowOn(Dispatchers.Default)
-        .recoverAndRetry("DashboardViewModel.cardsDue", container) { emptyList() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Financial Health Summary Card: this month's savings rate / cash runway
@@ -611,8 +634,9 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             baseCurrency = container.preferences.defaultCurrency,
             fixedMonthlyExpenses = container.shownPreferences.fixedMonthlyExpenses,
             manualPaydayOfMonth = payday.takeIf { it in 1..31 },
+            today = container.today.value,
             payLater = com.xemmy.mmbank.domain.paylater.PayLaterSummary.unpaid(
-                plans, installments, LocalDate.now(), ZoneId.systemDefault(),
+                plans, installments, container.today.value, ZoneId.systemDefault(),
             ),
             categories = categories,
         )
@@ -633,7 +657,9 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             container.preferences.defaultCurrency,
             categories,
             showAll,
+            thisMonth = YearMonth.from(container.today.value),
             dateRange = range,
+            today = container.today.value,
             say = container.say,
         )
     }.flowOn(Dispatchers.Default)
@@ -712,13 +738,6 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
     fun toggleShowAllLedgerTransactions() {
         showAllLedgerTransactions.value = !showAllLedgerTransactions.value
     }
-
-    /** Selects an [com.xemmy.mmbank.ui.components.AccountCarousel] card; null selects "All Accounts" and clears the feed filter. */
-    private val _homeLayout = MutableStateFlow(
-        ScreenLayoutCodec.decode(container.preferences.homeLayoutRaw, HomeSections.specs),
-    )
-    /** Order and visibility of the customizable Home boxes. */
-    val homeLayout: StateFlow<ScreenLayout> = _homeLayout.asStateFlow()
 
     private fun updateHomeLayout(next: ScreenLayout) {
         _homeLayout.value = next

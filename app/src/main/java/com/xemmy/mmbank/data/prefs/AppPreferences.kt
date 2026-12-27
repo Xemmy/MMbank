@@ -38,6 +38,11 @@ class AppPreferences(context: Context) :
         get() = prefs.getString(KEY_HOME_LAYOUT, "") ?: ""
         set(value) = prefs.edit().putString(KEY_HOME_LAYOUT, value).apply()
 
+    /** "Due soon" was moved under Net worth once in an arrangement saved before 0.205.0; it stays where it is put after that. */
+    var homeDueSoonPlaced: Boolean
+        get() = prefs.getBoolean(KEY_HOME_DUE_SOON_PLACED, false)
+        set(value) = prefs.edit().putBoolean(KEY_HOME_DUE_SOON_PLACED, value).apply()
+
     /** Insights screen section order/visibility, encoded by ScreenLayoutCodec; "" = default layout. */
     var insightsLayoutRaw: String
         get() = prefs.getString(KEY_INSIGHTS_LAYOUT, "") ?: ""
@@ -455,6 +460,7 @@ class AppPreferences(context: Context) :
         const val KEY_HIDE_ZERO_BALANCES = "hide_zero_balances"
         const val KEY_ACTIVITY_EXPORT_FORMAT = "activity_export_format"
         const val KEY_HOME_LAYOUT = "home_layout"
+        const val KEY_HOME_DUE_SOON_PLACED = "home_due_soon_placed"
         const val KEY_INSIGHTS_LAYOUT = "insights_layout"
         const val KEY_BUDGET_ROLLOVER = "budget_rollover"
         const val KEY_LAST_BACKUP_AT = "last_backup_at"

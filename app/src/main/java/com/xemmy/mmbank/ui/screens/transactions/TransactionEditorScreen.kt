@@ -60,6 +60,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
+import com.xemmy.mmbank.domain.usecase.ShopSuggestions
+import com.xemmy.mmbank.ui.designsystem.MMAssistChip
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.categorize.TypedCategory
@@ -161,6 +169,7 @@ private fun EditorBody(
     ) { mutableStateOf(initial) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
     var saving by remember { mutableStateOf(false) }
     var discardOpen by rememberSaveable { mutableStateOf(false) }
     var datePickerOpen by rememberSaveable { mutableStateOf(false) }
@@ -180,6 +189,15 @@ private fun EditorBody(
     }
     val effectiveCategoryId = form.categoryOverride ?: suggestedCategory?.categoryId
     val effectiveCategory = state.categories.firstOrNull { it.id == effectiveCategoryId }
+
+    val amountFocus = remember { FocusRequester() }
+    val merchantFocus = remember { FocusRequester() }
+    // A new payment opens ready for its amount; one logged from a bill comes with it.
+    LaunchedEffect(Unit) { if (!isEdit && form.amount.isBlank()) runCatching { amountFocus.requestFocus() } }
+    var typingShop by remember { mutableStateOf(false) }
+    val shops by produceState(emptyList<ShopSuggestions.Shop>(), form.direction(existing)) {
+        value = viewModel.shopsUsed(form.direction(existing))
+    }
 
     fun close() {
         if (dirty && !saving) discardOpen = true else onClose()
@@ -276,7 +294,11 @@ private fun EditorBody(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 editorKindsFor(existing?.kind).forEach { entry ->
-                    MMFilterChip(label = kindLabel(entry), selected = form.kind == entry, onClick = { form = form.copy(kind = entry) })
+                    MMFilterChip(
+                        label = kindLabel(entry),
+                        selected = form.kind == entry,
+                        onClick = { form = if (isEdit) form.copy(kind = entry) else form.choose(entry, accounts) },
+                    )
                 }
             }
             Text(kindHint(form.kind, transferMode, rememberSay()), style = MaterialTheme.typography.bodySmall, color = MMTheme.colors.textSecondary)
@@ -289,8 +311,12 @@ private fun EditorBody(
                     textStyle = MaterialTheme.typography.headlineSmall,
                     singleLine = true,
                     keyboardOptions = MMKeyboard.Decimal,
+                    // Next goes past the currency to the shop, which is what comes after the amount.
+                    keyboardActions = KeyboardActions(
+                        onNext = { if (transferMode) defaultKeyboardAction(ImeAction.Next) else runCatching { merchantFocus.requestFocus() } },
+                    ),
                     isError = form.amount.isNotBlank() && form.amountValue == null,
-                    modifier = fieldModifier.fillMaxWidth(),
+                    modifier = fieldModifier.fillMaxWidth().focusRequester(amountFocus),
                 )
             }
             if (transferMode) {
@@ -308,8 +334,15 @@ private fun EditorBody(
                 label = { Text(if (transferMode) stringResource(R.string.activity_description_optional) else stringResource(R.string.activity_merchant_description_optional)) },
                 singleLine = true,
                 keyboardOptions = MMKeyboard.Name.last(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(merchantFocus).onFocusChanged { typingShop = it.isFocused },
             )
+            if (typingShop && !transferMode) {
+                val offered = remember(shops, form.merchant) { ShopSuggestions.matching(shops, form.merchant) }
+                ShopSuggestionChips(offered) { name ->
+                    form = form.copy(merchant = name)
+                    focusManager.clearFocus()
+                }
+            }
 
             if (transferMode) {
                 TransferSection(form, accounts, isEdit, zone) { form = it }
@@ -482,6 +515,19 @@ private fun EditorBody(
             onDeleteIgnoreKeyword = { kw -> deleteOpen = false; leaveAfter { viewModel.deleteAndIgnoreKeyword(existing, kw) } },
             onDismiss = { deleteOpen = false },
         )
+    }
+}
+
+/** Shops used before that fit what is being typed; a tap fills the field. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+internal fun ShopSuggestionChips(names: List<String>, onPick: (String) -> Unit) {
+    if (names.isEmpty()) return
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        names.forEach { name -> MMAssistChip(label = name, onClick = { onPick(name) }, singleLine = true) }
     }
 }
 

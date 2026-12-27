@@ -145,4 +145,17 @@ class ActivityRowTextTest {
         assertEquals(listOf("9:41", "ADCB", "••0001"), text(tx(suffix = "XXX0001")).details)
         assertEquals(listOf("9:41", "ADCB"), text(tx(suffix = "XXX")).details)
     }
+
+    @Test
+    fun `an account with a bank and a number is named by both`() {
+        val account = com.xemmy.mmbank.domain.model.Account(
+            id = 1, name = "Everyday current account", type = com.xemmy.mmbank.domain.model.AccountType.CHECKING,
+            currencyCode = "AED", bankName = "ADCB", accountNumber = "XXX810001",
+        )
+        assertEquals("ADCB ••0001", shortAccountName(account))
+        assertEquals("ADCB ••0617", shortAccountName(account.copy(accountNumber = "\u0660\u0666\u0661\u0667")))
+        assertEquals("Everyday current account", shortAccountName(account.copy(accountNumber = null)))
+        assertEquals("Everyday current account", shortAccountName(account.copy(bankName = " ")))
+        assertEquals("Everyday current account", shortAccountName(account.copy(accountNumber = "12")))
+    }
 }

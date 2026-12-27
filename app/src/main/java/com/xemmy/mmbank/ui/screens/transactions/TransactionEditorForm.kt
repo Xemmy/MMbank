@@ -2,6 +2,7 @@ package com.xemmy.mmbank.ui.screens.transactions
 
 import com.xemmy.mmbank.domain.ledger.TransferLegs
 import com.xemmy.mmbank.domain.model.Account
+import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -42,6 +43,25 @@ data class TransactionEditorForm(
     /** Only used for a kind that goes either way: an edited transfer leg keeps the side it was on. */
     fun direction(existing: Transaction?): TransactionDirection =
         kind.fixedDirection ?: existing?.direction ?: TransactionDirection.DEBIT
+
+    /**
+     * The form after choosing [picked] for a new payment. A transfer or card payment starts from the
+     * account a new payment goes to, and a card payment goes to the only card there is; whatever
+     * was already picked stays.
+     */
+    fun choose(picked: TransactionKind, accounts: List<Account>): TransactionEditorForm {
+        val next = copy(kind = picked)
+        if (!picked.isInternalMove) return next
+        val from = accounts.firstOrNull { it.id == accountId && it.type in MONEY_ACCOUNTS }
+            .takeIf { fromAccountId == null && toAccountId == null }
+        val to = accounts.singleOrNull { it.type == AccountType.CREDIT_CARD }
+            ?.takeIf { picked == TransactionKind.CARD_PAYMENT && toAccountId == null && it.id != fromAccountId }
+        return next.copy(
+            fromAccountId = fromAccountId ?: from?.id,
+            toAccountId = toAccountId ?: to?.id,
+            currency = from?.currencyCode ?: to?.currencyCode?.takeIf { fromAccountId == null } ?: currency,
+        )
+    }
 
     /** Adding a transfer or card payment means two accounts and two legs. */
     fun transferMode(isEdit: Boolean): Boolean = !isEdit && kind.isInternalMove
@@ -157,6 +177,9 @@ data class TransactionEditorForm(
         }.getOrNull()
     }
 }
+
+/** The accounts money is moved or paid from; a card or a loan is what gets paid. */
+private val MONEY_ACCOUNTS = setOf(AccountType.CHECKING, AccountType.SAVINGS, AccountType.CASH)
 
 /** [amount] as it is shown in the field: "85", and cents in full ("85.50"); extra decimals are kept. */
 internal fun amountForField(amount: BigDecimal): String {

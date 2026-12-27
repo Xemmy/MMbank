@@ -7035,3 +7035,17 @@ Tests:
 
 Not covered by CI:
 - The database writes (`TransactionRepositoryImpl`) and how the screens look. Not tried with the user's real transfer messages.
+
+## 0.205.0 — fewer taps, calmer screens (27 Dec 2026)
+- Home has one "Due soon" card under Net worth (bills, cards, Pay Later, loans; late or due within 7 days; four rows, then "See all") instead of "Cards due". A tap opens the item, the circle marks it paid, with Undo.
+- Each figure once on Home: "This week" and the next best step leave out what "Due soon" lists, "Net cash flow" shows only without "This month", and "All accounts" shows no total when it is the net worth again.
+- Activity rows are shorter: category and person without boxes (still tappable), the account as "ADCB ••1234".
+- A new payment opens ready for the amount; Next goes to the shop, which offers up to three used before. Picking "Transfer" or "Card payment" fills in the account it comes from (and the card, when there is one).
+- Taps for everyday jobs, typing aside: add a cash payment 3 → 2 (with a shop still 4, but two letters instead of the name); mark a bill or Pay Later payment paid 4 → 2; see what's due this week 2 → 0; a transfer between your accounts 8 → 5; a card payment with one card 8 → 3. Unchanged: categorise from Activity 3, answer where a transfer went 3, exclude from analytics 2, quick add from the tile 2, change a payment's account 4.
+
+Tests:
+- New cases in `UpcomingPaymentsTest`, `ScreenLayoutTest`, `TransactionEditorFormTest` and `ActivityRowTextTest`; new `ShopSuggestionsTest`.
+- Home, "Paid" with Undo, Activity, the add page and the quick-add sheet drawn in English, Arabic, Light and on a small phone with large text.
+
+Not covered by CI:
+- How the screens look and the keyboard's Next. Not tried on a real phone.

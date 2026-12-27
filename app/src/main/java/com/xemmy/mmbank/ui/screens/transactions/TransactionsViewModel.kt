@@ -1024,6 +1024,15 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         return name?.let { CategoryMigrationMapping.CATEGORY_NAME_TO_ENUM[it] } ?: SpendingCategory.UNCATEGORIZED
     }
 
+    /** The shops used before, offered while the add-payment form's shop is typed. */
+    suspend fun shopsUsed(direction: TransactionDirection): List<com.xemmy.mmbank.domain.usecase.ShopSuggestions.Shop> =
+        runCatching {
+            com.xemmy.mmbank.ui.util.offMain {
+                com.xemmy.mmbank.domain.usecase.ShopSuggestions.index(container.transactionRepository.getAllShown(), direction)
+            }
+        }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            .getOrDefault(emptyList())
+
     /** The category a typed shop name leads to, or null when nothing is known about it. */
     suspend fun categoryFor(merchant: String): com.xemmy.mmbank.domain.categorize.TypedCategory.Found? =
         runCatching { container.typedCategory.of(merchant) }

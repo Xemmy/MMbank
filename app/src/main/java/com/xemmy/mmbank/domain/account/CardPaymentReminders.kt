@@ -1,7 +1,6 @@
 package com.xemmy.mmbank.domain.account
 
 import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator.CardStatus
-import com.xemmy.mmbank.domain.account.CreditCardStatusCalculator.Status
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.Transaction
@@ -11,7 +10,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Where every credit card stands on its next payment, and which ones are due soon. Reminding about
+ * Where every credit card stands on its next payment. Reminding about
  * them is decided with every other payment, in [com.xemmy.mmbank.domain.notify.PaymentReminders]. Pure.
  */
 object CardPaymentReminders {
@@ -51,11 +50,6 @@ object CardPaymentReminders {
             )
         }
     }
-
-    /** Cards with a payment due within a week or overdue, most urgent first -- the Dashboard strip. */
-    fun dueSoon(cards: List<CardReminder>): List<CardReminder> =
-        cards.filter { it.status.status == Status.DUE_SOON || it.status.status == Status.OVERDUE }
-            .sortedBy { it.status.daysUntilDue }
 
     /** "due in 3 days", "due today", "was due 2 days ago". */
     fun whenText(daysUntilDue: Long, say: Say = Say.English): String = when {

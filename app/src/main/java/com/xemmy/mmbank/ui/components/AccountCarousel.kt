@@ -64,6 +64,8 @@ fun AccountCarousel(
     onSelectAccount: (Long?) -> Unit,
     onManageAccounts: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False when the same figure is already on screen. */
+    showTotal: Boolean = true,
 ) {
     LazyRow(
         modifier = modifier,
@@ -74,7 +76,7 @@ fun AccountCarousel(
             AllAccountsCard(
                 selected = selectedAccountId == null,
                 accountCount = accounts.size,
-                total = allAccountsTotal,
+                total = allAccountsTotal.takeIf { showTotal },
                 currency = baseCurrency,
                 hidden = hidden,
                 onClick = { onSelectAccount(null) },
@@ -99,7 +101,7 @@ fun AccountCarousel(
 private fun AllAccountsCard(
     selected: Boolean,
     accountCount: Int,
-    total: Double,
+    total: Double?,
     currency: String,
     hidden: Boolean,
     onClick: () -> Unit,
@@ -136,16 +138,18 @@ private fun AllAccountsCard(
                 color = Color.White.copy(alpha = 0.6f),
                 style = MaterialTheme.typography.bodySmall,
             )
-            Spacer(Modifier.height(6.dp))
-            CountUpText(
-                value = total,
-                hidden = hidden,
-                display = { it.asMoneyOrMask(currency, hidden) },
-                color = Color.White,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                fractionDigits = fractionDigitsFor(currency),
-            )
+            if (total != null) {
+                Spacer(Modifier.height(6.dp))
+                CountUpText(
+                    value = total,
+                    hidden = hidden,
+                    display = { it.asMoneyOrMask(currency, hidden) },
+                    color = Color.White,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    fractionDigits = fractionDigitsFor(currency),
+                )
+            }
         }
         if (selected) {
             Box(

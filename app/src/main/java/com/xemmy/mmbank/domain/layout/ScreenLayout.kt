@@ -69,15 +69,29 @@ object HomeSections {
     val specs = listOf(
         SectionSpec(WEEKLY_DIGEST, "Weekly digest"),
         SectionSpec(NET_WORTH, "Net worth"),
+        // "Due soon" since 0.205.0; the id is kept, so a user who hid "Cards due" still has it hidden.
+        SectionSpec(CARDS_DUE, "Due soon"),
         SectionSpec(FINANCIAL_HEALTH, "Financial health"),
         SectionSpec(NEXT_STEP, "Next best step"),
         SectionSpec(MONTH_CARD, "This month"),
         SectionSpec(ACCOUNTS, "Accounts"),
-        SectionSpec(CARDS_DUE, "Cards due"),
         SectionSpec(UNASSIGNED, "Unassigned money", removable = false),
         SectionSpec(CRYPTO, "Crypto"),
         SectionSpec(RECENT, "Recent activity"),
     )
+
+    /**
+     * Moves "Due soon" under Net worth in a saved arrangement, when it still sits where "Cards due"
+     * was by default (right after the accounts). Anywhere else, the user put it there.
+     */
+    fun withDueSoonUnderNetWorth(layout: ScreenLayout): ScreenLayout {
+        val order = layout.order
+        val at = order.indexOf(CARDS_DUE)
+        if (at <= 0 || order[at - 1] != ACCOUNTS || NET_WORTH !in order) return layout
+        val rest = order - CARDS_DUE
+        val after = rest.indexOf(NET_WORTH) + 1
+        return layout.copy(order = rest.subList(0, after) + CARDS_DUE + rest.subList(after, rest.size))
+    }
 }
 
 object InsightsSections {

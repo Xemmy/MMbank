@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,7 +44,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.xemmy.mmbank.MMBankApp
 import com.xemmy.mmbank.R
+import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.usecase.QuickAdd
+import com.xemmy.mmbank.domain.usecase.ShopSuggestions
+import com.xemmy.mmbank.ui.screens.transactions.ShopSuggestionChips
+import com.xemmy.mmbank.ui.util.offMain
 import com.xemmy.mmbank.ui.designsystem.MMButtonRow
 import com.xemmy.mmbank.ui.designsystem.MMCard
 import com.xemmy.mmbank.ui.designsystem.MMKeyboard
@@ -72,8 +77,17 @@ class QuickAddActivity : ComponentActivity() {
             val colorPalette by container.colorPalette.collectAsStateWithLifecycle()
             val motionLevel by container.motionLevel.collectAsStateWithLifecycle()
             MMbankTheme(darkTheme = themeMode.resolve(androidx.compose.foundation.isSystemInDarkTheme()), palette = colorPalette, motion = motionLevel) {
+                // Shop names are the user's history, and this sheet opens past the app lock.
+                val shops by produceState(emptyList<ShopSuggestions.Shop>()) {
+                    if (!container.preferences.appLockEnabled) {
+                        value = runCatching {
+                            offMain { ShopSuggestions.index(container.transactionRepository.getAllShown(), TransactionDirection.DEBIT) }
+                        }.getOrDefault(emptyList())
+                    }
+                }
                 QuickAddSheet(
                     currency = container.preferences.defaultCurrency,
+                    shops = shops,
                     onCancel = { finish() },
                     onSave = { amount, merchant, report ->
                         lifecycleScope.launch {
@@ -109,6 +123,7 @@ class QuickAddActivity : ComponentActivity() {
 @Composable
 private fun QuickAddSheet(
     currency: String,
+    shops: List<ShopSuggestions.Shop>,
     onCancel: () -> Unit,
     onSave: (amount: String, merchant: String, report: (String) -> Unit) -> Unit,
 ) {
@@ -166,6 +181,8 @@ private fun QuickAddSheet(
                     keyboardOptions = MMKeyboard.Name.last(),
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
+                val offered = remember(shops, merchant) { ShopSuggestions.matching(shops, merchant) }
+                ShopSuggestionChips(offered) { merchant = it; error = null }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 MMButtonRow(atEnd = true) {
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.backup_diagnostics_cancel)) }

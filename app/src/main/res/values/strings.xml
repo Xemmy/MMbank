@@ -206,7 +206,7 @@
     <string name="integrity_set_up_card">Set up card</string>
     <string name="integrity_no_due_day">No due day</string>
     <string name="dashboard_customize_home">Customize Home</string>
-    <string name="dashboard_cards_due">Cards due</string>
+    <string name="home_due_soon">Due soon</string>
     <string name="dashboard_snooze_24h">Snooze 24h</string>
     <string name="dashboard_fix">Fix</string>
     <string name="dashboard_do_this">Do this</string>
@@ -2369,7 +2369,7 @@
     <string name="section_next_step">Next best step</string>
     <string name="section_month_card">This month</string>
     <string name="section_accounts">Accounts</string>
-    <string name="section_cards_due">Cards due</string>
+    <string name="section_cards_due">Due soon</string>
     <string name="section_unassigned">Unassigned money</string>
     <string name="section_crypto">Crypto</string>
     <string name="section_recent">Recent activity</string>

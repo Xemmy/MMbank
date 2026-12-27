@@ -254,4 +254,14 @@ class UpcomingPaymentsTest {
         assertEquals(listOf(Kind.BILL), build(listOf(bill("Netflix", 3, amount = "30")), listOf(netflix)).map { it.kind })
         assertEquals(listOf(Kind.SUBSCRIPTION), build(subs = listOf(netflix)).map { it.kind })
     }
+
+    @Test
+    fun `due soon is what needs paying within a week or is late, without subscriptions`() {
+        val items = build(
+            bills = listOf(bill("Water", -2), bill("Rent", 7), bill("Gym", 8)),
+            subs = listOf(sub("Netflix", 1)),
+            cards = listOf(card("Visa", 3)),
+        )
+        assertEquals(listOf("Water", "Visa", "Rent"), UpcomingPayments.dueSoon(items).map { it.name })
+    }
 }

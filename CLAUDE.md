@@ -104,6 +104,12 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - An added side leaves balances corrected after the payment alone (`keepSteady`), is replaced by the bank's own message when it names that account (`replacedBy`; money out must say transfer), follows its payment's amount and time, and goes when the payment is deleted or retyped.
 - A crypto account kept by hand whose name says Binance is out of net worth while the connected Binance balance is added (`NetWorthScope.counts(exchangeAdded =)`). Activity shows a linked pair as one line (`foldMoves`).
 
+**Calmer screens (0.205.0)**
+- Home's "Due soon" (section id `cards_due`, kept so a hidden "Cards due" stays hidden) is `UpcomingPayments.dueSoon` (no subscriptions, due within 7 days or late) through `UpcomingRow` and `PaidFlow`. The weekly digest and the coach's card leave out what it lists, only while it is shown.
+- Each figure once on Home: no "Net cash flow" while "This month" shows, no "All accounts" total while it equals the net worth above it.
+- An Activity row's category and person are plain tappable words; only what asks for a value is outlined. The account is `shortAccountName` ("ADCB ••1234").
+- A new payment focuses the amount; Next goes to the shop, which offers `ShopSuggestions` (Quick add too, but not while App lock is on, since that sheet opens past it). Picking Transfer or Card payment on a new one fills From (and the only card) with `TransactionEditorForm.choose`.
+
 ## Working notes: Colour & Motion (0.146 → 0.148, Dec 2026)
 - Every animation reads `LocalMotion.current` / `MMTheme.motion` (`MotionSpec`, from Settings → Appearance → Motion: Full / Subtle / Off). Never read `ANIMATOR_DURATION_SCALE` elsewhere: only `MMbankTheme` does (`rememberSystemReduceMotion`), and it forces Off.
 - Pure animation maths lives in `ui/motion/MotionMath.kt` (count-up, reveal, stagger, polyline, pop, squish) and `Confetti`; composables in `ui/motion/` only drive a 0..1 clock. Read animated values in draw / `graphicsLayer` lambdas, not in composition (count-up text is the one exception).

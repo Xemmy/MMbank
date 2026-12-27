@@ -149,8 +149,7 @@ object WhatChangedDigest {
             items += UnusualCharge(a.merchant, a.amount, a.ratio, a.currencyCode)
         }
 
-        upcoming
-            .filter { it.kind != UpcomingPayments.Kind.SUBSCRIPTION && it.daysUntil <= UpcomingPayments.WEEK_DAYS }
+        UpcomingPayments.dueSoon(upcoming)
             .forEach { due ->
                 val amount = due.amount ?: return@forEach
                 items += PaymentDue(due.name, amount, due.currencyCode, due.daysUntil, isCard = due.kind == UpcomingPayments.Kind.CARD)

@@ -85,4 +85,20 @@ class ScreenLayoutTest {
         assertEquals(listOf(InsightsSections.COPILOT, InsightsSections.PLAN_TOOLS, InsightsSections.PERIOD_TILES), layout.order.take(3))
         assertEquals(InsightsSections.specs.size, layout.order.size)
     }
+
+    @Test fun dueSoonMovesUnderNetWorthFromItsOldDefaultPlaceOnly() {
+        fun moved(order: String) = HomeSections.withDueSoonUnderNetWorth(ScreenLayoutCodec.decode(order, HomeSections.specs))
+        val old = "weekly_digest,net_worth,financial_health,next_step,month_card,accounts,cards_due,unassigned,crypto,recent|crypto"
+        val layout = moved(old)
+        assertEquals(layout.order.indexOf(HomeSections.NET_WORTH) + 1, layout.order.indexOf(HomeSections.CARDS_DUE))
+        assertEquals(HomeSections.specs.size, layout.order.size)
+        assertEquals(setOf(HomeSections.CRYPTO), layout.hidden)
+        // Moved by the user, so it stays.
+        val chosen = "cards_due,weekly_digest,net_worth,financial_health,next_step,month_card,accounts,unassigned,crypto,recent|"
+        assertEquals(HomeSections.CARDS_DUE, moved(chosen).order.first())
+        // The default already has it there.
+        val fresh = ScreenLayout.default(HomeSections.specs)
+        assertEquals(fresh, HomeSections.withDueSoonUnderNetWorth(fresh))
+        assertEquals(1, fresh.order.indexOf(HomeSections.CARDS_DUE) - fresh.order.indexOf(HomeSections.NET_WORTH))
+    }
 }
