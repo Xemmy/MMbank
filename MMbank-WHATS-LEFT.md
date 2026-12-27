@@ -39,7 +39,7 @@ Limits of "a Tabby purchase counts once" (0.203.7):
 
 ## 3. Next, only when the user asks
 
-**Next:** random use on a tablet and in Light mode.
+**Next:** nothing is planned. Random taps on a tablet-sized and a phone-sized screen, in Dark and Light (7,200 actions, after 0.205.0), found no crash or freeze, and the Light and tablet pictures of every page showed no fault.
 
 **Not now:** the encryption library (`android-database-sqlcipher` 4.5.4 is not built for phones with 16 KB memory pages; moving to `net.zetetic:sqlcipher-android` needs its own release after a confirmed backup).
 
