@@ -115,6 +115,7 @@ import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.designsystem.EmptyState
@@ -1165,3 +1166,11 @@ internal fun collapsedVisibleHeight(fullHeight: Int, fraction: Float): Int {
 /** Quick actions (split with Tabby, add to subscription) apply to saved spending debits. */
 internal fun isSplittable(tx: Transaction): Boolean =
     tx.direction == TransactionDirection.DEBIT && tx.kind == TransactionKind.SPEND && tx.id != 0L
+
+/**
+ * Whether [tx] offers "Split with Pay Later": not a row that is in a split already ([splitLine]), and
+ * never one of Tabby's own payments, which is part of a split, not something to split.
+ */
+internal fun offersSplit(tx: Transaction, splitLine: String?): Boolean =
+    isSplittable(tx) && splitLine == null &&
+        PayLaterCapture.of(tx.rawMessage, tx.sender) != PayLaterCapture.Message.PAYMENT

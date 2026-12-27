@@ -47,4 +47,10 @@ class PayLaterProvidersTest {
         assertFalse(PayLaterProviders.isSplitPurchase(receipt, "Tabby"))
         assertNull(PayLaterProviders.splitPurchaseMerchant(receipt))
     }
+
+    @Test fun `a shop's name may be long, hold dots or be wrapped onto two lines`() {
+        val wrapped = "Your AED 65.40 purchase at Blue Harbour Home Trading L.L.C -\nMarina Branch is confirmed."
+        assertTrue(PayLaterProviders.isSplitPurchase(wrapped, "Tabby"))
+        assertEquals("Blue Harbour Home Trading L.L.C - Marina Branch", PayLaterProviders.splitPurchaseMerchant(wrapped))
+    }
 }

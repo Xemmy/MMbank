@@ -116,17 +116,101 @@ class TabbySplitDetectorTest {
         assertEquals(listOf(30L, 20L), find(rows).map { it.purchase.id })
     }
 
-    @Test fun `a purchase that already has a plan is not offered again`() {
-        val bySource = PayLaterPlan(id = 1, merchant = "Shory", totalAmount = BigDecimal("924.00"), currencyCode = "AED",
-            installmentCount = 4, sourceTransactionId = 1, createdAt = 0)
-        assertTrue(find(listOf(purchase, receipt, charge), plans = listOf(bySource)).isEmpty())
+    private fun dayStart(millis: Long): Long =
+        java.time.Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().atStartOfDay(zone).toInstant().toEpochMilli()
+
+    /** A split that counts the full price: payment 1 marked paid, with the row it was linked to if any. */
+    private fun fullPrice(of: Transaction, count: Int, linked: Long? = null): Pair<PayLaterPlan, List<PayLaterInstallment>> {
+        val planId = of.id + 100
+        val plan = PayLaterPlan(id = planId, merchant = "Shory", totalAmount = of.amount, currencyCode = "AED",
+            installmentCount = count, sourceTransactionId = of.id, createdAt = 0)
+        val first = java.time.Instant.ofEpochMilli(of.timestampMillis).atZone(zone).toLocalDate()
+        val share = PayLaterSchedule.splitAmounts(of.amount, count, "AED")
+        return plan to (0 until count).map { i ->
+            PayLaterInstallment(id = planId * 10 + i, planId = planId, number = i + 1, amount = share[i],
+                dueDateMillis = first.plusMonths(i.toLong()).atStartOfDay(zone).toInstant().toEpochMilli(),
+                paidAtMillis = of.timestampMillis.takeIf { i == 0 }, paymentTransactionId = linked.takeIf { i == 0 })
+        }
+    }
+
+    private fun findWith(rows: List<Transaction>, split: Pair<PayLaterPlan, List<PayLaterInstallment>>) =
+        find(rows, plans = listOf(split.first), installments = split.second)
+
+    @Test fun `a purchase whose split already counts it once is not offered again`() {
+        val split = fullPrice(purchase, 4, linked = 3)
+        assertTrue(findWith(listOf(purchase, charge.copy(excludeFromStats = true)), split).isEmpty())
 
         // Split by hand from the card's 231 (one payment of 4): same total, first installment that day.
-        val handMade = bySource.copy(id = 2, sourceTransactionId = 3, sourceIsInstallment = true)
+        val handMade = split.first.copy(id = 2, sourceTransactionId = 3, sourceIsInstallment = true)
         val first = PayLaterInstallment(id = 9, planId = 2, number = 1, amount = BigDecimal("231.00"),
-            dueDateMillis = LocalDate.of(2026, 11, 26).atStartOfDay(zone).toInstant().toEpochMilli(),
-            paidAtMillis = at(2026, 11, 26), paymentTransactionId = 3)
+            dueDateMillis = dayStart(at(2026, 11, 26)), paidAtMillis = at(2026, 11, 26), paymentTransactionId = 3)
         assertTrue(find(listOf(purchase, receipt, charge), plans = listOf(handMade), installments = listOf(first)).isEmpty())
+    }
+
+    @Test fun `a split that counts the price and a payment as well is offered again`() {
+        val split = fullPrice(purchase, 4)
+        val found = findWith(listOf(purchase, charge), split).single()
+        assertEquals(split.first.id, found.replacesPlanId)
+        assertEquals(listOf(3L, null, null, null), found.match.payments.map { it?.id })
+        assertTrue(found.replacedPaymentIds.isEmpty())
+        assertEquals(mapOf(1 to purchase.timestampMillis), found.replacedPaidAt)
+
+        // With the price set aside nothing is counted twice, and "not a split" still silences it.
+        assertTrue(findWith(listOf(purchase.copy(excludeFromStats = true), charge), split).isEmpty())
+        assertTrue(find(listOf(purchase, charge), listOf(split.first), split.second, dismissed = setOf(1L)).isEmpty())
+    }
+
+    @Test fun `a purchase split by hand as one payment of several is offered again too`() {
+        // The price counted as payment 1 of 4, and Tabby's charge counted beside it.
+        val byHand = fullPrice(purchase, 4, linked = 1).let { (plan, rows) ->
+            plan.copy(sourceIsInstallment = true, totalAmount = BigDecimal("3696.00")) to rows
+        }
+        val found = findWith(listOf(purchase, charge), byHand).single()
+        assertEquals(byHand.first.id, found.replacesPlanId)
+        assertEquals(listOf(3L, null, null, null), found.match.payments.map { it?.id })
+        assertTrue(found.replacedPaymentIds.isEmpty())
+        // A split that already hides the price is left alone.
+        assertTrue(findWith(listOf(purchase.copy(excludeFromStats = true), charge), byHand).isEmpty())
+    }
+
+    @Test fun `a split keeps what it had linked and only looks for what it missed`() {
+        val split = fullPrice(purchase, 4, linked = 3)
+        val linked = charge.copy(excludeFromStats = true, timestampMillis = at(2026, 11, 26, 18, 0))
+        // Another payment of the same amount, nearer the checkout than the one already linked.
+        val lookAlike = adibCharge(51, "231.00", at(2026, 11, 26, 13, 27))
+        assertTrue(findWith(listOf(purchase, linked, lookAlike), split).isEmpty())
+
+        // The second payment came with a fee on it and was never matched: it is counted on top.
+        val second = adibCharge(50, "235.00", at(2026, 12, 26))
+        val found = findWith(listOf(purchase, linked, lookAlike, second), split).single()
+        assertEquals(listOf(3L, 50L, null, null), found.match.payments.map { it?.id })
+        assertEquals(listOf(3L), found.replacedPaymentIds)
+    }
+
+    @Test fun `a fee on the first payment still gives a three-part split`() {
+        val p = checkout(60, "90.00", "Blue Harbour Home Trading L.L.C - Branch", at(2026, 11, 26))
+        val paid = tx(61, "30.60", DEBIT, at(2026, 11, 26, 13, 27), merchant = "Tabby", sender = "Tabby",
+            raw = "We received your first payment of AED 30.60. Tap to see more places to shop with Tabby.")
+        val found = find(listOf(p, paid)).single()
+        assertEquals(3, found.count)
+        assertEquals("Blue Harbour Home Trading L.L.C - Branch", found.merchant)
+        assertEquals(listOf(61L, null, null), found.match.payments.map { it?.id })
+        assertNull(found.replacesPlanId)
+
+        // The same after the quick split, which counted the price and left the payment counted too.
+        val again = findWith(listOf(p, paid), fullPrice(p, 3)).single()
+        assertEquals(3, again.count)
+        assertEquals(listOf(61L, null, null), again.match.payments.map { it?.id })
+    }
+
+    @Test fun `a purchase with no split claims its payment before an old split does`() {
+        val old = checkout(70, "924.00", "Noon", at(2026, 11, 1))
+        val new = checkout(71, "924.00", "Namshi", at(2026, 11, 30))
+        val paid = adibCharge(72, "231.00", at(2026, 11, 30))
+        // The old split's second payment is due on 1 December, within a week of this one.
+        val found = findWith(listOf(old, new, paid), fullPrice(old, 4)).single()
+        assertEquals(71L, found.purchase.id)
+        assertEquals(72L, found.match.payments.first()?.id)
     }
 
     @Test fun `not a split is never offered again`() {
@@ -152,6 +236,10 @@ class TabbySplitDetectorTest {
         assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("2575.63"), BigDecimal("643.91")))
         assertNull(TabbySplitDetector.countImplied(BigDecimal("924.00"), BigDecimal("250.00")))
         assertNull(TabbySplitDetector.countImplied(BigDecimal("924.00"), BigDecimal("924.00")))
+        // Tabby's fee on each payment: a little over a third, a quarter or a twelfth of the price.
+        assertEquals(3, TabbySplitDetector.countImplied(BigDecimal("90.00"), BigDecimal("30.60")))
+        assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("400.00"), BigDecimal("104.00")))
+        assertEquals(12, TabbySplitDetector.countImplied(BigDecimal("1200.00"), BigDecimal("104.00")))
     }
 
     @Test fun `changing the count re-matches the payments`() {

@@ -197,7 +197,8 @@ object BuiltInRules {
         // installment", and this one is the full price.
         rule(
             PAY_LATER_PURCHASE_RULE,
-            "\\bYour\\s+$CUR\\s?$AMT\\s+purchase\\s+at\\s+(?<merchant>[^.,;\\n*]{2,40}?)\\s+is\\s+confirmed\\b",
+            // A shop's whole name, however long ("... Trading L.L.C - Marina Branch") and with its dots ("Amazon.ae").
+            "\\bYour\\s+$CUR\\s?$AMT\\s+purchase\\s+at\\s+(?<merchant>[^\\n]{2,100}?)\\s+is\\s+confirmed\\b",
             TransactionDirection.DEBIT,
             12,
         ),

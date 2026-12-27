@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
@@ -252,7 +253,7 @@ fun TransactionDetailSheet(
                 EditableDetailRow(
                     label = stringResource(R.string.transaction_detail_account),
                     value = accountName ?: stringResource(
-                        if (transaction.historyOnly) R.string.transaction_filter_bar_history_only else R.string.transactions_unassigned,
+                        if (transaction.historyOnly) setAsideNameRes(transaction) else R.string.transactions_unassigned,
                     ),
                     onClick = onAccountChange?.let { { accountMenuOpen = true } },
                     canUndo = QuickField.ACCOUNT in undoable,
@@ -336,7 +337,9 @@ fun TransactionDetailSheet(
                         maxLines = 4,
                     )
                 }
-                if (onHistoryOnlyChange != null && transaction.accountId == null) {
+                // Tabby's own money is set aside by what it is: there is nothing to undo there.
+                val tabbySetAside = transaction.historyOnly && PayLaterCapture.of(transaction.rawMessage, transaction.sender) != null
+                if (onHistoryOnlyChange != null && transaction.accountId == null && !tabbySetAside) {
                     TextButton(onClick = { onHistoryOnlyChange(!transaction.historyOnly) }) {
                         Text(
                             if (transaction.historyOnly) stringResource(R.string.activity_undo_history_only) else stringResource(R.string.activity_before_i_started_tracking_mark_as_histor),

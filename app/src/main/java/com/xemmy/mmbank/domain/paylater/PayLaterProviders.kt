@@ -24,10 +24,19 @@ object PayLaterProviders {
         RegexOption.IGNORE_CASE,
     )
 
+    // The shop's name may be long, hold dots, or be wrapped onto two lines by the phone.
     private val SPLIT_PURCHASE = Regex(
-        "\\byour\\s+\\S+?\\s?[\\d.,]+\\s+purchase\\s+at\\s+(?<merchant>[^.,;\\n*]{2,40}?)\\s+is\\s+confirmed\\b",
+        "\\byour\\s+\\S+?\\s?[\\d.,]+\\s+purchase\\s+at\\s+(?<merchant>[\\s\\S]{2,100}?)\\s+is\\s+confirmed\\b",
         RegexOption.IGNORE_CASE,
     )
+
+    private val SPACES = Regex("\\s+")
+
+    /** Whether [text] names Tabby: a sender, a notification's title or a message. */
+    fun namesTabby(text: String?): Boolean = text != null && TABBY_SENDER.containsMatchIn(text)
+
+    /** Tabby's receipt wording, whoever the message is from. */
+    fun hasReceiptWording(rawMessage: String?): Boolean = rawMessage != null && RECEIPT.containsMatchIn(rawMessage)
 
     /** The message came from Tabby itself (SMS sender "Tabby", app package "com.tabby.customer"). */
     fun isProviderSender(sender: String?): Boolean = sender != null && TABBY_SENDER.containsMatchIn(sender)
@@ -45,7 +54,7 @@ object PayLaterProviders {
     fun splitPurchaseMerchant(rawMessage: String?): String? =
         rawMessage?.let { SPLIT_PURCHASE.find(it) }
             ?.let { (it.groups as? MatchNamedGroupCollection)?.get("merchant") }
-            ?.value?.trim()?.takeIf { it.isNotBlank() }
+            ?.value?.replace(SPACES, " ")?.trim()?.takeIf { it.isNotBlank() }
 
     /**
      * "Tabby" when this row paid Tabby: its merchant names Tabby, or it has no merchant and a

@@ -34,6 +34,8 @@ import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.domain.paylater.PayLaterCapture
+import com.xemmy.mmbank.domain.paylater.PayLaterProviders
 import com.xemmy.mmbank.domain.parser.AiConfidenceScorer
 import com.xemmy.mmbank.domain.parser.CaptureAccountResolver
 import com.xemmy.mmbank.domain.parser.CaptureCategoryResolver
@@ -193,6 +195,10 @@ class TransactionRepositoryImpl(
             val renamed = MerchantAliases.apply(name, database.merchantAliasDao().getAll().map { it.toDomain() })
             if (renamed == name) parsed else parsed.copy(merchant = renamed)
         } ?: parsed
+        // Tabby's own purchase and payment messages name no card and are filed their own way
+        // ([PayLaterCapture], 0.203.7).
+        val tabby = PayLaterCapture.of(message.body, message.sender, message.title)
+            .takeIf { parsed.direction == TransactionDirection.DEBIT }
         // A telecom / utility payment: the provider's receipt can trail the bank SMS by hours.
         val isBillPayment = BillDetector.isBiller(parsed.merchant)
         val incomingBillRef = if (isBillPayment) BillDetector.accountRef(message.body) else null
@@ -234,15 +240,24 @@ class TransactionRepositoryImpl(
             // copy knows, so that account's balance moves.
             if (existing.accountId == null) {
                 val incomingSuffix = parsed.accountNumberSuffix?.takeIf { it.isNotBlank() }
+                // The bank's charge of a payment Tabby reported: it came from a card after all.
+                val bankCharge = PayLaterProviders.isReceipt(existing.rawMessage, existing.sender) &&
+                    PayLaterCapture.isBankCharge(parsed.merchant, message.body, message.sender, message.title)
                 // A row set aside as history only is in no account on purpose.
-                val incomingAccountId = if (existing.historyOnly) null else CaptureAccountResolver.resolve(
+                val incomingAccountId = if (existing.historyOnly && !bankCharge) null else CaptureAccountResolver.resolve(
                     rulePinnedAccountId = parsed.assignAccountId,
                     detectedAccountId = incomingSuffix?.let { detectAccountByNumber(it, parsed.currencyCode) },
-                    learnedAccountId = null,
+                    learnedAccountId = if (bankCharge) {
+                        parsed.merchant?.let { merchantAccountRepository?.findAccountForMerchant(it) }
+                    } else {
+                        null
+                    },
                 )
                 if (incomingAccountId != null || incomingSuffix != null) {
                     dao.adoptAccount(existing.id, incomingAccountId, incomingSuffix)
                 }
+                // Charged to a card the bank's message doesn't name: the user picks it, once.
+                if (bankCharge && incomingAccountId == null) dao.setHistoryOnly(listOf(existing.id), false)
             }
             // Likewise the kind this copy's rule pins.
             TransactionKindDetector.mergedKind(parsed.kindOverride, existing.toDomain())?.let { pinned ->
@@ -270,13 +285,16 @@ class TransactionRepositoryImpl(
             // Only pay for the learned-rule read when the two stronger signals
             // both came up empty -- which includes a message that DID carry a
             // card number that matches no account, the case that otherwise
-            // leaves a transaction unassigned forever.
-            val learnedAccountId = if (rulePinnedAccountId == null && numberAccountId == null) {
+            // leaves a transaction unassigned forever. Never for Tabby's own
+            // messages: they name no card, and the one once chosen for "Tabby"
+            // would take money from a card that may not have paid.
+            val learnedAccountId = if (tabby == null && rulePinnedAccountId == null && numberAccountId == null) {
                 parsed.merchant?.let { merchantAccountRepository?.findAccountForMerchant(it) }
             } else {
                 null
             }
-            val detectedAccountId = CaptureAccountResolver.resolve(
+            // The price of a purchase paid later is never on a card.
+            val detectedAccountId = if (tabby == PayLaterCapture.Message.PURCHASE) null else CaptureAccountResolver.resolve(
                 rulePinnedAccountId = rulePinnedAccountId,
                 detectedAccountId = numberAccountId,
                 learnedAccountId = learnedAccountId,
@@ -398,13 +416,17 @@ class TransactionRepositoryImpl(
                 createdAt = System.currentTimeMillis(),
                 accountNumberSuffix = parsed.accountNumberSuffix,
                 accountId = detectedAccountId,
+                // In no account on purpose: a purchase paid later, or money from the Tabby balance.
+                historyOnly = tabby != null && detectedAccountId == null,
                 category = parsed.category,
                 person = person,
                 personSource = personSource,
                 refundOfId = refundOfId,
                 categorySource = resolution.source,
                 spendingCategory = spendingCategory,
-                excludeFromStats = parsed.excludeFromStats,
+                // A purchase paid later counts through its payments.
+                excludeFromStats = parsed.excludeFromStats || tabby == PayLaterCapture.Message.PURCHASE &&
+                    !PayLaterCapture.purchaseCounts(message.source, message.timestampMillis, System.currentTimeMillis()),
                 categoryId = categoryId,
                 needsCategoryApproval = pendingSuggestion != null,
                 suggestedCategoryName = pendingSuggestion?.suggestedName,
@@ -700,6 +722,10 @@ class TransactionRepositoryImpl(
     override suspend fun assignAccount(transactionId: Long, accountId: Long?) = database.withTransaction {
         val old = dao.getById(transactionId)?.toDomain()
         dao.assignAccount(transactionId, accountId)
+        // A Tabby message with no card is Tabby balance money, not something to ask about.
+        if (accountId == null && old != null && PayLaterCapture.of(old.rawMessage, old.sender) != null) {
+            dao.setHistoryOnly(listOf(transactionId), true)
+        }
         if (old != null) changeLog.recordEdits(listOf(old to old.copy(accountId = accountId)))
     }
 
@@ -750,6 +776,10 @@ class TransactionRepositoryImpl(
     private suspend fun bulkAssign(ids: List<Long>, accountId: Long?, keepBalance: Boolean): Int = database.withTransaction {
         val moving = ids.chunked(SQL_ID_CHUNK).flatMap { dao.getByIds(it) }.map(TransactionEntity::toDomain)
         val moved = ids.chunked(SQL_ID_CHUNK).sumOf { dao.bulkAssignAccount(it, accountId) }
+        if (accountId == null) {
+            val tabby = moving.filter { PayLaterCapture.of(it.rawMessage, it.sender) != null }.map { it.id }
+            tabby.chunked(SQL_ID_CHUNK).forEach { dao.setHistoryOnly(it, true) }
+        }
         changeLog.recordEdits(moving.map { it to it.copy(accountId = accountId) }, keepBalance = keepBalance)
         moved
     }

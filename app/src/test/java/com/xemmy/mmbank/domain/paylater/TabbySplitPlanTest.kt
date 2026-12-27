@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.domain.paylater
 
 import com.xemmy.mmbank.domain.model.PayLaterCadence
+import com.xemmy.mmbank.domain.model.PayLaterInstallment
 import com.xemmy.mmbank.domain.model.PayLaterPlan
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
@@ -121,12 +122,12 @@ class TabbySplitPlanTest {
 
     // --- Which account everything lands on: nothing from a reviewed split may sit in "no account" ---
 
-    @Test fun `the picked card goes on a payment that names none and never replaces one that does`() {
-        val receiptOnly = TabbySplitPlan.build(
-            candidate(checkout(today), receipt(today)), paidFromAccountId = 9, zone = zone, nowMillis = now,
+    @Test fun `the picked card goes on a card charge that names none and never replaces one that does`() {
+        val unnamed = TabbySplitPlan.build(
+            candidate(checkout(today), charge(today).copy(accountId = null)), paidFromAccountId = 9, zone = zone, nowMillis = now,
         )
-        assertEquals(mapOf(2L to 9L), receiptOnly.assignAccountIds)
-        assertEquals(9L, receiptOnly.plan.payFromAccountId)
+        assertEquals(mapOf(3L to 9L), unnamed.assignAccountIds)
+        assertEquals(9L, unnamed.plan.payFromAccountId)
 
         // The ADIB charge already carries its card (5): nothing is reassigned, the plan follows the picker.
         val withCharge = TabbySplitPlan.build(
@@ -134,6 +135,51 @@ class TabbySplitPlanTest {
         )
         assertTrue(withCharge.assignAccountIds.isEmpty())
         assertEquals(9L, withCharge.plan.payFromAccountId)
+    }
+
+    @Test fun `a payment only Tabby reported came from the Tabby balance and takes no card`() {
+        val result = TabbySplitPlan.build(
+            candidate(checkout(today), receipt(today)), paidFromAccountId = 9, zone = zone, nowMillis = now,
+        )
+        assertTrue(result.assignAccountIds.isEmpty())
+        assertEquals(listOf(1L, 2L), result.historyOnlyIds)
+        // The plan still follows the picker, for its reminders and the payments to come.
+        assertEquals(9L, result.plan.payFromAccountId)
+    }
+
+    @Test fun `a payment takes the amount really paid, Tabby's fee included`() {
+        val paid = charge(today).copy(amount = BigDecimal("235.00"))
+        val result = TabbySplitPlan.build(candidate(checkout(today), paid), zone = zone, nowMillis = now)
+        assertEquals(0, BigDecimal("235.00").compareTo(result.installments[0].amount))
+        assertTrue(result.installments.drop(1).all { BigDecimal("231.00").compareTo(it.amount) == 0 })
+    }
+
+    @Test fun `a split that replaces one counting twice keeps what was marked paid and counts what was hidden`() {
+        val old = PayLaterPlan(id = 7, merchant = "Shory", totalAmount = BigDecimal("924.00"), currencyCode = "AED",
+            installmentCount = 4, sourceTransactionId = 1, createdAt = 0)
+        val rows = listOf(
+            PayLaterInstallment(id = 70, planId = 7, number = 1, amount = BigDecimal("231.00"), dueDateMillis = today,
+                paidAtMillis = today, paymentTransactionId = 3),
+            // Marked paid by hand, ahead of its day, with no row.
+            PayLaterInstallment(id = 71, planId = 7, number = 2, amount = BigDecimal("231.00"), dueDateMillis = at(2026, 12, 26),
+                paidAtMillis = now),
+        )
+        val extra = tx(4, "231.00", TransactionDirection.DEBIT, at(2027, 1, 26), "ADIB",
+            "Trx. of AED231.00 on your card ending *876 at Tabby, 8001234 UAE is Approved.", accountId = 5)
+        val replacing = TabbySplitDetector.find(
+            listOf(checkout(today), charge(today).copy(excludeFromStats = true), extra), listOf(old), rows, emptySet(), zone,
+        ).single()
+
+        val each = TabbySplitPlan.build(replacing, zone = zone, nowMillis = at(2027, 1, 27))
+        assertEquals(7L, each.replacePlanId)
+        assertEquals(listOf(3L), each.countAgainIds)
+        assertEquals(listOf(1L), each.excludeIds)
+        assertEquals(listOf(3L, null, 4L, null), each.installments.map { it.paymentTransactionId })
+        assertEquals(now, each.installments[1].paidAtMillis)
+
+        val full = TabbySplitPlan.build(replacing, mode = TabbySplitPlan.Mode.FULL_PRICE, zone = zone, nowMillis = at(2027, 1, 27))
+        assertEquals(listOf(1L), full.countAgainIds)
+        assertEquals(listOf(3L, 4L), full.excludeIds)
     }
 
     @Test fun `with no card picked the plan follows the first card charge and a receipt-only payment stays unfiled`() {
@@ -159,6 +205,13 @@ class TabbySplitPlanTest {
             candidate(checkout(today).copy(accountId = 4), charge(today)), zone = zone, nowMillis = now,
         )
         assertTrue(filed.historyOnlyIds.isEmpty())
+    }
+
+    @Test fun `not a split counts a set-aside purchase again, unless a payment of it is there`() {
+        val setAside = checkout(today).copy(excludeFromStats = true)
+        assertTrue(TabbySplitPlan.countsIfNotASplit(candidate(setAside)))
+        assertFalse(TabbySplitPlan.countsIfNotASplit(candidate(setAside, charge(today))))
+        assertFalse(TabbySplitPlan.countsIfNotASplit(candidate(checkout(today))))
     }
 
     private fun plan(id: Long, provider: String, from: Long?, createdAt: Long) = PayLaterPlan(

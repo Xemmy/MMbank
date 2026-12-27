@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.R
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
@@ -53,6 +54,32 @@ class ActivityRowTextTest {
         assertEquals(listOf("9:41", "ADCB", "••1234"), text(tx()).details)
         assertEquals(listOf("9:41", "ADCBAlert"), text(tx(suffix = " "), bank = null).details)
         assertEquals(listOf("9:41", "ADCB", "••1234", "History only"), text(tx(historyOnly = true)).details)
+    }
+
+    @Test
+    fun `Tabby's own payment set aside says where the money was, without the sender beside it`() {
+        val row = tx(
+            merchant = "Tabby", sender = "com.tabby.customer", suffix = null, historyOnly = true,
+            raw = "We received your first payment of AED 30.60.",
+        )
+        assertEquals(listOf("9:41", "History only"), text(row, bank = null).details)
+        assertEquals(R.string.tabby_balance, setAsideNameRes(row))
+        assertEquals(
+            R.string.tabby_paid_through,
+            setAsideNameRes(row.copy(rawMessage = "Your AED 90.00 purchase at Shory is confirmed.", sender = "Tabby")),
+        )
+        assertEquals(R.string.transaction_filter_bar_history_only, setAsideNameRes(tx(historyOnly = true)))
+    }
+
+    @Test
+    fun `split is not offered on a row in a split already or on Tabby's own payment`() {
+        val spend = tx().copy(id = 5)
+        assertTrue(offersSplit(spend, splitLine = null))
+        assertFalse(offersSplit(spend, splitLine = "Split into 3 payments with Tabby"))
+        val receipt = spend.copy(sender = "Tabby", rawMessage = "We received your first payment of AED 30.60.")
+        assertFalse(offersSplit(receipt, splitLine = null))
+        // The purchase itself still does: it opens the review of its payments.
+        assertTrue(offersSplit(receipt.copy(rawMessage = "Your AED 90.00 purchase at Shory is confirmed."), splitLine = null))
     }
 
     @Test

@@ -250,6 +250,7 @@
     <string name="tabby_split_review_paid_from">المدفوع من</string>
     <string name="tabby_split_review_create_plan">إنشاء خطة</string>
     <string name="tabby_split_review_not_a_split">ليست تقسيماً</string>
+    <string name="tabby_split_review_keep_old">إبقاء التقسيم القديم</string>
     <string name="tabby_split_review_later">لاحقاً</string>
     <string name="pay_later_nothing_due">لا مستحقات</string>
     <string name="pay_later_record_payment">تسجيل دفعة</string>
@@ -2166,7 +2167,11 @@
     <string name="tabby_split_list_full_hint">تُحتسب كل عملية شراء مرة واحدة في يومها، وتُخفى دفعات البطاقة من الإنفاق.</string>
     <string name="tabby_split_pick_card">اختر البطاقة التي دفعت</string>
     <string name="tabby_split_pick_card_warning">اختر البطاقة، وإلا بقيت هذه الدفعات ضمن «ليست في أي حساب» حتى تصنّفها.</string>
-    <string name="tabby_split_paid_from_about">تُستخدم للخطة وللدفعات التي لا تذكر رسالتها بطاقة (رسائل Tabby لا تذكرها أبداً).</string>
+    <string name="tabby_split_paid_from_about">تُستخدم لتذكيرات الخطة. الدفعة التي أبلغ عنها تابي وحده تبقى من رصيد تابي.</string>
+    <string name="tabby_split_counted_twice">شراء %1$s محسوب مرتين</string>
+    <string name="tabby_split_replaces">هذا الشراء محسوب مرتين: السعر الكامل ودفعة. عند التأكيد يحل هذا التقسيم محل القديم.</string>
+    <string name="tabby_balance">رصيد تابي</string>
+    <string name="tabby_paid_through">مدفوع عبر تابي</string>
     <string name="tabby_split_each_hint">يُحتسب %1$s في كل شهر يُدفع فيه، وتُخفى عملية الشراء بقيمة %2$s من الإنفاق.</string>
     <string name="tabby_split_full_hint">يُحتسب %1$s بتاريخ %2$s، وتُخفى دفعات البطاقة الشهرية من الإنفاق.</string>
     <plurals name="tabby_split_note_receipts">

@@ -38,6 +38,18 @@ class PayLaterAutoMatchTest {
         assertNotNull(PayLaterAutoMatch.match(listOf(plan), installments, tx(amount = "100.90")))
     }
 
+    @Test fun `Tabby's fee is allowed on a charge to Tabby, and the share itself wins`() {
+        val withFee = tx(amount = "102.50", merchant = "Tabby")
+        assertEquals(11L, PayLaterAutoMatch.match(listOf(plan), installments, withFee)?.installment?.id)
+        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, withFee.copy(merchant = "Sephora")))
+        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, tx(amount = "106.00", merchant = "Tabby")))
+
+        // Both splits could take it: the one whose share it is, though its day is further off.
+        val other = plan.copy(id = 2, merchant = "Noon", sourceTransactionId = 8)
+        val exact = PayLaterInstallment(id = 20, planId = 2, number = 1, amount = BigDecimal("102.50"), dueDateMillis = due + 5 * dayMs)
+        assertEquals(20L, PayLaterAutoMatch.match(listOf(plan, other), installments + exact, withFee)?.installment?.id)
+    }
+
     @Test fun `a date more than a week from the due date does not match`() {
         assertNull(PayLaterAutoMatch.match(listOf(plan), installments, tx(at = due + 9 * dayMs)))
         assertNotNull(PayLaterAutoMatch.match(listOf(plan), installments, tx(at = due - 7 * dayMs)))

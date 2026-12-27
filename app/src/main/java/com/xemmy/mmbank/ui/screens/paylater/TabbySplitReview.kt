@@ -1,5 +1,11 @@
 package com.xemmy.mmbank.ui.screens.paylater
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.xemmy.mmbank.ui.AppViewModelProvider
+import com.xemmy.mmbank.ui.util.offMain
+import com.xemmy.mmbank.domain.paylater.PayLaterProviders
+import androidx.compose.runtime.LaunchedEffect
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -124,15 +130,73 @@ class TabbySplitReviewViewModel(private val container: AppContainer) : ViewModel
         }
     }
 
+    /** The review of one purchase, even one once said to be no split; null when there is nothing to review. */
+    suspend fun candidateFor(purchaseId: Long): TabbySplitDetector.Candidate? {
+        val transactions = container.transactionRepository.observeTransactions().first()
+        val plans = container.payLaterRepository.observePlans().first()
+        val installments = container.payLaterRepository.observeInstallments().first()
+        return offMain {
+            TabbySplitDetector.find(transactions, plans, installments, dismissedIds = emptySet())
+                .firstOrNull { it.purchase.id == purchaseId }
+        }
+    }
+
     /** "Not a split": never offer this purchase again. */
     fun dismiss(candidate: TabbySplitDetector.Candidate) {
         val next = container.shownPreferences.dismissedPayLaterSplitIds + candidate.purchase.id
         container.shownPreferences.dismissedPayLaterSplitIds = next
         dismissed.value = next
+        if (TabbySplitPlan.countsIfNotASplit(candidate)) {
+            container.userAction("TabbySplitReviewViewModel.dismiss") {
+                container.transactionRepository.bulkSetExcludeFromStats(listOf(candidate.purchase.id), false)
+            }
+        }
     }
 }
 
 private val PRESET_COUNTS = listOf(2, 3, 4, 6, 12)
+
+/**
+ * "Split with Tabby" on a Tabby purchase: the review that counts each payment and finds the ones
+ * already there. [nothingToReview] stands in when a plan covers the purchase already.
+ */
+@Composable
+fun TabbyPurchaseSplit(
+    purchaseId: Long,
+    onDone: () -> Unit,
+    onLater: () -> Unit,
+    nothingToReview: @Composable () -> Unit,
+    viewModel: TabbySplitReviewViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val accountNames by viewModel.accountNames.collectAsStateWithLifecycle()
+    val plans by viewModel.plans.collectAsStateWithLifecycle()
+    var read by remember(purchaseId) { mutableStateOf(false) }
+    var candidate by remember(purchaseId) { mutableStateOf<TabbySplitDetector.Candidate?>(null) }
+    LaunchedEffect(purchaseId) {
+        candidate = viewModel.candidateFor(purchaseId)
+        read = true
+    }
+    if (!read) return
+    val found = candidate
+    if (found == null) {
+        nothingToReview()
+        return
+    }
+    TabbySplitReviewDialog(
+        candidate = found,
+        accountNames = accountNames,
+        plans = plans,
+        onCreate = { count, mode, markMissingPaid, paidFrom ->
+            viewModel.create(found, count, mode, markMissingPaid, paidFrom)
+            onDone()
+        },
+        onNotASplit = {
+            viewModel.dismiss(found)
+            onDone()
+        },
+        onDismiss = onLater,
+    )
+}
 
 /** Activity's entry point; shown only while a split is waiting for review. */
 @Composable
@@ -159,7 +223,11 @@ fun TabbySplitBanner(candidates: List<TabbySplitDetector.Candidate>, onClick: ()
                 if (single != null) {
                     joinText(
                         listOf(
-                            stringResource(R.string.tabby_split_found_one, single.provider),
+                            if (single.replacesPlanId == null) {
+                                stringResource(R.string.tabby_split_found_one, single.provider)
+                            } else {
+                                stringResource(R.string.tabby_split_counted_twice, single.provider)
+                            },
                             single.merchant,
                             moneyLabel(single.purchase.amount, single.purchase.currencyCode, hidden),
                         ),
@@ -299,6 +367,13 @@ fun TabbySplitReviewDialog(
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (candidate.replacesPlanId != null) {
+                    Text(
+                        stringResource(R.string.tabby_split_replaces),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 Text(stringResource(R.string.tabby_split_review_payments), style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     counts.forEach { n ->
@@ -310,14 +385,19 @@ fun TabbySplitReviewDialog(
                     val status = when {
                         payment != null -> listOfNotNull(
                             stringResource(R.string.tabby_split_paid_on, dates.short(payment.timestampMillis)),
-                            (payment.accountId ?: paidFrom)?.let { accountNames[it] },
+                            // Only Tabby's receipt for it: the money came from the Tabby balance.
+                            if (payment.accountId == null && PayLaterProviders.isReceipt(payment.rawMessage, payment.sender)) {
+                                stringResource(R.string.tabby_balance)
+                            } else {
+                                (payment.accountId ?: paidFrom)?.let { accountNames[it] }
+                            },
                         )
                         TabbySplitPlan.isOverdue(inst, now) -> listOf(stringResource(R.string.tabby_split_no_payment_found))
                         else -> listOf(stringResource(R.string.tabby_split_upcoming))
                     }
                     Text(
                         "${i + 1}. " + joinText(
-                            listOf(dates.short(inst.dueDateMillis), moneyLabel(inst.amount, currency, hidden)) + status,
+                            listOf(dates.short(inst.dueDateMillis), moneyLabel(payment?.amount ?: inst.amount, currency, hidden)) + status,
                         ),
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -341,7 +421,10 @@ fun TabbySplitReviewDialog(
                     }
                 }
                 // A payment with no card of its own, and no card picked, would show up as "money in no account".
-                if (paidFrom == null && match.payments.any { it != null && it.accountId == null }) {
+                val unfiled = match.payments.any {
+                    it != null && it.accountId == null && !PayLaterProviders.isReceipt(it.rawMessage, it.sender)
+                }
+                if (paidFrom == null && unfiled) {
                     Text(
                         stringResource(R.string.tabby_split_pick_card_warning),
                         style = MaterialTheme.typography.bodySmall,
@@ -381,7 +464,13 @@ fun TabbySplitReviewDialog(
         confirmButton = { TextButton(onClick = { onCreate(count, mode, markMissingPaid, paidFrom) }) { Text(stringResource(R.string.tabby_split_review_create_plan)) } },
         dismissButton = {
             // Two buttons, not a row of two: the pop-up wraps what doesn't fit.
-            TextButton(onClick = onNotASplit) { Text(stringResource(R.string.tabby_split_review_not_a_split)) }
+            TextButton(onClick = onNotASplit) {
+                Text(
+                    stringResource(
+                        if (candidate.replacesPlanId == null) R.string.tabby_split_review_not_a_split else R.string.tabby_split_review_keep_old,
+                    ),
+                )
+            }
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.tabby_split_review_later)) }
         },
     )

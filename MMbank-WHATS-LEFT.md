@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.203.6, 24 Dec 2026)
+# MMbank — what is left (after 0.203.7, 27 Dec 2026)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`. What each release did, with its CI runs, is in the feature log.
 
@@ -8,6 +8,7 @@ Nothing is half done. Still English in Arabic, on purpose: exported files, the c
 
 Waiting on the user (nothing is blocked by it):
 - The real messages of one transfer, with private numbers hidden: everything the bank sent for it and, when the money went to an exchange or broker, what arrived there. No real pair has been seen, so the merge of 0.203.4 is built on the two wordings in the tests. Also a few from du and Tabby.
+- After the next Tabby payment: whether it shows once, on the right card (or as Tabby balance).
 - Screenshots of anything awkward.
 
 ## 2. Small known gaps
@@ -19,6 +20,11 @@ Limits of "one transfer counts once" (0.203.4):
 - A deduction more than 15 minutes later that prints nothing to match is offered in Activity, not merged by itself.
 - If a bank sends only the order, and another plain deduction of the same amount follows within 15 minutes, the two become one. The balance check shows the difference.
 - Two banks heard only through a messaging app's notifications can be told apart only by the account endings they print.
+
+Limits of "a Tabby purchase counts once" (0.203.7):
+- A payment from the Tabby balance is seen only through Tabby's notification; without it, it is not counted.
+- A bank message of the charge that comes more than 12 hours after Tabby's stays a second row until the split is reviewed.
+- The 5% allowed for Tabby's fee could match another Tabby payment of nearly the same amount in the same week; it can be unlinked on the Pay Later page.
 
 ## 3. Next, only when the user asks
 
@@ -50,6 +56,7 @@ Limits of "one transfer counts once" (0.203.4):
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions.
 
+- Activity: a Tabby purchase offered as "counted twice" is fixed by reviewing it; the next Tabby payment shows once.
 - Activity: a transfer that was counted twice before is offered under "recorded twice"; after a merge the account's balance is right. If the balance was once corrected by hand because of a double, the merge moves it again and the balance check shows the difference.
 - The next real transfer shows once.
 - Settings: the "Capture & permissions" line is not red when only the battery setting is missing, and is red when Home says capture was cut off.

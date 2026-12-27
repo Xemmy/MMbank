@@ -22,7 +22,6 @@ object PayLaterAutoMatch {
 
     data class Match(val plan: PayLaterPlan, val installment: PayLaterInstallment)
 
-    private const val AMOUNT_TOLERANCE = 0.01
     private const val WINDOW_MILLIS = 7L * 24 * 60 * 60 * 1000
 
     /** How far the bank's message may be from the day the user said they paid. */
@@ -34,11 +33,14 @@ object PayLaterAutoMatch {
     fun match(plans: List<PayLaterPlan>, installments: List<PayLaterInstallment>, tx: Transaction): Match? =
         plansPaidBy(plans, installments, tx).mapNotNull { plan ->
             installments
-                .filter { it.planId == plan.id && !it.isPaid && fits(it, tx) }
+                .filter { it.planId == plan.id && !it.isPaid && fits(it, tx, plan) }
                 .filter { abs(tx.timestampMillis - it.dueDateMillis) <= WINDOW_MILLIS }
                 .minByOrNull { it.number }
                 ?.let { Match(plan, it) }
-        }.minByOrNull { abs(tx.timestampMillis - it.installment.dueDateMillis) }
+        }.minWithOrNull(
+            compareBy<Match> { PayLaterAmounts.rank(tx.amount, it.installment.amount) }
+                .thenBy { abs(tx.timestampMillis - it.installment.dueDateMillis) },
+        )
 
     /**
      * The installment the user already marked paid with "Pay", when [tx] is the bank's message for that
@@ -55,7 +57,7 @@ object PayLaterAutoMatch {
         tx: Transaction,
     ): Match? =
         plansPaidBy(plans, installments, tx).flatMap { plan ->
-            installments.filter { it.planId == plan.id && fits(it, tx) && paidAround(it, tx) }
+            installments.filter { it.planId == plan.id && fits(it, tx, plan) && paidAround(it, tx) }
                 .filter { installment ->
                     val rowId = installment.paymentTransactionId ?: return@filter namesProvider(plan, tx)
                     val row = recorded[rowId]
@@ -75,9 +77,10 @@ object PayLaterAutoMatch {
             (key(tx.merchant) == provider || PayLaterProviders.providerOf(tx.merchant, tx.rawMessage, tx.sender)?.let(::key) == provider)
     }
 
-    private fun fits(installment: PayLaterInstallment, tx: Transaction): Boolean {
-        val expected = installment.amount.toDouble()
-        return expected > 0.0 && abs(tx.amount.toDouble() - expected) / expected <= AMOUNT_TOLERANCE
+    /** A message from the plan's provider, or a charge that names it, may carry the provider's fee. */
+    private fun fits(installment: PayLaterInstallment, tx: Transaction, plan: PayLaterPlan): Boolean {
+        val paid = PayLaterProviders.providerOf(tx.merchant, tx.rawMessage, tx.sender)
+        return PayLaterAmounts.fits(tx.amount, installment.amount, fromProvider = paid != null && key(paid) == key(plan.provider))
     }
 
     /** The plans [tx] could be a payment of, judged by what kind of row it is, its currency and who it names. */

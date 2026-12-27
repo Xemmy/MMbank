@@ -302,6 +302,17 @@ class TransactionParserTest {
     }
 
     @Test
+    fun `a Tabby purchase keeps a long shop name with dots whole`() {
+        listOf("Blue Harbour Home Trading L.L.C - Marina Branch (Retail)", "Amazon.ae").forEach { shop ->
+            val r = parser.parse(
+                sms("Your AED 65.40 purchase at $shop is confirmed. Track your upcoming payments with the Tabby app", sender = "Tabby"),
+            )
+            assertEquals(shop, r!!.merchant)
+            assertEquals(BuiltInRules.PAY_LATER_PURCHASE_RULE, r.matchedRuleName)
+        }
+    }
+
+    @Test
     fun `tabby installment receipt is a payment made, named Tabby`() {
         val r = parser.parse(
             sms("We received your first payment of AED 231.00. To pay ahead, open the Tabby app.", sender = "Tabby")

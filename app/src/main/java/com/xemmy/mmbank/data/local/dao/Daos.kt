@@ -189,7 +189,8 @@ interface TransactionDao {
         """
         UPDATE transactions
         SET accountId = COALESCE(accountId, :accountId),
-            accountNumberSuffix = COALESCE(accountNumberSuffix, :suffix)
+            accountNumberSuffix = COALESCE(accountNumberSuffix, :suffix),
+            historyOnly = CASE WHEN :accountId IS NULL THEN historyOnly ELSE 0 END
         WHERE id = :id
         """
     )
@@ -198,6 +199,13 @@ interface TransactionDao {
     /** Names a row that has none ("Tabby" on a bank charge matched to a Pay Later plan). */
     @Query("UPDATE transactions SET merchant = :merchant WHERE id = :id AND (merchant IS NULL OR TRIM(merchant) = '')")
     suspend fun setMerchantIfBlank(id: Long, merchant: String)
+
+    /** A Tabby purchase named after nothing, or only after Tabby, takes the shop's name. */
+    @Query(
+        "UPDATE transactions SET merchant = :shop WHERE id = :id " +
+            "AND (merchant IS NULL OR TRIM(merchant) = '' OR TRIM(merchant) = 'Tabby' COLLATE NOCASE)",
+    )
+    suspend fun nameAfterShop(id: Long, shop: String)
 
     /**
      * The row already captured from this exact message text, if any. Backs the

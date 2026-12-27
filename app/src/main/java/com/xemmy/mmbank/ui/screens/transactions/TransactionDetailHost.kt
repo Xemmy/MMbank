@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.xemmy.mmbank.domain.intelligence.SpendAnomalyDetector
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
+import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import com.xemmy.mmbank.ui.AppViewModelProvider
 import com.xemmy.mmbank.ui.components.CategoryPickerBottomSheet
 import com.xemmy.mmbank.ui.util.stringResource
@@ -117,7 +118,7 @@ fun TransactionDetailHost(
                     viewModel.setHistoryOnly(tx, historyOnly)
                     onClose()
                 },
-                onSplitClick = if (isSplittable(tx)) { { mode = DetailMode.SPLIT } } else null,
+                onSplitClick = if (offersSplit(tx, payLaterLine)) { { mode = DetailMode.SPLIT } } else null,
                 onAddToSubscriptionClick = if (isSplittable(tx)) { { mode = DetailMode.SUBSCRIPTION } } else null,
                 onCategoryClick = { mode = DetailMode.CATEGORY },
                 accounts = context.accounts,
@@ -196,14 +197,29 @@ fun TransactionDetailHost(
             onDeleteIgnoreKeyword = { keyword -> onClose(); viewModel.deleteAndIgnoreKeyword(tx, keyword) },
             onDismiss = { mode = DetailMode.SHEET },
         )
-        DetailMode.SPLIT -> com.xemmy.mmbank.ui.screens.paylater.QuickSplitDialog(
-            charge = tx,
-            onDismiss = onClose,
-            onMoreOptions = {
-                onClose()
-                onSplitWithPayLater(tx.id)
-            },
-        )
+        DetailMode.SPLIT -> {
+            val quickSplit: @Composable () -> Unit = {
+                com.xemmy.mmbank.ui.screens.paylater.QuickSplitDialog(
+                    charge = tx,
+                    onDismiss = onClose,
+                    onMoreOptions = {
+                        onClose()
+                        onSplitWithPayLater(tx.id)
+                    },
+                )
+            }
+            if (PayLaterCapture.of(tx.rawMessage, tx.sender) == PayLaterCapture.Message.PURCHASE) {
+                // A Tabby purchase counts through its payments: the review finds the ones already there.
+                com.xemmy.mmbank.ui.screens.paylater.TabbyPurchaseSplit(
+                    purchaseId = tx.id,
+                    onDone = onClose,
+                    onLater = { mode = DetailMode.SHEET },
+                    nothingToReview = quickSplit,
+                )
+            } else {
+                quickSplit()
+            }
+        }
         DetailMode.SUBSCRIPTION -> com.xemmy.mmbank.ui.screens.subscriptions.SubscriptionPickerDialog(
             charge = tx,
             onDismiss = onClose,

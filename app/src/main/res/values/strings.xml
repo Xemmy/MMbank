@@ -250,6 +250,7 @@
     <string name="tabby_split_review_paid_from">Paid from</string>
     <string name="tabby_split_review_create_plan">Create plan</string>
     <string name="tabby_split_review_not_a_split">Not a split</string>
+    <string name="tabby_split_review_keep_old">Keep the old split</string>
     <string name="tabby_split_review_later">Later</string>
     <string name="pay_later_nothing_due">Nothing due</string>
     <string name="pay_later_record_payment">Record payment</string>
@@ -2002,7 +2003,11 @@
     <string name="tabby_split_list_full_hint">Each purchase counts once, on its day; the card payments are hidden from spending.</string>
     <string name="tabby_split_pick_card">Pick the card that paid</string>
     <string name="tabby_split_pick_card_warning">Pick the card, or these payments stay under \"not in any account\" until you file them.</string>
-    <string name="tabby_split_paid_from_about">Used for the plan, and for payments whose message names no card (Tabby\'s own never does).</string>
+    <string name="tabby_split_paid_from_about">Used for the plan\'s reminders. A payment only Tabby reported stays on your Tabby balance.</string>
+    <string name="tabby_split_counted_twice">%1$s purchase counted twice</string>
+    <string name="tabby_split_replaces">This purchase is counted twice: the full price and a payment. Confirming replaces its old split.</string>
+    <string name="tabby_balance">Tabby balance</string>
+    <string name="tabby_paid_through">Paid through Tabby</string>
     <string name="tabby_split_each_hint">%1$s counts each month it\'s paid; the %2$s purchase is hidden from spending.</string>
     <string name="tabby_split_full_hint">%1$s counts on %2$s; the monthly card payments are hidden from spending.</string>
     <plurals name="tabby_split_note_receipts">

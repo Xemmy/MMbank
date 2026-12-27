@@ -20,8 +20,10 @@ object CaptureAlertGate {
 
     private val LIVE_SOURCES = setOf(TransactionSource.SMS, TransactionSource.PUSH_NOTIFICATION)
 
-    fun isLiveAndFresh(tx: Transaction, nowMillis: Long): Boolean =
-        tx.source in LIVE_SOURCES && nowMillis - tx.timestampMillis in -CLOCK_SKEW_MILLIS..FRESH_MILLIS
+    fun isLiveAndFresh(tx: Transaction, nowMillis: Long): Boolean = isLiveAndFresh(tx.source, tx.timestampMillis, nowMillis)
+
+    fun isLiveAndFresh(source: TransactionSource, timestampMillis: Long, nowMillis: Long): Boolean =
+        source in LIVE_SOURCES && nowMillis - timestampMillis in -CLOCK_SKEW_MILLIS..FRESH_MILLIS
 
     /** The daily-budget pacing check applies to this row. */
     fun pacesDailyBudget(tx: Transaction, nowMillis: Long): Boolean =

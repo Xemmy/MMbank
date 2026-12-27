@@ -9,6 +9,7 @@ import com.xemmy.mmbank.domain.account.BalanceNeutralFiling
 import com.xemmy.mmbank.domain.model.MerchantAccountMapping
 import com.xemmy.mmbank.domain.parser.AccountMatcher
 import com.xemmy.mmbank.domain.parser.MerchantAccountLearner
+import com.xemmy.mmbank.domain.paylater.PayLaterProviders
 import com.xemmy.mmbank.domain.repository.MerchantAccountRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -47,7 +48,8 @@ class MerchantAccountRepositoryImpl(
      */
     override suspend fun learnMapping(merchant: String, accountId: Long): Int {
         val trimmed = merchant.trim()
-        if (trimmed.isEmpty() || isDemoMode()) return 0
+        // "Tabby" names who collects, not which card paid: its payments may come from the Tabby balance.
+        if (trimmed.isEmpty() || isDemoMode() || PayLaterProviders.providerOf(trimmed, null, null) != null) return 0
 
         return database.withTransaction {
             dao.upsert(

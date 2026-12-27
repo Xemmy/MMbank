@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.domain.paylater.PayLaterCapture
+import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -118,8 +120,10 @@ internal fun activityRowText(
     val merchant = tx.merchant.orNone()
     val bank = bankName.orNone() ?: tx.sender.orNone()
     val title = merchant ?: bank ?: sourceName
+    // Tabby's own message set aside says where the money was by name; "Tabby" beside it adds nothing.
+    val tabbySetAside = tx.historyOnly && PayLaterCapture.of(tx.rawMessage, tx.sender) != null
     val place = accountName.orNone()?.let(::listOf) ?: listOfNotNull(
-        bank?.takeIf { it != title },
+        bank?.takeIf { it != title && !tabbySetAside },
         tx.accountNumberSuffix?.trimStart('X', 'x', '*', '•', ' ').orNone()?.let { "••$it" },
         historyOnlyName.takeIf { tx.historyOnly },
     )
@@ -129,6 +133,14 @@ internal fun activityRowText(
         details = listOfNotNull(time, kind) + place,
         showsMessage = merchant == null && !tx.rawMessage.isNullOrBlank(),
     )
+}
+
+/** What a payment set aside in no account is called: Tabby's own say where the money was. */
+@StringRes
+internal fun setAsideNameRes(tx: Transaction): Int = when (PayLaterCapture.of(tx.rawMessage, tx.sender)) {
+    PayLaterCapture.Message.PAYMENT -> R.string.tabby_balance
+    PayLaterCapture.Message.PURCHASE -> R.string.tabby_paid_through
+    null -> R.string.transaction_filter_bar_history_only
 }
 
 /** "+" for money in, "−" for money out, nothing for zero. */
@@ -200,7 +212,7 @@ internal fun ActivityRow(
         bankName = bankName,
         sourceName = sourceLabel(tx.source),
         kindName = kindLabel(tx.kind),
-        historyOnlyName = stringResource(R.string.transaction_filter_bar_history_only),
+        historyOnlyName = stringResource(setAsideNameRes(tx)),
         time = rememberDateText().time(tx.timestampMillis),
     )
     val originTone = GlowTones.forAccountOrigin(accountName, bankName, tx.sender) ?: GlowTone.SYSTEM_SLATE

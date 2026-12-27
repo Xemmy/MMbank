@@ -7,6 +7,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.parser.MerchantNormalizer
+import com.xemmy.mmbank.domain.paylater.PayLaterAmounts
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
 import kotlin.math.abs
 
@@ -65,26 +66,29 @@ object PaymentFinder {
         val from = windowStart(installment.dueDateMillis, nowMillis, PAY_LATER_EARLY_DAYS)
         val names = setOf(key(plan.provider), key(plan.merchant)) - ""
         return ledger.asSequence()
-            .filter { isPlainPayment(it, plan.currencyCode) && it.isDemo == plan.isDemo && it.id !in used }
+            // A payment from the provider's own balance is in no account, and can still be this one.
+            .filter {
+                isPlainPayment(if (PayLaterProviders.isReceipt(it.rawMessage, it.sender)) it.copy(historyOnly = false) else it, plan.currencyCode) &&
+                    it.isDemo == plan.isDemo && it.id !in used
+            }
             .filter { it.kind == TransactionKind.SPEND && !it.excludeFromStats }
             .filter { it.timestampMillis in from..nowMillis }
             .map { tx ->
                 val provider = PayLaterProviders.providerOf(tx.merchant, tx.rawMessage, tx.sender)
                 val samePayee = key(tx.merchant) in names || (provider != null && key(provider) in names)
-                candidate(tx, samePayee, installment.amount.toDouble(), installment.dueDateMillis)
+                val fits = PayLaterAmounts.fits(tx.amount, installment.amount, fromProvider = provider != null && key(provider) in names)
+                candidate(tx, samePayee, installment.amount.toDouble(), installment.dueDateMillis, fits)
             }
             // Each payment's amount is fixed, so another amount is another payment even at the same payee.
             .filter { it.sameAmount }
             .best()
     }
 
-    private class Candidate(val tx: Transaction, val samePayee: Boolean, val amountOff: Double, val fromDue: Long) {
-        val sameAmount: Boolean get() = amountOff <= AMOUNT_TOLERANCE
-    }
+    private class Candidate(val tx: Transaction, val samePayee: Boolean, val sameAmount: Boolean, val fromDue: Long)
 
-    private fun candidate(tx: Transaction, samePayee: Boolean, expected: Double, due: Long): Candidate {
+    private fun candidate(tx: Transaction, samePayee: Boolean, expected: Double, due: Long, sameAmount: Boolean? = null): Candidate {
         val off = if (expected > 0.0) abs(tx.amount.toDouble() - expected) / expected else Double.MAX_VALUE
-        return Candidate(tx, samePayee, off, abs(tx.timestampMillis - due))
+        return Candidate(tx, samePayee, sameAmount ?: (off <= AMOUNT_TOLERANCE), abs(tx.timestampMillis - due))
     }
 
     /** Same payee first, then the expected amount, then the closest to the due date. */

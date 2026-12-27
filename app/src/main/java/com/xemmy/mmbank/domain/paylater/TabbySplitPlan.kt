@@ -21,6 +21,9 @@ import java.time.ZoneId
  * it; a past installment with no charge is paid without a link when [markMissingPaid] (Tabby debits the
  * card by itself -- the SMS was most likely just not captured); the rest stay open for
  * [PayLaterAutoMatch] to settle as their SMS arrive.
+ *
+ * A payment known only by Tabby's receipt, with no bank message, came from the Tabby balance: it is
+ * filed on no card and kept out of the "not in any account" lists (0.203.7).
  */
 object TabbySplitPlan {
 
@@ -48,6 +51,12 @@ object TabbySplitPlan {
          * purpose and stays out of the "not in any account" lists.
          */
         val historyOnlyIds: List<Long>,
+        /** The split this one replaces, to be removed with its installments. */
+        val replacePlanId: Long? = null,
+        /** Rows that have to count again, because this split counts them and something set them aside. */
+        val countAgainIds: List<Long> = emptyList(),
+        /** Rows to name after the shop when they are named only after the provider. */
+        val shopNames: Map<Long, String> = emptyMap(),
     )
 
     /**
@@ -74,8 +83,13 @@ object TabbySplitPlan {
         val schedule = PayLaterSchedule.generate(purchase.amount, purchase.currencyCode, count, firstDay, PayLaterCadence.MONTHLY, zone)
         val installments = schedule.mapIndexed { i, inst ->
             val payment = match.payments.getOrNull(i)
+            val paidBefore = candidate.replacedPaidAt[inst.number]
             when {
+                // What was really paid, Tabby's fee included.
                 payment != null -> PayLaterPayment.markPaid(inst, payment.id, payment.timestampMillis)
+                    .copy(amount = payment.amount.takeIf { payment.currencyCode.equals(purchase.currencyCode, ignoreCase = true) } ?: inst.amount)
+                // Marked paid in the split being replaced: it stays paid.
+                paidBefore != null -> PayLaterPayment.markPaid(inst, null, paidBefore)
                 markMissingPaid && isOverdue(inst, nowMillis) -> PayLaterPayment.markPaid(inst, null, inst.dueDateMillis)
                 else -> inst
             }
@@ -100,6 +114,9 @@ object TabbySplitPlan {
             if (purchase.merchant.isNullOrBlank()) put(purchase.id, candidate.merchant)
             paymentIds.forEach { put(it, candidate.provider) }
         }
+        val fromBalance = match.payments.filterNotNull()
+            .filter { it.accountId == null && PayLaterProviders.isReceipt(it.rawMessage, it.sender) }
+            .map { it.id }
         return Result(
             plan = plan,
             installments = installments,
@@ -113,11 +130,26 @@ object TabbySplitPlan {
             assignAccountIds = if (paidFrom == null) {
                 emptyMap()
             } else {
-                match.payments.filterNotNull().filter { it.accountId == null }.associate { it.id to paidFrom }
+                match.payments.filterNotNull().filter { it.accountId == null && it.id !in fromBalance }.associate { it.id to paidFrom }
             },
-            historyOnlyIds = if (purchase.accountId == null) listOf(purchase.id) else emptyList(),
+            historyOnlyIds = listOfNotNull(purchase.id.takeIf { purchase.accountId == null }) + fromBalance,
+            replacePlanId = candidate.replacesPlanId,
+            // Each payment counts, so what an old full-price split hid counts again; "full price" counts
+            // the purchase, which capture may have set aside.
+            countAgainIds = when (mode) {
+                Mode.PER_PAYMENT -> candidate.replacedPaymentIds
+                Mode.FULL_PRICE -> listOf(purchase.id)
+            },
+            shopNames = mapOf(purchase.id to candidate.merchant),
         )
     }
+
+    /**
+     * Whether "Not a split" makes [candidate]'s purchase count again: capture set it aside, and no
+     * payment of it is in Activity, so leaving it aside would lose the money from spending.
+     */
+    fun countsIfNotASplit(candidate: TabbySplitDetector.Candidate): Boolean =
+        candidate.replacesPlanId == null && candidate.match.foundCount == 0 && candidate.purchase.excludeFromStats
 
     /** Past its due date by more than the matching window: its SMS is not coming any more. */
     fun isOverdue(installment: PayLaterInstallment, nowMillis: Long): Boolean =

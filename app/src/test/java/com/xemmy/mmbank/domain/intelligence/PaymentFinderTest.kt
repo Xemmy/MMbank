@@ -129,6 +129,22 @@ class PaymentFinderTest {
     }
 
     @Test
+    fun `a payment from the Tabby balance is in no account and is still offered`() {
+        val receipt = tx(20, "100", 0, "Tabby").copy(
+            historyOnly = true, sender = "Tabby", rawMessage = "We received your first payment of AED 100.00.",
+        )
+        assertEquals(listOf(20L), forInstallment(receipt))
+        // Any other row set aside on purpose stays out.
+        assertEquals(emptyList<Long>(), forInstallment(tx(21, "100", 0, "Tabby").copy(historyOnly = true)))
+    }
+
+    @Test
+    fun `the provider's fee is allowed on its own payments only`() {
+        assertEquals(listOf(30L), forInstallment(tx(30, "102.50", 0, "Tabby"), tx(31, "102.50", 0, "Sephora")))
+        assertEquals(emptyList<Long>(), forInstallment(tx(32, "106", 0, "Tabby"), tx(33, "98", 0, "Tabby")))
+    }
+
+    @Test
     fun `a bill's learned payee is offered at any amount`() {
         val rent = bill().copy(payee = "Ahmed Properties")
         assertEquals(listOf(1L), forBill(rent, tx(1, "4700", 1, "AHMED PROPERTIES"), tx(2, "4700", 1, "Carrefour")))

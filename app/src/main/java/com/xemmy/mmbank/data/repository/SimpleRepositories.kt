@@ -683,7 +683,13 @@ class PayLaterRepositoryImpl(
         plan: com.xemmy.mmbank.domain.model.PayLaterPlan,
         installments: List<com.xemmy.mmbank.domain.model.PayLaterInstallment>,
     ): Long = database.withTransaction {
-        val planId = dao.insertPlanWithInstallments(plan.copy(id = 0).toEntity(), installments.map { it.copy(id = 0).toEntity() })
+        // A Tabby purchase capture set aside counts through its payments, however its split is made.
+        val source = plan.sourceTransactionId?.let { transactionDao.getById(it) }
+        val setAside = source != null && source.excludeFromStats &&
+            com.xemmy.mmbank.domain.paylater.PayLaterCapture.of(source.rawMessage, source.sender) ==
+            com.xemmy.mmbank.domain.paylater.PayLaterCapture.Message.PURCHASE
+        val saved = if (setAside) plan.copy(sourceIsInstallment = true) else plan
+        val planId = dao.insertPlanWithInstallments(saved.copy(id = 0).toEntity(), installments.map { it.copy(id = 0).toEntity() })
         stampPayments(planId)
         planId
     }
@@ -813,13 +819,22 @@ class PayLaterRepositoryImpl(
             }
             // A bank charge the parser could not name ("ADIB") reads as the provider it paid.
             plan?.provider?.takeIf { it.isNotBlank() }?.let { transactionDao.setMerchantIfBlank(transactionId, it) }
-            // Tabby's receipt names no card: a payment with none takes the card the plan is paid from.
+            // A charge with no card takes the one the plan is paid from. Tabby's receipt alone means the
+            // money came from the Tabby balance, which is no account: the bank's message, when there
+            // is one, files the payment on its card.
             val payFrom = plan?.payFromAccountId
-            if (payFrom != null && matched != null && matched.accountId == null) {
-                fileOnAccount(listOf(transactionId), payFrom, com.xemmy.mmbank.domain.model.AccountChangeSource.CAPTURE_SUGGESTION)
+            if (matched != null && matched.accountId == null) {
+                if (com.xemmy.mmbank.domain.paylater.PayLaterProviders.isReceipt(matched.rawMessage, matched.sender)) {
+                    transactionDao.setHistoryOnly(listOf(transactionId), true)
+                } else if (payFrom != null) {
+                    fileOnAccount(listOf(transactionId), payFrom, com.xemmy.mmbank.domain.model.AccountChangeSource.CAPTURE_SUGGESTION)
+                }
             }
+            // What was really paid, a provider's fee included.
+            val paid = matched?.takeIf { it.currencyCode.equals(plan?.currencyCode, ignoreCase = true) }?.amount ?: installment.amount
             dao.updateInstallment(
-                com.xemmy.mmbank.domain.paylater.PayLaterPayment.markPaid(installment, transactionId, paidAtMillis).toEntity(),
+                com.xemmy.mmbank.domain.paylater.PayLaterPayment.markPaid(installment, transactionId, paidAtMillis)
+                    .copy(amount = paid).toEntity(),
             )
             // Named "Tabby", the SMS was filed under whatever "Tabby" was taught: it takes the purchase's.
             stampPayments(installment.planId)
@@ -881,11 +896,15 @@ class PayLaterRepositoryImpl(
                     ),
                 )
             }
+            // The split that counted this purchase twice goes; its installments go with it.
+            result.replacePlanId?.let { dao.deletePlan(it) }
             val planId = dao.insertPlanWithInstallments(
                 result.plan.copy(id = 0).toEntity(),
                 result.installments.map { it.copy(id = 0).toEntity() },
             )
+            if (result.countAgainIds.isNotEmpty()) transactionDao.bulkSetExcludeFromStats(result.countAgainIds, false)
             if (result.excludeIds.isNotEmpty()) transactionDao.bulkSetExcludeFromStats(result.excludeIds, true)
+            result.shopNames.forEach { (id, name) -> transactionDao.nameAfterShop(id, name) }
             result.nameIfBlank.forEach { (id, name) -> transactionDao.setMerchantIfBlank(id, name) }
             // Nothing from a reviewed split may be left looking like "money in no account": payments
             // with no card of their own take the card that paid, and the purchase (which must stay

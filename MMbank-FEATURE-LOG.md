@@ -7002,3 +7002,21 @@ Tests:
 Not covered by CI:
 - How the card and the line look.
 
+
+## 0.203.7 — a Tabby purchase counts once (27 Dec 2026)
+Reported with two screenshots: a Tabby purchase and its first payment were both counted as spending.
+- The purchase message is read whole: a shop's name may be up to 100 characters and hold dots. A longer name than 40 was saved as an ordinary expense.
+- A Tabby purchase captured live counts as nothing and belongs to no account; its payments count when paid. A pasted or imported one counts until the split is reviewed.
+- A payment with no bank message came from the Tabby balance: it counts, moves no account balance and asks for no account. When the bank's message of the charge arrives too, the payment takes that card. "Tabby" is never learned as a card.
+- Tabby's fee: its own payment may be up to 5% over its share (at capture, in the split review and under "Paid"). A matched payment keeps the amount really paid.
+- "Split with Tabby" is not offered on a row already in a split or on a Tabby payment; on a Tabby purchase it opens the review that finds its payments.
+- A split made before, which counts the price and a payment too, is offered again in Activity ("counted twice"). Confirming replaces it; "Keep the old split" leaves it.
+- "Not a split" counts the purchase again when no payment of it is in Activity.
+- The row and the sheet read "Tabby balance" or "Paid through Tabby" (English, Arabic).
+
+Tests:
+- `PayLaterCaptureTest`, `PayLaterAmountsTest`, and new cases in `TabbySplitDetectorTest`, `TabbySplitPlanTest`, `PayLaterAutoMatchTest`, `PayLaterProvidersTest`, `TransactionParserTest`, `PaymentFinderTest` and `ActivityRowTextTest`.
+- In the scratch harness, through the app's own capture on a real database: the purchase, Tabby's payment and the bank's charge in either order; a payment from the balance; the next month's payment; the old double split fixed by the review; the screens drawn in English, Arabic and on a small phone with large text.
+
+Not covered by CI:
+- The writes to the database at capture and at the review (`TransactionRepositoryImpl`, `PayLaterRepositoryImpl`), and how the screens look. Not tried with real Tabby or bank messages on a phone.

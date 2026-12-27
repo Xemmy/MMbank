@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import com.xemmy.mmbank.ui.components.PickDateDialog
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
@@ -259,9 +260,13 @@ private fun EditorBody(
             }
 
             if (existing != null && isSplittable(existing)) {
+                // Tabby's own purchase is split from its sheet, where the review finds its payments.
+                val splitLine by produceState<String?>(null, existing.id) { value = viewModel.payLaterLineFor(existing) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    MMOutlinedButton(onClick = { onSplitWithPayLater(existing.id) }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.transaction_editor_split_with_pay_later))
+                    if (offersSplit(existing, splitLine) && PayLaterCapture.of(existing.rawMessage, existing.sender) == null) {
+                        MMOutlinedButton(onClick = { onSplitWithPayLater(existing.id) }, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.transaction_editor_split_with_pay_later))
+                        }
                     }
                     MMOutlinedButton(onClick = { subscriptionPickerOpen = true }, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.subscription_manual_ui_add_to_subscription))
