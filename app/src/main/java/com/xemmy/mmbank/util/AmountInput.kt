@@ -76,7 +76,7 @@ object AmountInput {
 
     /**
      * [value] as the text an amount field starts with: rounded to cents, no
-     * grouping, no exponent -- "2976.43", never "2976.4300000000003" or
+     * grouping, no exponent -- "1840.61", never "1840.6100000000001" or
      * "1.2E7". Empty when [value] is not finite.
      */
     fun fieldText(value: Double): String {

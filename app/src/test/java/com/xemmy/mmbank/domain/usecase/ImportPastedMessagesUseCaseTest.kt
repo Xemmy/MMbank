@@ -125,7 +125,7 @@ class ImportPastedMessagesUseCaseTest {
 
     /** Matches a built-in rule, so it parses without any custom rule configured. */
     private fun purchase(amount: String, extra: String = "") =
-        "Payment of AED $amount at CARREFOUR was made from your account *617$extra"
+        "Payment of AED $amount at CARREFOUR was made from your account *208$extra"
 
     @Test
     fun `each pasted message becomes a transaction`() = runBlocking {

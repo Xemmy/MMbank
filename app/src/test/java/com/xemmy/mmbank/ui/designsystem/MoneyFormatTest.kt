@@ -29,7 +29,7 @@ class MoneyFormatTest {
 
     @Test
     fun `display string uses currency digits and sign`() {
-        assertEquals("−46.12 AED", moneyDisplayString(46.12, "AED", TransactionKind.SPEND, false))
+        assertEquals("−38.47 AED", moneyDisplayString(38.47, "AED", TransactionKind.SPEND, false))
         assertEquals("+1,234.50 AED", moneyDisplayString(1234.5, "AED", TransactionKind.INCOME, false))
         assertEquals("−1,500 JPY", moneyDisplayString(1500.0, "JPY", TransactionKind.SPEND, false))
         assertEquals("0.50 AED", moneyDisplayString(0.5, "AED", TransactionKind.TRANSFER, false))
@@ -37,14 +37,14 @@ class MoneyFormatTest {
 
     @Test
     fun `hidden display is the mask and never contains the figure`() {
-        val shown = moneyDisplayString(46.12, "AED", TransactionKind.SPEND, true)
+        val shown = moneyDisplayString(38.47, "AED", TransactionKind.SPEND, true)
         assertEquals(AMOUNT_MASK, shown)
         assertFalse(shown.contains("46"))
     }
 
     @Test
     fun `spoken form uses major and minor units`() {
-        assertEquals("spent 46 dirhams 12 fils", moneyContentDescription(46.12, "AED", TransactionKind.SPEND, false))
+        assertEquals("spent 38 dirhams 47 fils", moneyContentDescription(38.47, "AED", TransactionKind.SPEND, false))
         assertEquals("received 1 dirham", moneyContentDescription(1.0, "AED", TransactionKind.INCOME, false))
         assertEquals("spent 12 fils", moneyContentDescription(0.12, "AED", TransactionKind.SPEND, false))
         assertEquals("spent 5 dollars 1 cent", moneyContentDescription(5.01, "USD", TransactionKind.SPEND, false))
@@ -66,26 +66,26 @@ class MoneyFormatTest {
 
     @Test
     fun `hidden spoken form leaks nothing`() {
-        assertEquals("amount hidden", moneyContentDescription(46.12, "AED", TransactionKind.SPEND, true))
-        assertEquals("amount hidden", moneyFigureDescription(-46.12, "AED", true))
+        assertEquals("amount hidden", moneyContentDescription(38.47, "AED", TransactionKind.SPEND, true))
+        assertEquals("amount hidden", moneyFigureDescription(-38.47, "AED", true))
     }
 
     @Test
     fun `compact number keeps whole units below a million then abbreviates`() {
         assertEquals("0", compactMoneyNumber(0.0))
-        assertEquals("4,464", compactMoneyNumber(4464.37))
+        assertEquals("3,182", compactMoneyNumber(3182.37))
         assertEquals("999,999", compactMoneyNumber(999_999.2))
-        assertEquals("1.06M", compactMoneyNumber(1_064_795.18))
+        assertEquals("2.32M", compactMoneyNumber(2_317_540.60))
         assertEquals("10.6M", compactMoneyNumber(10_640_000.0))
         assertEquals("1.2B", compactMoneyNumber(1.2e9))
         assertEquals("1M", compactMoneyNumber(999_999.9))
-        assertEquals("4,464", compactMoneyNumber(-4464.37))
+        assertEquals("3,182", compactMoneyNumber(-3182.37))
     }
 
     @Test
     fun `compact display string carries sign and code, mask when hidden`() {
-        assertEquals("−4,464 AED", moneyDisplayStringCompact(4464.37, "AED", TransactionKind.SPEND, false))
-        assertEquals("+1.06M AED", moneyDisplayStringCompact(1_064_795.0, "AED", TransactionKind.INCOME, false))
+        assertEquals("−3,182 AED", moneyDisplayStringCompact(3182.37, "AED", TransactionKind.SPEND, false))
+        assertEquals("+2.32M AED", moneyDisplayStringCompact(2_317_540.0, "AED", TransactionKind.INCOME, false))
         assertEquals(AMOUNT_MASK, moneyDisplayStringCompact(5.0, "AED", TransactionKind.SPEND, true))
     }
 

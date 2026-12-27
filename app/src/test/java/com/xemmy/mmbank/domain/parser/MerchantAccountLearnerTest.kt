@@ -38,7 +38,7 @@ class MerchantAccountLearnerTest {
         // message's spelling and the history is full of others.
         val ids = MerchantAccountLearner.idsToBackfill(
             listOf(
-                Candidate(1, "POS CARREFOUR HYPERMARKET DXB *4543"),
+                Candidate(1, "POS CARREFOUR HYPERMARKET DXB *7316"),
                 Candidate(2, "CARREFOUR MARKET JUMEIRAH"),
             ),
             "Carrefour",

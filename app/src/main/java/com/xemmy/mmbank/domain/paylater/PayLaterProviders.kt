@@ -4,9 +4,9 @@ package com.xemmy.mmbank.domain.paylater
  * Recognises Tabby's own messages and the bank charges that pay Tabby. Pure.
  *
  * One Tabby split-in-4 checkout produces three messages:
- *  - Tabby: "Your AED 924.00 purchase at Shory is confirmed. ..." -- the purchase ([isSplitPurchase]);
- *  - Tabby: "We received your first payment of AED 231.00. ..." -- a receipt ([isReceipt]);
- *  - the bank of whichever card was used: "... AED231.00 ... at Tabby ..." -- the charge
+ *  - Tabby: "Your AED 936.00 purchase at Homely is confirmed. ..." -- the purchase ([isSplitPurchase]);
+ *  - Tabby: "We received your first payment of AED 234.00. ..." -- a receipt ([isReceipt]);
+ *  - the bank of whichever card was used: "... AED234.00 ... at Tabby ..." -- the charge
  *    ([providerOf] is "Tabby"). The bank and its wording vary with the card, so the charge is
  *    recognised by the word "Tabby" in its merchant or, failing that, its text.
  */
@@ -41,16 +41,16 @@ object PayLaterProviders {
     /** The message came from Tabby itself (SMS sender "Tabby", app package "com.tabby.customer"). */
     fun isProviderSender(sender: String?): Boolean = sender != null && TABBY_SENDER.containsMatchIn(sender)
 
-    /** Tabby confirming an installment the user paid ("We received your first payment of AED 231.00"). */
+    /** Tabby confirming an installment the user paid ("We received your first payment of AED 234.00"). */
     fun isReceipt(rawMessage: String?, sender: String?): Boolean =
         rawMessage != null && isProviderSender(sender) && RECEIPT.containsMatchIn(rawMessage)
 
-    /** Tabby's split checkout ("Your AED 924.00 purchase at Shory is confirmed"). */
+    /** Tabby's split checkout ("Your AED 936.00 purchase at Homely is confirmed"). */
     fun isSplitPurchase(rawMessage: String?, sender: String?): Boolean =
         rawMessage != null && (sender.isNullOrBlank() || isProviderSender(sender)) &&
             SPLIT_PURCHASE.containsMatchIn(rawMessage)
 
-    /** The shop named in a split checkout's text ("Shory"), or null. */
+    /** The shop named in a split checkout's text ("Homely"), or null. */
     fun splitPurchaseMerchant(rawMessage: String?): String? =
         rawMessage?.let { SPLIT_PURCHASE.find(it) }
             ?.let { (it.groups as? MatchNamedGroupCollection)?.get("merchant") }

@@ -30,7 +30,7 @@ class AccountMatcherTest {
         // The whole point: the rule was learned from one message's spelling and
         // has to apply to the next one's.
         val mappings = listOf(mapping("CARREFOUR MALL OF EMIRATES", 3))
-        assertEquals(3L, AccountMatcher.match("POS CARREFOUR HYPERMARKET DXB *4543", mappings))
+        assertEquals(3L, AccountMatcher.match("POS CARREFOUR HYPERMARKET DXB *7316", mappings))
     }
 
     @Test

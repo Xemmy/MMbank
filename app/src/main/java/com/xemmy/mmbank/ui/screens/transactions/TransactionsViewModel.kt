@@ -255,7 +255,7 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
         )
         // The menu is fed ONLY by the saved list (Settings > Preferences >
         // People) so removing a person there really removes it here. Names
-        // dedupe case-insensitively to avoid "Ahmed" vs "ahmed" doubles.
+        // dedupe case-insensitively to avoid "Sam" vs "sam" doubles.
         val persons = PersonLists.filterable(container.shownPreferences.persons, container.shownPreferences.defaultPerson)
         // Assignment menus leave out people marked inactive in Settings; the filter above keeps everyone.
         val assignable = PersonLists.assignable(

@@ -2909,7 +2909,7 @@ been worth much.
    how many times you fixed it.
 2. **Nothing normalized merchants.** A merchant is whatever the parser's regex
    clause grabbed, only trimmed, and `CategoryMatcher` compared it by exact
-   string equality. `POS CARREFOUR HYPERMARKET DXB *4543` and
+   string equality. `POS CARREFOUR HYPERMARKET DXB *7316` and
    `CARREFOUR MALL OF EMIRATES` are unrelated strings, so a rule learned for
    one never applied to the other — you would have had to teach the app once
    per branch, per card, per message format.
@@ -2925,7 +2925,7 @@ been worth much.
   known brand when one unambiguously leads the name.
 
   Ordering matters and is commented in the code: noise is dropped **before**
-  the suffix strip, or a trailing `*4543` shields the `DXB` in front of it from
+  the suffix strip, or a trailing `*7316` shields the `DXB` in front of it from
   ever being removed.
 
 - `MerchantCategorizer` — gained a curated `BRAND_TOKEN_SET` and a derived
@@ -3592,22 +3592,22 @@ Version 0.50.1 (versionCode 77). Fix plus test, no schema change.
   (glued as `recordParsed` glues them), plus a manual transfer via
   `TransferLegs`. The month contains:
   - salary 15,000;
-  - two card purchases (68.00 and 275.18);
+  - two card purchases (57.00 and 184.35);
   - a 500 ATM withdrawal;
-  - last month's 3,600 card bill, with the card side posting a day after the
+  - last month's 2,700 card bill, with the card side posting a day after the
     bank side;
   - 2,000 moved to savings;
   - a 5.58 Tabby partial refund and 2.23 Tabby cashback.
 
   The test then checks what the user reads:
   - every row's kind, and that both card-payment legs link to each other;
-  - Spent 837.60 and Received 15,000, on both the exact and the Double
+  - Spent 735.77 and Received 15,000, on both the exact and the Double
     (Dashboard) paths;
-  - balances: Current 18,900, Card −343.18, Savings 2,000;
+  - balances: Current 19,800, Card −241.35, Savings 2,000;
   - the Tabby rows with no account show up as 7.81 unassigned;
-  - net worth 20,556.82;
-  - the card: statement 3,600, paid 3,600, nothing due, status PAID,
-    343.18 spent this cycle, available 19,656.82, due 25 Oct;
+  - net worth 21,558.65;
+  - the card: statement 2,700, paid 2,700, nothing due, status PAID,
+    241.35 spent this cycle, available 19,758.65, due 25 Oct;
   - the monthly report agrees with the dashboard.
 
 ### Local verification
@@ -4761,12 +4761,12 @@ Detail dialog closes when you edit a charge (it is not live-backed by flows yet)
 Not covered by CI: the rename dialog and Settings list as rendered, an alias being applied to a live SMS, upgrading a real v45 database, and the editor round trip from the Subscriptions screen.
 
 ## Stricter detection: never-subscription merchants (0.134.0)
-Found from the user's `?` dialog: Careem rides, Talabat and Sephora were detected or "possible". (1) `NeverSubscription` is a built-in list (ride-hailing, food delivery, groceries, fuel; Careem Plus and Uber One pass) the radar skips; the `?` dialog lists them as "Ride-hailing, not a subscription" (`Reason.NOT_A_SUBSCRIPTION`). (2) Weekly and bi-weekly chains now need 4 charges and gaps within a day of 7/14 days, so taxi-like 5–15 day gaps no longer qualify. (3) **Never** on a detected or Possible row (and in the detail dialog) stores the merchant's brand key in preferences (`neverSubscriptionKeys`), removes its detected rows on the rescan, and lists it under "Never a subscription" with "Allow again"; the snackbar has Undo. The list is kept in preferences, not the database, so it is **not in backups**.
+Rides, food delivery and shops were detected or "possible". (1) `NeverSubscription` is a built-in list (ride-hailing, food delivery, groceries, fuel; Careem Plus and Uber One pass) the radar skips; the `?` dialog lists them as "Ride-hailing, not a subscription" (`Reason.NOT_A_SUBSCRIPTION`). (2) Weekly and bi-weekly chains now need 4 charges and gaps within a day of 7/14 days, so taxi-like 5–15 day gaps no longer qualify. (3) **Never** on a detected or Possible row (and in the detail dialog) stores the merchant's brand key in preferences (`neverSubscriptionKeys`), removes its detected rows on the rescan, and lists it under "Never a subscription" with "Allow again"; the snackbar has Undo. The list is kept in preferences, not the database, so it is **not in backups**.
 
 Not covered by CI: the Never buttons, list and snackbar as rendered, how the stricter weekly rule treats the user's real weekly subscriptions, and whether the built-in list misses merchants the user has (add names to `NeverSubscription`).
 
 ## Quieter `?` list, stricter possibles, wider never list (0.135.0)
-From the user's second `?` screenshot (BOO BOO ENTERTAINMENT is a kids' play-area entrance fee for 2 kids, not a subscription). (1) The `?` dialog sorts Detected, Possible, real rejections, then merchants blocked as "not a subscription", and hides the blocked ones behind a "Show N blocked merchants" switch (searching shows everything). (2) A two-charge Possible without subscription wording ("renewal", "auto-pay"...) must now also land within 2 days of the same day of the month, so shopping that merely repeats about monthly (Sephora) drops out while e& Telecom stays. (3) `NeverSubscription` gained outings/entertainment (theme parks, play areas, cinemas, Boo Boo), restaurants and cafes, beauty retail and pharmacies, healthcare visits, and the "UBR" spelling.
+A one-off entrance fee to a venue was being read as a subscription. (1) The `?` dialog sorts Detected, Possible, real rejections, then merchants blocked as "not a subscription", and hides the blocked ones behind a "Show N blocked merchants" switch (searching shows everything). (2) A two-charge Possible without subscription wording ("renewal", "auto-pay"...) must now also land within 2 days of the same day of the month, so shopping that merely repeats about monthly (Sephora) drops out while e& Telecom stays. (3) `NeverSubscription` gained outings/entertainment (theme parks, play areas, cinemas), restaurants and cafes, beauty retail and pharmacies, healthcare visits, and the "UBR" spelling.
 
 Not covered by CI: the switch and sorting as rendered, and whether the new patterns catch the user's other merchants; a real subscription whose name matches a pattern (e.g. a "... Clinic" membership) is blocked and must be re-added by hand.
 
@@ -4796,12 +4796,12 @@ Review of every place that reads numbers of 6+ digits. Fixed:
 Not covered by CI: real SMS wording the user receives. Older payments whose SMS now yields a line number (e.g. "for account 1.2345678") move from the number-less bill to a "line …5678" suggestion; and if the bank SMS names the du account number while the receipt names the mobile, they are two different line numbers and are not paired.
 
 ## Net worth card: full amount, one note (0.139.1)
-User screenshot: a 7-digit negative net worth showed as "-Đ1,064,866.…" and the two "excluded from total" lines wrapped into four. The amount now uses `AmountText(fitWidth = true)` (shrinks down to 11sp instead of an ellipsis) and the notes are one line from `netWorthExclusionNote` ("Crypto and credit cards excluded · change in Settings").
+A very large negative net worth showed cut off ("-Đ2,317,611.…") and the two "excluded from total" lines wrapped into four. The amount now uses `AmountText(fitWidth = true)` (shrinks down to 11sp instead of an ellipsis) and the notes are one line from `netWorthExclusionNote` ("Crypto and credit cards excluded · change in Settings").
 
 Not covered by CI: how the card renders on device at narrow widths and large font sizes.
 
 ## Integrity check: hints you can act on (0.140.0)
-User screenshot: four "N transactions in another currency" cards (ADIB CB, Binance, Exness, Other) and two "add a payment due day" hints (ADCB Cashback, Tabby) could not be removed; their only button opened the accounts list. Now:
+"N transactions in another currency" cards and "add a payment due day" hints could not be removed; their only button opened the accounts list. Now:
 - **Another currency:** **It's expected** hides the card for that account (trading/wallet accounts legitimately mix currencies); the balance still isn't checked. **Edit account** opens that account's editor right there (e.g. to change its currency).
 - **Card setup:** **Set up card** opens the card's editor; **No due day** mutes the due-day hint (a missing credit limit still shows).
 - Muted hints are per account (`IntegrityChecker.mutedCurrencyKey/mutedDueDayKey`, `AppPreferences.integrityMutedKeys`, not in backups), shared live through `AppContainer.integrityMuted` so the Accounts badge count drops too. **Show N hidden hints** at the bottom brings them all back.
@@ -4878,7 +4878,7 @@ Tests: `SubscriptionRescanTest` (+1), `SubscriptionFormTest` (+1), `MigrationSql
 Not covered by CI: the v48 → v49 upgrade on a real device and the add/edit dialog flow.
 
 ## Card-ending routing no longer hard-codes one card (0.140.7)
-A keyword-less merchant notification ("AED27.60 with Tabby Cash Card ••4543") used to be captured only for the single ending 4543, written into the parser. `CardEndingRegistry` now holds no digits: a card-ending message is captured when its ending is one of the user's own credit-card accounts (account number or card endings, matched by suffix, read per message so a newly added card works at once) or when the text itself names a cash / pay-later card (Tabby, Tamara, Postpay, Spotii, "cash card"). Currency is the text's own, else the default currency (the fixed AED is gone). A stray ending with neither still captures nothing; `UnknownAccountSuggestions` still offers to add the card. Provenance labels are `cardending.account` / `cardending.marker`.
+A keyword-less merchant notification ("AED34.85 with Tabby Cash Card ••7316") used to be captured only for the single ending 7316, written into the parser. `CardEndingRegistry` now holds no digits: a card-ending message is captured when its ending is one of the user's own credit-card accounts (account number or card endings, matched by suffix, read per message so a newly added card works at once) or when the text itself names a cash / pay-later card (Tabby, Tamara, Postpay, Spotii, "cash card"). Currency is the text's own, else the default currency (the fixed AED is gone). A stray ending with neither still captures nothing; `UnknownAccountSuggestions` still offers to add the card. Provenance labels are `cardending.account` / `cardending.marker`.
 
 Tests: `CardEndingRoutingTest` (+2, one changed).
 
@@ -4936,25 +4936,25 @@ Tests: `ExportRowsTest` (+9), `TransactionCsvFormatterTest` (+11), `TransactionJ
 Not covered by CI: the Export chip and dialog on a device, the save picker, opening the CSV in Excel/Sheets, and the JSON in an AI chat.
 
 ## Tabby split-in-4: one purchase, not three rows (0.142.0)
-One Tabby checkout used to land as three unrelated rows. For example Shory AED 924 split ×4:
-- Tabby's "Your AED 924.00 purchase at Shory is confirmed" came in as −924 with no merchant name.
-- Tabby's "We received your first payment of AED 231.00" came in as **+231 income**.
-- The paying card's own "… AED231.00 … at Tabby" came in as −231, also with no name.
+One Tabby checkout used to land as three unrelated rows. For example Homely AED 936 split ×4:
+- Tabby's "Your AED 936.00 purchase at Homely is confirmed" came in as −936 with no merchant name.
+- Tabby's "We received your first payment of AED 234.00" came in as **+234 income**.
+- The paying card's own "… AED234.00 … at Tabby" came in as −234, also with no name.
 
-Spending counted 1,155 instead of 924, plus a fake 231 of income.
+Spending counted 1,170 instead of 936, plus a fake 234 of income.
 
 **Capture**
-- The checkout SMS now keeps the shop as merchant ("Shory"), via rule `builtin.en.debit.paylater.purchase`.
+- The checkout SMS now keeps the shop as merchant ("Homely"), via rule `builtin.en.debit.paylater.purchase`.
 - Tabby's receipt is a debit named "Tabby" (rule `builtin.en.debit.paylater.receipt`). It only applies to messages from Tabby's own sender; the same wording from a bank stays a credit. Two new `CompiledRule` fields make this work: `keepDirection` and `fixedMerchant`.
 - Tabby's receipt and the card's charge are merged into one row, whichever arrives first, up to 12 h apart (`CaptureDedupPolicy.isPayLaterReceiptPair`). The paying card can be any bank's: the charge is recognised by "Tabby" in its merchant or text (`PayLaterProviders.providerOf`), but not "Tabby Card/Cash" or "Tabby+".
 - When the receipt arrives first, the bank's copy now gives the row its account and card ending (`adoptAccount`, also for bill pairs).
 
 **Review prompt (nothing is created without it)**
-- Activity shows "Tabby split found · Shory AED 924 · Review", or "N Tabby splits found" for several.
+- Activity shows "Tabby split found · Homely AED 936 · Review", or "N Tabby splits found" for several.
 - `TabbySplitDetector` searches the whole history, so earlier splits are found too. It recognises older rows by their text.
-- The number of payments is worked out from the first payment's share of the total (231 of 924 → 4), and defaults to 4.
+- The number of payments is worked out from the first payment's share of the total (234 of 936 → 4), and defaults to 4.
 - Payments are matched monthly on the purchase day (±7 days), from any bank, and each charge belongs to one split only. Old "+income" receipts are recognised as well.
-- The dialog shows each payment found ("paid 26 Nov · ADIB CB" / "upcoming" / "no payment found"). It also has count chips and a "Mark payments not found as paid" box, on by default.
+- The dialog shows each payment found ("paid 26 Nov · ADCB Card" / "upcoming" / "no payment found"). It also has count chips and a "Mark payments not found as paid" box, on by default.
 - It offers two ways to count the purchase:
   - **Each payment when paid** (default): the purchase row is hidden from spending. The plan has `sourceIsInstallment`, so the charges count as spending, including later ones that auto-match.
   - **Full price on the purchase day**: the purchase counts once, and every installment charge is hidden from spending. Card balances are right either way.
@@ -4963,7 +4963,7 @@ Spending counted 1,155 instead of 924, plus a fake 231 of income.
   - links the found charges;
   - deletes the duplicate receipts;
   - turns an old receipt that is the only record of a payment into that payment's debit;
-  - names nameless rows ("Shory", "Tabby").
+  - names nameless rows ("Homely", "Tabby").
 - "Not a split" remembers the purchase (preferences, not backups). The list dialog has "Create all".
 
 **Later months**
@@ -4989,8 +4989,8 @@ Not covered by CI:
 ## Tabby split rows are never left "in no account" (0.142.1)
 Tabby's own SMS (the checkout, the "payment received" receipt) never names a card, so a row built from one had no account. In this app a row with no account counts as "money not in any account" (Home, Accounts, the integrity check, the unknown-account suggestions), which looked like something was missing. A reviewed Tabby split now leaves nothing in that state.
 
-- **"Paid from" picker** in the Tabby split review. It is preselected with the card of the first card charge found for the split, else the card the last Tabby plan was paid from. It is used as the plan's "pay from" account, and for any payment whose only record is Tabby's receipt (including old +income receipts turned into payments). A payment that already has a card (e.g. ADIB CB from the bank SMS) is never changed. With no card picked and such a payment present, the dialog says so; the payment then stays unfiled, as before.
-- **The purchase row** (e.g. Shory 924) is set aside as "history only": it must not go on a card, because balances count it and the card would drop by 924 a second time, but it no longer shows under "not in any account". It is the existing "before I started tracking" flag; no schema change.
+- **"Paid from" picker** in the Tabby split review. It is preselected with the card of the first card charge found for the split, else the card the last Tabby plan was paid from. It is used as the plan's "pay from" account, and for any payment whose only record is Tabby's receipt (including old +income receipts turned into payments). A payment that already has a card (e.g. ADCB Card from the bank SMS) is never changed. With no card picked and such a payment present, the dialog says so; the payment then stays unfiled, as before.
+- **The purchase row** (e.g. Homely 936) is set aside as "history only": it must not go on a card, because balances count it and the card would drop by 936 a second time, but it no longer shows under "not in any account". It is the existing "before I started tracking" flag; no schema change.
 - **Later months:** a charge auto-matched to a plan installment with no account of its own takes the plan's "pay from" card.
 - "Create all" uses each split's default card.
 
@@ -5024,18 +5024,18 @@ Not covered by CI:
 - the Activity / editor / Review flows calling the re-file, and the editor's "Follows its Pay Later plan" line on a device.
 
 ## One payment, two apps: capture dedup by channel (0.144.0)
-An ADCB transfer of AED 1,288.00 at 22:08 was saved twice: once from Google Messages (shown as "GOOGLE"), once from the ADCB app. Both were push notifications, so the dedup policy called them "the same channel" and, for a same-channel pair, required the two texts to be identical after a plain `trim()`. Google Messages keeps the SMS's line breaks and the bank app joins them, so they differed and the second copy was inserted. Delayed delivery (mobile data off: SMS on time, app push hours later, or the reverse) was never covered for two apps either.
+An ADCB transfer of AED 1,745.00 at 21:14 was saved twice: once from Google Messages (shown as "GOOGLE"), once from the ADCB app. Both were push notifications, so the dedup policy called them "the same channel" and, for a same-channel pair, required the two texts to be identical after a plain `trim()`. Google Messages keeps the SMS's line breaks and the bank app joins them, so they differed and the second copy was inserted. Delayed delivery (mobile data off: SMS on time, app push hours later, or the reverse) was never covered for two apps either.
 
 **Capture** (`CaptureDedupPolicy`, rewritten):
 - A channel is the SMS inbox or one notifying app (`channelKey`); Google Messages and a bank app are two channels. A row hears from each channel once: another, different message from a channel the row already holds is a second payment (two Salik gates). The row remembers merged copies in the new `transactions.captureCopies` column (`CaptureCopies`, `channel|textHash` lines, max 8, not backed up).
 - "Same text" ignores layout (`CaptureText.key`: whitespace, bidi/format characters, Arabic digits, case).
-- Late copies are tied to the payment by what the bank printed (`CaptureAnchors`): the printed event time ("Nov 29 2026 10:08PM", read in one fixed zone and only compared with another printed time, never the phone clock) or the printed balance. Up to 72 h. Same text without anchors: 12 h (the old SMS-mirror rule, now push↔push too). Different printed balances or times are always two payments.
-- `MessageDateExtractor` now reads month-first dates ("Nov 29 2026", "Jun 12, 2025").
+- Late copies are tied to the payment by what the bank printed (`CaptureAnchors`): the printed event time ("Nov 17 2026 09:14PM", read in one fixed zone and only compared with another printed time, never the phone clock) or the printed balance. Up to 72 h. Same text without anchors: 12 h (the old SMS-mirror rule, now push↔push too). Different printed balances or times are always two payments.
+- `MessageDateExtractor` now reads month-first dates ("Nov 17 2026", "Jun 12, 2025").
 - `BankNames`: SMS apps show as "SMS" instead of "GOOGLE".
 
 **Cleanup of rows already doubled**: Activity banner "N payments recorded twice" → review dialog (`CaptureDuplicatesReview`, `CaptureDuplicateFinder`). "Duplicate" = what capture would now merge; "possible" = another channel's same-amount capture within 24 h that printed nothing to match on, confirmed one at a time. Merge (`mergeCaptureDuplicate`) keeps the row filed in an account / linked / more edited, moves labels, subscription link, Pay Later links and refund links to it, keeps what the user set on the copy, and deletes the copy through the change log (the balance moves back). "Not a duplicate" is remembered in `dismissedCaptureDuplicateKeys` (not backed up). Nothing is deleted without a tap.
 
-**Also in this release**: e& money's "Your transfer of AED 1,300.00 is initiated." was never captured (no spend keyword); new rule `builtin.en.debit.transfer-initiated`.
+**Also in this release**: e& money's "Your transfer of AED 1,640.00 is initiated." was never captured (no spend keyword); new rule `builtin.en.debit.transfer-initiated`.
 
 Schema: v50, `transactions.captureCopies TEXT` (`MIGRATION_49_50`).
 
@@ -5044,7 +5044,7 @@ Tests: `CaptureDedupDelayedCopiesTest` (new, incl. data-off, no-signal, two tran
 Not covered by CI: the banner/dialog on a device; the real package names the phone reports (`com.adcb.*`, the Messages app); the merge's re-pointing SQL and `captureCopies` bookkeeping on a real Room database (KSP only checks it compiles); the exact line layout of the real ADCB notification (fixtures are hand-built from the screenshots).
 
 ## Loan payments: named, filed under Loans, linked to the loan (0.145.0)
-ADCB's push "payment of AED 20835.66 has been made in respect of financing facility ref. No. 550R… on 05-DEC-2026" was captured by the generic debit rule with no merchant (the sheet showed the app's package name), Uncategorized, and in no account. Nothing in the app knew about loan payments.
+ADCB's push "payment of AED 17462.38 has been made in respect of financing facility ref. No. 410R… on 11-DEC-2026" was captured by the generic debit rule with no merchant (the sheet showed the app's package name), Uncategorized, and in no account. Nothing in the app knew about loan payments.
 
 **What changed**
 - `LoanPayment` (new, pure): recognises a loan instalment in any bank's wording, English or Arabic. It needs a loan word (loan, financing facility, mortgage, EMI...) AND a payment word, so a promo or a mention of "finance" is not one. Offers, "is due" reminders, credit-card statement payments and Pay Later (Tabby) instalments are vetoed. `refOf` reads the facility reference (Arabic digits folded).
@@ -6058,7 +6058,7 @@ Tracker L12–L15 (Part L).
 - Number prefills:
   - The Insights goal editor cut a target of 1,500.50 to "1500", and a plain Save stored the cut value.
   - The monthly budget prefill showed "1.0E7" for 10,000,000.
-  - The goal surplus could show "2976.4300000000003".
+  - The goal surplus could show "1840.6100000000001".
   - `AmountInput.fieldText` now writes cents without float noise or an exponent, and zero as "0" on every runtime.
 - Hide balances also masks the money figures inside the bank's message text. `MessageAmountMask` (`domain/parser`) replaces these with the same dots as every other amount:
   - amounts next to a currency, before or after, with or without a space ("AED 1,234.50", "Dhs.40", "$9.99", "125 درهم", "١٢٥٫٥٠ د.إ");
@@ -6795,7 +6795,7 @@ Found while checking amounts with three decimals: every part of the app that rea
 
 - **A payment abroad is read in any currency the app offers.** One in Georgian lari, Philippine pesos, Azerbaijani manat, Hungarian forint and some hundred others was not recorded at all, and a purchase in Thai baht was left out when messages were imported from the inbox. Codes that are also words (ALL, TOP, PEN…) stay out, and the unusual ones count only in capitals.
 - **"Dhs. 500", "S$ 50", "US$ 12.99"** and Arabic names such as "دولار" and "دينار كويتي" are read as the money they are. "50 دولار" used to be saved as 50 dirhams, and "S$ 50" as US dollars.
-- **Money somebody else received is not income.** "Manielyn has received … in their GCash account" and "your transfer … has been credited to the beneficiary account" were saved as money in.
+- **Money somebody else received is not income.** "Marisol has received … in their GCash account" and "your transfer … has been credited to the beneficiary account" were saved as money in.
 - **"Your account" is no longer taken for a shop** ("received AED 500.00 in your account" was filed under "your").
 - **Currencies with three decimals** (Kuwaiti, Bahraini and Jordanian dinar, Omani rial) keep the third one everywhere: typed amounts, balance corrections, subscription prices, bills, reports. Splitting a purchase or a group expense works in the currency's own smallest coin. Dirham amounts are as before.
 - **Bank details pasted into an account:** "Currency: UAE Dirham (AED)" is AED, not "UAE".
@@ -7049,3 +7049,12 @@ Tests:
 
 Not covered by CI:
 - How the screens look and the keyboard's Next. Not tried on a real phone.
+
+## 0.205.1 — made-up values only (27 Dec 2026)
+- Messages, amounts, balances, account and card endings, references, times, names and shops in the tests, notes and code comments that could be real were replaced with made-up ones. The wordings the parser reads are unchanged.
+- The example under "paste bank details" uses a made-up name.
+- Two venue names left the list of places that are never a subscription; the general words (play area, coffee, cafe) still apply.
+
+Tests: the whole suite, with the numbers that depend on each other changed together.
+
+Not covered by CI: nothing new on screen but the example's name.

@@ -22,10 +22,10 @@ object NeverSubscription {
         rule("never_fuel", "Fuel", "\\badnoc\\b|\\benoc\\b|\\beppco\\b|petrol|\\bfuel\\b"),
         rule(
             "never_outing", "Outing or entertainment venue",
-            "theme ?park|ferrari world|warner bros|seaworld|amusement|playground|play ?area|boo ?boo|kidzania|\\bkids?\\b|" +
+            "theme ?park|ferrari world|warner bros|seaworld|amusement|playground|play ?area|kidzania|\\bkids?\\b|" +
                 "cinema|\\bvox\\b|reel cinemas|\\bnovo\\b",
         ),
-        rule("never_restaurant", "Restaurant or cafe", "restaurant|resturant|\\bcafe\\b|café|coffee|\\bbeanz\\b|starbucks|bakery|pizza|burger|shawarma"),
+        rule("never_restaurant", "Restaurant or cafe", "restaurant|resturant|\\bcafe\\b|café|coffee|starbucks|bakery|pizza|burger|shawarma"),
         rule("never_beauty", "Beauty or retail", "sephora|beauty|salon|\\bspa\\b|pharmacy"),
         rule("never_healthcare", "Healthcare visit", "clinic|medical|hospital|dental|\\bdr\\.? "),
         rule("never_rides", "Ride-hailing", "\\bubr\\b"),

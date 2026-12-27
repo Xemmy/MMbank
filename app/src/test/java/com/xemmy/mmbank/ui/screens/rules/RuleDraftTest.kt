@@ -14,14 +14,14 @@ import org.junit.Test
 class RuleDraftTest {
 
     private val pattern = "You paid (?<amount>\\d+(?:\\.\\d+)?) (?<currency>[A-Z]{3}) at (?<merchant>[^.]+)\\."
-    private val draft = RuleDraft(name = "Coffee", pattern = pattern, sampleText = "You paid 46.12 AED at CoffeeShop.")
+    private val draft = RuleDraft(name = "Coffee", pattern = pattern, sampleText = "You paid 38.47 AED at CoffeeShop.")
 
     private fun RuleDraft.read() = preview(fallbackCurrency = "USD", nowMillis = 0L)
 
     @Test
     fun `the tester reads the message with the pattern`() {
         val read = draft.read()!!
-        assertEquals("46.12", read.amount.toPlainString())
+        assertEquals("38.47", read.amount.toPlainString())
         assertEquals("AED", read.currencyCode)
         assertEquals("CoffeeShop", read.merchant)
     }

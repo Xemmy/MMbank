@@ -83,7 +83,7 @@ class AccountFormTest {
             Account(name = "", type = AccountType.CHECKING, currencyCode = "USD"),
             input(AccountType.CREDIT_CARD).copy(
                 creditLimit = "20,000", statementDay = "10", dueDay = "5",
-                accountNumber = " 876 ", cardEndings = "*5555, 66",
+                accountNumber = " 392 ", cardEndings = "*5555, 66",
             ),
             zone,
         )
@@ -93,7 +93,7 @@ class AccountFormTest {
         assertEquals(BigDecimal("20000"), saved.creditLimit)
         assertEquals(10, saved.statementCycleDay)
         assertEquals(5, saved.dueDayOfMonth)
-        assertEquals("876", saved.accountNumber)
+        assertEquals("392", saved.accountNumber)
         assertEquals("5555", saved.cardEndings)
     }
 

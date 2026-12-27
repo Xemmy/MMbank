@@ -7,13 +7,13 @@ import org.junit.Test
 
 class AccountNumberMatcherTest {
 
-    private val current = Candidate(1, "0123456810001", cardEndings = "4321", currencyCode = "AED")
-    private val card = Candidate(2, "876", cardEndings = "5555, 6666", currencyCode = "AED")
-    private val usd = Candidate(3, "9963", cardEndings = null, currencyCode = "USD")
+    private val current = Candidate(1, "0123456520001", cardEndings = "4321", currencyCode = "AED")
+    private val card = Candidate(2, "392", cardEndings = "5555, 6666", currencyCode = "AED")
+    private val usd = Candidate(3, "9541", cardEndings = null, currencyCode = "USD")
 
     @Test
     fun `matches the main account number by shared suffix`() {
-        assertEquals(1L, AccountNumberMatcher.match("XXX810001", "AED", listOf(current, card, usd)))
+        assertEquals(1L, AccountNumberMatcher.match("XXX520001", "AED", listOf(current, card, usd)))
     }
 
     @Test
@@ -30,15 +30,15 @@ class AccountNumberMatcherTest {
 
     @Test
     fun `currency breaks a tie between accounts sharing digits`() {
-        val aed = Candidate(4, "963", null, "AED")
-        assertEquals(3L, AccountNumberMatcher.match("*963", "USD", listOf(aed, usd)))
-        assertEquals(4L, AccountNumberMatcher.match("*963", "AED", listOf(aed, usd)))
+        val aed = Candidate(4, "541", null, "AED")
+        assertEquals(3L, AccountNumberMatcher.match("*541", "USD", listOf(aed, usd)))
+        assertEquals(4L, AccountNumberMatcher.match("*541", "AED", listOf(aed, usd)))
     }
 
     @Test
     fun `the longer shared suffix wins`() {
         val short = Candidate(5, "001", null, "AED")
-        assertEquals(1L, AccountNumberMatcher.match("810001", "AED", listOf(short, current)))
+        assertEquals(1L, AccountNumberMatcher.match("520001", "AED", listOf(short, current)))
     }
 
     @Test
@@ -51,21 +51,21 @@ class AccountNumberMatcherTest {
     @Test
     fun `numbersOf splits card endings and drops short fragments`() {
         assertEquals(
-            listOf("876", "5555", "6666"),
-            AccountNumberMatcher.numbersOf(Candidate(1, "876", "5555; 6666, 12", "AED")),
+            listOf("392", "5555", "6666"),
+            AccountNumberMatcher.numbersOf(Candidate(1, "392", "5555; 6666, 12", "AED")),
         )
     }
 
     @Test
     fun `arabic-indic digits typed on an account match the ascii ending in the message`() {
-        val arabic = Candidate(9, "٠١٢٣٤٥٦٨١٠٠٠١", cardEndings = "٤٣٢١", currencyCode = "AED")
-        assertEquals(9L, AccountNumberMatcher.match("XXX810001", "AED", listOf(arabic)))
+        val arabic = Candidate(9, "٠١٢٣٤٥٦٥٢٠٠٠١", cardEndings = "٤٣٢١", currencyCode = "AED")
+        assertEquals(9L, AccountNumberMatcher.match("XXX520001", "AED", listOf(arabic)))
         assertEquals(9L, AccountNumberMatcher.match("*4321", "AED", listOf(arabic)))
     }
 
     @Test
     fun `a full 13 digit account number in the message matches by its ending`() {
-        assertEquals(1L, AccountNumberMatcher.match("0123456810001", "AED", listOf(current, card, usd)))
-        assertEquals(1L, AccountNumberMatcher.match("9990123456810001", "AED", listOf(current, card, usd)))
+        assertEquals(1L, AccountNumberMatcher.match("0123456520001", "AED", listOf(current, card, usd)))
+        assertEquals(1L, AccountNumberMatcher.match("9990123456520001", "AED", listOf(current, card, usd)))
     }
 }

@@ -15,7 +15,7 @@ class PayLaterAutoMatchTest {
     private val dayMs = 24L * 60 * 60 * 1000
     private val due = 100 * dayMs
     private val plan = PayLaterPlan(
-        id = 1, merchant = "Sephora", provider = "Tabby", totalAmount = BigDecimal("400"), currencyCode = "AED",
+        id = 1, merchant = "Glowhouse", provider = "Tabby", totalAmount = BigDecimal("400"), currencyCode = "AED",
         installmentCount = 4, sourceTransactionId = 7, createdAt = 0,
     )
     private val installments = listOf(
@@ -24,7 +24,7 @@ class PayLaterAutoMatchTest {
         PayLaterInstallment(id = 12, planId = 1, number = 3, amount = BigDecimal("100.00"), dueDateMillis = due + 30 * dayMs),
     )
 
-    private fun tx(amount: String = "100.00", at: Long = due + 2 * dayMs, merchant: String? = "Sephora", id: Long = 50) = Transaction(
+    private fun tx(amount: String = "100.00", at: Long = due + 2 * dayMs, merchant: String? = "Glowhouse", id: Long = 50) = Transaction(
         id = id, amount = BigDecimal(amount), currencyCode = "AED", direction = TransactionDirection.DEBIT,
         merchant = merchant, source = TransactionSource.SMS, timestampMillis = at,
     )
@@ -41,7 +41,7 @@ class PayLaterAutoMatchTest {
     @Test fun `Tabby's fee is allowed on a charge to Tabby, and the share itself wins`() {
         val withFee = tx(amount = "102.50", merchant = "Tabby")
         assertEquals(11L, PayLaterAutoMatch.match(listOf(plan), installments, withFee)?.installment?.id)
-        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, withFee.copy(merchant = "Sephora")))
+        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, withFee.copy(merchant = "Glowhouse")))
         assertNull(PayLaterAutoMatch.match(listOf(plan), installments, tx(amount = "106.00", merchant = "Tabby")))
 
         // Both splits could take it: the one whose share it is, though its day is further off.
@@ -66,15 +66,15 @@ class PayLaterAutoMatchTest {
         tx(merchant = merchant).copy(rawMessage = raw, sender = sender)
 
     @Test fun `a bank charge that only names Tabby in its text matches the next installment`() {
-        val adib = bankCharge(null, "Trx. of AED100.00 on your card ending *876 at Tabby, 8001234 UAE is Approved.")
+        val adib = bankCharge(null, "Trx. of AED100.00 on your card ending *392 at Tabby, 8001234 UAE is Approved.")
         assertEquals(11L, PayLaterAutoMatch.match(listOf(plan), installments, adib)?.installment?.id)
         val enbd = bankCharge("TABBY FZ LLC", "Purchase of AED 100.00 at TABBY FZ LLC", sender = "ENBD")
         assertEquals(11L, PayLaterAutoMatch.match(listOf(plan), installments, enbd)?.installment?.id)
     }
 
     @Test fun `a nameless charge that does not mention Tabby does not match`() {
-        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, bankCharge(null, "Trx. of AED100.00 on your card ending *876 is Approved.")))
-        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, bankCharge(null, "AED 100.00 with Tabby Card ••4543")))
+        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, bankCharge(null, "Trx. of AED100.00 on your card ending *392 is Approved.")))
+        assertNull(PayLaterAutoMatch.match(listOf(plan), installments, bankCharge(null, "AED 100.00 with Tabby Card ••7316")))
     }
 
     @Test fun `the plan's own source charge and an already linked charge never match`() {
@@ -130,7 +130,7 @@ class PayLaterAutoMatchTest {
         val marked = installments.map { if (it.id == 11L) it.copy(paidAtMillis = due + dayMs) else it }
         assertEquals(11L, PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Tabby"))?.installment?.id)
         // The same shop and money, but nothing says it was the split: it can be another purchase.
-        assertNull(PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Sephora")))
+        assertNull(PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Glowhouse")))
         assertNull(PayLaterAutoMatch.matchRecorded(listOf(plan), marked, emptyMap(), tx(merchant = "Tabby", at = due + 6 * dayMs)))
     }
 }

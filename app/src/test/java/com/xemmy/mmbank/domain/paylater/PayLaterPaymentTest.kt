@@ -22,11 +22,11 @@ class PayLaterPaymentTest {
     private val tabby = TransferLegs.Endpoint(2, "Tabby", AccountType.CREDIT_CARD, "AED")
 
     private fun plan(source: Long? = null) = PayLaterPlan(
-        id = 1, merchant = "Carrefour", totalAmount = BigDecimal("327.32"), currencyCode = "AED",
+        id = 1, merchant = "Carrefour", totalAmount = BigDecimal("358.36"), currencyCode = "AED",
         installmentCount = 4, sourceTransactionId = source, categoryId = 6, createdAt = 0,
     )
 
-    private val installment = PayLaterInstallment(id = 10, planId = 1, number = 2, amount = BigDecimal("81.83"), dueDateMillis = 0)
+    private val installment = PayLaterInstallment(id = 10, planId = 1, number = 2, amount = BigDecimal("89.59"), dueDateMillis = 0)
 
     @Test
     fun `a never captured purchase is recorded as ordinary spending on the merchant`() {
@@ -40,7 +40,7 @@ class PayLaterPaymentTest {
         assertEquals("Carrefour", tx.merchant)
         assertEquals(6L, tx.categoryId)
         assertFalse(tx.excludeFromStats)
-        assertEquals(BigDecimal("81.83"), tx.amount)
+        assertEquals(BigDecimal("89.59"), tx.amount)
         assertEquals(5L, tx.timestampMillis)
         assertEquals("Carrefour · Payment 2 of 4", tx.note)
     }
@@ -58,7 +58,7 @@ class PayLaterPaymentTest {
         assertEquals(TransactionDirection.CREDIT, inn.direction)
         assertTrue(out.kind.isInternalMove)
         assertEquals(TransactionKind.CARD_PAYMENT, out.kind)
-        assertEquals(BigDecimal("81.83"), inn.amount)
+        assertEquals(BigDecimal("89.59"), inn.amount)
     }
 
     @Test

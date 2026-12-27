@@ -30,7 +30,7 @@ class MessageAmountMaskTest {
     fun `arabic messages and arabic digits are hidden, the card ending stays`() {
         assertEquals(
             "تم خصم د.إ $m من بطاقتك المنتهية ١٢٣٤ الرصيد المتوفر $m",
-            masked("تم خصم د.إ ١٢٥٫٥٠ من بطاقتك المنتهية ١٢٣٤ الرصيد المتوفر 106494.95"),
+            masked("تم خصم د.إ ١٢٥٫٥٠ من بطاقتك المنتهية ١٢٣٤ الرصيد المتوفر 81236.40"),
         )
         assertEquals(
             "تم خصم مبلغ $m درهم من حسابك رقم XXX1234. الرصيد المتوفر $m درهم",

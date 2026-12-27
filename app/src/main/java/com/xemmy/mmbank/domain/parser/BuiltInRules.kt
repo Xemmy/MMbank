@@ -10,7 +10,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
  * output, so digits are already ASCII regardless of the source script.
  *
  * Every rule ends with [ACCTAIL], an optional trailing scan that pulls the
- * account/card number out of the message (e.g. "*617" or "حساب رقم XXX810001")
+ * account/card number out of the message (e.g. "*208" or "حساب رقم XXX520001")
  * without affecting whether the rule matches. The extracted number is later
  * matched against each account's configured number to auto-assign the
  * transaction to the right account/card.
@@ -43,7 +43,7 @@ object BuiltInRules {
     // the transaction amount (e.g. the cashback figure after a purchase).
     private const val AMT_NC = "(?:${AmountPatterns.INTEGER}(?:\\.\\d+)?)${AmountPatterns.WHOLE}"
 
-    // Merchant capture stops at punctuation and at "*" so a trailing "*617"
+    // Merchant capture stops at punctuation and at "*" so a trailing "*208"
     // account marker is left for ACCTAIL rather than swallowed into the name.
     private const val MERCHANT_EN = "(?:\\s+(?:at|to|@|in)\\s+(?<merchant>[^.,;\\n*]{2,40}))?"
     private const val MERCHANT_AR = "(?:\\s+(?:في|لدى|من|إلى)\\s+(?<merchant>[^.,;\\n*]{2,40}))?"
@@ -64,11 +64,11 @@ object BuiltInRules {
     /**
      * Optional, greedy account-number tail. Being a *greedy* optional group it
      * tries to find a number first and only falls back to matching nothing, so
-     * it captures "*617", "account *963" (English) and "حساب(ك) رقم XXX810001"
+     * it captures "*208", "account *541" (English) and "حساب(ك) رقم XXX520001"
      * (Arabic) when present, and stays out of the way otherwise.
      *
      * "[.:]?" after رقم tolerates templates that punctuate every field label
-     * (e.g. "...على حسابك رقم. XXX810001 والرصيد...") -- without it the stray
+     * (e.g. "...على حسابك رقم. XXX520001 والرصيد...") -- without it the stray
      * period sits between رقم and the digits and the whole optional group
      * quietly matches nothing, dropping the account silently while direction
      * and amount still parse fine off the "Dr."/"Cr." keyword.
@@ -106,10 +106,10 @@ object BuiltInRules {
     // at a higher priority.
     private const val ACC_AR = "حساب\\S*\\s*رقم\\s*(?<accountNumberSuffix>[Xx]*\\d{3,20})"
 
-    /** Tabby's "Your AED 924.00 purchase at Shory is confirmed" -- a split-in-4 checkout. */
+    /** Tabby's "Your AED 936.00 purchase at Homely is confirmed" -- a split-in-4 checkout. */
     const val PAY_LATER_PURCHASE_RULE = "builtin.en.debit.paylater.purchase"
 
-    /** Tabby's "We received your first payment of AED 231.00" -- one installment, paid by the user. */
+    /** Tabby's "We received your first payment of AED 234.00" -- one installment, paid by the user. */
     const val PAY_LATER_RECEIPT_RULE = "builtin.en.debit.paylater.receipt"
 
     /** A bank's "payment of AED X has been made in respect of financing facility ref. No. ..." -- a loan instalment. */
@@ -160,15 +160,15 @@ object BuiltInRules {
         rule("builtin.en.credit.amt-cur", "$KW_CREDIT_EN.{0,30}?$AMT\\s?$CUR$MERCHANT_EN$ACCTAIL", TransactionDirection.CREDIT, 10),
 
         // --- UAE card spend confirmations, no verb keyword (priority 10) ---
-        // Issuers post "Trx. of AED68.00 on your card ending *876 at
-        // MCDONALDS-54176, UAE is Approved. Avl. card bal is 17296.72. Trx
+        // Issuers post "Trx. of AED68.00 on your card ending *392 at
+        // MCDONALDS-10010, UAE is Approved. Avl. card bal is 21450.30. Trx
         // Date: 17/07/26 13:35". There is no spend keyword (spent/paid/debited)
         // and the card ending isn't registered for card-ending routing, so the
         // message matched nothing and was dropped. The "Trx. of <amount> … is
         // Approved" frame is the reliable marker; anchoring the amount right
         // after "Trx. of" keeps the trailing "Avl. card bal" figure from being
         // captured, and ACCTAIL/MERCHANT sit before the confirmation so both
-        // the "*876" ending and the "at <merchant>" clause are recovered.
+        // the "*392" ending and the "at <merchant>" clause are recovered.
         // Only Approved transactions are recorded — a declined one never posted.
         rule(
             "builtin.en.debit.card-trx-approved",
@@ -179,8 +179,8 @@ object BuiltInRules {
 
         // --- Tabby purchase confirmations (priority 10) ---
         // "Transaction of AED 20.00 At Tips and Toes was successful. Your
-        // available Tabby Card limit is AED 6676.12." / "...At Sephora ME.
-        // Your Tabby Card limit is now AED 6813.02. You can now split your
+        // available Tabby Card limit is AED 7342.50." / "...At Glowhouse ME.
+        // Your Tabby Card limit is now AED 5924.75. You can now split your
         // purchase into 8 months." Must outrank the priority-8 "af" rules
         // below, which otherwise mis-fire on the second shape: the word
         // "purchase" later in the message falls inside their keyword window
@@ -189,7 +189,7 @@ object BuiltInRules {
         rule("builtin.en.debit.tabby.purchase", "Transaction\\s+of\\s+$CUR\\s?$AMT\\s+At\\s+$MERCHANT_TABBY$ACCTAIL", TransactionDirection.DEBIT, 10),
 
         // --- Pay Later split checkout (priority 12) ---
-        // Tabby "Your AED 924.00 purchase at Shory is confirmed. To pay as low as
+        // Tabby "Your AED 936.00 purchase at Homely is confirmed. To pay as low as
         // 77.00/month, extend your payment plan in the app". The generic amount-first
         // rule (priority 8) read the amount but has no merchant group, so the row had
         // no name. The lazy capture stops before "is confirmed". The name deliberately
@@ -204,12 +204,12 @@ object BuiltInRules {
         ),
 
         // --- Pay Later installment receipt (priority 20) ---
-        // Tabby "We received your first payment of AED 231.00. To pay ahead ...": Tabby
+        // Tabby "We received your first payment of AED 234.00. To pay ahead ...": Tabby
         // confirming money the user PAID, not money in. "payment of" made it a debit
-        // and the parser's "received" rescue then flipped it into a +231 income, next to
-        // the card's own -231 for the same payment. Kept a debit named "Tabby", so
+        // and the parser's "received" rescue then flipped it into a +234 income, next to
+        // the card's own -234 for the same payment. Kept a debit named "Tabby", so
         // CaptureDedupPolicy merges it with the bank's charge. Tabby's sender only: a card
-        // issuer's "We received your payment of AED 3,600" is a credit to the card.
+        // issuer's "We received your payment of AED 2,700" is a credit to the card.
         rule(
             PAY_LATER_RECEIPT_RULE,
             "\\bwe\\s+(?:have\\s+)?received\\s+your\\s+(?:\\w+\\s+){0,2}?payment\\s+of\\s+$CUR\\s?$AMT",
@@ -221,8 +221,8 @@ object BuiltInRules {
         ),
 
         // --- Loan / financing instalment paid (priority 20) ---
-        // ADCB "Dear Customer, payment of AED 20835.66 has been made in respect of financing
-        // facility ref. No. 550R217253040167 on 05-DEC-2026". It named no merchant ("in respect
+        // ADCB "Dear Customer, payment of AED 17462.38 has been made in respect of financing
+        // facility ref. No. 410R900000000123 on 11-DEC-2026". It named no merchant ("in respect
         // of" is not one of the merchant prepositions), so the row showed the app's package name
         // and no category. Any bank's wording that says an instalment/payment was made AND names a
         // loan/financing facility within the next 100 characters is a debit named "Loan payment"
@@ -266,7 +266,7 @@ object BuiltInRules {
         ),
 
         // --- Purchases with a trailing cashback line (priority 12) ---
-        // Kah-ching (KAST): "$27.71 spent at SHABIK ELECTRIC VEHICL ⏎ $0.42
+        // Kah-ching (KAST): "$31.42 spent at VOLTIC ELECTRIC VEHICL ⏎ $0.42
         // cashback: 1.5% CASH". TextNormalizer collapses the newline, putting
         // the cashback amount inside the {0,30} forward window of the generic
         // keyword-first rules above — which then grab $0.42 as the amount,
@@ -304,9 +304,9 @@ object BuiltInRules {
         ),
 
         // --- Credit-card statement payment landing on the card (priority 15) ---
-        // "Dear Customer, your payment of AED3600.00 on 7/20/2026 for card
-        // ending with *876 has been credited. Thank you" -- the funding side
-        // ("AED 3600.00 was debited from your account *963") is an ordinary
+        // "Dear Customer, your payment of AED2700.00 on 7/20/2026 for card
+        // ending with *392 has been credited. Thank you" -- the funding side
+        // ("AED 2700.00 was debited from your account *541") is an ordinary
         // debit and parses fine on its own, but this credit side contains
         // "payment of" (a DEBIT keyword) before its actual direction word
         // ("credited") appears, and "credited" isn't one of
@@ -414,7 +414,7 @@ object BuiltInRules {
         ),
 
         // --- Money sent, with the name it went to (priority 11) ---
-        // "You have sent AED 50.00 to MOHAMED", "AED 250.00 has been sent to AHMED ALI". Deliberately not
+        // "You have sent AED 50.00 to OMAR", "AED 250.00 has been sent to OMAR HASSAN". Deliberately not
         // "your transfer of AED 500.00 to ALI was successful": a bank sends that next to its own
         // "debited from your account", from the same sender, and the payment would be counted twice.
         rule(
@@ -436,7 +436,7 @@ object BuiltInRules {
             11,
         ),
 
-        // The other side of it: "Ahmed Ali sent you AED 50.00", "AED 250.00 has been sent to you by AHMED".
+        // The other side of it: "Omar Hassan sent you AED 50.00", "AED 250.00 has been sent to you by OMAR".
         // Not a voucher, which is no money.
         rule(
             "builtin.en.credit.sent-you",
@@ -453,7 +453,7 @@ object BuiltInRules {
             11,
         ),
 
-        // --- Money-transfer app: "Your transfer of AED 1,300.00 is initiated." (priority 11) ---
+        // --- Money-transfer app: "Your transfer of AED 1,640.00 is initiated." (priority 11) ---
         // e& money's remittance SMS (to a GCash wallet in the Philippines, say) names no spend
         // verb, so no keyword rule read it and the outgoing transfer was never captured. The
         // wallet's later "your transfer is on its way" messages carry no amount and stay unread.
@@ -483,11 +483,11 @@ object BuiltInRules {
         // --- Arabic transfers: amount then "from/to account رقم …" (priority 12) ---
         // Tried before the generic keyword rules so the account number is
         // extracted instead of being swallowed by the Arabic merchant group.
-        // Outgoing transfer / deduction: "… AED45000.00 من حسابك رقم XXX810001"
+        // Outgoing transfer / deduction: "… AED45000.00 من حسابك رقم XXX520001"
         rule("builtin.ar.transfer.out", "$CUR\\s?$AMT.{0,40}?من\\s+$ACC_AR", TransactionDirection.DEBIT, 12),
-        // Incoming transfer / salary / credit: "… AED62350.00 إلى حسابك رقم XXX810001"
+        // Incoming transfer / salary / credit: "… AED48720.00 إلى حسابك رقم XXX520001"
         rule("builtin.ar.transfer.in", "$CUR\\s?$AMT.{0,40}?إلى\\s+$ACC_AR", TransactionDirection.CREDIT, 12),
-        // "… على حسابك رقم XXX810001" is printed for debits too ("تم خصم …", "عملية Dr …"), so it
+        // "… على حسابك رقم XXX520001" is printed for debits too ("تم خصم …", "عملية Dr …"), so it
         // counts as money in only when the text has no debit word, or refunds one ("استرداد عملية
         // شراء"); the keyword rules read the rest.
         rule(
@@ -498,10 +498,10 @@ object BuiltInRules {
         ),
 
         // --- English, amount before keyword, explicit currency (priority 8) ---
-        // "AED 1895.00 was debited from your account *617"
+        // "AED 2140.00 was debited from your account *208"
         rule("builtin.en.debit.af.cur-amt", "$CUR\\s?$AMT.{0,25}?$KW_DEBIT_EN$ACCTAIL", TransactionDirection.DEBIT, 8),
         rule("builtin.en.debit.af.amt-cur", "$AMT\\s?$CUR.{0,25}?$KW_DEBIT_EN$ACCTAIL", TransactionDirection.DEBIT, 8),
-        // "AED 1.00 was credited to your account *963" / "Your AED X purchase … " handled above
+        // "AED 1.00 was credited to your account *541" / "Your AED X purchase … " handled above
         rule("builtin.en.credit.af.cur-amt", "$CUR\\s?$AMT.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
         rule("builtin.en.credit.af.amt-cur", "$AMT\\s?$CUR.{0,25}?$KW_CREDIT_EN$ACCTAIL", TransactionDirection.CREDIT, 8),
 
@@ -551,7 +551,7 @@ object BuiltInRules {
         ),
 
         // --- No currency in the message: fall back to the default currency (priority 0) ---
-        // The (?<!\*) guard stops the fallback from grabbing a "*617" account
+        // The (?<!\*) guard stops the fallback from grabbing a "*208" account
         // marker as the amount when the real amount had a currency the message
         // put elsewhere (handled by the amount-first rules above).
         rule("builtin.en.debit.bare", "$KW_DEBIT_EN.{0,20}?(?<!\\*)$AMT$MERCHANT_EN", TransactionDirection.DEBIT, 0),

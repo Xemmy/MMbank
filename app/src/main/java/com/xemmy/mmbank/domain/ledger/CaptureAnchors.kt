@@ -14,7 +14,7 @@ import kotlin.math.abs
  * down -- mobile data off while roaming (the SMS arrives, the bank app's push waits for Wi-Fi),
  * or no signal on Wi-Fi (the push arrives, the SMS waits) -- the two copies of one payment can
  * land hours apart, so the arrival gap says nothing. Two facts printed in the text do:
- *  - the event time the bank printed ("Nov 29 2026 10:08PM"). Two printed times are only ever
+ *  - the event time the bank printed ("Nov 17 2026 09:14PM"). Two printed times are only ever
  *    compared WITH EACH OTHER, never with the phone's clock: abroad the bank still prints UAE
  *    time while the phone runs on local time. Both are read in one fixed zone for that reason;
  *  - the balance the bank printed after the payment. Two payments of one amount from one

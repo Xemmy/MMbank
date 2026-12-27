@@ -40,10 +40,10 @@ class TransactionJsonFormatterTest {
     }
 
     @Test fun amountsAreRealNumbersNotStrings() {
-        val tx = parse(render(listOf(testRow(amount = "-46.12", base = "-46.12"))))["transactions"]!!.jsonArray[0].jsonObject
+        val tx = parse(render(listOf(testRow(amount = "-38.47", base = "-38.47"))))["transactions"]!!.jsonArray[0].jsonObject
         val amount = tx["amount"]!!.jsonPrimitive
         assertFalse(amount.isString)
-        assertEquals("-46.12", amount.content)
+        assertEquals("-38.47", amount.content)
         assertFalse(tx["amountInBase"]!!.jsonPrimitive.isString)
         assertFalse(tx["id"]!!.jsonPrimitive.isString)
     }

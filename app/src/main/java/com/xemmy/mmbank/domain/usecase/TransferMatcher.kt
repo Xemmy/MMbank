@@ -10,8 +10,8 @@ import kotlin.math.abs
  * Pairs the two messages one movement of the user's own money generates -- a
  * debit leaving one account and a credit landing on another -- into a linked
  * pair, so neither leg is counted as spending or income. The classic case is
- * a credit-card payment: "AED 3,600 debited from *963" plus "your payment of
- * AED 3,600 for card ending *876 has been credited".
+ * a credit-card payment: "AED 2,700 debited from *541" plus "your payment of
+ * AED 2,700 for card ending *392 has been credited".
  *
  * [com.xemmy.mmbank.data.repository.TransactionRepositoryImpl] fetches the
  * (already amount/currency/opposite-direction/unlinked-filtered) candidates

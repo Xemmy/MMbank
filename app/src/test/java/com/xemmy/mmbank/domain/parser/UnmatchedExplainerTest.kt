@@ -38,7 +38,7 @@ class UnmatchedExplainerTest {
 
     @Test
     fun `money somebody else received is explained as that`() {
-        val e = explain("Manielyn has received the amount of PHP 22,574.63 in their GCash account.")!!
+        val e = explain("Marisol has received the amount of PHP 14,820.50 in their GCash account.")!!
         assertEquals(Reason.NOT_YOUR_MONEY, e.reason)
     }
 

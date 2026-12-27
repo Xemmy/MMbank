@@ -13,7 +13,7 @@ class MoneyPartsTest {
     @Test
     fun `plain money splits into numerals and code`() {
         assertEquals(MoneyParts("1,234.56", "AED"), splitMoneyDisplay("1,234.56 AED"))
-        assertEquals(MoneyParts("46.12", "USD"), splitMoneyDisplay("46.12 USD"))
+        assertEquals(MoneyParts("38.47", "USD"), splitMoneyDisplay("38.47 USD"))
     }
 
     @Test
@@ -28,7 +28,7 @@ class MoneyPartsTest {
 
     @Test
     fun `sign prefix stays with the numerals`() {
-        assertEquals(MoneyParts("+229.59", "AED"), splitMoneyDisplay("+229.59 AED"))
+        assertEquals(MoneyParts("+187.64", "AED"), splitMoneyDisplay("+187.64 AED"))
         assertEquals(MoneyParts("-1,000.00", "EUR"), splitMoneyDisplay("-1,000.00 EUR"))
     }
 
@@ -62,9 +62,9 @@ class MoneyPartsTest {
 
     @Test
     fun `leading sign splits off so the dirham glyph can slot between sign and digits`() {
-        assertEquals("+" to "229.59", splitLeadingSign("+229.59"))
+        assertEquals("+" to "187.64", splitLeadingSign("+187.64"))
         assertEquals("-" to "1,000.00", splitLeadingSign("-1,000.00"))
-        assertEquals("≈ " to "129,289.66", splitLeadingSign("≈ 129,289.66"))
+        assertEquals("≈ " to "214,730.50", splitLeadingSign("≈ 214,730.50"))
         assertEquals("" to "85", splitLeadingSign("85"))
         // No digits at all (the hide-balances mask): everything stays in the numeral half.
         assertEquals("" to AMOUNT_MASK, splitLeadingSign(AMOUNT_MASK))

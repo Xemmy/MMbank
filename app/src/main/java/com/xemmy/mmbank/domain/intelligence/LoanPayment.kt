@@ -38,7 +38,7 @@ object LoanPayment {
 
     private val CARD_STATEMENT = Regex("credit\\s+card|بطاقة\\s+الائتمان|card\\s+(?:outstanding|statement)", RegexOption.IGNORE_CASE)
 
-    /** "ref. No. 550R217253040167", "facility ref 12345678", "contract no: ..." -- a code of 6-24 letters/digits/dashes. */
+    /** "ref. No. 410R900000000123", "facility ref 12345678", "contract no: ..." -- a code of 6-24 letters/digits/dashes. */
     private val REF = Regex(
         "(?:\\bref(?:erence)?\\.?|\\bfacility|\\bcontract|\\bloan\\s+(?:account|a/c))\\s*(?:no\\.?|number|#|id)?\\s*[:#]?\\s*" +
             "([A-Z0-9][A-Z0-9-]{5,23})",

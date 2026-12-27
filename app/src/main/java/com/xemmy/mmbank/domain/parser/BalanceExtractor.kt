@@ -5,8 +5,8 @@ import java.math.BigDecimal
 
 /**
  * Reads the balance a bank prints at the end of most messages -- "Your
- * available account balance is AED 46120.85", "Avl. card bal is 17296.72",
- * "Your available Tabby Card limit is AED 6676.12", "الرصيد المتوفر 106494.95".
+ * available account balance is AED 73508.40", "Avl. card bal is 21450.30",
+ * "Your available Tabby Card limit is AED 7342.50", "الرصيد المتوفر 81236.40".
  *
  * Until now that figure was thrown away (the amount rules were merely
  * positioned so they wouldn't mistake it for the amount). Kept, it is the
@@ -52,7 +52,7 @@ object BalanceExtractor {
         RegexOption.IGNORE_CASE,
     )
 
-    // "الرصيد المتوفر 106494.95" / "رصيد حسابك الحالي AED44081.95" / "والرصيد المتاح هو AED 35994.95"
+    // "الرصيد المتوفر 81236.40" / "رصيد حسابك الحالي AED52714.60" / "والرصيد المتاح هو AED 47214.60"
     private val ARABIC = Regex(
         "(?<kw>الرصيد\\s+المتوفر|الرصيد\\s+المتاح|رصيد\\s+حسابك\\s+الحالي|الرصيد\\s+الحالي)" +
             "\\s*(?:هو|:)?\\s*(?<neg>-\\s?)?(?:(?<cur>$CUR)(?![A-Za-z])\\s?)?(?<neg2>-\\s?)?(?<num>$NUM)(?!\\.?\\d)",

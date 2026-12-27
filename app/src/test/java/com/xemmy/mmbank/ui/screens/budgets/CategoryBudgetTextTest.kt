@@ -85,10 +85,10 @@ class CategoryBudgetTextTest {
 
     @Test
     fun `the not counted notice keeps its currencies and hides the amounts`() {
-        val uncounted = mapOf("USD" to BigDecimal("6848.63"), "EUR" to BigDecimal("12.5"))
+        val uncounted = mapOf("USD" to BigDecimal("4187.20"), "EUR" to BigDecimal("12.5"))
 
         assertEquals(
-            "Not counted toward caps: 12.50 EUR, 6,848.63 USD (no exchange rate)",
+            "Not counted toward caps: 12.50 EUR, 4,187.20 USD (no exchange rate)",
             uncountedNotice(uncounted, hidden = false),
         )
         val masked = uncountedNotice(uncounted, hidden = true)!!

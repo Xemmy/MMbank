@@ -9,7 +9,7 @@ import java.util.Locale
  *
  * The same bank SMS reaches the app through more than one app, and each lays it out its own
  * way: Google Messages keeps the SMS's line breaks, the bank's own app joins them into one
- * line and drops the space before an account number ("رقم XXX810001" vs "رقمXXX810001"),
+ * line and drops the space before an account number ("رقم XXX520001" vs "رقمXXX520001"),
  * and RTL text picks up invisible bidi marks. None of that changes which message it is, so
  * the key ignores all of it:
  *  - Arabic-Indic digits and the Arabic decimal/thousands marks fold to ASCII ([TextNormalizer]);

@@ -94,7 +94,7 @@ class GlobalSearchTest {
         val accounts = listOf(account("Daily", bank = "ADCB", number = "9876541234"), account("Savings", bank = "ENBD"))
         assertEquals(listOf("Daily"), run("adcb", accounts = accounts).filter { it.kind == SearchKind.ACCOUNT }.map { it.title })
         assertEquals(listOf("Daily"), run("1234", accounts = accounts).filter { it.kind == SearchKind.ACCOUNT }.map { it.title })
-        assertTrue(run("876", accounts = accounts).none { it.kind == SearchKind.ACCOUNT })
+        assertTrue(run("392", accounts = accounts).none { it.kind == SearchKind.ACCOUNT })
     }
 
     @Test

@@ -1,7 +1,7 @@
 # Pay Later plans (Tabby-style) + manual subscription linking
 
 ## Context
-The user wants a screen like Tabby's "Pay Later purchases": an amount due next ("Due in 9 days, AED 81.83"), the total still owed, and upcoming installments grouped by date ("Carrefour · Payment 2 of 4") with a Pay action.
+The user wants a screen like Tabby's "Pay Later purchases": an amount due next ("Due in 9 days, AED 89.59"), the total still owed, and upcoming installments grouped by date ("Carrefour · Payment 2 of 4") with a Pay action.
 
 MMbank has nothing like this today:
 - Tabby SMS rules only cover card purchases, adjustments and cashback.
@@ -113,7 +113,7 @@ Ship this as two commits, each with its own version bump and green CI:
 
 - **Plan hub:**
   - Add `PlanEntry.PAY_LATER` ("Pay Later", "Tabby-style split purchases and what's due next") in `ui/screens/plan/PlanHub.kt`, after SUBSCRIPTIONS.
-  - Add `PlanStatus.payLater(...)` returning "AED 81.83 due in 9 days" (or "N overdue"), wired in `PlanViewModel.kt`.
+  - Add `PlanStatus.payLater(...)` returning "AED 89.59 due in 9 days" (or "N overdue"), wired in `PlanViewModel.kt`.
 - **Upcoming payments:**
   - Add `Kind.PAY_LATER("Pay Later")` in `domain/intelligence/UpcomingPayments.kt`.
   - Add an `installments` parameter to `build()`. Each unpaid installment becomes an Item named "Carrefour · 2 of 4". The existing horizon and grouping logic then applies to it.

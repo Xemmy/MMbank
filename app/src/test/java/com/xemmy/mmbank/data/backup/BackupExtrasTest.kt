@@ -32,7 +32,7 @@ class BackupExtrasTest {
 
     @Test fun `pay later plan and installment round trip`() {
         val plan = PayLaterPlanEntity(
-            id = 3, merchant = "Carrefour", provider = "Tabby", totalAmount = BigDecimal("327.32"), currencyCode = "AED",
+            id = 3, merchant = "Carrefour", provider = "Tabby", totalAmount = BigDecimal("358.36"), currencyCode = "AED",
             installmentCount = 4, cadence = PayLaterCadence.BIWEEKLY, payFromAccountId = 1, payToAccountId = 2,
             sourceTransactionId = 99, categoryId = 7, note = "groceries", createdAt = 5, isDemo = true, sourceIsInstallment = true,
         )
@@ -40,7 +40,7 @@ class BackupExtrasTest {
         assertEquals(false, plan.copy(sourceIsInstallment = false).toBackup().toEntity().sourceIsInstallment)
         val bare = plan.copy(payFromAccountId = null, payToAccountId = null, sourceTransactionId = null, categoryId = null, note = null)
         assertEquals(bare, bare.toBackup().toEntity())
-        val inst = PayLaterInstallmentEntity(8, 3, 2, BigDecimal("81.83"), 1_700_000_000_000, 1_700_000_100_000, 55)
+        val inst = PayLaterInstallmentEntity(8, 3, 2, BigDecimal("89.59"), 1_700_000_000_000, 1_700_000_100_000, 55)
         assertEquals(inst, inst.toBackup().toEntity())
         val unpaid = inst.copy(paidAtMillis = null, paymentTransactionId = null)
         assertEquals(unpaid, unpaid.toBackup().toEntity())

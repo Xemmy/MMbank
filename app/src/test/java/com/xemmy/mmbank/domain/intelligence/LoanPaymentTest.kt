@@ -8,8 +8,8 @@ import org.junit.Test
 
 class LoanPaymentTest {
 
-    private val adcb = "Dear Customer, payment of AED 20835.66 has been made in respect of financing facility " +
-        "ref. No. 550R217253040167 on 05-DEC-2026. This is for your information"
+    private val adcb = "Dear Customer, payment of AED 17462.38 has been made in respect of financing facility " +
+        "ref. No. 410R900000000123 on 11-DEC-2026. This is for your information"
 
     @Test
     fun `the ADCB financing facility message is a loan payment`() {
@@ -36,21 +36,21 @@ class LoanPaymentTest {
 
     @Test
     fun `pay later instalments and card statement payments are not loans`() {
-        assertFalse(LoanPayment.isLoanPayment("Tabby", "We received your first payment of AED 231.00", "tabby"))
+        assertFalse(LoanPayment.isLoanPayment("Tabby", "We received your first payment of AED 234.00", "tabby"))
         assertFalse(LoanPayment.isLoanPayment(null, "Payment of AED 500 towards your credit card loan plan was received", "ADCB"))
         assertFalse(LoanPayment.isLoanPayment("Carrefour", "Purchase of AED 50 at Carrefour", "ADCB"))
     }
 
     @Test
     fun `facility reference is read and normalised`() {
-        assertEquals("550R217253040167", LoanPayment.refOf(adcb))
+        assertEquals("410R900000000123", LoanPayment.refOf(adcb))
         assertEquals("LN12345678", LoanPayment.refOf("Loan instalment paid for contract no: ln-12345678 today".replace("-", "")))
         assertEquals("1234567890", LoanPayment.refOf("payment made, ref ١٢٣٤٥٦٧٨٩٠"))
     }
 
     @Test
     fun `a message with no reference gives null`() {
-        assertNull(LoanPayment.refOf("Your loan payment of AED 1,000 was made on 05-DEC-2026"))
+        assertNull(LoanPayment.refOf("Your loan payment of AED 1,000 was made on 11-DEC-2026"))
         assertNull(LoanPayment.refOf(null))
     }
 

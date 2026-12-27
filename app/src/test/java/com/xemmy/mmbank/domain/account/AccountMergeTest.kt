@@ -72,10 +72,10 @@ class AccountMergeTest {
     @Test
     fun `new card endings are appended to the existing ones`() {
         val result = AccountMerge.merge(
-            account(type = AccountType.CREDIT_CARD, endings = "4543"),
-            account(type = AccountType.CREDIT_CARD, endings = "1111, 4543"),
+            account(type = AccountType.CREDIT_CARD, endings = "7316"),
+            account(type = AccountType.CREDIT_CARD, endings = "1111, 7316"),
         )
-        assertEquals("4543, 1111", result.account.cardEndings)
+        assertEquals("7316, 1111", result.account.cardEndings)
         assertEquals(listOf("card ending ••1111"), result.filled)
     }
 

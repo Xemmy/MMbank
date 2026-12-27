@@ -13,12 +13,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CaptureAnchorsTest {
-    private val now = LocalDateTime.of(2026, 11, 29, 20, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
-    private fun at(h: Int, m: Int) = LocalDateTime.of(2026, 11, 29, h, m).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private val now = LocalDateTime.of(2026, 11, 17, 19, 0).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private fun at(h: Int, m: Int) = LocalDateTime.of(2026, 11, 17, h, m).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     @Test fun adcbMonthFirstTimeIsRead() {
-        val p = CaptureAnchors.printedTime("... AED1288.00 من حسابك رقم XXX810001 بتاريخ. Nov 29 2026 10:08PM", now)
-        assertEquals(at(22, 8), p?.epochMillis)
+        val p = CaptureAnchors.printedTime("... AED1745.00 من حسابك رقم XXX520001 بتاريخ. Nov 17 2026 09:14PM", now)
+        assertEquals(at(21, 14), p?.epochMillis)
         assertTrue(p!!.hasTimeOfDay)
     }
 
@@ -28,18 +28,18 @@ class CaptureAnchorsTest {
     }
 
     @Test fun timesAgreeWithinTwoMinutesOnly() {
-        val a = CaptureAnchors.Printed(at(22, 8), true)
-        assertTrue(CaptureAnchors.timesAgree(a, CaptureAnchors.Printed(at(22, 9), true)))
-        assertFalse(CaptureAnchors.timesAgree(a, CaptureAnchors.Printed(at(22, 15), true)))
-        assertTrue(CaptureAnchors.timesConflict(a, CaptureAnchors.Printed(at(22, 15), true)))
+        val a = CaptureAnchors.Printed(at(21, 14), true)
+        assertTrue(CaptureAnchors.timesAgree(a, CaptureAnchors.Printed(at(21, 15), true)))
+        assertFalse(CaptureAnchors.timesAgree(a, CaptureAnchors.Printed(at(21, 21), true)))
+        assertTrue(CaptureAnchors.timesConflict(a, CaptureAnchors.Printed(at(21, 21), true)))
         assertFalse(CaptureAnchors.timesConflict(a, null))
         assertFalse(CaptureAnchors.timesAgree(a, null))
     }
 
     @Test fun aDateOnlyConflictsOnlyAcrossDays() {
         val dateOnly = CaptureAnchors.Printed(at(0, 0), false)
-        assertFalse(CaptureAnchors.timesConflict(dateOnly, CaptureAnchors.Printed(at(22, 8), true)))
-        assertTrue(CaptureAnchors.timesConflict(dateOnly, CaptureAnchors.Printed(at(22, 8) + 24 * 3_600_000L, true)))
+        assertFalse(CaptureAnchors.timesConflict(dateOnly, CaptureAnchors.Printed(at(21, 14), true)))
+        assertTrue(CaptureAnchors.timesConflict(dateOnly, CaptureAnchors.Printed(at(21, 14) + 24 * 3_600_000L, true)))
         assertFalse(CaptureAnchors.timesAgree(dateOnly, CaptureAnchors.Printed(at(0, 0), false)))
     }
 

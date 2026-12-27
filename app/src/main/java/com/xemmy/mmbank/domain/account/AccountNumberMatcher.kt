@@ -3,8 +3,8 @@ package com.xemmy.mmbank.domain.account
 import com.xemmy.mmbank.util.Digits
 
 /**
- * Matches the account/card number a bank message reveals ("*617",
- * "XXX810001", "card ending 4321") against the numbers the user put on their
+ * Matches the account/card number a bank message reveals ("*208",
+ * "XXX520001", "card ending 4321") against the numbers the user put on their
  * accounts -- the main account number plus any extra card numbers
  * ([com.xemmy.mmbank.domain.model.Account.cardEndings]).
  *

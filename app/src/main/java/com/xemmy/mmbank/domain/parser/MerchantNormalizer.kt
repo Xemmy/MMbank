@@ -7,7 +7,7 @@ import com.xemmy.mmbank.util.Remembered
  * the same shop can be compared by.
  *
  * Captured merchants arrive as whatever the parser's regex clause grabbed, only
- * trimmed: `POS PURCHASE CARREFOUR HYPERMARKET DXB *4543` and
+ * trimmed: `POS PURCHASE CARREFOUR HYPERMARKET DXB *7316` and
  * `CARREFOUR MALL OF THE EMIRATES` are, as strings, entirely unrelated. That is
  * why a category learned for one of them never applied to the other, and why
  * teaching the app anything by merchant underperformed.
@@ -146,7 +146,7 @@ object MerchantNormalizer {
         if (tokens.isEmpty()) return emptyList()
 
         // Noise first: store numbers, card tails and reference blobs. It has to
-        // come before the suffix strip, or a trailing "*4543" would shield the
+        // come before the suffix strip, or a trailing "*7316" would shield the
         // "DXB" in front of it from ever being stripped. Never removes the last
         // survivor, so a merchant that is only a number still has something.
         val withoutNoise = tokens.filterNot { isNoise(it) }
@@ -165,7 +165,7 @@ object MerchantNormalizer {
         return tokens
     }
 
-    /** Store numbers (`#1234`, `0421`) and reference codes (`TXN123456`, `XXX810001`). */
+    /** Store numbers (`#1234`, `0421`) and reference codes (`TXN123456`, `XXX520001`). */
     private fun isNoise(token: String): Boolean {
         if (token.all { it.isDigit() }) return true
         val digits = token.count { it.isDigit() }

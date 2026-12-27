@@ -51,7 +51,7 @@ fun withMoney(sentence: String, vararg amounts: MoneySegment): List<MoneySegment
         }
     }
 
-/** The string AmountText-style rendering takes for one money segment: "−46.12 AED", or the mask. */
+/** The string AmountText-style rendering takes for one money segment: "−38.47 AED", or the mask. */
 fun moneySegmentDisplay(m: MoneySegment.Money, hidden: Boolean): String {
     if (hidden) return AMOUNT_MASK
     return (if (m.amount < 0) "−" else "") + formatMoneyNumber(m.amount, m.currency) + " " + m.currency

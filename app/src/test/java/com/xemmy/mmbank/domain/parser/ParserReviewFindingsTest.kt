@@ -102,11 +102,11 @@ class ParserReviewFindingsTest {
     }
 
     @Test fun `card payment debit is the payment, not the balance`() {
-        val r = parse("AED 3,600.00 debited from your account *963 towards Credit Card payment. Avl Bal AED 5,000.00")
+        val r = parse("AED 2,700.00 debited from your account *541 towards Credit Card payment. Avl Bal AED 5,000.00")
         assertNotNull(r)
         assertEquals(TransactionDirection.DEBIT, r!!.direction)
-        assertEquals(BigDecimal("3600.00"), r.amount)
-        assertEquals("963", r.accountNumberSuffix)
+        assertEquals(BigDecimal("2700.00"), r.amount)
+        assertEquals("541", r.accountNumberSuffix)
     }
 
     @Test fun `credit to a debit card is the credit, not the balance`() {
@@ -202,7 +202,7 @@ class ParserReviewFindingsTest {
     }
 
     @Test fun `a currency code inside a shop name is not a currency`() {
-        val r = parse("AED 45.00 spent at THE PASTRY 101")
+        val r = parse("AED 45.00 spent at THE PASTRY 205")
         assertNotNull(r)
         assertEquals(BigDecimal("45.00"), r!!.amount)
         assertEquals("AED", r.currencyCode)
@@ -241,8 +241,8 @@ class ParserReviewFindingsTest {
             "AED 50.00 debited from A/C 1234. Bal AED 900.00. Never share your OTP with anyone." to "50.00",
             "AED 45.00 spent at CARREFOUR. Bal AED 900.00. Do not share your OTP, PIN or CVV with anyone." to "45.00",
             "تم شراء بمبلغ 50.00 درهم في كارفور. لا تشارك رمز التحقق مع أي شخص" to "50.00",
-            "Trx. of AED68.00 on your card ending *876 at MCDONALDS-54176, UAE is Approved. Avl. card bal is " +
-                "17296.72. Trx Date: 17/07/26 13:35. Never share your OTP or PIN with anyone." to "68.00",
+            "Trx. of AED68.00 on your card ending *392 at MCDONALDS-10010, UAE is Approved. Avl. card bal is " +
+                "21450.30. Trx Date: 17/07/26 13:35. Never share your OTP or PIN with anyone." to "68.00",
         ).forEach { (body, amount) ->
             val r = parse(body)
             assertNotNull(body, r)
@@ -268,7 +268,7 @@ class ParserReviewFindingsTest {
             "AED 50.00 debited from A/C 1234. Bal AED 900.00. ADCB will never ask for your OTP or PIN.",
             "تم خصم 100.00 درهم من حسابك. الرصيد 500.00 درهم. لن يطلب منك البنك رمز التحقق أو كلمة المرور",
             "AED 120.00 spent at NOON. Beware of fraudsters asking for your OTP.",
-            "You spent AED 32.95 at CARREFOUR. Don’t share your OTP or PIN with anyone!",
+            "You spent AED 41.75 at CARREFOUR. Don’t share your OTP or PIN with anyone!",
             "Trx. of AED 50.00 at CARREFOUR is Approved. Keep your OTP and PIN safe.",
             "AED 45.00 spent at CARREFOUR. Never share your OTP with anyone, call 800 2232 if in doubt",
             "تم خصم 100 درهم من حسابك، لا تشارك رمز التحقق مع أي شخص، للاستفسار اتصل 800",
@@ -277,7 +277,7 @@ class ParserReviewFindingsTest {
         ).forEach { assertFalse(it, ParseGuards.isNonTransaction(it)) }
         listOf(
             // What is left still hands over a code, failed, or shows nothing that moved.
-            "482913 for AED 350.00 at NOON on card ending 4543. Never share your OTP with anyone.",
+            "482913 for AED 350.00 at NOON on card ending 7316. Never share your OTP with anyone.",
             "Purchase of AED 45.00 at NOON declined. Never share your OTP with anyone.",
             "Your card ending 1234 has been blocked. Never share your PIN with anyone.",
             "Your OTP for AED 250 at NOON is 482913. Keep your OTP safe.",
@@ -295,12 +295,12 @@ class ParserReviewFindingsTest {
     // --- "Payment is due" reminders ---
 
     @Test fun `a payment still due is not a payment made`() {
-        val own = TransactionParser(BuiltInRules.all, fallbackCurrency = "AED", trustedCardEndings = setOf("4543"))
+        val own = TransactionParser(BuiltInRules.all, fallbackCurrency = "AED", trustedCardEndings = setOf("7316"))
         listOf(
             "Your credit card payment of AED 500.00 is due on 10-DEC-2026",
             "Your EMI payment of AED 900.00 is due on 10-DEC-2026",
             "Payment of 500.00 AED is due on 10 Dec",
-            "Payment of AED 500.00 for your card ending 4543 is due on 10-DEC-2026",
+            "Payment of AED 500.00 for your card ending 7316 is due on 10-DEC-2026",
             "AED 500.00 will be debited on 10 Dec from your account",
             "دفعة بقيمة 500 درهم مستحقة بتاريخ 10/12",
         ).forEach {

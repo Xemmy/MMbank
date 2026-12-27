@@ -55,17 +55,17 @@ class EntityMappersTest {
     ) = Transaction(
         id = 42,
         accountId = 7,
-        amount = BigDecimal("229.59"),
+        amount = BigDecimal("187.64"),
         currencyCode = "AED",
         direction = TransactionDirection.DEBIT,
         merchant = "Carrefour",
         source = TransactionSource.PUSH_NOTIFICATION,
         sender = "com.tabby.customer",
-        rawMessage = "Transaction of AED 229.59 At Carrefour was successful.",
+        rawMessage = "Transaction of AED 187.64 At Carrefour was successful.",
         matchedRuleName = "builtin.en.debit.tabby.purchase",
         timestampMillis = 1_700_000_000_000,
         createdAt = 1_700_000_000_500,
-        accountNumberSuffix = "617",
+        accountNumberSuffix = "208",
         category = TransactionCategory.NORMAL,
         person = "Me",
         spendingCategory = SpendingCategory.GROCERIES,
@@ -90,7 +90,7 @@ class EntityMappersTest {
         archived = false,
         notes = "BNPL card",
         createdAt = 1_690_000_000_000,
-        accountNumber = "963",
+        accountNumber = "541",
         bankName = "Tabby",
         accountTitle = "Personal",
         iban = "AE070331234567890123456",
@@ -135,7 +135,7 @@ class EntityMappersTest {
     @Test
     fun `transaction round-trip keeps the bill line`() {
         val tx = com.xemmy.mmbank.domain.model.Transaction(
-            id = 5, amount = BigDecimal("168.41"), currencyCode = "AED",
+            id = 5, amount = BigDecimal("214.37"), currencyCode = "AED",
             direction = com.xemmy.mmbank.domain.model.TransactionDirection.DEBIT, merchant = "DU",
             source = com.xemmy.mmbank.domain.model.TransactionSource.SMS, timestampMillis = 1_700_000_000_000,
             billRef = "4567",
@@ -147,7 +147,7 @@ class EntityMappersTest {
     @Test
     fun `transaction round-trip keeps the capture copies`() {
         val tx = com.xemmy.mmbank.domain.model.Transaction(
-            id = 6, amount = BigDecimal("1288.00"), currencyCode = "AED",
+            id = 6, amount = BigDecimal("1745.00"), currencyCode = "AED",
             direction = com.xemmy.mmbank.domain.model.TransactionDirection.DEBIT,
             source = com.xemmy.mmbank.domain.model.TransactionSource.PUSH_NOTIFICATION, timestampMillis = 1_700_000_000_000,
             captureCopies = "push:com.adcb.nextgen|0123456789abcdef",
@@ -159,7 +159,7 @@ class EntityMappersTest {
     @Test
     fun `transaction loan link round-trips`() {
         val tx = com.xemmy.mmbank.domain.model.Transaction(
-            id = 7, amount = BigDecimal("20835.66"), currencyCode = "AED",
+            id = 7, amount = BigDecimal("17462.38"), currencyCode = "AED",
             direction = com.xemmy.mmbank.domain.model.TransactionDirection.DEBIT,
             source = com.xemmy.mmbank.domain.model.TransactionSource.PUSH_NOTIFICATION, timestampMillis = 1_700_000_000_000,
             loanAccountId = 42,
@@ -594,7 +594,7 @@ class EntityMappersTest {
     @Test
     fun `bill round-trip preserves the provider link`() {
         val original = Bill(
-            id = 12, name = "e& 4567", amount = BigDecimal("442.58"), currencyCode = "AED",
+            id = 12, name = "e& 4567", amount = BigDecimal("387.44"), currencyCode = "AED",
             recurrence = BillRecurrence.MONTHLY, nextDueDateMillis = 1_700_000_000_000, createdAt = 1_690_000_000_000,
             dueDayAnchor = 12, providerKey = "etisalat", accountRef = "4567", lastPaidMillis = 1_699_000_000_000,
         )
@@ -822,10 +822,10 @@ class EntityMappersTest {
     fun `reported bank balance round-trips both directions`() {
         com.xemmy.mmbank.domain.model.ReportedBalanceKind.entries.forEach { kind ->
             val original = transaction(excludeFromStats = false)
-                .copy(reportedBalance = BigDecimal("46120.85"), reportedBalanceKind = kind)
+                .copy(reportedBalance = BigDecimal("73508.40"), reportedBalanceKind = kind)
             assertEquals(original, original.toEntity().toDomain())
             val entity = original.toEntity()
-            assertEquals(BigDecimal("46120.85"), entity.reportedBalance)
+            assertEquals(BigDecimal("73508.40"), entity.reportedBalance)
             assertEquals(kind, entity.reportedBalanceKind)
             assertEquals(entity, entity.toDomain().toEntity())
         }
@@ -969,7 +969,7 @@ class EntityMappersTest {
     @Test
     fun `pay later plan and installment survive a round trip through their entities`() {
         val plan = com.xemmy.mmbank.domain.model.PayLaterPlan(
-            id = 2, merchant = "Carrefour", provider = "Tabby", totalAmount = BigDecimal("327.32"), currencyCode = "AED",
+            id = 2, merchant = "Carrefour", provider = "Tabby", totalAmount = BigDecimal("358.36"), currencyCode = "AED",
             installmentCount = 4, cadence = com.xemmy.mmbank.domain.model.PayLaterCadence.WEEKLY,
             payFromAccountId = 1, payToAccountId = 3, sourceTransactionId = 40, categoryId = 6, note = "n",
             createdAt = 77, isDemo = true, sourceIsInstallment = true,
@@ -977,7 +977,7 @@ class EntityMappersTest {
         assertEquals(plan, plan.toEntity().toDomain())
         assertTrue(plan.toEntity().sourceIsInstallment)
         val installment = com.xemmy.mmbank.domain.model.PayLaterInstallment(
-            id = 5, planId = 2, number = 3, amount = BigDecimal("81.83"), dueDateMillis = 1000, paidAtMillis = 2000, paymentTransactionId = 9,
+            id = 5, planId = 2, number = 3, amount = BigDecimal("89.59"), dueDateMillis = 1000, paidAtMillis = 2000, paymentTransactionId = 9,
         )
         assertEquals(installment, installment.toEntity().toDomain())
         val unpaid = installment.copy(paidAtMillis = null, paymentTransactionId = null)

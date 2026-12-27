@@ -25,7 +25,7 @@ class BuiltInFillTest {
     }
 
     private val bankToDu =
-        "AED 389.00 has been debited from your account XXX0001 for payment to DU on 23/12/2026. Available balance AED 100,923.00."
+        "AED 389.00 has been debited from your account XXX0001 for payment to DU on 23/12/2026. Available balance AED 57,340.00."
 
     @Test fun `a payment to a biller is named after it`() {
         val r = parse(bankToDu, "ADCB")!!
@@ -71,8 +71,8 @@ class BuiltInFillTest {
     }
 
     @Test fun `words that are not a shop are not taken for one`() {
-        assertNull(parse("AED 100.00 was debited from your account *617. Call us at any time", "BANK")!!.merchant)
-        assertNull(parse("AED 100.00 was debited from your account *617 at your request.", "BANK")!!.merchant)
+        assertNull(parse("AED 100.00 was debited from your account *208. Call us at any time", "BANK")!!.merchant)
+        assertNull(parse("AED 100.00 was debited from your account *208 at your request.", "BANK")!!.merchant)
     }
 
     @Test fun `two different account numbers leave the account open`() {

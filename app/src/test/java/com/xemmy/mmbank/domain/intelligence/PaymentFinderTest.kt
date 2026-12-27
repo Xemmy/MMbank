@@ -35,7 +35,7 @@ class PaymentFinderTest {
     fun `a bill offers payments to its name at any amount and others only at its amount`() {
         val found = forBill(
             bill(),
-            tx(1, "5000", 1, "Ahmed Properties"), tx(2, "4800", 3, "RENT"), tx(3, "120", 1, "Carrefour"),
+            tx(1, "5000", 1, "Cedar Properties"), tx(2, "4800", 3, "RENT"), tx(3, "120", 1, "Carrefour"),
             tx(4, "5000", 1, null, TransactionKind.TRANSFER),
         )
         assertEquals(setOf(1L, 2L, 4L), found.toSet())
@@ -97,7 +97,7 @@ class PaymentFinderTest {
     }
 
     private val plan = PayLaterPlan(
-        id = 1, merchant = "Sephora", provider = "Tabby", totalAmount = BigDecimal("400"), currencyCode = "AED",
+        id = 1, merchant = "Glowhouse", provider = "Tabby", totalAmount = BigDecimal("400"), currencyCode = "AED",
         installmentCount = 4, sourceTransactionId = 7, createdAt = 0,
     )
     private val installments = listOf(
@@ -140,13 +140,13 @@ class PaymentFinderTest {
 
     @Test
     fun `the provider's fee is allowed on its own payments only`() {
-        assertEquals(listOf(30L), forInstallment(tx(30, "102.50", 0, "Tabby"), tx(31, "102.50", 0, "Sephora")))
+        assertEquals(listOf(30L), forInstallment(tx(30, "102.50", 0, "Tabby"), tx(31, "102.50", 0, "Glowhouse")))
         assertEquals(emptyList<Long>(), forInstallment(tx(32, "106", 0, "Tabby"), tx(33, "98", 0, "Tabby")))
     }
 
     @Test
     fun `a bill's learned payee is offered at any amount`() {
-        val rent = bill().copy(payee = "Ahmed Properties")
-        assertEquals(listOf(1L), forBill(rent, tx(1, "4700", 1, "AHMED PROPERTIES"), tx(2, "4700", 1, "Carrefour")))
+        val rent = bill().copy(payee = "Cedar Properties")
+        assertEquals(listOf(1L), forBill(rent, tx(1, "4700", 1, "CEDAR PROPERTIES"), tx(2, "4700", 1, "Carrefour")))
     }
 }

@@ -322,7 +322,7 @@ object CaptureDedupPolicy {
 
     /**
      * A Tabby installment arrives as Tabby's receipt ("We received your first payment of AED
-     * 231.00") AND the paying card's charge ("... AED231.00 ... at Tabby"), from whichever bank
+     * 234.00") AND the paying card's charge ("... AED234.00 ... at Tabby"), from whichever bank
      * the card belongs to. One payment when:
      *  - exactly one side is Tabby's receipt (two receipts, or two bank charges, are two payments);
      *  - the other side paid Tabby ([PayLaterProviders.providerOf]);

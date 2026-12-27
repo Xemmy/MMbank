@@ -11,10 +11,10 @@ class AiResponseParserTest {
     @Test
     fun `valid JSON is parsed into a transaction result`() {
         val result = AiResponseParser.parse(
-            """{"transaction_intent": true, "amount": 46.12, "currency": "aed", "merchant": "Tesla Motors"}"""
+            """{"transaction_intent": true, "amount": 38.47, "currency": "aed", "merchant": "Tesla Motors"}"""
         )
         assertEquals(
-            AiParseResult(true, BigDecimal("46.12"), "AED", "Tesla Motors"),
+            AiParseResult(true, BigDecimal("38.47"), "AED", "Tesla Motors"),
             result,
         )
     }
@@ -213,9 +213,9 @@ class AiResponseParserTest {
         )
         assertEquals(BigDecimal("125.50"), arabic?.amount)
         val plain = AiResponseParser.parse(
-            """{"transaction_intent": true, "amount": "46.12", "currency": "AED", "merchant": "Shop"}"""
+            """{"transaction_intent": true, "amount": "38.47", "currency": "AED", "merchant": "Shop"}"""
         )
-        assertEquals(BigDecimal("46.12"), plain?.amount)
+        assertEquals(BigDecimal("38.47"), plain?.amount)
     }
 
     @Test

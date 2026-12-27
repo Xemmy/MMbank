@@ -23,48 +23,48 @@ class BalanceExtractorTest {
     @Test
     fun `available account balance`() {
         assertBalance(
-            "46120.85", ReportedBalanceKind.ACCOUNT_BALANCE,
-            extract("Dear Customer, AED 1895.00 was debited from your account *617. Your available account balance is AED 46120.85"),
+            "73508.40", ReportedBalanceKind.ACCOUNT_BALANCE,
+            extract("Dear Customer, AED 2140.00 was debited from your account *208. Your available account balance is AED 73508.40"),
         )
     }
 
     @Test
     fun `available card balance is credit still available`() {
         assertBalance(
-            "17296.72", ReportedBalanceKind.AVAILABLE_CREDIT,
-            extract("Trx. of AED68.00 on your card ending *876 at MCDONALDS-54176, UAE is Approved. Avl. card bal is 17296.72. Trx Date: 17/07/26 13:35"),
+            "21450.30", ReportedBalanceKind.AVAILABLE_CREDIT,
+            extract("Trx. of AED68.00 on your card ending *392 at MCDONALDS-10010, UAE is Approved. Avl. card bal is 21450.30. Trx Date: 17/07/26 13:35"),
         )
     }
 
     @Test
     fun `tabby card limit is available credit and tabby cash balance is a balance`() {
         assertBalance(
-            "6676.12", ReportedBalanceKind.AVAILABLE_CREDIT,
-            extract("Transaction of AED 20.00 At Tips and Toes was successful. Your available Tabby Card limit is AED 6676.12."),
+            "7342.50", ReportedBalanceKind.AVAILABLE_CREDIT,
+            extract("Transaction of AED 20.00 At Tips and Toes was successful. Your available Tabby Card limit is AED 7342.50."),
         )
         assertBalance(
-            "6111.71", ReportedBalanceKind.AVAILABLE_CREDIT,
-            extract("You spent AED 110.90 at CAREEM RIDE. Your available Tabby Card limit is now AED 6111.71."),
+            "5238.16", ReportedBalanceKind.AVAILABLE_CREDIT,
+            extract("You spent AED 94.60 at CAREEM RIDE. Your available Tabby Card limit is now AED 5238.16."),
         )
         assertBalance(
-            "1675.59", ReportedBalanceKind.ACCOUNT_BALANCE,
-            extract("You spent AED 32.95 at CARREFOUR-MAF MKT YAS. Your available Tabby Cash balance is now AED 1675.59."),
+            "2481.35", ReportedBalanceKind.ACCOUNT_BALANCE,
+            extract("You spent AED 41.75 at CARREFOUR-MAF MKT MALL. Your available Tabby Cash balance is now AED 2481.35."),
         )
     }
 
     @Test
     fun `arabic balance phrasings, with and without a currency`() {
         assertBalance(
-            "106494.95", ReportedBalanceKind.ACCOUNT_BALANCE,
-            extract("لقد تمّ تحويل راتبك AED62350.00 إلى حسابك رقم XXX810001 بتاريخ Jun 25 2026 6:23AM. الرصيد المتوفر 106494.95."),
+            "81236.40", ReportedBalanceKind.ACCOUNT_BALANCE,
+            extract("لقد تمّ تحويل راتبك AED48720.00 إلى حسابك رقم XXX520001 بتاريخ Jun 18 2026 7:41AM. الرصيد المتوفر 81236.40."),
         )
         assertBalance(
-            "44081.95", ReportedBalanceKind.ACCOUNT_BALANCE,
-            extract("تمت عملية Cr بمبلغ AED1880.39 على حسابك رقم XXX810001 بنجاح. رصيد حسابك الحالي AED44081.95"),
+            "52714.60", ReportedBalanceKind.ACCOUNT_BALANCE,
+            extract("تمت عملية Cr بمبلغ AED1430.62 على حسابك رقم XXX520001 بنجاح. رصيد حسابك الحالي AED52714.60"),
         )
         assertBalance(
-            "35994.95", ReportedBalanceKind.ACCOUNT_BALANCE,
-            extract("تم بنجاح إنجاز المعاملة رقم: Dr. مبلغ: AED 5500.00 على حسابك رقم. XXX810001 والرصيد المتاح هو AED 35994.95."),
+            "47214.60", ReportedBalanceKind.ACCOUNT_BALANCE,
+            extract("تم بنجاح إنجاز المعاملة رقم: Dr. مبلغ: AED 4300.00 على حسابك رقم. XXX520001 والرصيد المتاح هو AED 47214.60."),
         )
     }
 
@@ -88,7 +88,7 @@ class BalanceExtractorTest {
     @Test
     fun `no balance in the message`() {
         assertNull(extract("You spent AED 250.75 at CARREFOUR DUBAI."))
-        assertNull(extract("Payment of AED 250.00 at CARREFOUR was made from your account *617"))
+        assertNull(extract("Payment of AED 250.00 at CARREFOUR was made from your account *208"))
     }
 
     @Test
@@ -112,14 +112,14 @@ class BalanceExtractorTest {
                 source = TransactionSource.SMS,
                 sender = "BANK",
                 title = null,
-                body = "Dear Customer, AED 1895.00 was debited from your account *617. Your available account balance is AED 46120.85",
+                body = "Dear Customer, AED 2140.00 was debited from your account *208. Your available account balance is AED 73508.40",
                 timestampMillis = 1,
             )
         )
         assertNotNull(r)
         // The amount is still the transaction's, never the trailing balance.
-        assertEquals(0, BigDecimal("1895.00").compareTo(r!!.amount))
-        assertEquals(0, BigDecimal("46120.85").compareTo(r.reportedBalance))
+        assertEquals(0, BigDecimal("2140.00").compareTo(r!!.amount))
+        assertEquals(0, BigDecimal("73508.40").compareTo(r.reportedBalance))
         assertEquals(ReportedBalanceKind.ACCOUNT_BALANCE, r.reportedBalanceKind)
     }
 

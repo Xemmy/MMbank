@@ -238,14 +238,14 @@ Files: `ui/screens/subscriptions/SubscriptionsScreen.kt`, `SubscriptionManualUi.
 5. **Auto-match the next Tabby SMS.**
    - When a new debit is captured, look for an open plan with the same provider or merchant (`MerchantNormalizer.key`), an amount within 1% of the next unpaid installment, and a date within ±7 days of its due date.
    - If found, mark that installment paid with `paymentTransactionId = the new tx`. Do **not** record another payment.
-   - Logic goes in pure `PayLaterAutoMatch.match(plans, installments, tx)`, called from the post-insert hook in `AppContainer` next to `refreshSubscriptionForMerchant` (~487). Show "Matched to Sephora · payment 2 of 4 · Undo" in the detail sheet.
+   - Logic goes in pure `PayLaterAutoMatch.match(plans, installments, tx)`, called from the post-insert hook in `AppContainer` next to `refreshSubscriptionForMerchant` (~487). Show "Matched to Glowhouse · payment 2 of 4 · Undo" in the detail sheet.
    - This stops double counting when every installment arrives as its own SMS.
 6. **Quick "Add to subscription" sheet.** A one-tap list of subscriptions, built on phase 2's id-based `SubscriptionPickerDialog`, showing the merchant, amount and Yours/Detected. Options:
    - "New subscription from this charge"
    - **"Repeats X times"**: an optional end count for fixed-term plans. If included, store it as `Subscription.remainingCount` in the same migration; otherwise leave it out.
 
    It should also show which subscription the charge is currently linked to, with Unlink.
-7. **Linked state visible.** Once linked, the transaction detail sheet and editor show a chip: "Tabby 1/4 · Sephora" or "Subscription · Netflix". Tapping it opens the plan or subscription.
+7. **Linked state visible.** Once linked, the transaction detail sheet and editor show a chip: "Tabby 1/4 · Glowhouse" or "Subscription · Netflix". Tapping it opens the plan or subscription.
 
 **Tests (pure JVM):**
 - `PayLaterSplitTest`:

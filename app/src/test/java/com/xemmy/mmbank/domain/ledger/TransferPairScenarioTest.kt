@@ -30,7 +30,7 @@ import org.junit.Test
 class TransferPairScenarioTest {
 
     private val parser = TransactionParser(BuiltInRules.all, fallbackCurrency = "AED")
-    private val t0 = LocalDateTime.of(2026, 11, 29, 18, 8).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private val t0 = LocalDateTime.of(2026, 11, 17, 17, 14).toInstant(ZoneOffset.UTC).toEpochMilli()
     private val sec = 1_000L
     private val min = 60 * sec
 
@@ -41,16 +41,16 @@ class TransferPairScenarioTest {
     private val bankApp = Channel(PUSH_NOTIFICATION, "com.adcb.nextgen")
     private val channels = listOf(sms, messagesApp, bankApp)
 
-    private fun order(clock: String = "10:08PM") =
-        "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1288.00 " +
-            "من حسابك رقم XXX400400 بتاريخ. Nov 29 2026 $clock"
+    private fun order(clock: String = "09:14PM") =
+        "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1745.00 " +
+            "من حسابك رقم XXX300300 بتاريخ. Nov 17 2026 $clock"
 
     private fun deduction(balance: String = "20000.00") =
-        "تم بنجاح إنجاز المعاملة رقم: Dr. مبلغ: AED 1288.00 على حسابك رقم. XXX400400 والرصيد المتاح هو AED $balance."
+        "تم بنجاح إنجاز المعاملة رقم: Dr. مبلغ: AED 1745.00 على حسابك رقم. XXX300300 والرصيد المتاح هو AED $balance."
 
     private val englishOrder = "You have sent AED 500.00 to Sara Ali."
     private val englishDeduction =
-        "AED 500.00 has been debited from your account XXX400400. Available balance is AED 9,000.00"
+        "AED 500.00 has been debited from your account XXX300300. Available balance is AED 9,000.00"
 
     private class Row(var side: Side, var at: Long, var copies: String? = null) {
         fun current() = side.copy(copies = CaptureCopies.parse(copies))
@@ -140,15 +140,15 @@ class TransferPairScenarioTest {
         // Copies written by an older version say nothing about their half.
         val stored = "push:com.adcb.nextgen|${CaptureText.hash(order())}"
         phone.rows += Row(
-            Side(SMS, order(), "XXX400400", sender = "ADCB", direction = TransactionDirection.DEBIT), t0, stored,
+            Side(SMS, order(), "XXX300300", sender = "ADCB", direction = TransactionDirection.DEBIT), t0, stored,
         )
         phone.capture(bankApp, deduction(), t0 + 20 * sec)
         assertEquals(1, phone.rows.size)
     }
 
     @Test fun twoEqualTransfersStayTwo() {
-        val a = order("10:08PM") to deduction("20000.00")
-        val b = order("10:09PM") to deduction("18712.00")
+        val a = order("09:14PM") to deduction("20000.00")
+        val b = order("09:15PM") to deduction("18255.00")
         for (arrival in listOf(listOf(a.first, a.second, b.first, b.second), listOf(a.first, b.first, a.second, b.second))) {
             val phone = Phone()
             arrival.forEachIndexed { i, body -> phone.capture(sms, body, t0 + i * 20 * sec) }
@@ -157,7 +157,7 @@ class TransferPairScenarioTest {
     }
 
     @Test fun twoEqualEnglishTransfersStayTwo() {
-        val second = "AED 500.00 has been debited from your account XXX400400. Available balance is AED 8,500.00"
+        val second = "AED 500.00 has been debited from your account XXX300300. Available balance is AED 8,500.00"
         val phone = Phone()
         phone.capture(sms, englishOrder, t0)
         phone.capture(sms, englishDeduction, t0 + 20 * sec)
@@ -183,14 +183,14 @@ class TransferPairScenarioTest {
     @Test fun differentAccountEndingsStayTwo() {
         val phone = Phone()
         phone.capture(sms, order(), t0)
-        phone.capture(sms, deduction().replace("XXX400400", "XXX999002"), t0 + 20 * sec)
+        phone.capture(sms, deduction().replace("XXX300300", "XXX999002"), t0 + 20 * sec)
         assertEquals(2, phone.rows.size)
     }
 
     @Test fun aCashWithdrawalAfterATransferIsItsOwnPayment() {
         val phone = Phone()
         phone.capture(sms, englishOrder, t0)
-        phone.capture(sms, "ATM cash withdrawal: AED 500.00 debited from your account XXX400400", t0 + 20 * sec)
+        phone.capture(sms, "ATM cash withdrawal: AED 500.00 debited from your account XXX300300", t0 + 20 * sec)
         assertEquals(2, phone.rows.size)
     }
 
@@ -206,7 +206,7 @@ class TransferPairScenarioTest {
         // check must compare it at the deduction's time, not the order's.
         val account = Account(
             id = 1, name = "Current", type = AccountType.CHECKING, currencyCode = "AED",
-            openingBalance = BigDecimal("21388.00"),
+            openingBalance = BigDecimal("21845.00"),
         )
         fun tx(id: Long, amount: String, at: Long, reported: String? = null) = Transaction(
             id = id, accountId = 1, amount = BigDecimal(amount), currencyCode = "AED",
@@ -216,7 +216,7 @@ class TransferPairScenarioTest {
         )
         val report = IntegrityChecker.check(
             listOf(account),
-            listOf(tx(1, "1288.00", row.at, "20000.00"), tx(2, "100.00", t0 + 3 * min)),
+            listOf(tx(1, "1745.00", row.at, "20000.00"), tx(2, "100.00", t0 + 3 * min)),
             t0 + 10 * min,
             null,
         )
@@ -231,8 +231,8 @@ class TransferPairScenarioTest {
     }
 
     @Test fun nothingIsTakenFromAnOrdinaryCopy() {
-        val kept = Side(SMS, deduction(), "XXX400400", direction = TransactionDirection.DEBIT)
-        val copy = Side(PUSH_NOTIFICATION, deduction(), "XXX400400", "Someone", direction = TransactionDirection.DEBIT)
+        val kept = Side(SMS, deduction(), "XXX300300", direction = TransactionDirection.DEBIT)
+        val copy = Side(PUSH_NOTIFICATION, deduction(), "XXX300300", "Someone", direction = TransactionDirection.DEBIT)
         assertNull(CaptureDedupPolicy.fromOtherHalf(kept, t0, copy, t0 + sec))
     }
 }

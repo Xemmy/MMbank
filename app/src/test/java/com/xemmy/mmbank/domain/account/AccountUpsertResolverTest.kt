@@ -63,8 +63,8 @@ class AccountUpsertResolverTest {
 
     @Test
     fun `a number matches an extra card ending`() {
-        val existing = account(1, "Visa", type = AccountType.CREDIT_CARD, number = "7777", endings = "4543, 1111")
-        val result = AccountUpsertResolver.resolve(draft(name = "New", type = AccountType.CREDIT_CARD, number = "4543"), listOf(existing))
+        val existing = account(1, "Visa", type = AccountType.CREDIT_CARD, number = "7777", endings = "7316, 1111")
+        val result = AccountUpsertResolver.resolve(draft(name = "New", type = AccountType.CREDIT_CARD, number = "7316"), listOf(existing))
         assertEquals(Result.Existing(existing, MatchedOn.NUMBER, Strength.STRONG), result)
     }
 

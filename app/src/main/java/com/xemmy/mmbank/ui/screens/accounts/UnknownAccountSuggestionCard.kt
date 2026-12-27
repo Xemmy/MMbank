@@ -38,7 +38,7 @@ import com.xemmy.mmbank.ui.util.stringResource
 import java.math.BigDecimal
 
 /**
- * "5 messages from card ••4543 -- add it?" for an ending that matches none of
+ * "5 messages from card ••7316 -- add it?" for an ending that matches none of
  * the user's accounts. Two ways out, both of which file the messages away.
  */
 @Composable

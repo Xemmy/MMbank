@@ -938,8 +938,8 @@ class TransactionRepositoryImpl(
         dao.reassignCategory(oldCategoryId, newCategoryId, demoMode.value)
 
     /**
-     * Matches the account/card number pulled from a bank message (e.g. "*617",
-     * "XXX810001") against each account's number and extra card numbers; see
+     * Matches the account/card number pulled from a bank message (e.g. "*208",
+     * "XXX520001") against each account's number and extra card numbers; see
      * [AccountNumberMatcher] for the rules.
      */
     private suspend fun detectAccountByNumber(detected: String, currencyCode: String): Long? =

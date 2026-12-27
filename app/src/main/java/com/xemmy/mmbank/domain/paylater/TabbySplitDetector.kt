@@ -17,10 +17,10 @@ import kotlin.math.abs
  * "Tabby split found -> Review" prompt. Pure; nothing is created until the user confirms
  * (see [TabbySplitPlan]).
  *
- * One checkout leaves up to three rows: Tabby's purchase ("Your AED 924.00 purchase at Shory is
+ * One checkout leaves up to three rows: Tabby's purchase ("Your AED 936.00 purchase at Homely is
  * confirmed", the full price), the paying card's charge for each installment (any bank: found by
  * [PayLaterProviders.providerOf]) and Tabby's receipt for it ("We received your first payment of
- * AED 231.00"). Rows captured before 0.142.0 hold that receipt as a +credit; it is evidence of the
+ * AED 234.00"). Rows captured before 0.142.0 hold that receipt as a +credit; it is evidence of the
  * payment when the card's charge is missing, and a duplicate to remove when it is there.
  *
  * The whole history is searched, so earlier splits are found too. Installment k (1-based) is due k-1
@@ -67,7 +67,7 @@ object TabbySplitDetector {
 
     data class Candidate(
         val purchase: Transaction,
-        /** The shop ("Shory"): the row's merchant, else the name in Tabby's text. */
+        /** The shop ("Homely"): the row's merchant, else the name in Tabby's text. */
         val merchant: String,
         val provider: String,
         /** Installments, from the first payment's share of the total; [DEFAULT_COUNT] when none was seen. */
@@ -181,7 +181,7 @@ object TabbySplitDetector {
             abs(first.dueDateMillis - purchase.timestampMillis) <= COVERED_WINDOW_MILLIS
         }
 
-    /** The count the first payment implies (231 of 924 -> 4), else [DEFAULT_COUNT]. */
+    /** The count the first payment implies (234 of 936 -> 4), else [DEFAULT_COUNT]. */
     private fun detectCount(purchase: Transaction, evidence: List<Transaction>): Int =
         evidence
             .filter { abs(it.timestampMillis - purchase.timestampMillis) <= FIRST_PAYMENT_WINDOW_MILLIS }

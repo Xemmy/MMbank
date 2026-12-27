@@ -954,7 +954,7 @@
     <string name="accounts_owes">Owes %1$s</string>
     <string name="accounts_paid_off_in_month_interest">%1$s. %2$s: paid off in month %3$s (%4$s interest)</string>
     <string name="accounts_paste">Paste</string>
-    <string name="accounts_paste_a_block_like_nbank_name_adib_nacco">Paste a block like:\nBank Name: ADIB\nAccount Title: FATIMA SALEM ALSUWAIDI\nAccount Number: 12345678\nIBAN: AE35...\nSWIFT: ABDIAEADXXX\nCurrency: AED</string>
+    <string name="accounts_paste_a_block_like_nbank_name_adib_nacco">Paste a block like:\nBank Name: ADIB\nAccount Title: JANE SAMPLE ROE\nAccount Number: 12345678\nIBAN: AE35...\nSWIFT: ABDIAEADXXX\nCurrency: AED</string>
     <string name="accounts_pay_off_debts">Pay off debts</string>
     <string name="accounts_payment_due_day">Payment due day</string>
     <string name="accounts_profit_rate">Profit rate</string>

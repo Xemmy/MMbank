@@ -429,10 +429,10 @@ class MigrationSqlTest {
         assertEquals(0, migrated.count("pay_later_plans"))
         migrated.exec(
             "INSERT INTO pay_later_plans (id, merchant, provider, totalAmount, currencyCode, installmentCount, cadence, createdAt, isDemo) " +
-                "VALUES (1, 'Carrefour', 'Tabby', '327.32', 'AED', 4, 'MONTHLY', 0, 0)",
+                "VALUES (1, 'Carrefour', 'Tabby', '358.36', 'AED', 4, 'MONTHLY', 0, 0)",
         )
-        migrated.exec("INSERT INTO pay_later_installments (planId, number, amount, dueDateMillis) VALUES (1, 1, '81.83', 0)")
-        migrated.exec("INSERT INTO pay_later_installments (planId, number, amount, dueDateMillis) VALUES (1, 2, '81.83', 1)")
+        migrated.exec("INSERT INTO pay_later_installments (planId, number, amount, dueDateMillis) VALUES (1, 1, '89.59', 0)")
+        migrated.exec("INSERT INTO pay_later_installments (planId, number, amount, dueDateMillis) VALUES (1, 2, '89.59', 1)")
         assertEquals(2, migrated.count("pay_later_installments"))
         migrated.exec("DELETE FROM pay_later_plans WHERE id = 1")
         assertEquals(0, migrated.count("pay_later_installments"))
@@ -516,7 +516,7 @@ class MigrationSqlTest {
         migrate()
         migrated.exec(
             "INSERT INTO pay_later_plans (id, merchant, provider, totalAmount, currencyCode, installmentCount, cadence, createdAt, isDemo) " +
-                "VALUES (7, 'Sephora', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 0)",
+                "VALUES (7, 'Glowhouse', 'Tabby', '400', 'AED', 4, 'MONTHLY', 0, 0)",
         )
         migrated.createStatement().use { st ->
             st.executeQuery("SELECT sourceIsInstallment FROM pay_later_plans WHERE id = 7").use { rs ->

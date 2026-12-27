@@ -19,8 +19,8 @@ class AiSelfHealingRuleGeneratorTest {
 
     @Test
     fun `generates a disabled pending rule that reproduces the same fields`() {
-        val rawMessage = "You paid 46.12 AED at CoffeeShop today"
-        val result = AiParseResult(true, BigDecimal("46.12"), "AED", "CoffeeShop")
+        val rawMessage = "You paid 38.47 AED at CoffeeShop today"
+        val result = AiParseResult(true, BigDecimal("38.47"), "AED", "CoffeeShop")
 
         val rule = AiSelfHealingRuleGenerator.generate(rawMessage, result)
 
@@ -31,7 +31,7 @@ class AiSelfHealingRuleGeneratorTest {
 
         val match = Regex(rule.pattern, RegexOption.IGNORE_CASE).find(rawMessage)
         assertNotNull(match)
-        assertEquals("46.12", match!!.groups["amount"]?.value)
+        assertEquals("38.47", match!!.groups["amount"]?.value)
         assertEquals("AED", match.groups["currency"]?.value?.uppercase())
     }
 
@@ -76,7 +76,7 @@ class AiSelfHealingRuleGeneratorTest {
     @Test
     fun `amount not literally present in the message yields no candidate`() {
         val result = AiParseResult(true, BigDecimal("999.99"), "AED", "Shop")
-        assertNull(AiSelfHealingRuleGenerator.generate("You paid 46.12 AED at Shop", result))
+        assertNull(AiSelfHealingRuleGenerator.generate("You paid 38.47 AED at Shop", result))
     }
 
     @Test
@@ -123,8 +123,8 @@ class AiSelfHealingRuleGeneratorTest {
         "AED 1,250.00 was spent on your card ending 1234\nat CARREFOUR, DUBAI\non 21-Dec-2026 10:15 AM.\n" +
             "Available balance: AED 5,000.00"
     private val noon =
-        "AED 46.12 was spent on your card ending 1234\nat NOON.COM, DUBAI\non 05-Jan-2027 3:20 PM.\n" +
-            "Available balance: AED 953.88"
+        "AED 38.47 was spent on your card ending 1234\nat NOON.COM, DUBAI\non 05-Jan-2027 3:20 PM.\n" +
+            "Available balance: AED 742.15"
 
     @Test
     fun `a multi-line message gives a rule that parses it`() {
@@ -144,13 +144,13 @@ class AiSelfHealingRuleGeneratorTest {
         val rule = AiSelfHealingRuleGenerator.generate(carrefour, AiParseResult(true, BigDecimal("1250.00"), "AED", "CARREFOUR"))!!
 
         val next = parseWith(rule, noon)
-        assertAmount("46.12", next)
+        assertAmount("38.47", next)
         assertEquals("NOON.COM", next!!.merchant)
 
         val dollars = parseWith(
             rule,
             "USD 20.00 was spent on your card ending 1234\nat AMAZON, DUBAI\non 06-Feb-2027 11:00 PM.\n" +
-                "Available balance: AED 880.40",
+                "Available balance: AED 668.67",
         )
         assertAmount("20.00", dollars)
         assertEquals("USD", dollars!!.currencyCode)
@@ -160,7 +160,7 @@ class AiSelfHealingRuleGeneratorTest {
     @Test
     fun `two messages of the same kind make the same pattern so they stage one suggestion`() {
         val first = AiSelfHealingRuleGenerator.generate(carrefour, AiParseResult(true, BigDecimal("1250.00"), "AED", "CARREFOUR"))
-        val second = AiSelfHealingRuleGenerator.generate(noon, AiParseResult(true, BigDecimal("46.12"), "AED", "NOON.COM"))
+        val second = AiSelfHealingRuleGenerator.generate(noon, AiParseResult(true, BigDecimal("38.47"), "AED", "NOON.COM"))
         assertNotNull(first)
         assertNotNull(second)
         assertEquals(first!!.pattern, second!!.pattern)
@@ -183,14 +183,14 @@ class AiSelfHealingRuleGeneratorTest {
         // The AI read the balance: a rule built on it would read the balance on every later message.
         assertNull(
             AiSelfHealingRuleGenerator.generate(
-                "AED 46.12 spent at SHOP. Avl bal AED 953.88",
-                AiParseResult(true, BigDecimal("953.88"), "AED", "SHOP"),
+                "AED 38.47 spent at SHOP. Avl bal AED 742.15",
+                AiParseResult(true, BigDecimal("742.15"), "AED", "SHOP"),
             ),
         )
         // The purchase equals the balance: the purchase's copy becomes the amount.
         val rule = AiSelfHealingRuleGenerator.generate(
-            "AED 46.12 spent at SHOP. Avl bal AED 46.12",
-            AiParseResult(true, BigDecimal("46.12"), "AED", "SHOP"),
+            "AED 38.47 spent at SHOP. Avl bal AED 38.47",
+            AiParseResult(true, BigDecimal("38.47"), "AED", "SHOP"),
         )
         assertNotNull(rule)
         val next = parseWith(rule!!, "AED 10.00 spent at OTHER. Avl bal AED 36.12")
@@ -220,11 +220,11 @@ class AiSelfHealingRuleGeneratorTest {
     @Test
     fun `a shop name that ends the message is captured whole`() {
         val rule = AiSelfHealingRuleGenerator.generate(
-            "You spent AED 46.12 at CoffeeShop",
-            AiParseResult(true, BigDecimal("46.12"), "AED", "CoffeeShop"),
+            "You spent AED 38.47 at CoffeeShop",
+            AiParseResult(true, BigDecimal("38.47"), "AED", "CoffeeShop"),
         )
         assertNotNull(rule)
-        assertEquals("CoffeeShop", parseWith(rule!!, "You spent AED 46.12 at CoffeeShop")?.merchant)
+        assertEquals("CoffeeShop", parseWith(rule!!, "You spent AED 38.47 at CoffeeShop")?.merchant)
         assertEquals("Blue Bottle", parseWith(rule, "You spent AED 9.00 at Blue Bottle")?.merchant)
     }
 
@@ -276,7 +276,7 @@ class AiSelfHealingRuleGeneratorTest {
                 timestampMillis = 0L,
             ),
         )
-        assertAmount("46.12", parsed)
+        assertAmount("38.47", parsed)
         assertEquals("NOON.COM", parsed!!.merchant)
     }
 }

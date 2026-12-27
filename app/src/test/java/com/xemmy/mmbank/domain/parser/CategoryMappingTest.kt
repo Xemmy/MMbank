@@ -25,7 +25,7 @@ class CategoryMappingTest {
             MerchantCategoryMapping(merchantPattern = "Carrefour", categoryId = 1, isExactMatch = true),
         )
         assertEquals(1L, CategoryMatcher.match("Carrefour Express Mall", mappings))
-        assertEquals(1L, CategoryMatcher.match("POS CARREFOUR HYPERMARKET DXB *4543", mappings))
+        assertEquals(1L, CategoryMatcher.match("POS CARREFOUR HYPERMARKET DXB *7316", mappings))
     }
 
     @Test

@@ -172,7 +172,7 @@ object ParseGuards {
     private val DATE_AFTER = Regex("^(?:[/\\-.]\\d|(?:st|nd|rd|th)\\b|\\s?-?\\s?$MONTH(?![A-Za-z]))", RegexOption.IGNORE_CASE)
     private val DATE_BEFORE = Regex("(?:\\d[/\\-.]|(?<![A-Za-z])$MONTH\\.?[\\s,\\-]{1,2})$", RegexOption.IGNORE_CASE)
 
-    /** "statement: total due AED 3,600.00", "AED 3,600.00 is due on ...". */
+    /** "statement: total due AED 2,700.00", "AED 2,700.00 is due on ...". */
     private val STATEMENT_NOTICE = Regex(
         "\\bstatement\\b|\\b(?:total|amount|minimum|min\\.?)\\s+(?:(?:amount|payment)\\s+)?due\\b|" +
             "\\d(?:\\s?[A-Za-z]{3})?\\s+(?:is|are)\\s+(?:now\\s+)?(?:over)?due\\b|كشف\\s+حساب|المبلغ\\s+المستحق",
@@ -187,7 +187,7 @@ object ParseGuards {
         RegexOption.IGNORE_CASE,
     )
 
-    /** "Manielyn has received ..."; "has received your payment" is a shop's receipt. */
+    /** "Marisol has received ..."; "has received your payment" is a shop's receipt. */
     private val NAME_RECEIVED = Regex("(?<![\\p{L}*•\\d])(\\p{Lu}\\p{L}+)\\s+has\\s+(?:successfully\\s+|just\\s+)?received\\b(?!\\s+(?:your|a)\\s+(?:\\w+\\s+){0,2}?payment\\b)")
     private val NOT_A_NAME = setOf("account", "acct", "acc", "card", "wallet", "salary", "bank", "it")
 
@@ -232,8 +232,8 @@ object ParseGuards {
     }
 
     /**
-     * True when the message says that somebody else got the money: "Manielyn has received the amount
-     * of PHP 22,574.63 in their GCash account", "credited to the beneficiary account". The news about
+     * True when the message says that somebody else got the money: "Marisol has received the amount
+     * of PHP 14,820.50 in their GCash account", "credited to the beneficiary account". The news about
      * a transfer the user sent is not the user's income.
      */
     fun isSomeoneElsesMoney(text: String): Boolean =

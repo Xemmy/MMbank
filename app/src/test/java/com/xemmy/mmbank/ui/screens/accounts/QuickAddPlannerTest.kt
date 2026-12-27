@@ -211,12 +211,12 @@ class QuickAddPlannerTest {
 
     @Test
     fun `the full-form draft keeps everything typed even when invalid`() {
-        val typed = QuickAddInput(type = AccountType.CREDIT_CARD, name = " Visa ", currency = "", balance = "-300", lastDigits = "4543", bankName = "ADCB")
+        val typed = QuickAddInput(type = AccountType.CREDIT_CARD, name = " Visa ", currency = "", balance = "-300", lastDigits = "7316", bankName = "ADCB")
         val draft = QuickAddPlanner.draftForFullForm(typed, fallbackCurrency = "AED")
         assertEquals("Visa", draft.name)
         assertEquals("AED", draft.currencyCode)
         assertEquals(0, BigDecimal("-300").compareTo(draft.openingBalance))
-        assertEquals("4543", draft.accountNumber)
+        assertEquals("7316", draft.accountNumber)
         assertEquals("ADCB", draft.bankName)
         assertEquals(0L, draft.id)
     }

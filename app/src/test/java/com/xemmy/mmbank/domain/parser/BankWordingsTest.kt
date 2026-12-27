@@ -53,8 +53,8 @@ class BankWordingsTest {
         )
         // The account the card draws from is the one the balance belongs to.
         check(
-            "Your Debit Card XXX1234 linked to acc. XXX810001 was used for AED 50.00 on Dec 24 2026 1:42PM at SHAWARMA HOUSE,AE. Avl Bal AED 450.00.",
-            DEBIT, "50", "SHAWARMA HOUSE", "810001", "450",
+            "Your Debit Card XXX1234 linked to acc. XXX520001 was used for AED 50.00 on Dec 24 2026 1:42PM at SHAWARMA HOUSE,AE. Avl Bal AED 450.00.",
+            DEBIT, "50", "SHAWARMA HOUSE", "520001", "450",
         )
         notRead("Your card can be used for AED 500 or more at any shop")
     }
@@ -85,16 +85,16 @@ class BankWordingsTest {
     }
 
     @Test fun `money sent and money that was sent to you`() {
-        check("You have sent AED 50.00 to MOHAMED", DEBIT, "50", "MOHAMED")
+        check("You have sent AED 50.00 to OMAR", DEBIT, "50", "OMAR")
         check("You sent AED 50.00 to Sara for lunch", DEBIT, "50", "Sara")
-        check("AED 250.00 has been sent to AHMED ALI", DEBIT, "250", "AHMED ALI")
-        check("AED 250.00 has been sent to you by AHMED for lunch", CREDIT, "250", "AHMED")
-        check("AHMED ALI sent you AED 50.00", CREDIT, "50", "AHMED ALI")
+        check("AED 250.00 has been sent to OMAR HASSAN", DEBIT, "250", "OMAR HASSAN")
+        check("AED 250.00 has been sent to you by OMAR for lunch", CREDIT, "250", "OMAR")
+        check("OMAR HASSAN sent you AED 50.00", CREDIT, "50", "OMAR HASSAN")
         check("We have sent you AED 50.00", CREDIT, "50")
-        assertEquals("Ahmed", parse("Ahmed sent you AED 50.00", title = "Careem Pay")!!.merchant)
+        assertEquals("Sam", parse("Sam sent you AED 50.00", title = "Careem Pay")!!.merchant)
         notRead(
             "We've sent you AED 20 voucher",
-            "Ahmed Ali requested AED 50.00 from you",
+            "Omar Hassan requested AED 50.00 from you",
             // A bank sends this next to its own "debited from your account": it would count twice.
             "Your transfer of AED 500.00 to ALI was successful",
         )

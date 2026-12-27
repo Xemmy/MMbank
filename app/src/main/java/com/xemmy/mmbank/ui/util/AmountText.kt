@@ -58,7 +58,7 @@ private val numeralSpanStyle = SpanStyle(
 )
 
 /**
- * Appends one money display string ("−46.12 AED", "••••••") using the
+ * Appends one money display string ("−38.47 AED", "••••••") using the
  * AmountText typography split. AED gets the inline Dirham glyph [glyphId]
  * (supply it via [aedGlyphContent]); other codes trail small and muted.
  *

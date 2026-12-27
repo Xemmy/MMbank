@@ -25,19 +25,19 @@ class PayLaterAttributionTest {
         rawMessage: String? = null,
         sender: String? = null,
     ) = Transaction(
-        id = id, amount = BigDecimal("231.00"), currencyCode = "AED", direction = TransactionDirection.DEBIT,
+        id = id, amount = BigDecimal("234.00"), currencyCode = "AED", direction = TransactionDirection.DEBIT,
         merchant = merchant, source = TransactionSource.SMS, timestampMillis = 0L,
         categoryId = categoryId, categorySource = categorySource, person = person, personSource = personSource,
         rawMessage = rawMessage, sender = sender,
     )
 
     private fun plan(id: Long = 1, source: Long? = 100, categoryId: Long? = 8) = PayLaterPlan(
-        id = id, merchant = "Noon", totalAmount = BigDecimal("924.00"), currencyCode = "AED",
+        id = id, merchant = "Noon", totalAmount = BigDecimal("936.00"), currencyCode = "AED",
         installmentCount = 4, sourceTransactionId = source, categoryId = categoryId, createdAt = 0,
     )
 
     private fun inst(id: Long, planId: Long, number: Int, payment: Long?) = PayLaterInstallment(
-        id = id, planId = planId, number = number, amount = BigDecimal("231.00"), dueDateMillis = 0,
+        id = id, planId = planId, number = number, amount = BigDecimal("234.00"), dueDateMillis = 0,
         paidAtMillis = payment?.let { 1L }, paymentTransactionId = payment,
     )
 
@@ -185,7 +185,7 @@ class PayLaterAttributionTest {
     @Test fun `a payment to Tabby teaches no merchant rule, however its bank names it`() {
         assertFalse(PayLaterAttribution.learnsMerchantRule(tx(1, merchant = "Tabby"), inSplit = false))
         assertFalse(PayLaterAttribution.learnsMerchantRule(tx(1, merchant = "TABBY FZ LLC"), inSplit = false))
-        val unnamed = tx(1, merchant = null, rawMessage = "Purchase of AED 231.00 at Tabby with card ending 1234", sender = "ADIB")
+        val unnamed = tx(1, merchant = null, rawMessage = "Purchase of AED 234.00 at Tabby with card ending 1234", sender = "ADIB")
         assertFalse(PayLaterAttribution.learnsMerchantRule(unnamed, inSplit = false))
     }
 

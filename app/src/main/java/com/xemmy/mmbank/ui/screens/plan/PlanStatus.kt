@@ -83,7 +83,7 @@ object PlanStatus {
         return perMonth.entries.singleOrNull()?.let { (currency, total) -> say("plan_status_subs_active_month", "%1\$s · %2\$s/month", count, money(total, currency)) } ?: count
     }
 
-    /** "AED 81.83 due in 9 days" / "2 overdue" / "AED 81.83 due today"; null with nothing owed. */
+    /** "AED 89.59 due in 9 days" / "2 overdue" / "AED 89.59 due today"; null with nothing owed. */
     fun payLater(unpaid: List<PayLaterSummary.Row>, money: (BigDecimal, String) -> String, say: Say = Say.English): String? {
         val overdue = PayLaterSummary.overdue(unpaid).size
         val next = PayLaterSummary.nextDue(unpaid) ?: return null

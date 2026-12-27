@@ -24,7 +24,7 @@ class TransactionKindDetectorTest {
     @Test
     fun `ATM withdrawals are recognized`() {
         assertEquals(TransactionKind.ATM, detect(Input(DEBIT, rawMessage = "AED 500.00 withdrawn from ATM at Dubai Mall")))
-        assertEquals(TransactionKind.ATM, detect(Input(DEBIT, rawMessage = "Cash withdrawal of AED 200 from account *617")))
+        assertEquals(TransactionKind.ATM, detect(Input(DEBIT, rawMessage = "Cash withdrawal of AED 200 from account *208")))
         assertEquals(TransactionKind.ATM, detect(Input(DEBIT, rawMessage = "تم سحب نقدي بمبلغ 300 درهم")))
     }
 
@@ -43,17 +43,17 @@ class TransactionKindDetectorTest {
     fun `a card payment debit from the bank account is a card payment`() {
         assertEquals(
             TransactionKind.CARD_PAYMENT,
-            detect(Input(DEBIT, rawMessage = "AED 3600.00 debited from your account *963 for credit card payment")),
+            detect(Input(DEBIT, rawMessage = "AED 2700.00 debited from your account *541 for credit card payment")),
         )
         assertEquals(
             TransactionKind.CARD_PAYMENT,
-            detect(Input(DEBIT, rawMessage = "Payment to card ending 876 of AED 1000 successful")),
+            detect(Input(DEBIT, rawMessage = "Payment to card ending 392 of AED 1000 successful")),
         )
     }
 
     @Test
     fun `the card-payment credit leg is a card payment`() {
-        val msg = "Dear Customer, your payment of AED3600.00 on 7/20/2026 for card ending with *876 has been credited. Thank you"
+        val msg = "Dear Customer, your payment of AED2700.00 on 7/20/2026 for card ending with *392 has been credited. Thank you"
         assertEquals(TransactionKind.CARD_PAYMENT, detect(Input(CREDIT, rawMessage = msg)))
         assertEquals(
             TransactionKind.CARD_PAYMENT,
@@ -91,7 +91,7 @@ class TransactionKindDetectorTest {
         // builtin.ar.transfer.in also catches salary and other incoming money.
         assertEquals(
             TransactionKind.INCOME,
-            detect(Input(CREDIT, matchedRuleName = "builtin.ar.transfer.in", rawMessage = "AED62350.00 إلى حسابك رقم XXX810001")),
+            detect(Input(CREDIT, matchedRuleName = "builtin.ar.transfer.in", rawMessage = "AED48720.00 إلى حسابك رقم XXX520001")),
         )
     }
 
@@ -261,7 +261,7 @@ class TransactionKindDetectorTest {
     @Test
     fun `a shop's credit on a credit card is a payment only by default`() {
         val input = Input(
-            CREDIT, rawMessage = "Credit of AED 120.00 at NOON, card *876", merchant = "NOON",
+            CREDIT, rawMessage = "Credit of AED 120.00 at NOON, card *392", merchant = "NOON",
             accountType = AccountType.CREDIT_CARD,
         )
         assertEquals(TransactionKind.CARD_PAYMENT, detect(input))
@@ -274,7 +274,7 @@ class TransactionKindDetectorTest {
         val card = Input(CREDIT, rawMessage = "AED 500 credited", accountType = AccountType.CREDIT_CARD)
         // Wording, with and without the word "card".
         assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Payment received AED 500")))
-        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Thank you for your payment of AED 500 to card *876")))
+        assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(rawMessage = "Thank you for your payment of AED 500 to card *392")))
         // The built-in card-payment rule, a rule the user wrote, a kind the user taught.
         assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(matchedRuleName = "builtin.en.transfer.card-payment-credit")))
         assertFalse(TransactionKindDetector.isBareCardCredit(card.copy(ruleKind = TransactionKind.CARD_PAYMENT)))

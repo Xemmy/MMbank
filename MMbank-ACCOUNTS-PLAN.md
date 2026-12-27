@@ -54,7 +54,7 @@ Goal: one short "add or update" flow for any account type, no duplicates, and a 
   - `WEAK` / `Ambiguous` → "Same as …?" with **Update it** / **Create separate**.
 - The full form's Save runs the same resolver, so duplicates are blocked there too.
 
-**Suggestions from captured messages.** New pure `domain/account/UnknownAccountSuggestions.kt`: groups unassigned transactions by `accountNumberSuffix` that matches no account, with message count, sender label, currency and the latest `reportedBalance`/kind (`AVAILABLE_CREDIT` → suggest credit card). Shown as a card on Accounts ("5 messages from card ••4543 — add it?"). Two actions:
+**Suggestions from captured messages.** New pure `domain/account/UnknownAccountSuggestions.kt`: groups unassigned transactions by `accountNumberSuffix` that matches no account, with message count, sender label, currency and the latest `reportedBalance`/kind (`AVAILABLE_CREDIT` → suggest credit card). Shown as a card on Accounts ("5 messages from card ••7316 — add it?"). Two actions:
 
 - **Add as new account** — prefilled quick add. New pure `OpeningBalanceSolver` sets the opening balance so the computed balance equals the bank's printed one at that message's time.
 - **It's my existing account…** — appends the ending to that account's `cardEndings`.

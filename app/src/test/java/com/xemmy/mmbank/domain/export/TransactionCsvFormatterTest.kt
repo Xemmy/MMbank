@@ -22,8 +22,8 @@ class TransactionCsvFormatterTest {
     }
 
     @Test fun rowShowsDateSignedAmountAndNames() {
-        val row = lines(TransactionCsvFormatter.format(listOf(testRow(base = "-46.12")), UTC))[1]
-        assertTrue(row, row.startsWith("2026-11-20 09:05,Spent,DEBIT,-46.12,AED,-46.12,Carrefour,"))
+        val row = lines(TransactionCsvFormatter.format(listOf(testRow(base = "-38.47")), UTC))[1]
+        assertTrue(row, row.startsWith("2026-11-20 09:05,Spent,DEBIT,-38.47,AED,-38.47,Carrefour,"))
         assertTrue(row, row.endsWith(",1"))
     }
 

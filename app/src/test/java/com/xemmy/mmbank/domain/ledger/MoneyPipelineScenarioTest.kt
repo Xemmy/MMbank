@@ -36,8 +36,8 @@ import org.junit.Test
  *
  * The month:
  *  - salary 15,000 into Current;
- *  - two card purchases (68.00, 275.18) and a 500 ATM withdrawal;
- *  - last month's 3,600 card bill paid from Current, the card side posting a
+ *  - two card purchases (57.00, 184.35) and a 500 ATM withdrawal;
+ *  - last month's 2,700 card bill paid from Current, the card side posting a
  *    day later;
  *  - 2,000 moved to Savings by hand;
  *  - a 5.58 Tabby partial refund and 2.23 Tabby cashback.
@@ -45,7 +45,7 @@ import org.junit.Test
  * Before Phase 16 the card bill's bank side (a day apart from the card
  * side, so never paired) counted as spending on top of the purchases, the
  * savings move counted as spending and income, and cashback as income. The
- * right answer is Spent 837.60 / Received 15,000.
+ * right answer is Spent 735.77 / Received 15,000.
  */
 class MoneyPipelineScenarioTest {
 
@@ -53,17 +53,17 @@ class MoneyPipelineScenarioTest {
 
     private val current = Account(
         id = 1, name = "Current", type = AccountType.CHECKING, currencyCode = "AED",
-        openingBalance = BigDecimal("10000.00"), accountNumber = "0123963",
+        openingBalance = BigDecimal("10000.00"), accountNumber = "0123541",
     )
     private val card = Account(
         id = 2, name = "ADCB Card", type = AccountType.CREDIT_CARD, currencyCode = "AED",
-        // Last month's statement: 3,600 owed going into October.
-        openingBalance = BigDecimal("-3600.00"), accountNumber = "876",
+        // Last month's statement: 2,700 owed going into October.
+        openingBalance = BigDecimal("-2700.00"), accountNumber = "392",
         creditLimit = BigDecimal("20000"), statementCycleDay = 1, dueDayOfMonth = 25,
     )
     private val savings = Account(
         id = 3, name = "Savings", type = AccountType.SAVINGS, currencyCode = "AED",
-        accountNumber = "617",
+        accountNumber = "208",
     )
     private val accounts = listOf(current, card, savings)
     private val types = accounts.associate { it.id to it.type }
@@ -146,19 +146,19 @@ class MoneyPipelineScenarioTest {
     }
 
     private fun runMonth() {
-        capture("Dear Customer, AED 15000.00 was credited to your account *963. Your available account balance is AED 25000.00", day = 1)
+        capture("Dear Customer, AED 15000.00 was credited to your account *541. Your available account balance is AED 25000.00", day = 1)
         capture(
-            "Trx. of AED68.00 on your card ending *876 at MCDONALDS-54176, UAE is Approved. " +
-                "Avl. card bal is 16332.00. Trx Date: 03/10/26 13:35",
+            "Trx. of AED57.00 on your card ending *392 at MCDONALDS-10010, UAE is Approved. " +
+                "Avl. card bal is 17243.00. Trx Date: 03/10/26 13:35",
             day = 3,
         )
         capture(
-            "Trx. of AED275.18 on your card ending *876 at ADNOC SEIH SIDARA 723, UAE is Approved. " +
-                "Avl. card bal is 16056.82. Trx Date: 04/10/26 13:23",
+            "Trx. of AED184.35 on your card ending *392 at ADNOC SAMPLE ROAD 410, UAE is Approved. " +
+                "Avl. card bal is 17058.65. Trx Date: 04/10/26 13:23",
             day = 4,
         )
-        capture("Dear Customer, AED 3600.00 was debited from your account *963. Your available account balance is AED 21400.00", day = 12)
-        capture("Dear Customer, your payment of AED3600.00 on 13/10/2026 for card ending with *876 has been credited. Thank you", day = 13)
+        capture("Dear Customer, AED 2700.00 was debited from your account *541. Your available account balance is AED 22300.00", day = 12)
+        capture("Dear Customer, your payment of AED2700.00 on 13/10/2026 for card ending with *392 has been credited. Thank you", day = 13)
         // Moved to savings by hand, through the Add -> Transfer form.
         val (out, inn) = TransferLegs.build(
             TransferLegs.Draft(
@@ -177,7 +177,7 @@ class MoneyPipelineScenarioTest {
             "Your CAREEM RIDE purchase was decreased by AED 5.58",
             day = 16, sender = "com.tabby.customer", title = "Transaction adjusted",
         )
-        capture("Dear Customer, AED 500.00 was debited from your account *963 for ATM cash withdrawal. Your available account balance is AED 18900.00", day = 17)
+        capture("Dear Customer, AED 500.00 was debited from your account *541 for ATM cash withdrawal. Your available account balance is AED 19800.00", day = 17)
         capture(
             "You earned AED 2.23! You got cashback with Tabby+. Your cashback will be processed after next statement is paid.",
             day = 18, sender = "com.tabby.customer",
@@ -192,18 +192,18 @@ class MoneyPipelineScenarioTest {
         runMonth()
         val kinds = kindsByMerchantOrAmount()
         assertEquals(TransactionKind.INCOME, kinds["15000@1:CREDIT"])
-        assertEquals(TransactionKind.SPEND, kinds["68@2:DEBIT"])
-        assertEquals(TransactionKind.SPEND, kinds["275.18@2:DEBIT"])
-        assertEquals(TransactionKind.CARD_PAYMENT, kinds["3600@1:DEBIT"])
-        assertEquals(TransactionKind.CARD_PAYMENT, kinds["3600@2:CREDIT"])
+        assertEquals(TransactionKind.SPEND, kinds["57@2:DEBIT"])
+        assertEquals(TransactionKind.SPEND, kinds["184.35@2:DEBIT"])
+        assertEquals(TransactionKind.CARD_PAYMENT, kinds["2700@1:DEBIT"])
+        assertEquals(TransactionKind.CARD_PAYMENT, kinds["2700@2:CREDIT"])
         assertEquals(TransactionKind.TRANSFER, kinds["2000@1:DEBIT"])
         assertEquals(TransactionKind.TRANSFER, kinds["2000@3:CREDIT"])
         assertEquals(TransactionKind.REFUND, kinds["5.58@null:CREDIT"])
         assertEquals(TransactionKind.ATM, kinds["500@1:DEBIT"])
         assertEquals(TransactionKind.CASHBACK, kinds["2.23@null:CREDIT"])
         // The two sides of the card payment found each other a day apart.
-        val bankLeg = ledger.first { it.amount.compareTo(BigDecimal("3600")) == 0 && it.accountId == 1L }
-        val cardLeg = ledger.first { it.amount.compareTo(BigDecimal("3600")) == 0 && it.accountId == 2L }
+        val bankLeg = ledger.first { it.amount.compareTo(BigDecimal("2700")) == 0 && it.accountId == 1L }
+        val cardLeg = ledger.first { it.amount.compareTo(BigDecimal("2700")) == 0 && it.accountId == 2L }
         assertEquals(cardLeg.id, bankLeg.linkedTransactionId)
         assertEquals(bankLeg.id, cardLeg.linkedTransactionId)
     }
@@ -211,10 +211,10 @@ class MoneyPipelineScenarioTest {
     @Test
     fun `spent and received count each movement exactly once`() {
         runMonth()
-        assertEquals(0, BigDecimal("837.60").compareTo(LedgerMath.netSpendExact(ledger)))
+        assertEquals(0, BigDecimal("735.77").compareTo(LedgerMath.netSpendExact(ledger)))
         assertEquals(0, BigDecimal("15000").compareTo(LedgerMath.incomeExact(ledger)))
         // The Dashboard's Double path agrees with the exact one.
-        assertEquals(837.60, LedgerMath.netSpend(ledger) { it.amount.toDouble() }, 1e-9)
+        assertEquals(735.77, LedgerMath.netSpend(ledger) { it.amount.toDouble() }, 1e-9)
     }
 
     @Test
@@ -223,10 +223,10 @@ class MoneyPipelineScenarioTest {
         val entries = ledger.map { AccountBalanceCalculator.LedgerEntry(it.accountId, it.amount, it.currencyCode, it.direction) }
         val net = AccountBalanceCalculator.netByAccount(entries)
         val balances = accounts.associate { it.id to AccountBalanceCalculator.balanceOf(it, net) }
-        // 10,000 + 15,000 salary - 3,600 card bill - 2,000 to savings - 500 ATM
-        assertEquals(0, BigDecimal("18900").compareTo(balances[1L]))
-        // -3,600 owed - 68 - 275.18 + 3,600 paid
-        assertEquals(0, BigDecimal("-343.18").compareTo(balances[2L]))
+        // 10,000 + 15,000 salary - 2,700 card bill - 2,000 to savings - 500 ATM
+        assertEquals(0, BigDecimal("19800").compareTo(balances[1L]))
+        // -2,700 owed - 57 - 184.35 + 2,700 paid
+        assertEquals(0, BigDecimal("-241.35").compareTo(balances[2L]))
         assertEquals(0, BigDecimal("2000").compareTo(balances[3L]))
         // The Tabby rows carried no account number: visible as unassigned, not lost.
         assertEquals(0, BigDecimal("7.81").compareTo(AccountBalanceCalculator.unassignedTotals(entries)["AED"]))
@@ -234,7 +234,7 @@ class MoneyPipelineScenarioTest {
         val worth = NetWorthAggregator.aggregate(
             accounts.map { NetWorthAggregator.AccountBalance(it.id, it.type, balances.getValue(it.id)) },
         )
-        assertEquals(0, BigDecimal("20556.82").compareTo(worth.netWorth))
+        assertEquals(0, BigDecimal("21558.65").compareTo(worth.netWorth))
     }
 
     @Test
@@ -243,12 +243,12 @@ class MoneyPipelineScenarioTest {
         val entries = ledger.map { AccountBalanceCalculator.LedgerEntry(it.accountId, it.amount, it.currencyCode, it.direction) }
         val balance = AccountBalanceCalculator.balanceFor(card, entries)
         val status = CreditCardStatusCalculator.status(card, balance, ledger, LocalDate.of(2026, 10, 20), zone)
-        assertEquals(0, BigDecimal("343.18").compareTo(status.outstanding))
-        assertEquals(0, BigDecimal("19656.82").compareTo(status.available))
-        assertEquals(0, BigDecimal("3600").compareTo(status.statementBalance))
-        assertEquals(0, BigDecimal("3600").compareTo(status.paidSinceStatement))
+        assertEquals(0, BigDecimal("241.35").compareTo(status.outstanding))
+        assertEquals(0, BigDecimal("19758.65").compareTo(status.available))
+        assertEquals(0, BigDecimal("2700").compareTo(status.statementBalance))
+        assertEquals(0, BigDecimal("2700").compareTo(status.paidSinceStatement))
         assertEquals(0, BigDecimal.ZERO.compareTo(status.amountDue))
-        assertEquals(0, BigDecimal("343.18").compareTo(status.spentThisCycle))
+        assertEquals(0, BigDecimal("241.35").compareTo(status.spentThisCycle))
         assertEquals(LocalDate.of(2026, 10, 25), status.dueDate)
         assertEquals(CreditCardStatusCalculator.Status.PAID, status.status)
     }
@@ -257,9 +257,9 @@ class MoneyPipelineScenarioTest {
     fun `the monthly report agrees with the dashboard`() {
         runMonth()
         val report = MonthlyReportBuilder.build(monthLabel = "October 2026", currency = "AED", monthTransactions = ledger)
-        assertEquals(0, BigDecimal("837.60").compareTo(report.spent))
+        assertEquals(0, BigDecimal("735.77").compareTo(report.spent))
         assertEquals(0, BigDecimal("15000").compareTo(report.income))
-        assertNull(report.topMerchants.firstOrNull { it.name.contains("3600") })
+        assertNull(report.topMerchants.firstOrNull { it.name.contains("2700") })
     }
 
     // ---- the integrity check, on the same month -------------------------
@@ -293,11 +293,11 @@ class MoneyPipelineScenarioTest {
     @Test
     fun `a missed card purchase shows up as exactly that purchase`() {
         runMonth()
-        val purchase = ledger.first { it.amount.compareTo(BigDecimal("68.00")) == 0 }
+        val purchase = ledger.first { it.amount.compareTo(BigDecimal("57.00")) == 0 }
         val drift = integrity(ledger - purchase).issues.single { it.type == Type.BALANCE_DRIFT }
         assertEquals(2L, drift.accountId)
-        // The bank shows 68 more owed than the books: a purchase is missing.
-        assertEquals(0, BigDecimal("-68.00").compareTo(drift.amount))
+        // The bank shows 57 more owed than the books: a purchase is missing.
+        assertEquals(0, BigDecimal("-57.00").compareTo(drift.amount))
     }
 
     @Test

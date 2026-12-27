@@ -21,11 +21,11 @@ import org.junit.Test
 class CaptureDedupScenarioTest {
 
     private val parser = TransactionParser(BuiltInRules.all, fallbackCurrency = "AED")
-    private val t0 = LocalDateTime.of(2026, 11, 29, 18, 8).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private val t0 = LocalDateTime.of(2026, 11, 17, 17, 14).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     private val appText =
-        "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1288.00 " +
-            "من حسابك رقم XXX810001 بتاريخ. Nov 29 2026 10:08PM"
+        "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1745.00 " +
+            "من حسابك رقم XXX520001 بتاريخ. Nov 17 2026 09:14PM"
     private val messagesText = appText.replace("الشخصية ", "الشخصية\n").replace("رقم ", "رقم\n")
 
     private fun side(sender: String, body: String): Pair<CapturedMessage, CaptureDedupPolicy.Side> {
@@ -33,10 +33,10 @@ class CaptureDedupScenarioTest {
         val parsed = parser.parse(message)
         assertNotNull("the notification must parse", parsed)
         assertEquals("builtin.ar.transfer.out", parsed!!.matchedRuleName)
-        assertEquals(0, BigDecimal("1288.00").compareTo(parsed.amount))
+        assertEquals(0, BigDecimal("1745.00").compareTo(parsed.amount))
         assertEquals("AED", parsed.currencyCode)
         assertEquals(TransactionDirection.DEBIT, parsed.direction)
-        assertEquals("XXX810001", parsed.accountNumberSuffix)
+        assertEquals("XXX520001", parsed.accountNumberSuffix)
         return message to CaptureDedupPolicy.Side(
             message.source, message.body, parsed.accountNumberSuffix, parsed.merchant, sender = message.sender,
             reportedBalance = parsed.reportedBalance, reportedBalanceKind = parsed.reportedBalanceKind,
@@ -58,7 +58,7 @@ class CaptureDedupScenarioTest {
 
     @Test fun aSecondTransferTenMinutesLaterIsAnotherPayment() {
         val (_, google) = side("com.google.android.apps.messaging", messagesText)
-        val (_, second) = side("com.adcb.nextgen", appText.replace("10:08PM", "10:18PM"))
+        val (_, second) = side("com.adcb.nextgen", appText.replace("09:14PM", "10:18PM"))
         assertFalse(CaptureDedupPolicy.isDuplicate(google, t0, second, t0 + 10 * 60_000L))
         assertFalse(CaptureDedupPolicy.isDuplicate(google, t0, second, t0 + 6 * 60 * 60 * 1000L))
     }

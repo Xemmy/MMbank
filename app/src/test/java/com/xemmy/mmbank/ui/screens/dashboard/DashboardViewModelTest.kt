@@ -314,8 +314,8 @@ class DashboardViewModelTest {
     fun `a card payment is counted neither as spend nor income`() {
         val transactions = listOf(
             kindTx("200.00", TransactionKind.SPEND, TransactionDirection.DEBIT, categoryId = groceries.id),
-            kindTx("3600.00", TransactionKind.CARD_PAYMENT, TransactionDirection.DEBIT),
-            kindTx("3600.00", TransactionKind.CARD_PAYMENT, TransactionDirection.CREDIT),
+            kindTx("2700.00", TransactionKind.CARD_PAYMENT, TransactionDirection.DEBIT),
+            kindTx("2700.00", TransactionKind.CARD_PAYMENT, TransactionDirection.CREDIT),
         )
         val result = stats(transactions, includeExcluded = false)
         assertEquals(200.0, result.periodSpend, 1e-9)

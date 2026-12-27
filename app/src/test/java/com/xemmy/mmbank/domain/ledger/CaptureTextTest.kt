@@ -9,7 +9,7 @@ import org.junit.Test
 class CaptureTextTest {
     @Test fun layoutDoesNotChangeTheKey() {
         assertEquals(CaptureText.key("AED 4 at Salik"), CaptureText.key("  AED 4\nat   Salik "))
-        assertEquals(CaptureText.key("رقم XXX810001"), CaptureText.key("رقمXXX810001"))
+        assertEquals(CaptureText.key("رقم XXX520001"), CaptureText.key("رقمXXX520001"))
     }
 
     @Test fun bidiMarksAndZeroWidthCharactersAreIgnored() {
@@ -21,12 +21,12 @@ class CaptureTextTest {
     }
 
     @Test fun caseIsIgnored() {
-        assertEquals(CaptureText.key("Nov 29 2026 10:08PM"), CaptureText.key("NOV 29 2026 10:08pm"))
+        assertEquals(CaptureText.key("Nov 17 2026 09:14PM"), CaptureText.key("NOV 17 2026 09:14pm"))
     }
 
     @Test fun differentMessagesKeepDifferentKeys() {
         assertNotEquals(CaptureText.key("AED 4 at Salik gate 1"), CaptureText.key("AED 4 at Salik gate 2"))
-        assertNotEquals(CaptureText.key("Nov 29 2026 10:08PM"), CaptureText.key("Nov 29 2026 10:15PM"))
+        assertNotEquals(CaptureText.key("Nov 17 2026 09:14PM"), CaptureText.key("Nov 17 2026 09:20PM"))
     }
 
     @Test fun blankTextHasNoKeyAndNeverMatches() {

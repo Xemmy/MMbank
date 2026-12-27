@@ -18,10 +18,10 @@ class CaptureDuplicateFinderTest {
     private val bankApp = "com.adcb.nextgen"
     private val min = 60_000L
     private val hour = 60 * min
-    private val t0 = LocalDateTime.of(2026, 11, 29, 18, 8).toInstant(ZoneOffset.UTC).toEpochMilli()
+    private val t0 = LocalDateTime.of(2026, 11, 17, 17, 14).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     private fun text(clock: String) =
-        "تم بنجاح تسجيل طلبك للتحويل النقدي ل AED1288.00 من حسابك رقم XXX810001 بتاريخ. Nov 29 2026 $clock"
+        "تم بنجاح تسجيل طلبك للتحويل النقدي ل AED1745.00 من حسابك رقم XXX520001 بتاريخ. Nov 17 2026 $clock"
 
     private fun tx(
         id: Long,
@@ -29,20 +29,20 @@ class CaptureDuplicateFinderTest {
         at: Long,
         body: String,
         source: TransactionSource = TransactionSource.PUSH_NOTIFICATION,
-        amount: String = "1288.00",
+        amount: String = "1745.00",
         direction: TransactionDirection = TransactionDirection.DEBIT,
         accountId: Long? = null,
         linked: Long? = null,
         demo: Boolean = false,
     ) = Transaction(
         id = id, amount = BigDecimal(amount), currencyCode = "AED", direction = direction, source = source,
-        sender = sender, rawMessage = body, timestampMillis = at, createdAt = at, accountNumberSuffix = "XXX810001",
+        sender = sender, rawMessage = body, timestampMillis = at, createdAt = at, accountNumberSuffix = "XXX520001",
         accountId = accountId, linkedTransactionId = linked, isDemo = demo,
     )
 
     @Test fun findsTheReportedPair() {
         val found = CaptureDuplicateFinder.find(
-            listOf(tx(1, "GOOGLE-ish", t0, text("10:08PM")).copy(sender = messages), tx(2, bankApp, t0, text("10:08PM"))),
+            listOf(tx(1, "GOOGLE-ish", t0, text("09:14PM")).copy(sender = messages), tx(2, bankApp, t0, text("09:14PM"))),
         )
         assertEquals(1, found.size)
         assertEquals(Tier.DUPLICATE, found[0].tier)
@@ -54,9 +54,9 @@ class CaptureDuplicateFinderTest {
     @Test fun anSmsAndBothAppsCollapseToOneKeptRow() {
         val found = CaptureDuplicateFinder.find(
             listOf(
-                tx(1, "ADCB", t0, text("10:08PM"), source = TransactionSource.SMS),
-                tx(2, messages, t0 + 10_000, text("10:08PM")),
-                tx(3, bankApp, t0 + 5 * hour, text("10:08PM")),
+                tx(1, "ADCB", t0, text("09:14PM"), source = TransactionSource.SMS),
+                tx(2, messages, t0 + 10_000, text("09:14PM")),
+                tx(3, bankApp, t0 + 5 * hour, text("09:14PM")),
             ),
         )
         assertEquals(2, found.size)
@@ -66,7 +66,7 @@ class CaptureDuplicateFinderTest {
 
     @Test fun backToBackPaymentsFromOneAppStayApart() {
         val found = CaptureDuplicateFinder.find(
-            listOf(tx(1, bankApp, t0, text("10:08PM")), tx(2, bankApp, t0 + 7 * min, text("10:15PM"))),
+            listOf(tx(1, bankApp, t0, text("09:14PM")), tx(2, bankApp, t0 + 7 * min, text("10:15PM"))),
         )
         assertTrue(found.isEmpty())
     }
@@ -74,9 +74,9 @@ class CaptureDuplicateFinderTest {
     @Test fun twoTransfersWithTheirMessagesCopiesAndLatePushesPairUpByPrintedTime() {
         val found = CaptureDuplicateFinder.find(
             listOf(
-                tx(1, messages, t0, text("10:08PM")),
+                tx(1, messages, t0, text("09:14PM")),
                 tx(2, messages, t0 + 7 * min, text("10:15PM")),
-                tx(3, bankApp, t0 + 5 * hour, text("10:08PM")),
+                tx(3, bankApp, t0 + 5 * hour, text("09:14PM")),
                 tx(4, bankApp, t0 + 5 * hour + 1000, text("10:15PM")),
             ),
         )
@@ -85,17 +85,17 @@ class CaptureDuplicateFinderTest {
 
     @Test fun keepsTheRowFiledInAnAccountThenTheMoreEditedOne() {
         val filed = CaptureDuplicateFinder.find(
-            listOf(tx(1, messages, t0, text("10:08PM")), tx(2, bankApp, t0, text("10:08PM"), accountId = 9)),
+            listOf(tx(1, messages, t0, text("09:14PM")), tx(2, bankApp, t0, text("09:14PM"), accountId = 9)),
         )
         assertEquals(2L, filed.single().keep.id)
         val edited = CaptureDuplicateFinder.find(
             listOf(
-                tx(1, messages, t0, text("10:08PM")),
-                tx(2, bankApp, t0, text("10:08PM")).copy(categorySource = AssignmentSource.USER),
+                tx(1, messages, t0, text("09:14PM")),
+                tx(2, bankApp, t0, text("09:14PM")).copy(categorySource = AssignmentSource.USER),
             ),
         )
         assertEquals(2L, edited.single().keep.id)
-        val tie = CaptureDuplicateFinder.find(listOf(tx(5, messages, t0, text("10:08PM")), tx(3, bankApp, t0, text("10:08PM"))))
+        val tie = CaptureDuplicateFinder.find(listOf(tx(5, messages, t0, text("09:14PM")), tx(3, bankApp, t0, text("09:14PM"))))
         assertEquals(3L, tie.single().keep.id)
     }
 
@@ -123,33 +123,33 @@ class CaptureDuplicateFinderTest {
     }
 
     @Test fun dismissedPairsAreNotOfferedAgain() {
-        val rows = listOf(tx(1, messages, t0, text("10:08PM")), tx(2, bankApp, t0, text("10:08PM")))
+        val rows = listOf(tx(1, messages, t0, text("09:14PM")), tx(2, bankApp, t0, text("09:14PM")))
         assertTrue(CaptureDuplicateFinder.find(rows, dismissedKeys = setOf("1-2")).isEmpty())
         assertEquals("1-2", CaptureDuplicateFinder.keyOf(2, 1))
     }
 
     @Test fun recordedDemoAndDifferentAmountRowsAreIgnored() {
         val rows = listOf(
-            tx(1, messages, t0, text("10:08PM")),
-            tx(2, "manual", t0, text("10:08PM"), source = TransactionSource.MANUAL).copy(matchedRuleName = "paylater.payment"),
-            tx(3, bankApp, t0, text("10:08PM"), demo = true),
-            tx(4, bankApp, t0, text("10:08PM"), amount = "1299.00"),
-            tx(5, bankApp, t0, text("10:08PM"), direction = TransactionDirection.CREDIT),
+            tx(1, messages, t0, text("09:14PM")),
+            tx(2, "manual", t0, text("09:14PM"), source = TransactionSource.MANUAL).copy(matchedRuleName = "paylater.payment"),
+            tx(3, bankApp, t0, text("09:14PM"), demo = true),
+            tx(4, bankApp, t0, text("09:14PM"), amount = "1299.00"),
+            tx(5, bankApp, t0, text("09:14PM"), direction = TransactionDirection.CREDIT),
         )
         assertTrue(CaptureDuplicateFinder.find(rows).isEmpty())
     }
 
     @Test fun twoRowsAlreadyLinkedToTransferPartnersAreLeftAlone() {
         val rows = listOf(
-            tx(1, messages, t0, text("10:08PM"), linked = 7),
-            tx(2, bankApp, t0, text("10:08PM"), linked = 8),
+            tx(1, messages, t0, text("09:14PM"), linked = 7),
+            tx(2, bankApp, t0, text("09:14PM"), linked = 8),
         )
         assertTrue(CaptureDuplicateFinder.find(rows).isEmpty())
     }
 
     @Test fun aLinkedRowIsKeptOverAnUnlinkedCopy() {
         val found = CaptureDuplicateFinder.find(
-            listOf(tx(1, messages, t0, text("10:08PM")), tx(2, bankApp, t0, text("10:08PM"), linked = 8)),
+            listOf(tx(1, messages, t0, text("09:14PM")), tx(2, bankApp, t0, text("09:14PM"), linked = 8)),
         )
         assertEquals(2L, found.single().keep.id)
     }

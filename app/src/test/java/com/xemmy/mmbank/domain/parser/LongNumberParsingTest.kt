@@ -49,6 +49,6 @@ class LongNumberParsingTest {
         assertEquals("1234567890", GenericExtractors.extractAccountSuffix("Paid AED 50 with card **1234567890"))
         val parsed = parser.parse(sms("You spent AED 50.00 at SHOP from account *1234567890123"))!!
         assertEquals("1234567890123", parsed.accountNumberSuffix)
-        assertEquals("810001", parser.parse(sms("You spent AED 50.00 at SHOP from account *XXX810001"))!!.accountNumberSuffix?.filter(Char::isDigit))
+        assertEquals("520001", parser.parse(sms("You spent AED 50.00 at SHOP from account *XXX520001"))!!.accountNumberSuffix?.filter(Char::isDigit))
     }
 }

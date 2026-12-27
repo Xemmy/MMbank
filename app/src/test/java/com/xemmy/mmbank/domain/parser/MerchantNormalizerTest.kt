@@ -49,14 +49,14 @@ class MerchantNormalizerTest {
     @Test
     fun `store numbers and card masks are dropped`() {
         assertEquals("carrefour", MerchantNormalizer.key("CARREFOUR #1234"))
-        assertEquals("carrefour", MerchantNormalizer.key("CARREFOUR *4543"))
+        assertEquals("carrefour", MerchantNormalizer.key("CARREFOUR *7316"))
         assertEquals("golden fork", MerchantNormalizer.key("GOLDEN FORK 0421"))
     }
 
     @Test
     fun `reference codes are dropped`() {
         assertEquals("golden fork", MerchantNormalizer.key("GOLDEN FORK TXN123456"))
-        assertEquals("golden fork", MerchantNormalizer.key("GOLDEN FORK XXX810001"))
+        assertEquals("golden fork", MerchantNormalizer.key("GOLDEN FORK XXX520001"))
     }
 
     @Test
@@ -91,7 +91,7 @@ class MerchantNormalizerTest {
     @Test
     fun `two spellings of the same Carrefour store share a key`() {
         assertEquals(
-            MerchantNormalizer.key("POS CARREFOUR HYPERMARKET DXB *4543"),
+            MerchantNormalizer.key("POS CARREFOUR HYPERMARKET DXB *7316"),
             MerchantNormalizer.key("CARREFOUR MALL OF EMIRATES"),
         )
         assertTrue(
@@ -197,7 +197,7 @@ class MerchantNormalizerTest {
     @Test
     fun `key is idempotent - key of key equals key`() {
         for (raw in listOf(
-            "POS CARREFOUR HYPERMARKET DXB *4543",
+            "POS CARREFOUR HYPERMARKET DXB *7316",
             "GOLDEN FORK RESTAURANT ABU DHABI",
             "MALL OF THE EMIRATES PARKING LEVEL",
             "H&M DUBAI",

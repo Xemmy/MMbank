@@ -812,7 +812,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         /**
          * v28 -> v29: the balance a bank prints in its message
-         * ("available balance AED 46,120.85"), kept on the transaction it
+         * ("available balance AED 73,508.40"), kept on the transaction it
          * arrived with (see [com.xemmy.mmbank.domain.parser.BalanceExtractor]).
          * It is the bank's own statement of what the account held, which is
          * what the integrity check reconciles the app's computed balance

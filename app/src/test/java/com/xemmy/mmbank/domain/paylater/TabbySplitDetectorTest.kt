@@ -51,12 +51,12 @@ class TabbySplitDetectorTest {
 
     private fun adibCharge(id: Long, amount: String, at: Long) =
         tx(id, amount, DEBIT, at, sender = "ADIB", accountId = 5, rule = "builtin.en.debit.transaction",
-            raw = "Trx. of AED$amount on your card ending *876 at Tabby, 8001234 UAE is Approved.")
+            raw = "Trx. of AED$amount on your card ending *392 at Tabby, 8001234 UAE is Approved.")
 
     // The three rows of the screenshot, as captured before 0.142.
-    private val purchase = checkout(1, "924.00", "Shory", at(2026, 11, 26))
-    private val receipt = oldReceipt(2, "231.00", at(2026, 11, 26))
-    private val charge = adibCharge(3, "231.00", at(2026, 11, 26))
+    private val purchase = checkout(1, "936.00", "Homely", at(2026, 11, 26))
+    private val receipt = oldReceipt(2, "234.00", at(2026, 11, 26))
+    private val charge = adibCharge(3, "234.00", at(2026, 11, 26))
 
     private fun find(
         rows: List<Transaction>,
@@ -68,7 +68,7 @@ class TabbySplitDetectorTest {
     @Test fun `the screenshot's three rows are one split of 4 paid from the card`() {
         val found = find(listOf(purchase, receipt, charge)).single()
         assertEquals(1L, found.purchase.id)
-        assertEquals("Shory", found.merchant)
+        assertEquals("Homely", found.merchant)
         assertEquals("Tabby", found.provider)
         assertEquals(4, found.count)
         assertEquals(listOf(3L, null, null, null), found.match.payments.map { it?.id })
@@ -122,7 +122,7 @@ class TabbySplitDetectorTest {
     /** A split that counts the full price: payment 1 marked paid, with the row it was linked to if any. */
     private fun fullPrice(of: Transaction, count: Int, linked: Long? = null): Pair<PayLaterPlan, List<PayLaterInstallment>> {
         val planId = of.id + 100
-        val plan = PayLaterPlan(id = planId, merchant = "Shory", totalAmount = of.amount, currencyCode = "AED",
+        val plan = PayLaterPlan(id = planId, merchant = "Homely", totalAmount = of.amount, currencyCode = "AED",
             installmentCount = count, sourceTransactionId = of.id, createdAt = 0)
         val first = java.time.Instant.ofEpochMilli(of.timestampMillis).atZone(zone).toLocalDate()
         val share = PayLaterSchedule.splitAmounts(of.amount, count, "AED")
@@ -140,9 +140,9 @@ class TabbySplitDetectorTest {
         val split = fullPrice(purchase, 4, linked = 3)
         assertTrue(findWith(listOf(purchase, charge.copy(excludeFromStats = true)), split).isEmpty())
 
-        // Split by hand from the card's 231 (one payment of 4): same total, first installment that day.
+        // Split by hand from the card's 234 (one payment of 4): same total, first installment that day.
         val handMade = split.first.copy(id = 2, sourceTransactionId = 3, sourceIsInstallment = true)
-        val first = PayLaterInstallment(id = 9, planId = 2, number = 1, amount = BigDecimal("231.00"),
+        val first = PayLaterInstallment(id = 9, planId = 2, number = 1, amount = BigDecimal("234.00"),
             dueDateMillis = dayStart(at(2026, 11, 26)), paidAtMillis = at(2026, 11, 26), paymentTransactionId = 3)
         assertTrue(find(listOf(purchase, receipt, charge), plans = listOf(handMade), installments = listOf(first)).isEmpty())
     }
@@ -177,7 +177,7 @@ class TabbySplitDetectorTest {
         val split = fullPrice(purchase, 4, linked = 3)
         val linked = charge.copy(excludeFromStats = true, timestampMillis = at(2026, 11, 26, 18, 0))
         // Another payment of the same amount, nearer the checkout than the one already linked.
-        val lookAlike = adibCharge(51, "231.00", at(2026, 11, 26, 13, 27))
+        val lookAlike = adibCharge(51, "234.00", at(2026, 11, 26, 13, 27))
         assertTrue(findWith(listOf(purchase, linked, lookAlike), split).isEmpty())
 
         // The second payment came with a fee on it and was never matched: it is counted on top.
@@ -204,9 +204,9 @@ class TabbySplitDetectorTest {
     }
 
     @Test fun `a purchase with no split claims its payment before an old split does`() {
-        val old = checkout(70, "924.00", "Noon", at(2026, 11, 1))
-        val new = checkout(71, "924.00", "Namshi", at(2026, 11, 30))
-        val paid = adibCharge(72, "231.00", at(2026, 11, 30))
+        val old = checkout(70, "936.00", "Noon", at(2026, 11, 1))
+        val new = checkout(71, "936.00", "Namshi", at(2026, 11, 30))
+        val paid = adibCharge(72, "234.00", at(2026, 11, 30))
         // The old split's second payment is due on 1 December, within a week of this one.
         val found = findWith(listOf(old, new, paid), fullPrice(old, 4)).single()
         assertEquals(71L, found.purchase.id)
@@ -231,11 +231,11 @@ class TabbySplitDetectorTest {
     }
 
     @Test fun `the count follows the first payment's share`() {
-        assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("924.00"), BigDecimal("231.00")))
-        assertEquals(3, TabbySplitDetector.countImplied(BigDecimal("693.00"), BigDecimal("231.00")))
-        assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("2575.63"), BigDecimal("643.91")))
-        assertNull(TabbySplitDetector.countImplied(BigDecimal("924.00"), BigDecimal("250.00")))
-        assertNull(TabbySplitDetector.countImplied(BigDecimal("924.00"), BigDecimal("924.00")))
+        assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("936.00"), BigDecimal("234.00")))
+        assertEquals(3, TabbySplitDetector.countImplied(BigDecimal("702.00"), BigDecimal("234.00")))
+        assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("2318.44"), BigDecimal("579.61")))
+        assertNull(TabbySplitDetector.countImplied(BigDecimal("936.00"), BigDecimal("250.00")))
+        assertNull(TabbySplitDetector.countImplied(BigDecimal("936.00"), BigDecimal("936.00")))
         // Tabby's fee on each payment: a little over a third, a quarter or a twelfth of the price.
         assertEquals(3, TabbySplitDetector.countImplied(BigDecimal("90.00"), BigDecimal("30.60")))
         assertEquals(4, TabbySplitDetector.countImplied(BigDecimal("400.00"), BigDecimal("104.00")))
@@ -244,7 +244,7 @@ class TabbySplitDetectorTest {
 
     @Test fun `changing the count re-matches the payments`() {
         val found = find(listOf(purchase, receipt, charge)).single()
-        // 924 in 2 is 462 a payment: the 231 charge is not one of them.
+        // 936 in 2 is 462 a payment: the 234 charge is not one of them.
         assertTrue(TabbySplitDetector.matchFor(found, 2, zone).payments.all { it == null })
         assertEquals(3L, TabbySplitDetector.matchFor(found, 4, zone).payments.first()?.id)
     }

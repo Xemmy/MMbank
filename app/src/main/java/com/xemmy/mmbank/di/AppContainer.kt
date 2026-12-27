@@ -2035,8 +2035,8 @@ class AppContainer(context: Context) {
                         senderPattern = "tabby",
                         direction = TransactionDirection.DEBIT,
                         priority = 120,
-                        sampleText = "You spent AED 110.90 at CAREEM RIDE. " +
-                            "Your available Tabby Card limit is now AED 6111.71.",
+                        sampleText = "You spent AED 94.60 at CAREEM RIDE. " +
+                            "Your available Tabby Card limit is now AED 5238.16.",
                     )
                 )
                 parsingRuleRepository.save(
@@ -2047,8 +2047,8 @@ class AppContainer(context: Context) {
                         senderPattern = "tabby",
                         direction = TransactionDirection.DEBIT,
                         priority = 120,
-                        sampleText = "You spent AED 32.95 at CARREFOUR-MAF MKT YAS. " +
-                            "Your available Tabby Cash balance is now AED 1675.59.",
+                        sampleText = "You spent AED 41.75 at CARREFOUR-MAF MKT MALL. " +
+                            "Your available Tabby Cash balance is now AED 2481.35.",
                     )
                 )
                 preferences.tabbyRulesSeeded = true

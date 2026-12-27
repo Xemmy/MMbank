@@ -17,7 +17,7 @@ class PayLaterScheduleTest {
 
     @Test
     fun `an even total splits equally`() {
-        assertEquals(List(4) { "81.83" }, PayLaterSchedule.splitAmounts(BigDecimal("327.32"), 4, "AED").map { it.toPlainString() })
+        assertEquals(List(4) { "89.59" }, PayLaterSchedule.splitAmounts(BigDecimal("358.36"), 4, "AED").map { it.toPlainString() })
     }
 
     @Test
@@ -51,7 +51,7 @@ class PayLaterScheduleTest {
 
     @Test
     fun `generate numbers the installments from one and stores due dates at the start of the day`() {
-        val list = PayLaterSchedule.generate(BigDecimal("327.32"), "AED", 4, LocalDate.of(2026, 1, 15), PayLaterCadence.MONTHLY, utc)
+        val list = PayLaterSchedule.generate(BigDecimal("358.36"), "AED", 4, LocalDate.of(2026, 1, 15), PayLaterCadence.MONTHLY, utc)
         assertEquals(listOf(1, 2, 3, 4), list.map { it.number })
         assertEquals(LocalDate.of(2026, 4, 15), date(list.last().dueDateMillis))
         assertEquals(PayLaterSchedule.millisOf(LocalDate.of(2026, 1, 15), utc), list.first().dueDateMillis)

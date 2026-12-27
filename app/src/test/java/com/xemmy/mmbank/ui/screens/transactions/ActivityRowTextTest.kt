@@ -66,7 +66,7 @@ class ActivityRowTextTest {
         assertEquals(R.string.tabby_balance, setAsideNameRes(row))
         assertEquals(
             R.string.tabby_paid_through,
-            setAsideNameRes(row.copy(rawMessage = "Your AED 90.00 purchase at Shory is confirmed.", sender = "Tabby")),
+            setAsideNameRes(row.copy(rawMessage = "Your AED 90.00 purchase at Homely is confirmed.", sender = "Tabby")),
         )
         assertEquals(R.string.transaction_filter_bar_history_only, setAsideNameRes(tx(historyOnly = true)))
     }
@@ -79,7 +79,7 @@ class ActivityRowTextTest {
         val receipt = spend.copy(sender = "Tabby", rawMessage = "We received your first payment of AED 30.60.")
         assertFalse(offersSplit(receipt, splitLine = null))
         // The purchase itself still does: it opens the review of its payments.
-        assertTrue(offersSplit(receipt.copy(rawMessage = "Your AED 90.00 purchase at Shory is confirmed."), splitLine = null))
+        assertTrue(offersSplit(receipt.copy(rawMessage = "Your AED 90.00 purchase at Homely is confirmed."), splitLine = null))
     }
 
     @Test
@@ -150,7 +150,7 @@ class ActivityRowTextTest {
     fun `an account with a bank and a number is named by both`() {
         val account = com.xemmy.mmbank.domain.model.Account(
             id = 1, name = "Everyday current account", type = com.xemmy.mmbank.domain.model.AccountType.CHECKING,
-            currencyCode = "AED", bankName = "ADCB", accountNumber = "XXX810001",
+            currencyCode = "AED", bankName = "ADCB", accountNumber = "XXX520001",
         )
         assertEquals("ADCB ••0001", shortAccountName(account))
         assertEquals("ADCB ••0617", shortAccountName(account.copy(accountNumber = "\u0660\u0666\u0661\u0667")))

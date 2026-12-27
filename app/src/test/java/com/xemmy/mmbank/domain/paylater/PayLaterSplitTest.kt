@@ -19,7 +19,7 @@ class PayLaterSplitTest {
     private val day = LocalDate.of(2026, 3, 10)
     private val charge = Transaction(
         id = 42, accountId = 5, amount = BigDecimal("100.00"), currencyCode = "AED",
-        direction = TransactionDirection.DEBIT, merchant = "Sephora", source = TransactionSource.SMS,
+        direction = TransactionDirection.DEBIT, merchant = "Glowhouse", source = TransactionSource.SMS,
         timestampMillis = day.atStartOfDay(utc).toInstant().toEpochMilli(), categoryId = 3,
     )
 
@@ -51,7 +51,7 @@ class PayLaterSplitTest {
 
     @Test fun `plan copies merchant account and category from the charge`() {
         val plan = PayLaterSplit.fromCharge(charge, 3, true, PayLaterCadence.MONTHLY, utc, nowMillis = 9).plan
-        assertEquals("Sephora", plan.merchant)
+        assertEquals("Glowhouse", plan.merchant)
         assertEquals(5L, plan.payFromAccountId)
         assertEquals(3L, plan.categoryId)
         assertEquals(9L, plan.createdAt)

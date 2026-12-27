@@ -10,7 +10,7 @@ import com.xemmy.mmbank.util.Digits
 import java.math.BigDecimal
 
 /**
- * "5 messages from card ••4543 -- add it?" Groups captured transactions that
+ * "5 messages from card ••7316 -- add it?" Groups captured transactions that
  * belong to no account by the account/card ending their message revealed, when
  * that ending matches none of the user's accounts. Pure, so the grouping and
  * the type guess are unit tested.
@@ -38,7 +38,7 @@ object UnknownAccountSuggestions {
 
         private val ending: String get() = "••" + digits.takeLast(4)
 
-        /** What the user is shown as the name of the thing: "card ••4543". */
+        /** What the user is shown as the name of the thing: "card ••7316". */
         fun label(say: Say = Say.English): String =
             if (suggestedType == AccountType.CREDIT_CARD) {
                 say("accounts_ending_card", "card %1\$s", ending)
@@ -46,7 +46,7 @@ object UnknownAccountSuggestions {
                 say("accounts_ending_account", "account %1\$s", ending)
             }
 
-        /** A name to start from, "ADIB ••4543": the bank its messages come from. Empty when that isn't known. */
+        /** A name to start from, "ADIB ••7316": the bank its messages come from. Empty when that isn't known. */
         fun suggestedName(): String =
             senders.firstNotNullOfOrNull { BankNames.displayName(it)?.takeIf { bank -> bank != "SMS" } }?.let { "$it $ending" }.orEmpty()
     }

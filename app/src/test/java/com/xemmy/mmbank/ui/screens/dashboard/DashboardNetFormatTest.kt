@@ -14,8 +14,8 @@ class DashboardNetFormatTest {
 
     @Test
     fun negativeNet_keepsSignAndDigits() {
-        // Income 2,282.46 and Spent 3,430.68 → net −1,148.22.
-        val formatted = netFlow(income = 2282.46, spend = 3430.68).asMoney("USD")
+        // Income 1,940.15 and Spent 3,088.37 → net −1,148.22.
+        val formatted = netFlow(income = 1940.15, spend = 3088.37).asMoney("USD")
         // Digits must survive (the reported "-¥" dropped them). Strip the
         // thousands separator so the grouping comma doesn't hide the match.
         assertTrue("expected digits in [$formatted]", formatted.replace(",", "").contains("1148.22"))

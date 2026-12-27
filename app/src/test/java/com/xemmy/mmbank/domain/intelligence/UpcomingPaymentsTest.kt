@@ -129,12 +129,12 @@ class UpcomingPaymentsTest {
     }
 
     private fun payLaterRow(number: Int, inDays: Long, paid: Boolean = false): PayLaterSummary.Row {
-        val plan = PayLaterPlan(id = 1, merchant = "Carrefour", totalAmount = BigDecimal("327.32"), currencyCode = "aed", installmentCount = 4, createdAt = 0)
+        val plan = PayLaterPlan(id = 1, merchant = "Carrefour", totalAmount = BigDecimal("358.36"), currencyCode = "aed", installmentCount = 4, createdAt = 0)
         val due = today.plusDays(inDays)
         return PayLaterSummary.Row(
             plan = plan,
             installment = PayLaterInstallment(
-                planId = 1, number = number, amount = BigDecimal("81.83"), dueDateMillis = millis(due),
+                planId = 1, number = number, amount = BigDecimal("89.59"), dueDateMillis = millis(due),
                 paidAtMillis = if (paid) 1L else null,
             ),
             dueDate = due, daysUntil = inDays,

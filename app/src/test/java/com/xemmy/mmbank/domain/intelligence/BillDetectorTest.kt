@@ -39,10 +39,10 @@ class BillDetectorTest {
     }
 
     @Test fun `the line number comes from a mobile or service number, never a card mask`() {
-        assertEquals("4567", BillDetector.accountRef("Payment of AED 168.41 for du number 0551234567 received"))
+        assertEquals("4567", BillDetector.accountRef("Payment of AED 214.37 for du number 0551234567 received"))
         assertEquals("4567", BillDetector.accountRef("Bill paid for +971 55 123 4567"))
         assertEquals("8899", BillDetector.accountRef("Thank you. Contract no: 1234568899 paid"))
-        assertNull(BillDetector.accountRef("Your card XXXX1234 was used for AED 168.41 at E& TELECOM CORP"))
+        assertNull(BillDetector.accountRef("Your card XXXX1234 was used for AED 214.37 at E& TELECOM CORP"))
         assertNull(BillDetector.accountRef(null))
     }
 
@@ -81,16 +81,16 @@ class BillDetectorTest {
 
     @Test fun `varying amounts on varying days are one monthly bill`() {
         val ledger = listOf(
-            tx(1, "E& TELECOM CORP", LocalDate.of(2026, 8, 3), "168.41"),
-            tx(2, "E& TELECOM CORP", LocalDate.of(2026, 9, 17), "442.58"),
-            tx(3, "E& TELECOM CORP", LocalDate.of(2026, 10, 9), "599.73"),
-            tx(4, "E& TELECOM CORP", LocalDate.of(2026, 11, 12), "210.00"),
+            tx(1, "E& TELECOM CORP", LocalDate.of(2026, 8, 3), "214.37"),
+            tx(2, "E& TELECOM CORP", LocalDate.of(2026, 9, 17), "387.44"),
+            tx(3, "E& TELECOM CORP", LocalDate.of(2026, 10, 9), "521.19"),
+            tx(4, "E& TELECOM CORP", LocalDate.of(2026, 11, 12), "260.00"),
         )
         val bill = BillDetector.detect(ledger, today, utc).single()
         assertEquals("etisalat", bill.providerKey)
-        assertEquals(BigDecimal("168.41"), bill.minAmount)
-        assertEquals(BigDecimal("599.73"), bill.maxAmount)
-        assertEquals(BigDecimal("326.29"), bill.typicalAmount)
+        assertEquals(BigDecimal("214.37"), bill.minAmount)
+        assertEquals(BigDecimal("521.19"), bill.maxAmount)
+        assertEquals(BigDecimal("323.72"), bill.typicalAmount)
         assertEquals(9, bill.typicalDay)
         assertEquals(1, bill.paymentsPerMonth)
         assertNull(bill.accountRef)
@@ -126,7 +126,7 @@ class BillDetectorTest {
     @Test fun `toBill is monthly on the usual day and not in the past`() {
         val detected = BillDetector.DetectedBill(
             providerKey = "etisalat", displayName = "E& TELECOM CORP", accountRef = "4567", currencyCode = "AED",
-            typicalAmount = BigDecimal("300.00"), minAmount = BigDecimal("168.41"), maxAmount = BigDecimal("599.73"),
+            typicalAmount = BigDecimal("300.00"), minAmount = BigDecimal("214.37"), maxAmount = BigDecimal("521.19"),
             paymentsPerMonth = 1, typicalDay = 9, lastPaidMillis = millis(LocalDate.of(2026, 11, 12)),
         )
         val bill = BillDetector.toBill(detected, millis(today), utc)
@@ -161,10 +161,10 @@ class BillDetectorTest {
     }
 
     @Test fun `a late payment of any amount pays the cycle and advances the bill`() {
-        val paid = tx(9, "E& TELECOM CORP", LocalDate.of(2026, 11, 19), "442.58")
+        val paid = tx(9, "E& TELECOM CORP", LocalDate.of(2026, 11, 19), "387.44")
         val result = BillAutoMatch.match(listOf(bill(LocalDate.of(2026, 11, 9))), paid, utc)!!
         assertEquals(LocalDate.of(2026, 12, 9).atStartOfDay(utc).toInstant().toEpochMilli(), result.nextDueDateMillis)
-        assertEquals(BigDecimal("442.58"), result.amount)
+        assertEquals(BigDecimal("387.44"), result.amount)
         assertEquals(paid.timestampMillis, result.lastPaidMillis)
     }
 

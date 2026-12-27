@@ -120,8 +120,8 @@ class PlanStatusTest {
         assertTrue(map.getValue(PlanEntry.BILLS).contains("due this week"))
     }
 
-    private fun payLaterRow(inDays: Long, amount: String = "81.83") = PayLaterSummary.Row(
-        plan = PayLaterPlan(id = 1, merchant = "Carrefour", totalAmount = BigDecimal("327.32"), currencyCode = "AED", installmentCount = 4, createdAt = 0),
+    private fun payLaterRow(inDays: Long, amount: String = "89.59") = PayLaterSummary.Row(
+        plan = PayLaterPlan(id = 1, merchant = "Carrefour", totalAmount = BigDecimal("358.36"), currencyCode = "AED", installmentCount = 4, createdAt = 0),
         installment = PayLaterInstallment(planId = 1, number = 1, amount = BigDecimal(amount), dueDateMillis = 0),
         dueDate = java.time.LocalDate.of(2026, 1, 1).plusDays(inDays),
         daysUntil = inDays,
@@ -130,9 +130,9 @@ class PlanStatusTest {
     @Test
     fun `payLater says what is due next, or how many are overdue`() {
         assertNull(PlanStatus.payLater(emptyList(), money))
-        assertEquals("AED 81.83 due in 9 days", PlanStatus.payLater(listOf(payLaterRow(9)), money))
-        assertEquals("AED 81.83 due today", PlanStatus.payLater(listOf(payLaterRow(0)), money))
-        assertEquals("AED 81.83 due tomorrow", PlanStatus.payLater(listOf(payLaterRow(1)), money))
+        assertEquals("AED 89.59 due in 9 days", PlanStatus.payLater(listOf(payLaterRow(9)), money))
+        assertEquals("AED 89.59 due today", PlanStatus.payLater(listOf(payLaterRow(0)), money))
+        assertEquals("AED 89.59 due tomorrow", PlanStatus.payLater(listOf(payLaterRow(1)), money))
         assertEquals("2 overdue", PlanStatus.payLater(listOf(payLaterRow(-3), payLaterRow(-1), payLaterRow(5)), money))
     }
 

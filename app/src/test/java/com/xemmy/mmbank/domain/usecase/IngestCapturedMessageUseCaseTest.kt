@@ -141,7 +141,7 @@ class IngestCapturedMessageUseCaseTest {
         timestampMillis = 0L,
     )
 
-    private val bankStyleBody = "Payment of AED 250.00 at CARREFOUR was made from your account *617"
+    private val bankStyleBody = "Payment of AED 250.00 at CARREFOUR was made from your account *208"
 
     @Test
     fun `bank app notification still parses via built-ins`() = runBlocking {
@@ -242,7 +242,7 @@ class IngestCapturedMessageUseCaseTest {
         val result = useCase().invoke(
             push(
                 "com.adcb.bank",
-                "Dear Customer, your payment of AED3600.00 on 7/20/2026 for card ending with *876 has been credited. Thank you",
+                "Dear Customer, your payment of AED2700.00 on 7/20/2026 for card ending with *392 has been credited. Thank you",
             )
         )
         assertTrue(result is IngestResult.Inserted)
@@ -264,7 +264,7 @@ class IngestCapturedMessageUseCaseTest {
         val result = useCase().invoke(
             push(
                 "com.adcb.bank",
-                "Dear Customer, AED 3600.00 was debited from your account *963. Your available account balance is AED 5529.95",
+                "Dear Customer, AED 2700.00 was debited from your account *541. Your available account balance is AED 7782.65",
             )
         )
         assertTrue(result is IngestResult.Inserted)

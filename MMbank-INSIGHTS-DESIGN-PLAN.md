@@ -4,7 +4,7 @@
 The screenshot of the Insights tab (dark theme, ~360dp wide) shows these problems:
 
 **Truncated summary tiles**
-- Income, Spent and Net cut off as `+Đ4,464…`.
+- Income, Spent and Net cut off as `+Đ3,182…`.
 - Cause: each tile is ~1/3 of 328dp, `MMCard` adds 16dp padding on each side, and `AmountText` is `maxLines = 1` with ellipsis.
 
 **Spent tile taller than the others**
@@ -14,7 +14,7 @@ The screenshot of the Insights tab (dark theme, ~360dp wide) shows these problem
 
 **Mixed currency**
 - Big figures draw the official Dirham glyph (`AmountText` in `ui/util/AmountText.kt`, shown as "Đ").
-- Sentences use `moneyLabel`, which reads "655.05 AED": Smart insights and the net-worth "▼ 8,249.13 AED since Jul".
+- Sentences use `moneyLabel`, which reads "512.40 AED": Smart insights and the net-worth "▼ 5,730.40 AED since Jul".
 
 **Header wastes space and has no title**
 - The global row in `ui/MainActivity.kt` (~392) is only right-aligned search/settings icons.
@@ -43,8 +43,8 @@ The screenshot of the Insights tab (dark theme, ~360dp wide) shows these problem
    - Pull the glyph-building code into `internal fun AnnotatedString.Builder.appendMoney(display, color)` plus a shared `moneyInlineContent(color)`, so sentences can reuse it.
 2. **Compact tile numbers.**
    - New pure `compactMoneyNumber(amount)` in `ui/designsystem/MoneyFormat.kt`:
-     - whole units below 1,000,000 ("4,464", "999,999")
-     - then "1.06M" and "10.6M"
+     - whole units below 1,000,000 ("3,182", "999,999")
+     - then "2.32M" and "10.6M"
      - then "1.2B"
    - Plus `moneyDisplayStringCompact(...)` using the same sign rules as `moneyDisplayString`. The TalkBack description keeps the full exact amount.
 3. **Money inside sentences.**
@@ -82,8 +82,8 @@ The screenshot of the Insights tab (dark theme, ~360dp wide) shows these problem
     - Merchant names go through `MerchantNormalizer.displayName` (`domain/parser/MerchantNormalizer.kt` ~97), so the example reads "Al Futtaim Trading LLC".
 11. **Net worth card** (~770-830):
     - Title row: "Net worth" on the left, a "12 months" label on the right in `textSecondary`.
-    - The change line uses `MoneySentenceText` with Dirham glyphs: "▼ Đ8,249.13 since Jul · ▲ Đ… vs a year ago".
-    - Arrows keep the direction colour, and the TalkBack text says "down 8,249 dirhams since July". Below it sits the balance's own sign (−Đ1,064,795.18), so an arrow is never read as the balance sign.
+    - The change line uses `MoneySentenceText` with Dirham glyphs: "▼ Đ5,730.40 since Jul · ▲ Đ… vs a year ago".
+    - Arrows keep the direction colour, and the TalkBack text says "down 5,730 dirhams since July". Below it sits the balance's own sign (−Đ2,317,540.60), so an arrow is never read as the balance sign.
 12. **Other money sentences on the screen.** Convert the remaining `moneyLabel` sentences on Insights and its two detail screens (`CashFlowDetailScreen.kt`, `SpendingDetailScreen.kt`) to `MoneySentenceText`/`MoneyText`. Leave chart/TalkBack-only strings (e.g. `Sparkline.valueLabel`) as text.
 
 ### Housekeeping
@@ -94,7 +94,7 @@ The screenshot of the Insights tab (dark theme, ~360dp wide) shows these problem
 - One commit: push, wait for CI, fix forward if red.
 
 ## Tests (pure JVM, same commit)
-- **`MoneyFormatTest`:** `compactMoneyNumber` covering 0, 4,464.37→"4,464", 999,999, 1,064,795→"1.06M", 10,640,000→"10.6M", 1.2e9, negatives and signs; the compact display string with hidden → mask.
+- **`MoneyFormatTest`:** `compactMoneyNumber` covering 0, 3,182.37→"3,182", 999,999, 2,317,540→"2.32M", 10,640,000→"10.6M", 1.2e9, negatives and signs; the compact display string with hidden → mask.
 - **New `MoneySentenceTest`:** segment building for each `SmartInsight` type (amounts become Money segments, merchant cleaned by `displayName`); hidden keeps segments but rendering masks them (test the pure `plainText(segments, hidden)` fallback).
 - **`SpendChangeCaptionTest`, rewritten for `spendChangeLine`:** ↓ is good, ↑ is bad, about 0 is "about the same", null cases. Add a `previousPeriodLabel` test.
 - **`ColorContrastTest`:** add `textSecondary` against `surface` and `surfaceRaised` at ≥ 4.5 for every palette in `MMColors.kt`. Ink300 on Ink900 should pass; if any palette fails, adjust that palette's token.

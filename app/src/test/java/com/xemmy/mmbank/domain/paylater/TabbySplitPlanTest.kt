@@ -32,14 +32,14 @@ class TabbySplitPlanTest {
             source = TransactionSource.SMS, sender = sender, rawMessage = raw, timestampMillis = at, categoryId = if (id == 1L) 8 else null,
         )
 
-    private fun checkout(at: Long) = tx(1, "924.00", TransactionDirection.DEBIT, at, "Tabby",
-        "Your AED 924.00 purchase at Shory is confirmed. To pay as low as 77.00/month, extend your payment plan in the app")
+    private fun checkout(at: Long) = tx(1, "936.00", TransactionDirection.DEBIT, at, "Tabby",
+        "Your AED 936.00 purchase at Homely is confirmed. To pay as low as 77.00/month, extend your payment plan in the app")
 
-    private fun receipt(at: Long) = tx(2, "231.00", TransactionDirection.CREDIT, at, "Tabby",
-        "We received your first payment of AED 231.00. To pay ahead, open the Tabby app.")
+    private fun receipt(at: Long) = tx(2, "234.00", TransactionDirection.CREDIT, at, "Tabby",
+        "We received your first payment of AED 234.00. To pay ahead, open the Tabby app.")
 
-    private fun charge(at: Long) = tx(3, "231.00", TransactionDirection.DEBIT, at, "ADIB",
-        "Trx. of AED231.00 on your card ending *876 at Tabby, 8001234 UAE is Approved.", accountId = 5)
+    private fun charge(at: Long) = tx(3, "234.00", TransactionDirection.DEBIT, at, "ADIB",
+        "Trx. of AED234.00 on your card ending *392 at Tabby, 8001234 UAE is Approved.", accountId = 5)
 
     private val today = at(2026, 11, 26)
     private val now = at(2026, 11, 26, 14, 0)
@@ -53,9 +53,9 @@ class TabbySplitPlanTest {
             mode = TabbySplitPlan.Mode.PER_PAYMENT, zone = zone, nowMillis = now,
         )
         val plan = result.plan
-        assertEquals("Shory", plan.merchant)
+        assertEquals("Homely", plan.merchant)
         assertEquals("Tabby", plan.provider)
-        assertEquals(0, BigDecimal("924.00").compareTo(plan.totalAmount))
+        assertEquals(0, BigDecimal("936.00").compareTo(plan.totalAmount))
         assertEquals(4, plan.installmentCount)
         assertEquals(PayLaterCadence.MONTHLY, plan.cadence)
         assertEquals(1L, plan.sourceTransactionId)
@@ -67,7 +67,7 @@ class TabbySplitPlanTest {
             listOf(LocalDate.of(2026, 11, 26), LocalDate.of(2026, 12, 26), LocalDate.of(2027, 1, 26), LocalDate.of(2027, 2, 26)),
             result.installments.map { day(it.dueDateMillis) },
         )
-        assertTrue(result.installments.all { BigDecimal("231.00").compareTo(it.amount) == 0 })
+        assertTrue(result.installments.all { BigDecimal("234.00").compareTo(it.amount) == 0 })
         assertEquals(3L, result.installments[0].paymentTransactionId)
         assertEquals(today, result.installments[0].paidAtMillis)
         assertTrue(result.installments.drop(1).none { it.isPaid })
@@ -75,7 +75,7 @@ class TabbySplitPlanTest {
         assertEquals(listOf(1L), result.excludeIds)
         assertEquals(listOf(2L), result.deleteIds)
         assertTrue(result.convertReceiptIds.isEmpty())
-        assertEquals(mapOf(1L to "Shory", 3L to "Tabby"), result.nameIfBlank)
+        assertEquals(mapOf(1L to "Homely", 3L to "Tabby"), result.nameIfBlank)
     }
 
     @Test fun `full price keeps the purchase and hides the card payments`() {
@@ -151,21 +151,21 @@ class TabbySplitPlanTest {
         val paid = charge(today).copy(amount = BigDecimal("235.00"))
         val result = TabbySplitPlan.build(candidate(checkout(today), paid), zone = zone, nowMillis = now)
         assertEquals(0, BigDecimal("235.00").compareTo(result.installments[0].amount))
-        assertTrue(result.installments.drop(1).all { BigDecimal("231.00").compareTo(it.amount) == 0 })
+        assertTrue(result.installments.drop(1).all { BigDecimal("234.00").compareTo(it.amount) == 0 })
     }
 
     @Test fun `a split that replaces one counting twice keeps what was marked paid and counts what was hidden`() {
-        val old = PayLaterPlan(id = 7, merchant = "Shory", totalAmount = BigDecimal("924.00"), currencyCode = "AED",
+        val old = PayLaterPlan(id = 7, merchant = "Homely", totalAmount = BigDecimal("936.00"), currencyCode = "AED",
             installmentCount = 4, sourceTransactionId = 1, createdAt = 0)
         val rows = listOf(
-            PayLaterInstallment(id = 70, planId = 7, number = 1, amount = BigDecimal("231.00"), dueDateMillis = today,
+            PayLaterInstallment(id = 70, planId = 7, number = 1, amount = BigDecimal("234.00"), dueDateMillis = today,
                 paidAtMillis = today, paymentTransactionId = 3),
             // Marked paid by hand, ahead of its day, with no row.
-            PayLaterInstallment(id = 71, planId = 7, number = 2, amount = BigDecimal("231.00"), dueDateMillis = at(2026, 12, 26),
+            PayLaterInstallment(id = 71, planId = 7, number = 2, amount = BigDecimal("234.00"), dueDateMillis = at(2026, 12, 26),
                 paidAtMillis = now),
         )
-        val extra = tx(4, "231.00", TransactionDirection.DEBIT, at(2027, 1, 26), "ADIB",
-            "Trx. of AED231.00 on your card ending *876 at Tabby, 8001234 UAE is Approved.", accountId = 5)
+        val extra = tx(4, "234.00", TransactionDirection.DEBIT, at(2027, 1, 26), "ADIB",
+            "Trx. of AED234.00 on your card ending *392 at Tabby, 8001234 UAE is Approved.", accountId = 5)
         val replacing = TabbySplitDetector.find(
             listOf(checkout(today), charge(today).copy(excludeFromStats = true), extra), listOf(old), rows, emptySet(), zone,
         ).single()
@@ -238,7 +238,7 @@ class TabbySplitPlanTest {
             candidate(checkout(today), receipt(today), charge(today)), count = 2, zone = zone, nowMillis = now,
         )
         assertEquals(2, result.plan.installmentCount)
-        assertTrue(result.installments.all { BigDecimal("462.00").compareTo(it.amount) == 0 })
+        assertTrue(result.installments.all { BigDecimal("468.00").compareTo(it.amount) == 0 })
         assertTrue(result.installments.none { it.isPaid })
         assertTrue(result.deleteIds.isEmpty())
     }

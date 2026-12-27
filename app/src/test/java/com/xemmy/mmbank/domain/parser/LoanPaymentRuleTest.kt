@@ -13,8 +13,8 @@ import org.junit.Test
 class LoanPaymentRuleTest {
     private val parser = TransactionParser(BuiltInRules.all, fallbackCurrency = "AED")
 
-    private val adcb = "Dear Customer, payment of AED 20835.66 has been made in respect of financing facility " +
-        "ref. No. 550R217253040167 on 05-DEC-2026. This is for your information"
+    private val adcb = "Dear Customer, payment of AED 17462.38 has been made in respect of financing facility " +
+        "ref. No. 410R900000000123 on 11-DEC-2026. This is for your information"
 
     private fun parse(body: String, sender: String = "com.adcb.neo", source: TransactionSource = TransactionSource.PUSH_NOTIFICATION) =
         parser.parse(CapturedMessage(source, sender, null, body, 0L))
@@ -22,7 +22,7 @@ class LoanPaymentRuleTest {
     @Test
     fun `the ADCB loan payment is a named debit`() {
         val parsed = parse(adcb)!!
-        assertEquals(0, BigDecimal("20835.66").compareTo(parsed.amount))
+        assertEquals(0, BigDecimal("17462.38").compareTo(parsed.amount))
         assertEquals("AED", parsed.currencyCode)
         assertEquals(TransactionDirection.DEBIT, parsed.direction)
         assertEquals("Loan payment", parsed.merchant)

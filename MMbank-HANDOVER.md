@@ -156,8 +156,8 @@ Collision & failure semantics (implemented exactly, tested in
   UNCATEGORIZED → surfaces in the Phase 4 triage view.
 
 `GenericExtractors`:
-- **Amount/currency**: one flexible regex covering `AED 46.12`, `AED229.59`,
-  `46.12 AED`, and `1,234.56`; restricted currency vocabulary (ISO codes,
+- **Amount/currency**: one flexible regex covering `AED 38.47`, `AED187.64`,
+  `38.47 AED`, and `1,234.56`; restricted currency vocabulary (ISO codes,
   symbols, Arabic abbreviations); "plausible" = currency-adjacent number with
   ≤ 2 decimals; zero/negative rejected; bare numbers without an adjacent
   currency are never plausible.

@@ -7,8 +7,8 @@ class FormatTest {
 
     @Test
     fun `asMoneyWhole drops the cents and rounds to the nearest unit`() {
-        assertEquals("18,269 AED", 18269.49.asMoneyWhole("AED"))
-        assertEquals("18,270 AED", 18269.50.asMoneyWhole("AED"))
+        assertEquals("27,418 AED", 27418.49.asMoneyWhole("AED"))
+        assertEquals("27,419 AED", 27418.50.asMoneyWhole("AED"))
         assertEquals("0 AED", 0.0.asMoneyWhole("AED"))
     }
 
@@ -22,7 +22,7 @@ class FormatTest {
 
     @Test
     fun `a negative amount has the same minus as every other amount`() {
-        assertEquals("−4,470 AED", (-4470.32).asMoneyWhole("AED"))
+        assertEquals("−3,190 AED", (-3190.32).asMoneyWhole("AED"))
         assertEquals("−23,690.05 AED", (-23690.05).asMoney("AED"))
     }
 
@@ -36,8 +36,8 @@ class FormatTest {
 
     @Test
     fun `asMoneyWholeOrMask masks when hidden`() {
-        assertEquals(AMOUNT_MASK, 18269.49.asMoneyWholeOrMask("AED", hidden = true))
-        assertEquals("18,269 AED", 18269.49.asMoneyWholeOrMask("AED", hidden = false))
+        assertEquals(AMOUNT_MASK, 27418.49.asMoneyWholeOrMask("AED", hidden = true))
+        assertEquals("27,418 AED", 27418.49.asMoneyWholeOrMask("AED", hidden = false))
     }
 
     @Test
@@ -48,8 +48,8 @@ class FormatTest {
 
     @Test
     fun `asMoneyWhole still splits cleanly for the AmountText typography`() {
-        val display = 22739.90.asMoneyWhole("AED")
-        assertEquals(MoneyParts("22,740", "AED"), splitMoneyDisplay(display))
+        val display = 31862.90.asMoneyWhole("AED")
+        assertEquals(MoneyParts("31,863", "AED"), splitMoneyDisplay(display))
     }
 
     @Test

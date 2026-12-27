@@ -6,7 +6,7 @@ import com.xemmy.mmbank.domain.model.TransactionSource
 /**
  * How capture files Tabby's own two messages (0.203.7). Pure.
  *
- * - The **purchase** ("Your AED 924.00 purchase at Shory is confirmed") is the price of something
+ * - The **purchase** ("Your AED 936.00 purchase at Homely is confirmed") is the price of something
  *   paid for later: each payment counts when it is made, so the purchase stays in the list, counts as
  *   nothing and belongs to no account.
  * - A **payment** Tabby reports (its receipt) names no card. When the bank's message of the same charge

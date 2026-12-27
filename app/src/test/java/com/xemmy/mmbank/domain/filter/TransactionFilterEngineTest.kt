@@ -456,7 +456,7 @@ class TransactionFilterEngineTest {
             6,
             TransactionFilterEngine.activeSecondaryFilterCount(
                 ActivityFilters(
-                    person = PersonFilter.Specific("Ahmed"),
+                    person = PersonFilter.Specific("Sam"),
                     triageOnly = true,
                     minAmount = BigDecimal.ONE,
                     source = TransactionSource.MANUAL,

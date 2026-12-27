@@ -71,7 +71,7 @@ class AmountInputTest {
 
     @Test
     fun fieldTextHasNoFloatNoiseOrExponent() {
-        assertEquals("2976.43", AmountInput.fieldText(2976.4300000000003))
+        assertEquals("1840.61", AmountInput.fieldText(1840.6100000000001))
         assertEquals("12000000", AmountInput.fieldText(1.2E7))
         assertEquals("1234", AmountInput.fieldText(1234.0))
         assertEquals("0.1", AmountInput.fieldText(0.1))

@@ -22,7 +22,7 @@ class DigitsTest {
     @Test
     fun `only keeps the digits, in ascii`() {
         assertEquals("0734", Digits.only("AE07-٣٤"))
-        assertEquals("810001", Digits.only("XXX810001"))
+        assertEquals("520001", Digits.only("XXX520001"))
         assertEquals("", Digits.only(null))
     }
 }

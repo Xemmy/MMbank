@@ -48,11 +48,11 @@ class NeverSubscriptionTest {
 
     @Test fun `outings, restaurants, beauty and clinics are blocked, and UBR is a ride`() {
         assertEquals("Outing or entertainment venue, not a subscription", NeverSubscription.reasonFor("YAS THEME PARKS"))
-        assertEquals("Outing or entertainment venue, not a subscription", NeverSubscription.reasonFor("BOO BOO ENTERTAINMENT"))
+        assertEquals("Outing or entertainment venue, not a subscription", NeverSubscription.reasonFor("JOLLY PLAY AREA"))
         assertEquals("Outing or entertainment venue, not a subscription", NeverSubscription.reasonFor("VOX CINEMAS"))
-        assertEquals("Restaurant or cafe, not a subscription", NeverSubscription.reasonFor("WAVE 60 RESTURANT SOL"))
-        assertEquals("Restaurant or cafe, not a subscription", NeverSubscription.reasonFor("BEANZ FZC, Dubai-AE"))
-        assertEquals("Beauty or retail, not a subscription", NeverSubscription.reasonFor("SEPHORA EMIRATES LLC"))
+        assertEquals("Restaurant or cafe, not a subscription", NeverSubscription.reasonFor("TIDE 12 RESTURANT SOL"))
+        assertEquals("Restaurant or cafe, not a subscription", NeverSubscription.reasonFor("SAMPLE COFFEE FZC, Dubai-AE"))
+        assertEquals("Beauty or retail, not a subscription", NeverSubscription.reasonFor("SEPHORA LLC"))
         assertEquals("Healthcare visit, not a subscription", NeverSubscription.reasonFor("AL HIKMA MEDICAL CENTR"))
         assertEquals("Ride-hailing, not a subscription", NeverSubscription.reasonFor("UBR"))
     }

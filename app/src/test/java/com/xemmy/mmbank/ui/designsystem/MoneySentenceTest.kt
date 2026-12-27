@@ -16,9 +16,9 @@ class MoneySentenceTest {
 
     @Test
     fun `amounts become money segments and hidden masks them`() {
-        val segs = insightSegments(SmartInsight.NoIncomeSpend(655.05), "AED")
+        val segs = insightSegments(SmartInsight.NoIncomeSpend(512.40), "AED")
         assertEquals(1, segs.count { it is MoneySegment.Money })
-        assertEquals("No income recorded this period — 655.05 AED went out", plainText(segs, hidden = false))
+        assertEquals("No income recorded this period — 512.40 AED went out", plainText(segs, hidden = false))
         val hidden = plainText(segs, hidden = true)
         assertTrue(hidden.contains(AMOUNT_MASK))
         assertFalse(hidden.contains("655"))
@@ -50,9 +50,9 @@ class MoneySentenceTest {
     @Test
     fun `delta lines point by direction and join with a dot`() {
         val line = joinSegments(
-            listOf(deltaSegments(-8249.13, "AED", "vs 6 months ago"), deltaSegments(100.0, "AED", "vs a year ago")),
+            listOf(deltaSegments(-5730.40, "AED", "vs 6 months ago"), deltaSegments(100.0, "AED", "vs a year ago")),
         )
-        assertEquals("▼ 8,249.13 AED vs 6 months ago  ·  ▲ 100.00 AED vs a year ago", plainText(line, false))
+        assertEquals("▼ 5,730.40 AED vs 6 months ago  ·  ▲ 100.00 AED vs a year ago", plainText(line, false))
     }
 
     @Test
@@ -68,8 +68,8 @@ class MoneySentenceTest {
             override fun invoke(key: String, english: String, vararg args: Any?): String =
                 if (key == "insights_no_income_spend") "%1\$s out, no income".format(*args) else Say.English(key, english, *args)
         }
-        val segs = insightSegments(SmartInsight.NoIncomeSpend(655.05), "AED", moved)
+        val segs = insightSegments(SmartInsight.NoIncomeSpend(512.40), "AED", moved)
         assertEquals(1, segs.count { it is MoneySegment.Money })
-        assertEquals("655.05 AED out, no income", plainText(segs, hidden = false))
+        assertEquals("512.40 AED out, no income", plainText(segs, hidden = false))
     }
 }

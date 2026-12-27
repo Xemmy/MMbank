@@ -13,10 +13,10 @@ class TransactionDetailReviewCardTest {
 
     @Test
     fun `finds the amount and merchant wherever they occur, case-insensitively`() {
-        val raw = "You spent AED 229.59 at CARREFOUR-MAF MKT on 12/07/2026."
-        val ranges = highlightRanges(raw, amount = "229.59", merchant = "carrefour-maf mkt")
+        val raw = "You spent AED 187.64 at CARREFOUR-MAF MKT on 12/07/2026."
+        val ranges = highlightRanges(raw, amount = "187.64", merchant = "carrefour-maf mkt")
 
-        assertTrue(ranges.any { raw.substring(it.first, it.last + 1).equals("229.59", ignoreCase = true) })
+        assertTrue(ranges.any { raw.substring(it.first, it.last + 1).equals("187.64", ignoreCase = true) })
         assertTrue(ranges.any { raw.substring(it.first, it.last + 1).equals("CARREFOUR-MAF MKT", ignoreCase = true) })
     }
 

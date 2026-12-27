@@ -33,7 +33,7 @@ class LogRedactorTest {
 
     @Test
     fun `control string with no sensitive data passes through unchanged`() {
-        val message = "Payment of AED 250.00 at CARREFOUR was made from your account *617"
+        val message = "Payment of AED 250.00 at CARREFOUR was made from your account *208"
         assertEquals(message, LogRedactor.redactSensitiveData(message))
     }
 

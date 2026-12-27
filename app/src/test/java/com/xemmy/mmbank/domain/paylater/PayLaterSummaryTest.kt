@@ -47,13 +47,13 @@ class PayLaterSummaryTest {
         val plans = listOf(plan(1, "Carrefour"), plan(2, "Noon"), plan(3, "Zara", currency = "USD"))
         val rows = PayLaterSummary.unpaid(
             plans,
-            listOf(inst(1, 1, 1, 9, "81.83"), inst(2, 2, 1, 9, "40.00"), inst(3, 3, 1, 9, "10"), inst(4, 1, 2, 40, "81.83")),
+            listOf(inst(1, 1, 1, 9, "89.59"), inst(2, 2, 1, 9, "40.00"), inst(3, 3, 1, 9, "10"), inst(4, 1, 2, 40, "89.59")),
             today, utc,
         )
         val next = PayLaterSummary.nextDue(rows)!!
         assertEquals(9L, next.daysUntil)
         assertEquals("AED", next.currencyCode)
-        assertEquals(0, BigDecimal("121.83").compareTo(next.amount))
+        assertEquals(0, BigDecimal("129.59").compareTo(next.amount))
     }
 
     @Test
@@ -64,10 +64,10 @@ class PayLaterSummaryTest {
     @Test
     fun `totals are kept per currency and never mixed`() {
         val plans = listOf(plan(1, "Carrefour"), plan(2, "Amazon", currency = "usd"))
-        val rows = PayLaterSummary.unpaid(plans, listOf(inst(1, 1, 1, 9, "81.83"), inst(2, 1, 2, 40, "81.83"), inst(3, 2, 1, 9, "20")), today, utc)
+        val rows = PayLaterSummary.unpaid(plans, listOf(inst(1, 1, 1, 9, "89.59"), inst(2, 1, 2, 40, "89.59"), inst(3, 2, 1, 9, "20")), today, utc)
         val totals = PayLaterSummary.totalsByCurrency(rows)
         assertEquals(setOf("AED", "USD"), totals.keys)
-        assertEquals(0, BigDecimal("163.66").compareTo(totals.getValue("AED")))
+        assertEquals(0, BigDecimal("179.18").compareTo(totals.getValue("AED")))
         assertEquals(0, BigDecimal("20").compareTo(totals.getValue("USD")))
     }
 

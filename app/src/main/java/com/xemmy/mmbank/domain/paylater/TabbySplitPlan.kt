@@ -47,7 +47,7 @@ object TabbySplitPlan {
         val assignAccountIds: Map<Long, Long>,
         /**
          * The purchase row, set aside as "history only": Tabby's checkout names no card, and
-         * filing 924 on one would take it off that card a second time, so it stays in no account on
+         * filing 936 on one would take it off that card a second time, so it stays in no account on
          * purpose and stays out of the "not in any account" lists.
          */
         val historyOnlyIds: List<Long>,

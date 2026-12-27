@@ -10,7 +10,7 @@ package com.xemmy.mmbank.domain.parser
  *  - a currency is right before or after it: "AED 125.50", "125.50 AED",
  *    "Dhs.40", "$9.99", "د.إ ١٢٥٫٥٠", "125 درهم";
  *  - a balance, limit or amount word comes shortly before it:
- *    "Avl bal: 1,234", "الرصيد المتوفر 106494.95", "Amt 125";
+ *    "Avl bal: 1,234", "الرصيد المتوفر 81236.40", "Amt 125";
  *  - or, anywhere, it has exactly two decimals ("125.50") or thousands
  *    groups ("20,000", "1,00,000").
  *

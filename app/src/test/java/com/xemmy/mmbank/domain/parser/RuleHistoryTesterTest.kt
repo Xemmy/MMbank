@@ -17,7 +17,7 @@ class RuleHistoryTesterTest {
     fun `counts only the historical messages the pattern actually matches`() {
         val candidate = rule("You paid (?<amount>\\d+(?:\\.\\d+)?) (?<currency>[A-Z]{3}) at (?<merchant>[^.]+)\\.")
         val history = listOf(
-            "You paid 46.12 AED at CoffeeShop.",
+            "You paid 38.47 AED at CoffeeShop.",
             "You paid 12.00 AED at Bakery.",
             "Your statement is ready.",
         )
@@ -34,7 +34,7 @@ class RuleHistoryTesterTest {
     @Test
     fun `an uncompilable pattern -- missing the mandatory amount group -- counts zero rather than throwing`() {
         val candidate = rule("no named groups here")
-        val history = listOf("You paid 46.12 AED at CoffeeShop.")
+        val history = listOf("You paid 38.47 AED at CoffeeShop.")
         assertEquals(0, RuleHistoryTester.countMatches(candidate, history, fallbackCurrency = "USD"))
     }
 
@@ -48,6 +48,6 @@ class RuleHistoryTesterTest {
     fun `a sender filter does not hide the matches, because old messages carry no sender`() {
         val candidate = rule("You paid (?<amount>\\d+(?:\\.\\d+)?) (?<currency>[A-Z]{3}) at (?<merchant>[^.]+)\\.")
             .copy(senderPattern = "^ADCB$")
-        assertEquals(1, RuleHistoryTester.countMatches(candidate, listOf("You paid 46.12 AED at CoffeeShop."), fallbackCurrency = "USD"))
+        assertEquals(1, RuleHistoryTester.countMatches(candidate, listOf("You paid 38.47 AED at CoffeeShop."), fallbackCurrency = "USD"))
     }
 }

@@ -75,7 +75,7 @@ class MessageCurrenciesTest {
     fun `a dollar sign with a country is that country's dollar`() {
         assertEquals("DEBIT 50.00 SGD", money("paid S$ 50.00 at NTUC"))
         assertEquals("DEBIT 12.99 USD", money("Paid US$ 12.99 at APPLE"))
-        assertEquals("DEBIT 27.71 USD", money("$27.71 spent at SHABIK"))
+        assertEquals("DEBIT 31.42 USD", money("$31.42 spent at VOLTIC"))
     }
 
     @Test
@@ -88,9 +88,9 @@ class MessageCurrenciesTest {
 
     @Test
     fun `money somebody else received is not income`() {
-        assertNull(money("Manielyn has received the amount of PHP 22,574.63 in their GCash account."))
-        assertNull(money("Great news! Your transfer of PHP 22,574.63 was received by Manielyn"))
-        assertNull(money("Your transfer of AED 500.00 from your account *617 has been credited to the beneficiary account"))
+        assertNull(money("Marisol has received the amount of PHP 14,820.50 in their GCash account."))
+        assertNull(money("Great news! Your transfer of PHP 14,820.50 was received by Marisol"))
+        assertNull(money("Your transfer of AED 500.00 from your account *208 has been credited to the beneficiary account"))
         assertNull(money("Ali has received your transfer of AED 20.00"))
     }
 
@@ -99,11 +99,11 @@ class MessageCurrenciesTest {
         for (
         body in listOf(
             "You have received the amount of AED 500.00 in your account",
-            "Your account *617 has received AED 500.00 from ALI",
+            "Your account *208 has received AED 500.00 from ALI",
             "Account has received AED 500.00 from ALI",
             "Mashreq Received AED 500.00 from ALI",
-            "Ahmed, AED 500.00 has been received in your account",
-            "AED 500.00 credited to A/C XXX1234. Beneficiary: AHMED",
+            "Sam, AED 500.00 has been received in your account",
+            "AED 500.00 credited to A/C XXX1234. Beneficiary: OMAR",
         )
         ) {
             assertEquals(body, "CREDIT 500.00 AED", money(body))

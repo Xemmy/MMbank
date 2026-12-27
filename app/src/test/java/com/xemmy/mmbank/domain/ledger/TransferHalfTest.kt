@@ -16,13 +16,13 @@ class TransferHalfTest {
         assertEquals(
             ORDER,
             half(
-                "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1288.00 " +
-                    "من حسابك رقم XXX400400 بتاريخ. Nov 29 2026 10:08PM",
+                "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1745.00 " +
+                    "من حسابك رقم XXX300300 بتاريخ. Nov 17 2026 09:14PM",
             ),
         )
         assertEquals(
             DEDUCTION,
-            half("تم بنجاح إنجاز المعاملة رقم: Dr. مبلغ: AED 5500.00 على حسابك رقم. XXX400400 والرصيد المتاح هو AED 20000.00."),
+            half("تم بنجاح إنجاز المعاملة رقم: Dr. مبلغ: AED 4300.00 على حسابك رقم. XXX300300 والرصيد المتاح هو AED 20000.00."),
         )
     }
 
@@ -85,7 +85,7 @@ class TransferHalfTest {
     @Test fun nothingToReadIsNoHalf() {
         assertNull(half(""))
         assertNull(TransferHalf.of(null))
-        assertNull(half("لقد تمّ تحويل راتبك AED62350.00 إلى حسابك رقم XXX400400"))
+        assertNull(half("لقد تمّ تحويل راتبك AED48720.00 إلى حسابك رقم XXX300300"))
         assertNull(half("AED 25.00 at Salik"))
         // "Dr" before a name is a doctor, not a debit.
         assertNull(half("AED 300 paid to Dr Sara"))

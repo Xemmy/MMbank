@@ -11,7 +11,7 @@ import java.math.BigDecimal
 
 /**
  * Builds both sides of a transfer the user enters by hand -- "move 2,000 from
- * Current to Savings", "pay 3,600 from Current to my ADCB card" -- so it lands
+ * Current to Savings", "pay 2,700 from Current to my ADCB card" -- so it lands
  * as one linked pair instead of two loose rows the user had to remember to
  * exclude. Pure, so the leg shapes are unit tested.
  *

@@ -25,12 +25,12 @@ class CaptureDedupDelayedCopiesTest {
     private val min = 60_000L
     private val hour = 60 * min
 
-    /** 22:08 on the bank's clock, read as UTC (printed times are only ever compared with each other). */
-    private val t0 = LocalDateTime.of(2026, 11, 29, 18, 8).toInstant(ZoneOffset.UTC).toEpochMilli()
+    /** 21:14 on the bank's clock, read as UTC (printed times are only ever compared with each other). */
+    private val t0 = LocalDateTime.of(2026, 11, 17, 17, 14).toInstant(ZoneOffset.UTC).toEpochMilli()
 
     private fun adcb(clock: String) =
-        "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1288.00 " +
-            "من حسابك رقم XXX810001 بتاريخ. Nov 29 2026 $clock"
+        "تم بنجاح تسجيل طلبك للتحويل النقدي عن طريق خدمة الإنترنت المصرفية الشخصية ل AED1745.00 " +
+            "من حسابك رقم XXX520001 بتاريخ. Nov 17 2026 $clock"
 
     /** The Messages app keeps the SMS's line breaks. */
     private fun adcbMessages(clock: String) = adcb(clock).replace("الشخصية ", "الشخصية\n").replace("رقم ", "رقم\n")
@@ -44,18 +44,18 @@ class CaptureDedupDelayedCopiesTest {
     // --- the reported pair ---
 
     @Test fun messagesCopyAndBankAppPushForOneTransferAreOne() {
-        val a = push(messages, adcbMessages("10:08PM"))
-        val b = push(bankApp, adcb("10:08PM"))
+        val a = push(messages, adcbMessages("09:14PM"))
+        val b = push(bankApp, adcb("09:14PM"))
         assertTrue(dup(a, t0, b, t0))
         assertTrue(dup(b, t0, a, t0))
     }
 
     @Test fun twoAppsWithDifferentTextWithinTwoMinutesAreOne() {
-        assertTrue(dup(push(messages, "AED 1288.00 sent"), t0, push(bankApp, "Transfer of 1,288 done"), t0 + min))
+        assertTrue(dup(push(messages, "AED 1745.00 sent"), t0, push(bankApp, "Transfer of 1,745 done"), t0 + min))
     }
 
     @Test fun oneAppSendingDifferentTextIsTwoPayments() {
-        assertFalse(dup(push(bankApp, "AED 1288.00 sent ref 1"), t0, push(bankApp, "AED 1288.00 sent ref 2"), t0 + min))
+        assertFalse(dup(push(bankApp, "AED 1745.00 sent ref 1"), t0, push(bankApp, "AED 1745.00 sent ref 2"), t0 + min))
     }
 
     // --- layout never makes a redelivery look new ---
@@ -69,29 +69,29 @@ class CaptureDedupDelayedCopiesTest {
     // --- an outage on one path: the copy arrives hours late ---
 
     @Test fun dataOffTheSmsComesOnTimeAndTheAppPushHoursLater() {
-        val sms = Side(SMS, adcb("10:08PM"), null, sender = "ADCB")
-        val late = push(bankApp, adcb("10:08PM"))
+        val sms = Side(SMS, adcb("09:14PM"), null, sender = "ADCB")
+        val late = push(bankApp, adcb("09:14PM"))
         assertTrue(dup(sms, t0, late, t0 + 5 * hour))
     }
 
     @Test fun noSignalTheAppPushComesFirstAndTheMessagesCopyLater() {
-        val first = push(bankApp, adcb("10:08PM"))
-        val late = push(messages, adcbMessages("10:08PM"))
+        val first = push(bankApp, adcb("09:14PM"))
+        val late = push(messages, adcbMessages("09:14PM"))
         assertTrue(dup(first, t0, late, t0 + 3 * hour))
     }
 
     @Test fun aCopyAnotherDayLaterIsStillTiedByWhatTheBankPrinted() {
-        val first = push(messages, adcbMessages("10:08PM"))
-        assertTrue(dup(first, t0, push(bankApp, "تم تسجيل الطلب AED1288.00 Nov 29 2026 10:08PM"), t0 + 40 * hour))
-        assertFalse(dup(first, t0, push(bankApp, adcb("10:08PM")), t0 + 80 * hour))
+        val first = push(messages, adcbMessages("09:14PM"))
+        assertTrue(dup(first, t0, push(bankApp, "تم تسجيل الطلب AED1745.00 Nov 17 2026 09:14PM"), t0 + 40 * hour))
+        assertFalse(dup(first, t0, push(bankApp, adcb("09:14PM")), t0 + 80 * hour))
     }
 
     @Test fun twoTransfersDuringAnOutageEachTakeTheirOwnLatePush() {
-        val rowA = push(messages, adcbMessages("10:08PM"))
+        val rowA = push(messages, adcbMessages("09:14PM"))
         val rowB = push(messages, adcbMessages("10:15PM"))
         // The two Messages copies are two payments (one copy per channel).
         assertFalse(dup(rowA, t0, rowB, t0 + 7 * min))
-        val pushA = push(bankApp, adcb("10:08PM"))
+        val pushA = push(bankApp, adcb("09:14PM"))
         val pushB = push(bankApp, adcb("10:15PM"))
         val later = t0 + 5 * hour
         assertTrue(dup(rowA, t0, pushA, later))
@@ -115,7 +115,7 @@ class CaptureDedupDelayedCopiesTest {
     }
 
     @Test fun differentPrintedTimesAreTwoPaymentsEvenWithIdenticalOtherText() {
-        assertFalse(dup(push(messages, adcb("10:08PM")), t0, push(bankApp, adcb("10:15PM")), t0 + 30_000))
+        assertFalse(dup(push(messages, adcb("09:14PM")), t0, push(bankApp, adcb("10:15PM")), t0 + 30_000))
     }
 
     @Test fun aLateCopyWithNothingToMatchOnIsNotMergedAtCapture() {
@@ -140,16 +140,16 @@ class CaptureDedupDelayedCopiesTest {
     // --- sameness of channel ---
 
     @Test fun aRowThatAlreadyTookTheMessagesCopyRejectsAnotherMessagesSms() {
-        val row = push(bankApp, adcb("10:08PM"), copies = listOf(CaptureCopies.Copy("push:$messages", CaptureText.hash(adcbMessages("10:08PM")))))
+        val row = push(bankApp, adcb("09:14PM"), copies = listOf(CaptureCopies.Copy("push:$messages", CaptureText.hash(adcbMessages("09:14PM")))))
         // A different message from the Messages channel a minute later is a second payment.
-        assertFalse(dup(row, t0, push(messages, adcbMessages("10:09PM")), t0 + min))
+        assertFalse(dup(row, t0, push(messages, adcbMessages("09:15PM")), t0 + min))
         // A redelivery of the very copy it holds merges.
-        assertTrue(dup(row, t0, push(messages, adcbMessages("10:08PM")), t0 + min))
+        assertTrue(dup(row, t0, push(messages, adcbMessages("09:14PM")), t0 + min))
     }
 
     @Test fun twoSmsFromTwoBanksWithDifferentTextAreTwoPayments() {
-        val a = Side(SMS, "ADCB: AED 1288.00 debited", null, sender = "ADCB")
-        val b = Side(SMS, "FAB: AED 1288.00 debited", null, sender = "FAB")
+        val a = Side(SMS, "ADCB: AED 1745.00 debited", null, sender = "ADCB")
+        val b = Side(SMS, "FAB: AED 1745.00 debited", null, sender = "FAB")
         assertFalse(dup(a, t0, b, t0 + min))
     }
 

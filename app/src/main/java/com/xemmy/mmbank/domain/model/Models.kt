@@ -164,7 +164,7 @@ data class Account(
     val notes: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
     /**
-     * The identifying digits of the real bank account or card (e.g. "617", "810001", "963").
+     * The identifying digits of the real bank account or card (e.g. "208", "520001", "541").
      * Captured transactions whose message reveals a matching number are auto-assigned here.
      */
     val accountNumber: String? = null,
@@ -251,7 +251,7 @@ data class Transaction(
     /** Event time (SMS timestamp / notification post time), used by the dedup window. */
     val timestampMillis: Long,
     val createdAt: Long = System.currentTimeMillis(),
-    /** Account number suffix extracted from the message (last 3-4 digits like *617 or XXX810001). */
+    /** Account number suffix extracted from the message (last 3-4 digits like *208 or XXX520001). */
     val accountNumberSuffix: String? = null,
     val category: TransactionCategory = TransactionCategory.NORMAL,
     /** Person this transaction belongs to (user-assigned; defaults from Settings). */
@@ -320,7 +320,7 @@ data class Transaction(
     val kindUserSet: Boolean = false,
     /**
      * The balance the bank itself printed in the message this row came from
-     * ("available balance AED 46,120.85"), in this row's currency; null when
+     * ("available balance AED 73,508.40"), in this row's currency; null when
      * the message carried none (manual rows, most notifications). The bank's
      * statement of what the account held right after this transaction -- the
      * reference the integrity check reconciles the app's own balance against.

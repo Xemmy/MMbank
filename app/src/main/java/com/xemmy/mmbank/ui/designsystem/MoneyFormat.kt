@@ -45,7 +45,7 @@ fun formatMoneyNumber(amount: Double, currencyCode: String): String {
 }
 
 /**
- * The string [MoneyText] hands to AmountText: "−46.12 AED", or the mask when
+ * The string [MoneyText] hands to AmountText: "−38.47 AED", or the mask when
  * [hidden]. The trailing code is what AmountText splits off (and replaces
  * with the drawn Dirham symbol for AED).
  */
@@ -55,7 +55,7 @@ fun moneyDisplayString(amount: Double, currencyCode: String, kind: TransactionKi
 }
 
 /**
- * Tile-sized magnitude: whole units below a million ("4,464"), then three
+ * Tile-sized magnitude: whole units below a million ("3,182"), then three
  * significant digits with a suffix ("1.06M", "10.6M", "1.2B").
  */
 fun compactMoneyNumber(amount: Double): String {
@@ -102,7 +102,7 @@ private fun plural(n: Long, one: String, many: String) = "$n ${if (n == 1L) one 
 /**
  * Spoken form for TalkBack, e.g. "spent 46 dirhams 12 fils". In English, known two-decimal
  * currencies read in major and minor units; anything else reads "<number> <CODE>". In Arabic the
- * figure is read with the currency's name ("46.12 درهم"), which needs no plural forms.
+ * figure is read with the currency's name ("38.47 درهم"), which needs no plural forms.
  * Hidden amounts read "amount hidden" and never leak the figure.
  */
 fun moneyContentDescription(

@@ -47,7 +47,7 @@ class AiPayloadRedactorTest {
 
     @Test
     fun `emails and international phone numbers are masked`() {
-        val out = AiPayloadRedactor.redact("Receipt sent to ahmed.k@example.com, call +971 50 123 4567 for help")
+        val out = AiPayloadRedactor.redact("Receipt sent to sam.k@example.com, call +971 50 123 4567 for help")
         assertFalse(out, out.contains("example.com"))
         assertFalse(out, out.contains("123 4567"))
         assertTrue(out, out.contains("[email]") && out.contains("[phone]"))

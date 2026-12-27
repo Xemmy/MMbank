@@ -113,7 +113,7 @@ class MerchantCategorizerTest {
         assertEquals(SpendingCategory.LOANS, MerchantCategorizer.categorize("Loan payment"))
         assertEquals(
             SpendingCategory.LOANS,
-            MerchantCategorizer.categorize(null, "payment of AED 20835.66 has been made in respect of financing facility ref. No. 550R217253040167"),
+            MerchantCategorizer.categorize(null, "payment of AED 17462.38 has been made in respect of financing facility ref. No. 410R900000000123"),
         )
         assertEquals(SpendingCategory.UNCATEGORIZED, MerchantCategorizer.categorize(null, "Finance Minister announces new budget"))
     }

@@ -22,7 +22,7 @@ import com.xemmy.mmbank.util.LogRedactor
  *    first; the first rule whose pattern yields a valid positive amount wins.
  *
  * 3. **Card-ending routing** — a last resort for keyword-less, signature-less
- *    merchant notifications ("AED27.60 with Tabby Cash Card ••4543"): a card
+ *    merchant notifications ("AED34.85 with Tabby Cash Card ••7316"): a card
  *    ending trusted by [CardEndingRegistry] binds the message to that card's
  *    direction, with amount/merchant recovered by [GenericExtractors] and the
  *    ending copied onto [ParsedTransaction.accountNumberSuffix] so the existing
@@ -185,7 +185,7 @@ class TransactionParser(
             // balance AED 900": the figure is what is there, never what moved.
             if (builtIn && (keywordNamesLimit(match, text) || amountIsBalance(match, text))) continue
             if (builtIn && keywordNamesCardProduct(match, text)) {
-                // "Your Credit Card statement: total due AED 3,600.00" is not money in.
+                // "Your Credit Card statement: total due AED 2,700.00" is not money in.
                 val statement = direction == TransactionDirection.CREDIT && ParseGuards.isStatementNotice(text)
                 if (deferred == null && !statement) deferred = result
                 continue
@@ -216,7 +216,7 @@ class TransactionParser(
         return null
     }
 
-    /** A notification's title stands before its text: "Careem Pay" + "Ahmed sent you AED 50.00" is from Ahmed. */
+    /** A notification's title stands before its text: "Careem Pay" + "Sam sent you AED 50.00" is from Sam. */
     private fun withoutTitle(merchant: String, title: String?): String {
         val heading = title?.let(TextNormalizer::normalize)?.trim().orEmpty()
         return if (heading.isEmpty()) merchant else merchant.removePrefix("$heading ").trim()

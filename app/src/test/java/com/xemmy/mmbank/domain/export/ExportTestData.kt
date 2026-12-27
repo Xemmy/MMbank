@@ -16,7 +16,7 @@ internal fun millis(date: LocalDate = LocalDate.of(2026, 11, 20), hour: Int = 9,
 
 internal fun testTx(
     id: Long = 1,
-    amount: String = "46.12",
+    amount: String = "38.47",
     currency: String = "AED",
     direction: TransactionDirection = TransactionDirection.DEBIT,
     kind: TransactionKind = TransactionKind.defaultFor(direction),
@@ -49,7 +49,7 @@ internal fun testCategory(id: Long, name: String, parent: Long? = null) =
 
 internal fun testRow(
     id: Long = 1,
-    amount: String = "-46.12",
+    amount: String = "-38.47",
     merchant: String? = "Carrefour",
     note: String? = null,
     tags: List<String> = emptyList(),

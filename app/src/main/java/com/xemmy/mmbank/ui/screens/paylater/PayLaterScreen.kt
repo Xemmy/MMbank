@@ -286,7 +286,7 @@ private fun PurchaseCard(
 internal fun progress(purchase: PayLaterSummary.Purchase): Float =
     if (purchase.count == 0) 0f else purchase.paidCount.toFloat() / purchase.count
 
-/** "1 of 4 paid · AED 693.00 left", or "All paid · AED 924.00". */
+/** "1 of 4 paid · AED 702.00 left", or "All paid · AED 936.00". */
 @Composable
 internal fun progressText(purchase: PayLaterSummary.Purchase, hidden: Boolean): String {
     val code = purchase.plan.currencyCode

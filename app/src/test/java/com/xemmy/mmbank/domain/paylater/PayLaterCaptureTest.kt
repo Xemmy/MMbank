@@ -12,7 +12,7 @@ class PayLaterCaptureTest {
     private val purchase = "Your AED 90.00 purchase at Blue Harbour Home Trading L.L.C is confirmed. " +
         "Track your upcoming payments with the Tabby app"
     private val receipt = "We received your first payment of AED 30.60. Tap to see more places to shop with Tabby."
-    private val charge = "Trx. of AED30.60 on your card ending *876 at Tabby, 8001234 UAE is Approved."
+    private val charge = "Trx. of AED30.60 on your card ending *392 at Tabby, 8001234 UAE is Approved."
 
     @Test fun `Tabby's purchase and payment are told apart from the bank's charge`() {
         assertEquals(PayLaterCapture.Message.PURCHASE, PayLaterCapture.of(purchase, "Tabby"))
@@ -27,9 +27,9 @@ class PayLaterCaptureTest {
     }
 
     @Test fun `another company's message worded the same way is neither`() {
-        assertNull(PayLaterCapture.of("Your AED 40.00 purchase at Shory is confirmed.", "ENBD"))
+        assertNull(PayLaterCapture.of("Your AED 40.00 purchase at Homely is confirmed.", "ENBD"))
         // A card issuer's "we received your payment" is a credit to the card.
-        assertNull(PayLaterCapture.of("We received your payment of AED 3,600.", "ENBD"))
+        assertNull(PayLaterCapture.of("We received your payment of AED 2,700.", "ENBD"))
         // A bank saying a payment to Tabby is confirmed is not a purchase to set aside.
         assertNull(PayLaterCapture.of("Your AED 30.60 purchase at Tabby is confirmed.", "ENBD"))
     }

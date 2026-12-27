@@ -67,7 +67,7 @@ class BackupMappersTest {
         aiConfidence = 87,
         kind = TransactionKind.CARD_PAYMENT,
         kindUserSet = true,
-        reportedBalance = BigDecimal("46120.85"),
+        reportedBalance = BigDecimal("73508.40"),
         reportedBalanceKind = com.xemmy.mmbank.domain.model.ReportedBalanceKind.AVAILABLE_CREDIT,
         categorySource = com.xemmy.mmbank.domain.model.AssignmentSource.LEARNED,
         personSource = com.xemmy.mmbank.domain.model.AssignmentSource.USER,

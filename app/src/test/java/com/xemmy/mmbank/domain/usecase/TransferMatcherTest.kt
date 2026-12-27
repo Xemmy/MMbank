@@ -15,7 +15,7 @@ class TransferMatcherTest {
     private fun tx(
         id: Long,
         direction: TransactionDirection,
-        amount: String = "3600.00",
+        amount: String = "2700.00",
         timestampMillis: Long,
         kind: TransactionKind = TransactionKind.defaultFor(direction),
         accountId: Long? = null,

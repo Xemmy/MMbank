@@ -34,8 +34,8 @@ object GenericExtractors {
         number.scale() <= maxOf(2, currencyCode?.let(Currencies::decimals) ?: 2)
 
     // One flexible pattern for every currency-adjacent layout seen in the
-    // reference notifications: "AED 46.12", "AED229.59" (non-spaced),
-    // "46.12 AED" (trailing currency), "1,234.56" thousands. A bare number
+    // reference notifications: "AED 38.47", "AED187.64" (non-spaced),
+    // "38.47 AED" (trailing currency), "1,234.56" thousands. A bare number
     // with no adjacent currency is deliberately NOT plausible — signature
     // routing must never guess.
     private val AMOUNT = Regex(
@@ -142,8 +142,8 @@ object GenericExtractors {
      * Best-effort merchant extraction. Primary: the first " at "/" to " clause.
      * Fallbacks: the prominent app header / vendor label — the notification
      * [title] when the merchant IS the title (the 99123.jpg Binance Mastercard
-     * shape: title "CARREFOUR-MAF MKT YAS", body "AED229.59 with Binance
-     * Mastercard ••2957"), else a leading "Vendor Label: …" segment. Returns
+     * shape: title "CARREFOUR-MAF MKT MALL", body "AED187.64 with Binance
+     * Mastercard ••8642"), else a leading "Vendor Label: …" segment. Returns
      * null when nothing usable is found — merchant failure is non-fatal for
      * signature routing.
      */
@@ -154,7 +154,7 @@ object GenericExtractors {
             ?.let { return it }
 
         // Digits in a header candidate usually mean it is an amount/date
-        // fragment ("Transaction of AED 46.12"), not a vendor label.
+        // fragment ("Transaction of AED 38.47"), not a vendor label.
         title?.trim()
             ?.takeIf { it.length in 2..40 && it.any { c -> c.isLetter() } && it.none { c -> c.isDigit() } }
             ?.let { return clean(it) }
@@ -166,12 +166,12 @@ object GenericExtractors {
         return null
     }
 
-    // Card/account suffix markers: "*617", "••2957", "•• 2957", "XXX810001"
+    // Card/account suffix markers: "*208", "••8642", "•• 8642", "XXX520001"
     // after a marker. Kept separate from the regex rules' ACCTAIL because
     // signature-routed messages never run a regex at all.
     private val ACCOUNT_SUFFIX = Regex("[*•]+\\s?(?<suffix>[Xx]*\\d{3,20})")
 
-    /** Account/card number suffix ("2957" from "••2957"), or null. */
+    /** Account/card number suffix ("8642" from "••8642"), or null. */
     fun extractAccountSuffix(text: String): String? =
         ACCOUNT_SUFFIX.find(text)?.groupOrNull("suffix")?.takeIf { it.isNotBlank() }
 
