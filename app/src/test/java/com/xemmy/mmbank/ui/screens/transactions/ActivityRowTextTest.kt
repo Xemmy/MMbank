@@ -83,6 +83,27 @@ class ActivityRowTextTest {
     }
 
     @Test
+    fun `a linked move is one line that names both accounts`() {
+        val out = tx(accountId = 1L, kind = TransactionKind.TRANSFER).copy(id = 1, linkedTransactionId = 2)
+        val into = tx(accountId = 2L, kind = TransactionKind.TRANSFER, direction = TransactionDirection.CREDIT)
+            .copy(id = 2, linkedTransactionId = 1)
+        val other = tx().copy(id = 3)
+        val folded = foldMoves(listOf(into, out, other))
+        assertEquals(listOf(1L, 3L), folded.rows.map { it.id })
+        assertEquals(mapOf(1L to into), folded.arrivals)
+        // Filtered to one side, that side is shown as it is.
+        assertEquals(listOf(2L), foldMoves(listOf(into)).rows.map { it.id })
+        assertTrue(foldMoves(listOf(into)).arrivals.isEmpty())
+
+        val row = activityRowText(
+            out, "Current", "ADCB", "SMS", "Transfer", "History only", "9:41", moveTitle = "Current → Savings", arrived = "135.00 USDT arrived",
+        )
+        assertEquals("Current → Savings", row.title)
+        assertEquals(listOf("9:41", "Transfer", "135.00 USDT arrived"), row.details)
+        assertFalse(row.showsMessage)
+    }
+
+    @Test
     fun `without a shop the bank is the title, once, and the message is shown`() {
         val row = text(tx(merchant = " "))
         assertEquals("ADCB", row.title)

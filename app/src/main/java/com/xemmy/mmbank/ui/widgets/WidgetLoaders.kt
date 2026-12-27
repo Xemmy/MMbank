@@ -82,9 +82,10 @@ internal suspend fun loadBalanceWidget(container: AppContainer): WidgetState<Bal
     val transactions = container.transactionRepository.observeTransactions().first()
     val zone = ZoneId.systemDefault()
     val excludeCards = container.preferences.excludeCreditCardFromTotal
-    val (now, unconverted) = fiatNetWorthAt(accounts, transactions, Long.MAX_VALUE, todayRates, base, excludeCards)
+    val exchangeAdded = crypto.addsToTotal
+    val (now, unconverted) = fiatNetWorthAt(accounts, transactions, Long.MAX_VALUE, todayRates, base, excludeCards, exchangeAdded)
     val thirtyAgo = LocalDate.now(zone).minusDays(30).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1
-    val before = fiatNetWorthAt(accounts, transactions, thirtyAgo, todayRates, base, excludeCards).first
+    val before = fiatNetWorthAt(accounts, transactions, thirtyAgo, todayRates, base, excludeCards, exchangeAdded).first
     return WidgetGate.decide(
         false,
         false,

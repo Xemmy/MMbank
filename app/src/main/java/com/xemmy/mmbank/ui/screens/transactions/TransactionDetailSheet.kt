@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -138,6 +139,10 @@ fun TransactionDetailSheet(
     onNoteClick: (() -> Unit)? = null,
     /** Renames the bank that sent the message, everywhere; null keeps the row read-only. */
     onRenameBankClick: (() -> Unit)? = null,
+    /** "Where did it go?" for a bank transfer nobody filed yet; null hides it. */
+    onAskWhere: (() -> Unit)? = null,
+    /** The other side of a linked move ("Savings · 135.00 USDT"); null hides it. */
+    otherSide: String? = null,
     /** The rows changed on this sheet that can still be undone. */
     undoable: Set<QuickField> = emptySet(),
     onUndo: (QuickField) -> Unit = {},
@@ -223,8 +228,17 @@ fun TransactionDetailSheet(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
-                if (onSplitClick != null || onAddToSubscriptionClick != null) {
+                if (onAskWhere != null || onSplitClick != null || onAddToSubscriptionClick != null) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+                        onAskWhere?.let {
+                            MMOutlinedButton(onClick = it) {
+                                Text(
+                                    stringResource(
+                                        if (transaction.direction == TransactionDirection.CREDIT) R.string.move_title_from else R.string.move_title_to,
+                                    ),
+                                )
+                            }
+                        }
                         onSplitClick?.let { MMOutlinedButton(onClick = it) { Text(stringResource(R.string.transaction_detail_sheet_split_with_tabby)) } }
                         onAddToSubscriptionClick?.let { MMOutlinedButton(onClick = it) { Text(stringResource(R.string.subscription_manual_ui_add_to_subscription)) } }
                     }
@@ -240,6 +254,14 @@ fun TransactionDetailSheet(
                 )
                 if (typeRuleOffer != null && onTypeRuleClick != null) {
                     TextButton(onClick = onTypeRuleClick) { Text(typeRuleOffer.label) }
+                }
+                otherSide?.let {
+                    Text(
+                        stringResource(R.string.move_other_side, it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MMTheme.colors.textSecondary,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
                 }
                 payLaterLine?.let {
                     Text(

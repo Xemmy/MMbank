@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.domain.account
 
+import com.xemmy.mmbank.domain.ledger.OwnMove
 import com.xemmy.mmbank.domain.model.Account
 
 /**
@@ -10,9 +11,17 @@ import com.xemmy.mmbank.domain.model.Account
  */
 object NetWorthScope {
 
-    fun counts(account: Account): Boolean = !account.excludeFromTotals
+    /** The exchange the app can connect to. */
+    const val EXCHANGE = "Binance"
 
-    fun filter(accounts: List<Account>): List<Account> = accounts.filter(::counts)
+    /**
+     * Whether [account] counts. With [exchangeAdded] (the connected exchange's own balance is added
+     * to the total), a crypto account kept by hand for that exchange doesn't: it would count twice.
+     */
+    fun counts(account: Account, exchangeAdded: Boolean = false): Boolean =
+        !account.excludeFromTotals && !(exchangeAdded && OwnMove.standsFor(account, EXCHANGE))
+
+    fun filter(accounts: List<Account>): List<Account> = accounts.filter { counts(it) }
 
     /** True when [accounts] holds at least one account left out of net worth (to show a notice). */
     fun anyExcluded(accounts: List<Account>): Boolean = accounts.any { !counts(it) }

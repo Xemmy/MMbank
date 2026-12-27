@@ -236,6 +236,9 @@ fun TransactionsScreen(
     // SwipeToActionBox) or tapping a row's category chip, cleared once a
     // category is picked/created or the picker is dismissed.
     var categoryPickerFor by remember { mutableStateOf<Transaction?>(null) }
+    // The payments being asked "Where did it go?"; kept over a restart so the pop-up comes back.
+    var moveFor by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<ArrayList<Long>?>(null) }
+    val moveSnackbar = com.xemmy.mmbank.ui.util.rememberUndoSnackbar(viewModel.moveEvents)
     // Bulk-mode's own category picker -- applies to every selected id at once,
     // so it's a plain flag rather than a per-transaction target.
     var bulkCategoryPickerOpen by remember { mutableStateOf(false) }
@@ -360,6 +363,7 @@ fun TransactionsScreen(
         // The app root paints the background (theme and Settings → Appearance).
         containerColor = Color.Transparent,
         contentColor = MMTheme.colors.textPrimary,
+        snackbarHost = { androidx.compose.material3.SnackbarHost(moveSnackbar) },
         // Not while choosing several rows: the + has nothing to do with them, and it covers their ends.
         floatingActionButton = {
             MMAddButton({ onOpenEditor(null) }, stringResource(R.string.cd_add_transaction), addButton, enabled = !state.isInBulkMode)
@@ -376,7 +380,9 @@ fun TransactionsScreen(
                     selectedCount = state.selectedTransactionIds.size,
                     accounts = state.accounts,
                     knownPersons = state.assignablePersons,
-                    onSelectAll = { viewModel.selectAll(state.transactions.map { it.id }) },
+                    // The rows on screen: a move shown as one line is ticked once.
+                    onSelectAll = { viewModel.selectAll(state.days.values.flatten().map { it.id }) },
+                    onAskWhere = { moveFor = ArrayList(state.selectedTransactionIds) },
                     onCategorize = { bulkCategoryPickerOpen = true },
                     onAssignAccount = { accountId -> viewModel.bulkAssignAccount(accountId) },
                     onAssignPerson = { person -> viewModel.bulkSetPerson(person) },
@@ -545,6 +551,8 @@ fun TransactionsScreen(
                                         },
                                         onToggleSelected = { viewModel.toggleSelected(tx.id) },
                                         labelNames = labelNamesByTx[tx.id].orEmpty(),
+                                        arrival = state.arrivals[tx.id],
+                                        onAskWhere = { moveFor = arrayListOf(tx.id) },
                                     )
                                 }
                             }
@@ -553,6 +561,20 @@ fun TransactionsScreen(
                 }
             }
         }
+    }
+
+    moveFor?.let { ids ->
+        MoveDialog(
+            ids = ids,
+            transactions = viewModel,
+            onCancel = { moveFor = null },
+            onDone = { moveFor = null },
+            // "Someone else" is spending: its category is the next question.
+            onSomeoneElse = {
+                moveFor = null
+                if (ids.size == 1) categoryPickerFor = state.transactions.firstOrNull { it.id == ids.first() }
+            },
+        )
     }
 
     categoryPickerFor?.let { tx ->
@@ -684,6 +706,7 @@ private fun BulkModeBar(
     accounts: List<Account>,
     knownPersons: List<String>,
     onSelectAll: () -> Unit,
+    onAskWhere: () -> Unit,
     onCategorize: () -> Unit,
     onAssignAccount: (Long?) -> Unit,
     onAssignPerson: (String?) -> Unit,
@@ -765,6 +788,10 @@ private fun BulkModeBar(
                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.cd_more_bulk_actions))
                 }
                 DropdownMenu(expanded = moreMenuOpen, onDismissRequest = { moreMenuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.move_title_to)) },
+                        onClick = { moreMenuOpen = false; onAskWhere() },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.transactions_export_selected)) },
                         onClick = { moreMenuOpen = false; onExport() },

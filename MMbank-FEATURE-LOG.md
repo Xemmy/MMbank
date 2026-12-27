@@ -7020,3 +7020,18 @@ Tests:
 
 Not covered by CI:
 - The writes to the database at capture and at the review (`TransactionRepositoryImpl`, `PayLaterRepositoryImpl`), and how the screens look. Not tried with real Tabby or bank messages on a phone.
+
+## 0.204.0 — money you move to yourself is not spending (27 Dec 2026)
+- A bank transfer asks "Where did it go?" (money in: "Where did it come from?") instead of "Add category": someone else (spending, as before), one of your accounts (the last used first, or "New account…"), mine but not in the app, or the connected Binance.
+- The other account goes up. In another currency the amount is filled in from the rate and can be corrected. Both sides are linked, with Undo. A matching arrival already in Activity is linked instead, so nothing is added twice; a bank message that comes later for an added side takes its place.
+- Old transfers can be answered without moving a balance corrected since.
+- Several payments at once: tick them, then ⋮ → "Where did it go?".
+- Activity shows a linked move as one line, "Current → Savings"; the sheet names the other side.
+- With Binance connected, a Binance account kept by hand is no longer added to net worth twice.
+
+Tests:
+- `OwnMoveTest` (which payments ask, the other side, what each answer changes, a late message, the question's choices, net worth), and new cases in `TransferHalfTest` and `ActivityRowTextTest`. `OwnMove` is in `PhoneRegexTest`.
+- In the scratch harness, through the app's own capture on a real database: answer, late message, message within two minutes, unknown account number, undo, delete, change of type, edit, old history, linking an arrival, "not in the app" and a new account. The screens drawn in English, Arabic and on a small phone with large text.
+
+Not covered by CI:
+- The database writes (`TransactionRepositoryImpl`) and how the screens look. Not tried with the user's real transfer messages.

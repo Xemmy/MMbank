@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.203.7, 27 Dec 2026)
+# MMbank — what is left (after 0.204.0, 27 Dec 2026)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`. What each release did, with its CI runs, is in the feature log.
 
@@ -9,6 +9,7 @@ Nothing is half done. Still English in Arabic, on purpose: exported files, the c
 Waiting on the user (nothing is blocked by it):
 - The real messages of one transfer, with private numbers hidden: everything the bank sent for it and, when the money went to an exchange or broker, what arrived there. No real pair has been seen, so the merge of 0.203.4 is built on the two wordings in the tests. Also a few from du and Tabby.
 - After the next Tabby payment: whether it shows once, on the right card (or as Tabby balance).
+- After the next transfer: whether it asks "Where did it go?", and whether the balances are right after answering.
 - Screenshots of anything awkward.
 
 ## 2. Small known gaps
@@ -21,20 +22,17 @@ Limits of "one transfer counts once" (0.203.4):
 - If a bank sends only the order, and another plain deduction of the same amount follows within 15 minutes, the two become one. The balance check shows the difference.
 - Two banks heard only through a messaging app's notifications can be told apart only by the account endings they print.
 
+Limits of "money you move to yourself" (0.204.0):
+- A payment that names someone and never says "transfer" or "sent" isn't asked; choosing "Transfer" on its sheet asks.
+- A later bank message replaces an added side only when it names that account; otherwise it stands beside it.
+- The connected Binance takes no side of its own. A Binance account kept by hand is known by its name.
+
 Limits of "a Tabby purchase counts once" (0.203.7):
 - A payment from the Tabby balance is seen only through Tabby's notification; without it, it is not counted.
 - A bank message of the charge that comes more than 12 hours after Tabby's stays a second row until the split is reviewed.
 - The 5% allowed for Tabby's fee could match another Tabby payment of nearly the same amount in the same week; it can be unlinked on the Pay Later page.
 
 ## 3. Next, only when the user asks
-
-**Money you move to yourself is not spending (0.204.0).** Today a transfer counts as spending until its type is changed. The app remembers that only by name, and many bank messages name nobody.
-- A bank transfer asks "Where did it go?" instead of "Add category": someone else (spending, as now); one of my accounts (last used first, or "New account…"); my own, not in the app (not spending).
-- The other account goes up. In another currency the amount is filled in from the rate and can be corrected. Both sides are linked, with Undo. It also works for money coming back, between two outside accounts, and for several payments at once.
-- An arrival that was already captured is linked, so nothing is added twice. Suggest it when both are within a day and within 3% in value: one tap, never automatic.
-- With the Binance connection on, its balance comes from Binance and the move adds nothing. If there is also a hand-kept Binance account, only one of the two counts in net worth.
-- An investment account's value can be corrected by hand (`BalanceChangeReason.MARKET_VALUE` exists). Activity shows a linked move as one line.
-- Code: a new pure `domain/ledger/OwnMove.kt`, amounts through `LedgerFx`. Reuse `TransferLegs`, `linkAsTransfer`, `LedgerRepository.setKind` and `historyOnly`. Screens: `TransactionDetailSheet.kt`, `ActivityRow.kt`, `TransactionsViewModel.kt`. No database change.
 
 **Fewer taps, calmer screens (0.205.0).**
 - Home: one "Due soon" card (bills, cards, Pay Later, loans; overdue or due within 7 days; four rows, then "See all") instead of `CardsDueCard`, right under Net worth and with the same id `cards_due`. A tap opens the item, a circle marks it paid with Undo. "This week" stops repeating those payments. Reuse `AppContainer.observeUpcoming`, the rows of `UpcomingPaymentsScreen.kt`, `PaidFlow` and `PaidDialogHost`.
@@ -56,6 +54,7 @@ Limits of "a Tabby purchase counts once" (0.203.7):
 
 CI proves logic and that the APK builds. It does not show rendering, navigation, notifications or permissions.
 
+- Activity: the next transfer asks "Where did it go?"; after "one of my accounts" both balances are right and it shows as one line.
 - Activity: a Tabby purchase offered as "counted twice" is fixed by reviewing it; the next Tabby payment shows once.
 - Activity: a transfer that was counted twice before is offered under "recorded twice"; after a merge the account's balance is right. If the balance was once corrected by hand because of a double, the merge moves it again and the balance check shows the difference.
 - The next real transfer shows once.

@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import com.xemmy.mmbank.domain.ledger.OwnMove
 import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateContentSize
@@ -70,6 +71,7 @@ import com.xemmy.mmbank.domain.ledger.LedgerMath
 import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.Category
 import com.xemmy.mmbank.domain.model.Transaction
+import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
 import com.xemmy.mmbank.ui.designsystem.MoneyTone
@@ -93,6 +95,24 @@ import com.xemmy.mmbank.ui.util.rememberDateText
 import com.xemmy.mmbank.ui.util.rememberSay
 import com.xemmy.mmbank.ui.util.stringResource
 
+/** Linked moves as one line each: [rows] to show, and the other side of each shown paying row. */
+internal data class FoldedMoves(val rows: List<Transaction>, val arrivals: Map<Long, Transaction>)
+
+/** The paying side of a linked move stands for both, when both are among [rows]. */
+internal fun foldMoves(rows: List<Transaction>): FoldedMoves {
+    val byId = rows.associateBy { it.id }
+    val arrivals = HashMap<Long, Transaction>()
+    val hidden = HashSet<Long>()
+    for (row in rows) {
+        if (row.direction != TransactionDirection.DEBIT || !row.kind.isInternalMove) continue
+        val other = row.linkedTransactionId?.let(byId::get) ?: continue
+        if (other.direction != TransactionDirection.CREDIT || other.linkedTransactionId != row.id || !other.kind.isInternalMove) continue
+        arrivals[row.id] = other
+        hidden += other.id
+    }
+    return FoldedMoves(if (hidden.isEmpty()) rows else rows.filter { it.id !in hidden }, arrivals)
+}
+
 /** What one Activity row says: its [title], and the [details] after its chips. */
 internal data class ActivityRowText(
     val title: String,
@@ -115,8 +135,13 @@ internal fun activityRowText(
     kindName: String,
     historyOnlyName: String,
     time: String,
+    /** A linked move shown as one line: "Current → Savings". */
+    moveTitle: String? = null,
+    /** What arrived on the other side, when it is in another currency. */
+    arrived: String? = null,
 ): ActivityRowText {
     fun String?.orNone() = this?.trim()?.takeIf { it.isNotEmpty() }
+    if (moveTitle != null) return ActivityRowText(moveTitle, listOfNotNull(time, kindName, arrived), showsMessage = false)
     val merchant = tx.merchant.orNone()
     val bank = bankName.orNone() ?: tx.sender.orNone()
     val title = merchant ?: bank ?: sourceName
@@ -201,6 +226,10 @@ internal fun ActivityRow(
     onToggleSelected: () -> Unit,
     /** Names of the labels on this row, shown under the details as "#Holiday #Tax +1". */
     labelNames: List<String> = emptyList(),
+    /** The other side of a linked move shown as this one line. */
+    arrival: Transaction? = null,
+    /** "Where did it go?" on a bank transfer nobody filed yet. */
+    onAskWhere: () -> Unit = {},
 ) {
     val hidden = LocalHideBalances.current
     val colors = MMTheme.colors
@@ -214,7 +243,20 @@ internal fun ActivityRow(
         kindName = kindLabel(tx.kind),
         historyOnlyName = stringResource(setAsideNameRes(tx)),
         time = rememberDateText().time(tx.timestampMillis),
+        moveTitle = arrival?.let { other ->
+            val to = accounts.firstOrNull { it.id == other.accountId }?.name
+            when {
+                accountName != null && to != null -> stringResource(R.string.activity_move_line, accountName, to)
+                to != null -> stringResource(R.string.activity_move_to, to)
+                accountName != null -> stringResource(R.string.activity_move_from, accountName)
+                else -> null
+            }
+        },
+        arrived = arrival?.takeIf { !it.currencyCode.equals(tx.currencyCode, ignoreCase = true) }
+            ?.let { stringResource(R.string.activity_move_arrived, moneyLabel(it.amount, it.currencyCode, hidden)) },
     )
+    // Asked once; answered, it is a transfer, or spending with a category like any other.
+    val asks = remember(tx) { OwnMove.asks(tx) }
     val originTone = GlowTones.forAccountOrigin(accountName, bankName, tx.sender) ?: GlowTone.SYSTEM_SLATE
     val excludeLabel = excludeActionLabel(tx)
     val categoryLabel = stringResource(R.string.activity_change_category)
@@ -284,7 +326,8 @@ internal fun ActivityRow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val spoken = rowAmountSpoken(tx, hidden, rememberSay())
                         AmountText(
-                            display = (if (hidden) "" else signOf(tx)) + moneyLabel(tx.amount.toDouble(), tx.currencyCode, hidden),
+                            // A move is neither spent nor received: no sign.
+                            display = (if (hidden || arrival != null) "" else signOf(tx)) + moneyLabel(tx.amount.toDouble(), tx.currencyCode, hidden),
                             color = moneyColor(rowMoneyTone(tx)),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.semantics { contentDescription = spoken },
@@ -305,7 +348,17 @@ internal fun ActivityRow(
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     // A transfer or card payment needs no category, so it isn't asked for one (a swipe still sets it).
-                    if (category != null || DataHealth.needsReview(tx)) {
+                    if (asks) {
+                        RowChip(
+                            what = kindLabel(TransactionKind.TRANSFER),
+                            text = stringResource(
+                                if (tx.direction == TransactionDirection.CREDIT) R.string.move_title_from else R.string.move_title_to,
+                            ),
+                            active = false,
+                            emoji = "🔁",
+                            onClick = chipClick(onAskWhere),
+                        )
+                    } else if (arrival == null && (category != null || DataHealth.needsReview(tx))) {
                         RowChip(
                             what = stringResource(R.string.transaction_detail_category),
                             text = category?.name ?: stringResource(R.string.activity_add_category),

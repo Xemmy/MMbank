@@ -32,7 +32,7 @@ class PhoneRegexTest {
         BuiltInRules, ParseGuards, OfferGuard, GenericExtractors, BuiltInFill, BalanceExtractor, MerchantTail,
         CardEndingExtractor, MessageDateExtractor, MessageAmountMask, BankDetailsParser, CaptureLogFormatter,
         TextNormalizer, TransactionParser.Companion, TransactionKindDetector, BillDetector, LoanPayment, NeverSubscription,
-        PayLaterProviders, AiPayloadRedactor, LogRedactor, TransferHalf,
+        PayLaterProviders, AiPayloadRedactor, LogRedactor, TransferHalf, com.xemmy.mmbank.domain.ledger.OwnMove,
     )
 
     /** Every pattern [reader] holds: on its own, in a list, or inside a rule of a list. */

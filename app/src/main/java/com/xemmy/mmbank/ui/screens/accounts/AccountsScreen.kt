@@ -1,5 +1,7 @@
 package com.xemmy.mmbank.ui.screens.accounts
 
+import com.xemmy.mmbank.domain.ledger.OwnMove
+import com.xemmy.mmbank.domain.account.NetWorthScope
 import com.xemmy.mmbank.domain.model.Currencies
 import com.xemmy.mmbank.ui.designsystem.DialogKind
 import com.xemmy.mmbank.ui.designsystem.MMAlertDialog
@@ -115,6 +117,7 @@ fun AccountsScreen(
     val rows = state.rows
     val loadError = viewModel.loadError.collectAsStateWithLifecycle().value
     val hidden = viewModel.hideBalances.collectAsStateWithLifecycle().value
+    val exchangeAdded = viewModel.exchangeAdded.collectAsStateWithLifecycle().value
     // null = closed; an Account with id 0 = "new"; an existing Account = "edit".
     // The blank one stands in for a new account when the form comes back after Android closed the app:
     // the form itself remembers what was typed in it.
@@ -233,6 +236,8 @@ fun AccountsScreen(
                     row = row,
                     reconciliation = state.integrity.reconciliations[row.account.id],
                     hidden = hidden,
+                    countedByExchange = exchangeAdded && !row.account.excludeFromTotals &&
+                        OwnMove.standsFor(row.account, NetWorthScope.EXCHANGE),
                     onEdit = { editing = row.account },
                     onAdjust = { adjusting = row },
                     onHistory = { onOpenHistory(row.account.id) },
@@ -368,6 +373,8 @@ private fun AccountCard(
     row: AccountWithBalance,
     reconciliation: IntegrityChecker.Reconciliation?,
     hidden: Boolean,
+    /** A connected exchange counts this account's money in net worth already. */
+    countedByExchange: Boolean,
     onEdit: () -> Unit,
     onAdjust: () -> Unit,
     onHistory: () -> Unit,
@@ -430,6 +437,14 @@ private fun AccountCard(
                     onAdjust = onAdjust,
                     onArchive = { confirmingArchive = true },
                     onDelete = { confirmingDelete = true },
+                )
+            }
+
+            if (countedByExchange) {
+                Text(
+                    stringResource(R.string.accounts_counted_by_exchange, NetWorthScope.EXCHANGE),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MMTheme.colors.textSecondary,
                 )
             }
 

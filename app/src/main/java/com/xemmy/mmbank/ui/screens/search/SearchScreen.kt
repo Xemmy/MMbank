@@ -1,5 +1,6 @@
 package com.xemmy.mmbank.ui.screens.search
 
+import androidx.compose.foundation.layout.Box
 import androidx.lifecycle.SavedStateHandle
 import com.xemmy.mmbank.R
 import androidx.compose.foundation.clickable
@@ -128,6 +129,10 @@ fun SearchScreen(
         )
     }
 
+    // What "Where did it go?" did on a result's sheet, with Undo.
+    val payments: com.xemmy.mmbank.ui.screens.transactions.TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val moveSnackbar = com.xemmy.mmbank.ui.util.rememberUndoSnackbar(payments.moveEvents)
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -170,6 +175,8 @@ fun SearchScreen(
                 }
             }
         }
+    }
+    androidx.compose.material3.SnackbarHost(moveSnackbar, Modifier.align(Alignment.BottomCenter))
     }
 }
 

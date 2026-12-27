@@ -22,6 +22,13 @@ class UndoEvent(val message: String, val undo: (() -> Unit)? = null)
 @Composable
 fun rememberUndoSnackbar(events: Flow<UndoEvent>): SnackbarHostState {
     val host = remember { SnackbarHostState() }
+    ShowUndoEvents(host, events)
+    return host
+}
+
+/** Shows [events] with their Undo in [host], for a screen that already has a snackbar of its own. */
+@Composable
+fun ShowUndoEvents(host: SnackbarHostState, events: Flow<UndoEvent>) {
     val undoLabel by rememberUpdatedState(stringResource(R.string.transaction_detail_undo))
     LaunchedEffect(events) {
         events.collectLatest { event ->
@@ -34,5 +41,4 @@ fun rememberUndoSnackbar(events: Flow<UndoEvent>): SnackbarHostState {
             if (result == SnackbarResult.ActionPerformed) event.undo?.invoke()
         }
     }
-    return host
 }

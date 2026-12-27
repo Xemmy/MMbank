@@ -53,6 +53,14 @@ internal class AccountChangeRecorder(
     }
 
     /**
+     * Only holds corrected balances where they are while old rows enter or leave an account, logging
+     * nothing but the shift: for a side added to a move, or taken away with it.
+     */
+    suspend fun keepSteady(edits: List<Pair<Transaction, Transaction>>) {
+        if (edits.isNotEmpty()) keepBalances(edits, clock())
+    }
+
+    /**
      * Shifts the opening balance of each account that old rows moved into or out
      * of, and logs the shift, so the balance on screen does not move. Runs in the
      * caller's Room transaction, like everything else here.

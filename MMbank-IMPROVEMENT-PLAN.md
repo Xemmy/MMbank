@@ -1073,6 +1073,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M42 | The "Recorded twice" pop-up explained a double only as two apps or a typed payment, not as the bank's two messages for one transfer | 0.203.5 | ✅ |
 | M43 | Small phone with large text: Activity's month card cut "This month" to "This m…"; in Arabic, where a sentence with two amounts wrapped, the Dirham symbol of the second one stood on the wrong side of the digits | 0.203.6 | ✅ |
 | M44 | A Tabby purchase and its first payment were both counted (a shop name over 40 characters wasn't read; the payment with Tabby's fee didn't match its share), and Tabby's money was put on whichever card was once chosen for "Tabby" | 0.203.7 | ✅ |
+| M45 | Money moved to your own accounts (Binance P2P, a forex account, savings) counted as spending, and both messages of a move had to be fixed by hand | 0.204.0 | ✅ |
 
 ## Where things stood after 0.99.0
 

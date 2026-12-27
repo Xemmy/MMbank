@@ -157,6 +157,9 @@ fun DashboardScreen(
     val pendingReviewCount = viewModel.pendingReviewCount.collectAsStateWithLifecycle().value
     val cardsDue = viewModel.cardsDue.collectAsStateWithLifecycle().value
     val snackbar = remember { SnackbarHostState() }
+    // The payment sheet's own view model: what "Where did it go?" did shows here, with Undo.
+    val payments: com.xemmy.mmbank.ui.screens.transactions.TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    com.xemmy.mmbank.ui.util.ShowUndoEvents(snackbar, payments.moveEvents)
     val hidden = state.hideBalances
     var showManageAccounts by remember { mutableStateOf(false) }
     var showCustomize by remember { mutableStateOf(false) }

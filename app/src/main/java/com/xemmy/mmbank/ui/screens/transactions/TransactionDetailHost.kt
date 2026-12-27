@@ -1,5 +1,11 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import kotlinx.coroutines.flow.flowOf
+import com.xemmy.mmbank.ui.util.joinText
+import com.xemmy.mmbank.ui.designsystem.moneyLabel
+import com.xemmy.mmbank.ui.designsystem.LocalHideBalances
+import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.domain.ledger.OwnMove
 import androidx.compose.runtime.Composable
 import com.xemmy.mmbank.R
 import androidx.compose.runtime.DisposableEffect
@@ -23,7 +29,7 @@ import com.xemmy.mmbank.ui.util.stringResource
 import kotlinx.coroutines.flow.map
 
 /** What the host shows over the screen: the sheet, or one of the dialogs it opens. */
-private enum class DetailMode { SHEET, CATEGORY, NEW_PERSON, NOTE, LABELS, RENAME_BANK, DELETE, SPLIT, SUBSCRIPTION }
+private enum class DetailMode { SHEET, CATEGORY, NEW_PERSON, NOTE, LABELS, RENAME_BANK, DELETE, SPLIT, SUBSCRIPTION, MOVE }
 
 /** The saved row while it loads ([Loading]) and after: [Loaded.row] is null once it is deleted. */
 private sealed interface LiveRow {
@@ -58,6 +64,8 @@ fun TransactionDetailHost(
     val labels by viewModel.labels.collectAsStateWithLifecycle()
     val labelLinks by viewModel.labelLinks.collectAsStateWithLifecycle()
     var mode by rememberSaveable(transactionId) { mutableStateOf(DetailMode.SHEET) }
+    // The sheet's "Remember for …" choice, carried into "Where did it go?".
+    var rememberKind by rememberSaveable(transactionId) { mutableStateOf(false) }
     val close by rememberUpdatedState(onClose)
 
     // Closing the sheet (or leaving the screen with it open) learns from what changed on it.
@@ -86,6 +94,18 @@ fun TransactionDetailHost(
                 viewModel.typeRuleOfferFor(tx, context.categories)
             }
             val payLaterLine by produceState<String?>(null, tx.id) { value = viewModel.payLaterLineFor(tx) }
+            val partner by remember(tx.linkedTransactionId) {
+                tx.linkedTransactionId?.let(viewModel::observeTransaction) ?: flowOf(null)
+            }.collectAsStateWithLifecycle(null)
+            val hidden = LocalHideBalances.current
+            val otherSide = partner?.takeIf { tx.kind.isInternalMove }?.let { other ->
+                joinText(
+                    listOfNotNull(
+                        context.accounts.firstOrNull { it.id == other.accountId }?.name ?: other.merchant,
+                        moneyLabel(other.amount, other.currencyCode, hidden),
+                    ),
+                )
+            }
             TransactionDetailSheet(
                 transaction = tx,
                 accountName = context.accounts.firstOrNull { it.id == tx.accountId }?.name,
@@ -110,9 +130,17 @@ fun TransactionDetailHost(
                     onClose()
                     onOpenMerchant(merchant)
                 },
+                onAskWhere = { rememberKind = false; mode = DetailMode.MOVE }.takeIf { OwnMove.asks(tx) },
+                otherSide = otherSide,
                 onKindChange = { kind, remember ->
-                    viewModel.setKind(tx, kind, remember)
-                    onClose()
+                    // "Transfer" asks where to, so the other side can be kept too.
+                    if (kind == TransactionKind.TRANSFER && OwnMove.canAnswer(tx)) {
+                        rememberKind = remember
+                        mode = DetailMode.MOVE
+                    } else {
+                        viewModel.setKind(tx, kind, remember)
+                        onClose()
+                    }
                 },
                 onHistoryOnlyChange = { historyOnly ->
                     viewModel.setHistoryOnly(tx, historyOnly)
@@ -188,6 +216,15 @@ fun TransactionDetailHost(
                 },
             )
         }
+        DetailMode.MOVE -> MoveDialog(
+            ids = listOf(tx.id),
+            transactions = viewModel,
+            onCancel = { mode = DetailMode.SHEET },
+            // Closed, so the message with Undo is seen.
+            onDone = onClose,
+            onSomeoneElse = { mode = DetailMode.CATEGORY },
+            rememberKind = rememberKind,
+        )
         DetailMode.DELETE -> DeleteWithIgnoreDialog(
             title = stringResource(R.string.transaction_delete_title),
             rawMessage = tx.rawMessage,

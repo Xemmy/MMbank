@@ -1,5 +1,12 @@
 package com.xemmy.mmbank.ui.screens.transactions
 
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import com.xemmy.mmbank.ui.util.offMain
+import com.xemmy.mmbank.ui.util.UndoEvent
+import com.xemmy.mmbank.domain.model.Currencies
+import com.xemmy.mmbank.domain.account.NetWorthScope
+import com.xemmy.mmbank.domain.ledger.OwnMove
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Label
@@ -78,6 +85,8 @@ data class TransactionsUiState(
     val transactions: List<Transaction> = emptyList(),
     /** The same rows by calendar day, newest day first, for the feed's sections. */
     val days: Map<LocalDate, List<Transaction>> = emptyMap(),
+    /** The other side of each linked move that [days] shows as one line, by the shown row's id. */
+    val arrivals: Map<Long, Transaction> = emptyMap(),
     val accounts: List<Account> = emptyList(),
     val senderLabels: Map<String, String> = emptyMap(),
     /** The filters these rows answer; [TransactionsViewModel.filters] can already be a letter ahead. */
@@ -254,9 +263,11 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
             container.shownPreferences.inactivePersons,
             container.shownPreferences.defaultPerson,
         )
+        val moves = foldMoves(visible)
         TransactionsUiState(
             transactions = visible,
-            days = visible.groupBy { it.timestampMillis.toLocalDate() },
+            days = moves.rows.groupBy { it.timestampMillis.toLocalDate() },
+            arrivals = moves.arrivals,
             accounts = accounts,
             senderLabels = senderLabels,
             filters = f,
@@ -1086,6 +1097,91 @@ class TransactionsViewModel(savedState: SavedStateHandle, private val container:
     fun setKind(transaction: Transaction, kind: TransactionKind, remember: Boolean) = safeWrite("setKind") {
         container.ledgerRepository.setKind(transaction.id, kind, remember)
     }
+
+    // ---- "Where did it go?" (OwnMove) ----
+
+    private val _moveEvents = MutableSharedFlow<UndoEvent>(extraBufferCapacity = 4)
+
+    /** What an answer to "Where did it go?" did, with the way back. */
+    val moveEvents: SharedFlow<UndoEvent> = _moveEvents
+
+    /** What the question offers for the payments [ids]; null when none of them can be moved. */
+    suspend fun moveChoices(ids: List<Long>): OwnMove.Choices? {
+        val rows = container.transactionRepository.observeTransactions().first()
+        val accounts = container.accountRepository.observeActive().first()
+        val fx = container.ledgerFxFlow.first()
+        val connected = container.portfolioRepository.observeBalances().first().isNotEmpty() ||
+            container.portfolioRepository.observeWallets().first().isNotEmpty()
+        return offMain {
+            OwnMove.choices(ids, rows, accounts, NetWorthScope.EXCHANGE.takeIf { connected }) { amount, from, to ->
+                fx.factor(from, to)?.let { Currencies.rounded(amount.multiply(it), to) }
+            }
+        }
+    }
+
+    /** Files the payments by an answer that names no account; [place] is where the money went, for the message. */
+    fun answerMove(choices: OwnMove.Choices, answer: OwnMove.Answer, place: String? = null, rememberKind: Boolean = false) =
+        safeWrite("answerMove") { applyMove(choices, answer, place, newAccount = null, rememberKind = rememberKind) }
+
+    /**
+     * Files the payments as moved to (or from) an account. [arrived] holds the amounts the user
+     * confirmed; the rest in another currency are converted at today's rate. [newAccount] is an
+     * account just made for them with no balance of its own.
+     */
+    fun moveToAccount(
+        choices: OwnMove.Choices,
+        accountId: Long,
+        name: String,
+        currency: String,
+        arrived: Map<Long, java.math.BigDecimal> = emptyMap(),
+        newAccount: Long? = null,
+        rememberKind: Boolean = false,
+    ) = safeWrite("moveToAccount") {
+        val converted = choices.rows
+            .filter { !it.currencyCode.equals(currency, ignoreCase = true) && it.id !in arrived }
+            .mapNotNull { row -> converted(row.amount, row.currencyCode, currency)?.let { row.id to it } }
+        applyMove(choices, OwnMove.Answer.ToAccount(accountId, converted.toMap() + arrived), name, newAccount, rememberKind)
+    }
+
+    /** [amount] of [from] in [to] at today's rate, or null without one. */
+    suspend fun converted(amount: java.math.BigDecimal, from: String, to: String): java.math.BigDecimal? =
+        container.ledgerFxFlow.first().factor(from, to)?.let { Currencies.rounded(amount.multiply(it), to) }
+
+    private suspend fun applyMove(
+        choices: OwnMove.Choices,
+        answer: OwnMove.Answer,
+        place: String?,
+        newAccount: Long?,
+        rememberKind: Boolean,
+    ) {
+        val done = container.ledgerRepository.answerMove(choices.rows.map { it.id }, answer, newAccount)
+        // "Remember for …" was ticked on the sheet: the shop's payments are transfers from now on.
+        if (rememberKind && answer != OwnMove.Answer.SomeoneElse && done.count > 0) {
+            choices.rows.singleOrNull()?.takeIf { !it.merchant.isNullOrBlank() }
+                ?.let { container.ledgerRepository.rememberKind(it.id, TransactionKind.TRANSFER) }
+        }
+        bulkMode.value = BulkModeState()
+        val say = container.say
+        if (done.count == 0) {
+            _moveEvents.emit(UndoEvent(say("move_nothing", "Nothing was moved.")))
+            return
+        }
+        val message = when (answer) {
+            OwnMove.Answer.SomeoneElse ->
+                if (choices.incoming) say("move_done_income", "Counted as money received") else say("move_done_spending", "Counted as spending")
+            OwnMove.Answer.NotInApp -> say("move_done_own", "Marked as your own money")
+            else -> if (choices.incoming) {
+                say("move_done_from", "Moved from %1\$s", place.orEmpty())
+            } else {
+                say("move_done_to", "Moved to %1\$s", place.orEmpty())
+            }
+        }
+        _moveEvents.emit(UndoEvent(message) { safeWrite("undoMove") { container.ledgerRepository.undoMove(done) } })
+    }
+
+    /** "New account…" in the question: saves it and returns its id, null when it couldn't be saved (already said). */
+    suspend fun saveMoveAccount(account: Account): Long? =
+        container.userAction("TransactionsViewModel.saveMoveAccount") { container.accountRepository.save(account) }.await().getOrNull()
 
     /** Saves edits to an existing transaction, preserving its untouched fields. */
     fun updateTransaction(

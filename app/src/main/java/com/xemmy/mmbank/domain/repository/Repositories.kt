@@ -535,6 +535,24 @@ interface LedgerRepository {
         rememberForMerchant: Boolean,
     ): Int
 
+    /**
+     * Files the payments [ids] by the user's answer to "Where did it go?"
+     * ([com.xemmy.mmbank.domain.ledger.OwnMove.plan]) in one database transaction. [newAccountId]
+     * names an account just made for the move with no balance of its own, so what moved there is
+     * what it holds. Returns what changed, for [undoMove].
+     */
+    suspend fun answerMove(
+        ids: List<Long>,
+        answer: com.xemmy.mmbank.domain.ledger.OwnMove.Answer,
+        newAccountId: Long? = null,
+    ): com.xemmy.mmbank.domain.ledger.OwnMove.Done
+
+    /** Stores [transactionId]'s merchant -> [kind] rule and applies it to its other automatically-classified rows. */
+    suspend fun rememberKind(transactionId: Long, kind: com.xemmy.mmbank.domain.model.TransactionKind): Int
+
+    /** Puts an [answerMove] back: the added sides go and the payments are as they were. */
+    suspend fun undoMove(done: com.xemmy.mmbank.domain.ledger.OwnMove.Done)
+
     /** The kind learned for [merchant] (exact, then normalized key), or null. */
     suspend fun findKindForMerchant(merchant: String): com.xemmy.mmbank.domain.model.TransactionKind?
 

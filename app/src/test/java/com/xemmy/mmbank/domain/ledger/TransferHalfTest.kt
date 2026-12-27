@@ -2,6 +2,8 @@ package com.xemmy.mmbank.domain.ledger
 
 import com.xemmy.mmbank.domain.ledger.Half.DEDUCTION
 import com.xemmy.mmbank.domain.ledger.Half.ORDER
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -87,5 +89,13 @@ class TransferHalfTest {
         assertNull(half("AED 25.00 at Salik"))
         // "Dr" before a name is a doctor, not a debit.
         assertNull(half("AED 300 paid to Dr Sara"))
+    }
+
+    @Test fun `a transfer is told apart from its fee and from other payments`() {
+        assertTrue(TransferHalf.saysTransfer("IPP transfer of AED 500.00 has been processed from your account XXX0001"))
+        assertTrue(TransferHalf.saysTransfer("تم تحويل AED 500.00 من حسابك"))
+        assertFalse(TransferHalf.saysTransfer("AED 5.00 transfer fee has been debited"))
+        assertFalse(TransferHalf.saysTransfer("AED 500.00 withdrawn at ATM. Transfer money in the app."))
+        assertFalse(TransferHalf.saysTransfer("AED 500.00 spent at NOON. Never transfer money to strangers."))
     }
 }

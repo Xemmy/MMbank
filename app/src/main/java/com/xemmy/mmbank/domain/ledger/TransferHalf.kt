@@ -23,6 +23,16 @@ object TransferHalf {
      */
     fun of(text: String?): Half? = if (text.isNullOrBlank()) null else answers.of(text).half
 
+    /**
+     * Whether [text] speaks of a transfer in the sentences that hold its amount, and of nothing else
+     * that moved the money (a card, cash, a bill, a refund or the transfer's own fee).
+     */
+    fun saysTransfer(text: String?): Boolean {
+        if (text.isNullOrBlank()) return false
+        val said = TextNormalizer.normalize(upToLastAmount(text))
+        return TRANSFER_WORD.containsMatchIn(said) && !OTHER_PAYMENT.containsMatchIn(said) && !TRANSFER_CHARGE.containsMatchIn(said)
+    }
+
     private class Answer(val half: Half?)
 
     /** The duplicate search asks about the same messages over and over. */
@@ -119,5 +129,12 @@ object TransferHalf {
 
     private val TRANSFER_WORD = pattern(
         "(?<![A-Za-z])(?:transfer(?:red|s)?|remittance|ipp|aani|swift|iban)(?![A-Za-z])|تحويل|حوالة",
+    )
+
+    /** "Transfer fee AED 5": the bank's charge for a transfer, not the transfer. */
+    private val TRANSFER_CHARGE = pattern(
+        "(?<![A-Za-z])(?:transfer|remittance|swift)\\s+(?:fees?|charges?)(?![A-Za-z])" +
+            "|(?<![A-Za-z])(?:fees?|charges?)\\s+(?:for|of|on)\\s+(?:(?:your|the|an?)\\s+)?(?:[A-Za-z]+\\s+)?(?:transfer|remittance)(?![A-Za-z])" +
+            "|رسوم\\s+(?:ال)?(?:تحويل|حوالة)",
     )
 }

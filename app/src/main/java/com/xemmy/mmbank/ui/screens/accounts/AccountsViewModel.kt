@@ -15,6 +15,7 @@ import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.model.TransactionSource
+import com.xemmy.mmbank.ui.screens.dashboard.computeCryptoPresentation
 import com.xemmy.mmbank.ui.util.recoverAndRetry
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -126,6 +127,25 @@ class AccountsViewModel(private val container: AppContainer) : ViewModel() {
         loadError.value = container.say("vm_couldn_t_load_accounts", "Your accounts couldn't be loaded. Trying again…")
         AccountsUiState()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountsUiState())
+
+    /** The connected exchange's balance is added to net worth, so an account kept by hand for it isn't. */
+    val exchangeAdded: StateFlow<Boolean> = combine(
+        container.portfolioRepository.observeBalances(),
+        container.portfolioRepository.observeWallets(),
+        container.ratesRepository.observeRates(),
+    ) { assets, wallets, rates ->
+        val base = container.preferences.defaultCurrency
+        computeCryptoPresentation(
+            assets = assets,
+            wallets = wallets,
+            hideZeroBalances = false,
+            hideCryptoBalance = false,
+            excludeCryptoFromTotal = container.preferences.excludeCryptoFromTotal,
+            baseCurrency = base,
+            ratesFromBase = rates.filter { it.baseCode.equals(base, ignoreCase = true) }.associate { it.quoteCode.uppercase() to it.rate.toDouble() },
+            minVisibleUsd = 0.0,
+        ).addsToTotal
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Shared, live hide-balances flag — see [AppContainer.hideBalances]. */
     val hideBalances: StateFlow<Boolean> = container.hideBalances

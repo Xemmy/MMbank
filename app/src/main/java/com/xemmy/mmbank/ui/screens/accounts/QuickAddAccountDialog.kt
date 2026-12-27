@@ -54,7 +54,8 @@ internal fun QuickAddAccountDialog(
     onCreate: (Account) -> Unit,
     onUpdate: (QuickAddPlan.Update, updateBalance: Boolean) -> Unit,
     planUpdateOf: (QuickAddPlan.Choose, Account, BigDecimal?) -> QuickAddPlan.Update,
-    onMoreDetails: (Account) -> Unit,
+    /** Hands what is typed to the full form; null where there is none to hand it to. */
+    onMoreDetails: ((Account) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     var input by rememberSaveable { mutableStateOf(QuickAddInput(currency = defaultCurrency)) }
@@ -134,8 +135,10 @@ internal fun QuickAddAccountDialog(
                 )
                 MMButtonRow {
                     MMOutlinedButton(onClick = { showPaste = true }) { Text(stringResource(R.string.quick_add_account_sheet_paste_bank_details)) }
-                    MMOutlinedButton(onClick = { onMoreDetails(QuickAddPlanner.draftForFullForm(input, defaultCurrency)) }) {
-                        Text(stringResource(R.string.quick_add_account_sheet_more_details))
+                    if (onMoreDetails != null) {
+                        MMOutlinedButton(onClick = { onMoreDetails(QuickAddPlanner.draftForFullForm(input, defaultCurrency)) }) {
+                            Text(stringResource(R.string.quick_add_account_sheet_more_details))
+                        }
                     }
                 }
             }

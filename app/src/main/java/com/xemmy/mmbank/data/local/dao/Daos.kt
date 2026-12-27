@@ -566,6 +566,13 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id AND isDemo = :demo")
     fun observeById(id: Long, demo: Boolean): Flow<TransactionEntity?>
 
+    /** The sides an answer to "Where did it go?" added on [accountId] that a later bank message may stand for. */
+    @Query(
+        "SELECT * FROM transactions WHERE matchedRuleName = 'own.move' AND accountId = :accountId AND direction = :direction " +
+            "AND timestamp BETWEEN :from AND :to AND isDemo = :demo AND linkedTransactionId IS NOT NULL",
+    )
+    suspend fun findAddedSides(accountId: Long, direction: TransactionDirection, from: Long, to: Long, demo: Boolean): List<TransactionEntity>
+
     /** The rows behind [ids], read before a bulk edit or delete so the account change log can say what moved. */
     @Query("SELECT * FROM transactions WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<TransactionEntity>

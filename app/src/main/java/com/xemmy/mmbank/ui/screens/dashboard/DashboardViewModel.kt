@@ -339,12 +339,6 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             entryCount = AccountBalanceCalculator.unassignedCount(ledgerEntries),
         )
 
-        val accountsResult = computeAccountsPresentation(
-            accountRows = allAccountRows,
-            hideCreditCardBalance = hideCreditCardBalance,
-            excludeCreditCardFromTotal = excludeCreditCardFromTotal,
-        )
-
         val cryptoResult = computeCryptoPresentation(
             assets = crypto.assets,
             wallets = crypto.wallets,
@@ -354,6 +348,13 @@ class DashboardViewModel(savedState: SavedStateHandle, private val container: Ap
             baseCurrency = base,
             ratesFromBase = ratesFromBase,
             minVisibleUsd = MIN_VISIBLE_USD,
+        )
+
+        val accountsResult = computeAccountsPresentation(
+            accountRows = allAccountRows,
+            hideCreditCardBalance = hideCreditCardBalance,
+            excludeCreditCardFromTotal = excludeCreditCardFromTotal,
+            exchangeAdded = cryptoResult.addsToTotal,
         )
 
         val fiatInBase = accountsResult.fiatTotalInBase
@@ -945,6 +946,8 @@ internal fun computeAccountsPresentation(
     accountRows: List<AccountRow>,
     hideCreditCardBalance: Boolean,
     excludeCreditCardFromTotal: Boolean,
+    /** The connected exchange's balance is added to the total too (see NetWorthScope). */
+    exchangeAdded: Boolean = false,
 ): AccountsPresentation {
     val visibleAccounts = (
         if (hideCreditCardBalance) {
@@ -964,7 +967,7 @@ internal fun computeAccountsPresentation(
         } else {
             accountRows
         }
-        ).filter { com.xemmy.mmbank.domain.account.NetWorthScope.counts(it.account) }
+        ).filter { com.xemmy.mmbank.domain.account.NetWorthScope.counts(it.account, exchangeAdded) }
     val fiatTotalInBase = totalRows.mapNotNull { it.balanceInBase }.sum()
     val hasUnconvertedFiat = totalRows.any { it.balanceInBase == null }
     return AccountsPresentation(visibleAccounts, fiatTotalInBase, hasUnconvertedFiat)
@@ -979,7 +982,10 @@ internal data class CryptoPresentation(
     val cryptoInBase: Double?,
     /** True only for a genuine conversion gap — never true just because crypto was excluded. */
     val hasUnconvertedCrypto: Boolean,
-)
+) {
+    /** The exchange's balance is part of the total, so an account kept by hand for it mustn't be. */
+    val addsToTotal: Boolean get() = (cryptoInBase ?: 0.0) > 0.0
+}
 
 /**
  * Folds raw crypto holdings into what the Dashboard displays and how much (if
@@ -1436,6 +1442,7 @@ internal fun fiatNetWorthAt(
     rates: Map<String, java.math.BigDecimal>,
     baseCurrency: String,
     excludeCreditCardFromTotal: Boolean,
+    exchangeAdded: Boolean = false,
 ): Pair<Double, Boolean> {
     val accountCurrencies = accounts.associate { it.id to it.currencyCode }
     val fx = com.xemmy.mmbank.domain.account.LedgerFx(baseCurrency, rates, accountCurrencies)
@@ -1449,6 +1456,7 @@ internal fun fiatNetWorthAt(
         accountRows = rows,
         hideCreditCardBalance = false,
         excludeCreditCardFromTotal = excludeCreditCardFromTotal,
+        exchangeAdded = exchangeAdded,
     )
     return presentation.fiatTotalInBase to presentation.hasUnconvertedFiat
 }

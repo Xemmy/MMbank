@@ -17,6 +17,7 @@ import com.xemmy.mmbank.domain.ledger.CaptureCopies
 import com.xemmy.mmbank.domain.ledger.CaptureDedupPolicy
 import com.xemmy.mmbank.domain.ledger.CaptureDuplicateFinder
 import com.xemmy.mmbank.domain.ledger.MerchantKindMatcher
+import com.xemmy.mmbank.domain.ledger.OwnMove
 import com.xemmy.mmbank.domain.ledger.PersonLearner
 import com.xemmy.mmbank.domain.ledger.RefundMatcher
 import com.xemmy.mmbank.domain.ledger.TransactionKindDetector
@@ -224,7 +225,11 @@ class TransactionRepositoryImpl(
                 // (a late copy must prove itself by the bank's printed time or balance).
                 windowMillis = CaptureDedupPolicy.DELAYED_WINDOW_MILLIS,
             ).firstOrNull { row ->
-                CaptureDedupPolicy.isDuplicate(row.toDedupSide(), row.timestamp, incoming, message.timestampMillis)
+                // An added side holds no message: one that names an account the app knows takes its
+                // place below (or is other money); any other copy of it joins it.
+                (row.matchedRuleName != OwnMove.LABEL || parsed.accountNumberSuffix.isNullOrBlank() ||
+                    detectAccountByNumber(parsed.accountNumberSuffix, parsed.currencyCode) == null) &&
+                    CaptureDedupPolicy.isDuplicate(row.toDedupSide(), row.timestamp, incoming, message.timestampMillis)
             }
         } else {
             null
@@ -448,7 +453,9 @@ class TransactionRepositoryImpl(
                 billRef = incomingBillRef,
             )
             val id = dao.insert(entity)
-            tryLinkTransfer(entity.copy(id = id))
+            // A message for a side already added to a move takes its place; nothing is counted twice.
+            val inserted = entity.copy(id = id)
+            if (!absorbAddedSide(inserted)) tryLinkTransfer(inserted)
             // The row as it stands AFTER linking: a debit that just turned out
             // to be one leg of a card payment must not trip a budget alert or
             // feed subscription detection as if it were a purchase.
@@ -600,9 +607,13 @@ class TransactionRepositoryImpl(
      * by hand is kept).
      */
     private suspend fun deleteAndRelease(ids: List<Long>): Int = database.withTransaction {
-        val partners = dao.getLinkedPartners(ids)
+        val linked = dao.getLinkedPartners(ids)
+        removeAddedSides(linked.filter { it.matchedRuleName == OwnMove.LABEL })
+        val partners = linked.filter { it.matchedRuleName != OwnMove.LABEL }
         // Read first: once the rows are gone there is nothing left to say what the balance lost.
         val doomed = ids.chunked(SQL_ID_CHUNK).flatMap { dao.getByIds(it) }.map(TransactionEntity::toDomain)
+        // An added side left old corrected balances as they were; removing it does too.
+        changeLog.keepSteady(doomed.filter { it.matchedRuleName == OwnMove.LABEL }.map { it to it.copy(accountId = null) })
         val deleted = dao.deleteMany(ids)
         changeLog.recordDeletes(doomed)
         if (partners.isNotEmpty()) {
@@ -665,8 +676,13 @@ class TransactionRepositoryImpl(
                     // Transfer <-> card payment: keep the pair consistent.
                     if (!partner.kindUserSet) dao.update(partner.copy(kind = newKind))
                 } else {
-                    // No longer one side of a move: release the other side.
-                    dao.update(partner.copy(linkedTransactionId = null, kind = standaloneKind(partner, accountTypes)))
+                    // No longer one side of a move: release the other side, or remove it if it was
+                    // only added for this move.
+                    if (partner.matchedRuleName == OwnMove.LABEL) {
+                        removeAddedSides(listOf(partner))
+                    } else {
+                        dao.update(partner.copy(linkedTransactionId = null, kind = standaloneKind(partner, accountTypes)))
+                    }
                     updated = updated.copy(linkedTransactionId = null)
                 }
             } else if (row.linkedTransactionId != null) {
@@ -676,28 +692,122 @@ class TransactionRepositoryImpl(
             dao.update(updated)
             if (newKind.isInternalMove && updated.linkedTransactionId == null) tryLinkTransfer(updated)
 
-            val merchant = row.merchant?.trim()?.takeIf { it.isNotEmpty() }
-            // A sample row teaches nothing: the rule would sort the user's own payments.
-            if (!rememberForMerchant || merchant == null || row.isDemo) return@withTransaction 0
-            database.merchantKindDao().upsert(
-                MerchantKindMappingEntity(merchantPattern = merchant, kind = newKind),
-            )
-            val candidates = dao.getAutoClassifiedWithMerchant().filter { it.id != row.id }
-            val ids = MerchantAccountLearner.idsToBackfill(
-                candidates.map { MerchantAccountLearner.Candidate(it.id, it.merchant.orEmpty()) },
-                merchant,
-            ).toSet()
-            var changed = 0
-            candidates.filter { it.id in ids }.forEach { other ->
-                val coerced = TransactionKindDetector.coerce(newKind, other.direction)
-                if (coerced != other.kind) {
-                    dao.update(other.copy(kind = coerced))
-                    if (coerced.isInternalMove) tryLinkTransfer(other.copy(kind = coerced))
-                    changed++
-                }
-            }
-            changed
+            if (rememberForMerchant) learnKind(row, newKind) else 0
         }
+
+    override suspend fun rememberKind(transactionId: Long, kind: TransactionKind): Int = database.withTransaction {
+        val row = dao.getById(transactionId) ?: return@withTransaction 0
+        learnKind(row, TransactionKindDetector.coerce(kind, row.direction))
+    }
+
+    /** The merchant of [row] -> [kind], applied to its other automatically-classified rows; how many changed. */
+    private suspend fun learnKind(row: TransactionEntity, kind: TransactionKind): Int {
+        val merchant = row.merchant?.trim()?.takeIf { it.isNotEmpty() }
+        // A sample row teaches nothing: the rule would sort the user's own payments.
+        if (merchant == null || row.isDemo) return 0
+        database.merchantKindDao().upsert(MerchantKindMappingEntity(merchantPattern = merchant, kind = kind))
+        val candidates = dao.getAutoClassifiedWithMerchant().filter { it.id != row.id }
+        val ids = MerchantAccountLearner.idsToBackfill(
+            candidates.map { MerchantAccountLearner.Candidate(it.id, it.merchant.orEmpty()) },
+            merchant,
+        ).toSet()
+        var changed = 0
+        candidates.filter { it.id in ids }.forEach { other ->
+            val coerced = TransactionKindDetector.coerce(kind, other.direction)
+            if (coerced != other.kind) {
+                dao.update(other.copy(kind = coerced))
+                if (coerced.isInternalMove) tryLinkTransfer(other.copy(kind = coerced))
+                changed++
+            }
+        }
+        return changed
+    }
+
+    override suspend fun answerMove(ids: List<Long>, answer: OwnMove.Answer, newAccountId: Long?): OwnMove.Done =
+        database.withTransaction {
+            val rows = ids.chunked(SQL_ID_CHUNK).flatMap { dao.getByIds(it) }.map(TransactionEntity::toDomain)
+            val other = (answer as? OwnMove.Answer.Existing)?.let { dao.getById(it.otherId)?.toDomain() }
+            val wanted = rows.mapNotNull { it.accountId } + listOfNotNull(other?.accountId, (answer as? OwnMove.Answer.ToAccount)?.accountId)
+            val accounts = wanted.distinct().mapNotNull { database.accountDao().getById(it)?.toDomain() }.associateBy { it.id }
+            val plan = OwnMove.plan(rows, answer, accounts, other)
+            if (plan.isEmpty) return@withTransaction OwnMove.Done()
+            val before = (rows + listOfNotNull(other)).filter { row -> plan.changed.any { it.id == row.id } }
+            val changed = plan.changed.associateBy { it.id }
+            val addedIds = mutableListOf<Long>()
+            val added = mutableListOf<Transaction>()
+            plan.added.forEach { (rowId, leg) ->
+                val row = changed.getValue(rowId)
+                val legId = dao.insert(leg.copy(linkedTransactionId = rowId).toEntity())
+                dao.update(row.copy(linkedTransactionId = legId).toEntity())
+                addedIds += legId
+                added += leg.copy(id = legId, linkedTransactionId = rowId)
+            }
+            plan.changed.filter { row -> plan.added.none { it.first == row.id } }.forEach { dao.update(it.toEntity()) }
+            // A side for a payment older than the account's last correction is already in its balance.
+            val openingBefore = added.mapNotNull { it.accountId }.distinct()
+                .associateWith { database.accountDao().getById(it)?.openingBalance ?: java.math.BigDecimal.ZERO }
+            changeLog.keepSteady(added.filter { it.accountId != newAccountId }.map { it.copy(accountId = null) to it })
+            val shifts = openingBefore.mapNotNull { (accountId, opening) ->
+                val now = database.accountDao().getById(accountId)?.openingBalance ?: return@mapNotNull null
+                (accountId to now - opening).takeIf { it.second.signum() != 0 }
+            }.toMap()
+            OwnMove.Done(before = before, addedIds = addedIds, shifts = shifts)
+        }
+
+    override suspend fun undoMove(done: OwnMove.Done) = database.withTransaction {
+        if (done.addedIds.isNotEmpty()) dao.deleteMany(done.addedIds)
+        done.before.forEach { was ->
+            val live = dao.getById(was.id)?.toDomain() ?: return@forEach
+            dao.update(
+                live.copy(
+                    kind = was.kind,
+                    kindUserSet = was.kindUserSet,
+                    spendingCategory = was.spendingCategory,
+                    linkedTransactionId = was.linkedTransactionId,
+                    historyOnly = was.historyOnly,
+                    note = was.note,
+                    refundOfId = was.refundOfId,
+                ).toEntity(),
+            )
+        }
+        done.shifts.forEach { (accountId, shift) ->
+            database.accountDao().getById(accountId)?.let { database.accountDao().setOpeningBalance(accountId, it.openingBalance - shift) }
+        }
+    }
+
+    /**
+     * [inserted], a message just captured, takes the place of a side added earlier to a move on its
+     * account ([OwnMove.replacedBy]): the move then runs between the payment and this message.
+     */
+    private suspend fun absorbAddedSide(inserted: TransactionEntity): Boolean {
+        val accountId = inserted.accountId ?: return false
+        val sides = dao.findAddedSides(
+            accountId = accountId,
+            direction = inserted.direction,
+            from = inserted.timestamp - OwnMove.LATE_MILLIS,
+            to = inserted.timestamp + OwnMove.LINK_WINDOW_MILLIS,
+            demo = inserted.isDemo,
+        )
+        if (sides.isEmpty()) return false
+        val row = inserted.toDomain()
+        val side = OwnMove.replacedBy(row, sides.map(TransactionEntity::toDomain)) ?: return false
+        val partner = side.linkedTransactionId?.let { dao.getById(it) } ?: return false
+        // The message counts as any capture does, so an old side first gives back what it had moved.
+        changeLog.keepSteady(listOf(side to side.copy(accountId = null), row.copy(accountId = null) to row))
+        dao.deleteMany(listOf(side.id))
+        dao.update(partner.copy(linkedTransactionId = inserted.id))
+        dao.update(inserted.copy(linkedTransactionId = partner.id, kind = partner.kind, spendingCategory = SpendingCategory.TRANSFERS))
+        return true
+    }
+
+    /** Sides added to a move go with the payment they were added for. */
+    private suspend fun removeAddedSides(sides: List<TransactionEntity>) {
+        if (sides.isEmpty()) return
+        val rows = sides.map(TransactionEntity::toDomain)
+        changeLog.keepSteady(rows.map { it to it.copy(accountId = null) })
+        changeLog.recordDeletes(rows)
+        dao.deleteMany(rows.map { it.id })
+    }
 
     override suspend fun findKindForMerchant(merchant: String): TransactionKind? =
         MerchantKindMatcher.match(merchant, database.merchantKindDao().getAll().map { it.toDomain() })
@@ -714,6 +824,15 @@ class TransactionRepositoryImpl(
         val saved = if (transaction.accountId != null && transaction.historyOnly) transaction.copy(historyOnly = false) else transaction
         dao.update(saved.toEntity())
         if (old != null) changeLog.recordEdits(listOf(old to saved))
+        // A side added to a move follows its payment's amount and time.
+        val side = saved.linkedTransactionId?.let { dao.getById(it) }
+        if (side != null && side.matchedRuleName == OwnMove.LABEL && side.currencyCode == saved.currencyCode &&
+            old != null && (old.amount.compareTo(saved.amount) != 0 || old.timestampMillis != saved.timestampMillis)
+        ) {
+            val followed = side.copy(amount = saved.amount, timestamp = saved.timestampMillis)
+            dao.update(followed)
+            changeLog.recordEdits(listOf(side.toDomain() to followed.toDomain()))
+        }
     }
 
     override suspend fun setHistoryOnly(ids: List<Long>, historyOnly: Boolean): Int =
