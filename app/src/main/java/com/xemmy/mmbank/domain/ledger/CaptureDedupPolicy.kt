@@ -5,6 +5,7 @@ import com.xemmy.mmbank.domain.model.ReportedBalanceKind
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
+import com.xemmy.mmbank.domain.paylater.TabbyMoney
 import com.xemmy.mmbank.util.Digits
 import java.math.BigDecimal
 import java.util.Locale
@@ -133,6 +134,7 @@ object CaptureDedupPolicy {
     fun isDuplicate(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
         val gap = abs(existingAt - incomingAt)
         if (gap > DELAYED_WINDOW_MILLIS) return false
+        if (isTabbyMove(existing, incoming)) return false
         if (endingsConflict(existing.cardEnding, incoming.cardEnding)) return false
         // A telecom / utility payment arrives as the bank's deduction SMS AND the provider's
         // receipt SMS: same channel, different text, same payment -- unless they name different lines.
@@ -235,6 +237,7 @@ object CaptureDedupPolicy {
      */
     fun isPossibleDuplicate(existing: Side, existingAt: Long, incoming: Side, incomingAt: Long): Boolean {
         if (abs(existingAt - incomingAt) > POSSIBLE_WINDOW_MILLIS) return false
+        if (isTabbyMove(existing, incoming)) return false
         if (endingsConflict(existing.cardEnding, incoming.cardEnding)) return false
         if (balancesConflict(existing, incoming)) return false
         val half = halfToMatch(existing, incoming)
@@ -245,6 +248,17 @@ object CaptureDedupPolicy {
         return existing.heardFrom().none {
             sameChannel(it.channel, incoming.channel) && (half == null || it.half == half || (it.half == null && !otherHalf))
         }
+    }
+
+    /**
+     * One side is Tabby reporting a top-up or a card payment and the other is not from Tabby: two
+     * steps of the user's money, not one payment heard twice.
+     */
+    private fun isTabbyMove(a: Side, b: Side): Boolean {
+        fun moves(s: Side) = TabbyMoney.isTopUp(TransactionDirection.CREDIT, s.rawMessage, s.sender) ||
+            TabbyMoney.isCardPayment(TransactionDirection.DEBIT, s.rawMessage, s.sender)
+        return (moves(a) || moves(b)) &&
+            PayLaterProviders.isProviderSender(a.sender) != PayLaterProviders.isProviderSender(b.sender)
     }
 
     /**

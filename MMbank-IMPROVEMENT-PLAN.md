@@ -1075,6 +1075,7 @@ Plan: what is broken first (0.185.x), then Activity and Accounts (0.186.0), the 
 | M44 | A Tabby purchase and its first payment were both counted (a shop name over 40 characters wasn't read; the payment with Tabby's fee didn't match its share), and Tabby's money was put on whichever card was once chosen for "Tabby" | 0.203.7 | ✅ |
 | M45 | Money moved to your own accounts (Binance P2P, a forex account, savings) counted as spending, and both messages of a move had to be fixed by hand | 0.204.0 | ✅ |
 | M46 | Too many taps and too much on the screens: what was due sat on four pages, Home repeated figures, Activity rows were tall, adding a payment took extra taps | 0.205.0 | ✅ |
+| M47 | Money moved from the bank to Tabby and on to the Tabby Card counted as spent, received and spent again, and was offered as recorded twice | 0.206.0 | ✅ |
 
 ## Where things stood after 0.99.0
 

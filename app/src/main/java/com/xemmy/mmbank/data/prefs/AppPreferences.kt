@@ -43,6 +43,11 @@ class AppPreferences(context: Context) :
         get() = prefs.getBoolean(KEY_HOME_DUE_SOON_PLACED, false)
         set(value) = prefs.edit().putBoolean(KEY_HOME_DUE_SOON_PLACED, value).apply()
 
+    /** The one-time filing of Tabby top-ups and card payments (0.206.0) has run. */
+    var tabbyMovesFiled: Boolean
+        get() = prefs.getBoolean(KEY_TABBY_MOVES_FILED, false)
+        set(value) = prefs.edit().putBoolean(KEY_TABBY_MOVES_FILED, value).apply()
+
     /** Insights screen section order/visibility, encoded by ScreenLayoutCodec; "" = default layout. */
     var insightsLayoutRaw: String
         get() = prefs.getString(KEY_INSIGHTS_LAYOUT, "") ?: ""
@@ -460,6 +465,7 @@ class AppPreferences(context: Context) :
         const val KEY_HIDE_ZERO_BALANCES = "hide_zero_balances"
         const val KEY_ACTIVITY_EXPORT_FORMAT = "activity_export_format"
         const val KEY_HOME_LAYOUT = "home_layout"
+        const val KEY_TABBY_MOVES_FILED = "tabby_moves_filed"
         const val KEY_HOME_DUE_SOON_PLACED = "home_due_soon_placed"
         const val KEY_INSIGHTS_LAYOUT = "insights_layout"
         const val KEY_BUDGET_ROLLOVER = "budget_rollover"

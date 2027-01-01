@@ -25,6 +25,7 @@ import com.xemmy.mmbank.domain.ledger.TransferLegs
 import com.xemmy.mmbank.domain.model.TransactionKind
 import com.xemmy.mmbank.domain.parser.MerchantAccountLearner
 import com.xemmy.mmbank.domain.repository.LedgerRepository
+import com.xemmy.mmbank.domain.model.Account
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.AssignmentSource
 import com.xemmy.mmbank.domain.model.CapturedMessage
@@ -37,6 +38,7 @@ import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
 import com.xemmy.mmbank.domain.paylater.PayLaterCapture
 import com.xemmy.mmbank.domain.paylater.PayLaterProviders
+import com.xemmy.mmbank.domain.paylater.TabbyMoney
 import com.xemmy.mmbank.domain.parser.AiConfidenceScorer
 import com.xemmy.mmbank.domain.parser.CaptureAccountResolver
 import com.xemmy.mmbank.domain.parser.CaptureCategoryResolver
@@ -293,7 +295,16 @@ class TransactionRepositoryImpl(
             // leaves a transaction unassigned forever. Never for Tabby's own
             // messages: they name no card, and the one once chosen for "Tabby"
             // would take money from a card that may not have paid.
-            val learnedAccountId = if (tabby == null && rulePinnedAccountId == null && numberAccountId == null) {
+            // A top-up of the Tabby balance, or a payment of the Tabby Card (0.206.0).
+            val tabbyTopUp = TabbyMoney.isTopUp(parsed.direction, message.body, message.sender)
+            val tabbyCardPayment = TabbyMoney.isCardPayment(parsed.direction, message.body, message.sender)
+            val tabbyMove = tabbyTopUp || tabbyCardPayment
+            val tabbyBalanceId = if (tabbyMove) {
+                TabbyMoney.balanceAccount(activeAccounts(), parsed.currencyCode)?.id
+            } else {
+                null
+            }
+            val learnedAccountId = if (tabby == null && !tabbyMove && rulePinnedAccountId == null && numberAccountId == null) {
                 parsed.merchant?.let { merchantAccountRepository?.findAccountForMerchant(it) }
             } else {
                 null
@@ -303,7 +314,7 @@ class TransactionRepositoryImpl(
                 rulePinnedAccountId = rulePinnedAccountId,
                 detectedAccountId = numberAccountId,
                 learnedAccountId = learnedAccountId,
-            )
+            ) ?: tabbyBalanceId
 
             // Dynamic category: a confirmed merchant mapping wins outright; failing
             // that, an unconfirmed AI guess for the same merchant rides along as a
@@ -349,7 +360,8 @@ class TransactionRepositoryImpl(
             // decided once the account is known, since a credit landing on a
             // credit card is a payment or a refund, never income.
             val accountType = detectedAccountId?.let { database.accountDao().getById(it)?.type }
-            val learnedKind = parsed.merchant?.let { findKindForMerchant(it) }
+            // What was once chosen for "Tabby" says nothing about money moving through it.
+            val learnedKind = if (tabbyMove) null else parsed.merchant?.let { findKindForMerchant(it) }
             val kindInput = TransactionKindDetector.Input(
                 direction = parsed.direction,
                 matchedRuleName = parsed.matchedRuleName,
@@ -369,7 +381,7 @@ class TransactionRepositoryImpl(
             // A refund -- whether the wording said so or the matcher recognised it -- remembers
             // which purchase it gave money back for, so the link can be shown and broken.
             var refundOfId: Long? = null
-            val canBeRefund = !parsed.merchant.isNullOrBlank() && parsed.direction == TransactionDirection.CREDIT &&
+            val canBeRefund = !tabbyMove && !parsed.merchant.isNullOrBlank() && parsed.direction == TransactionDirection.CREDIT &&
                 (detectedKind == TransactionKind.REFUND || bareCardCredit ||
                     (detectedKind == TransactionKind.INCOME && parsed.kindOverride == null && learnedKind == null))
             val kind = if (canBeRefund) {
@@ -422,7 +434,7 @@ class TransactionRepositoryImpl(
                 accountNumberSuffix = parsed.accountNumberSuffix,
                 accountId = detectedAccountId,
                 // In no account on purpose: a purchase paid later, or money from the Tabby balance.
-                historyOnly = tabby != null && detectedAccountId == null,
+                historyOnly = (tabby != null || tabbyMove) && detectedAccountId == null,
                 category = parsed.category,
                 person = person,
                 personSource = personSource,
@@ -456,6 +468,7 @@ class TransactionRepositoryImpl(
             // A message for a side already added to a move takes its place; nothing is counted twice.
             val inserted = entity.copy(id = id)
             if (!absorbAddedSide(inserted)) tryLinkTransfer(inserted)
+            if (tabbyCardPayment) addTabbyCardSide(id)
             // The row as it stands AFTER linking: a debit that just turned out
             // to be one leg of a card payment must not trip a budget alert or
             // feed subscription detection as if it were a purchase.
@@ -772,6 +785,38 @@ class TransactionRepositoryImpl(
         }
         done.shifts.forEach { (accountId, shift) ->
             database.accountDao().getById(accountId)?.let { database.accountDao().setOpeningBalance(accountId, it.openingBalance - shift) }
+        }
+    }
+
+    private suspend fun activeAccounts(): List<Account> =
+        database.accountDao().getActive().map { it.toDomain() }
+
+    /** What was paid comes off the Tabby Card's debt, when there is one such account and no side yet. */
+    private suspend fun addTabbyCardSide(id: Long) {
+        val row = dao.getById(id) ?: return
+        if (row.linkedTransactionId != null) return
+        val card = TabbyMoney.cardAccount(activeAccounts(), row.currencyCode) ?: return
+        answerMove(listOf(id), OwnMove.Answer.ToAccount(card.id), newAccountId = null)
+    }
+
+    override suspend fun fileTabbyMoves() = database.withTransaction {
+        val rows = allOf(demo = false)
+            .filter { TabbyMoney.isTopUp(it) || TabbyMoney.isCardPayment(it) }
+            .sortedBy { it.timestampMillis }
+        rows.forEach { old ->
+            val row = dao.getById(old.id) ?: return@forEach
+            if (row.linkedTransactionId != null || row.kindUserSet) return@forEach
+            val card = TabbyMoney.isCardPayment(old)
+            val fixed = row.copy(
+                kind = if (card) TransactionKind.CARD_PAYMENT else TransactionKind.defaultFor(row.direction),
+                matchedRuleName = if (card) TabbyMoney.CARD_PAYMENT_RULE else row.matchedRuleName,
+                // Money of the Tabby balance: an old row moves no account and asks for none.
+                historyOnly = row.historyOnly || row.accountId == null,
+                refundOfId = null,
+            )
+            dao.update(fixed)
+            tryLinkTransfer(fixed)
+            if (card) addTabbyCardSide(fixed.id)
         }
     }
 

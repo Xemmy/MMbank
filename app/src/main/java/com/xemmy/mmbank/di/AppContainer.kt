@@ -1438,6 +1438,17 @@ class AppContainer(context: Context) {
         }
     }
 
+    /** One-time pass (0.206.0): Tabby top-ups and card payments captured as spending and income. */
+    fun fileTabbyMovesOnce() {
+        if (preferences.tabbyMovesFiled) return
+        applicationScope.launch {
+            runCatching {
+                ledgerRepository.fileTabbyMoves()
+                preferences.tabbyMovesFiled = true
+            }.onFailure { recordError("AppContainer.fileTabbyMovesOnce", it) }
+        }
+    }
+
     private suspend fun nameOldLoanPayments() {
         val loansId = categoryRepository.findCategoryIdByName("Loans")
         transactionRepository.getAllReal()

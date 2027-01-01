@@ -1,9 +1,12 @@
 package com.xemmy.mmbank.domain.usecase
 
+import com.xemmy.mmbank.domain.ledger.OwnMove
 import com.xemmy.mmbank.domain.model.AccountType
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionKind
+import com.xemmy.mmbank.domain.paylater.PayLaterProviders
+import com.xemmy.mmbank.domain.paylater.TabbyMoney
 import kotlin.math.abs
 
 /**
@@ -65,10 +68,29 @@ object TransferMatcher {
             .filter { it.direction != inserted.direction }
             .filter { canBeLeg(it, accountTypes) }
             .filter { it.accountId == null || inserted.accountId == null || it.accountId != inserted.accountId }
-            .filter { inserted.kind.isInternalMove || it.kind.isInternalMove }
+            .filter { inserted.kind.isInternalMove || it.kind.isInternalMove || isTopUpPair(inserted, it) }
+            .filter { tabbyMayPair(inserted, it, accountTypes) && tabbyMayPair(it, inserted, accountTypes) }
             .filter { abs(it.timestampMillis - inserted.timestampMillis) <= windowFor(inserted, it, accountTypes) }
             .minByOrNull { abs(it.timestampMillis - inserted.timestampMillis) }
     }
+
+    /**
+     * A Tabby top-up and the bank's transfer that paid it: neither says "my own money", the two
+     * together do. With no such debit the top-up stays money received.
+     */
+    private fun isTopUpPair(a: Transaction, b: Transaction): Boolean {
+        val (topUp, paid) = when {
+            TabbyMoney.isTopUp(a) -> a to b
+            TabbyMoney.isTopUp(b) -> b to a
+            else -> return false
+        }
+        return paid.direction == TransactionDirection.DEBIT && !PayLaterProviders.isProviderSender(paid.sender) &&
+            OwnMove.looksLikeTransfer(paid)
+    }
+
+    /** A payment of the Tabby Card pairs only with money landing on a card. */
+    private fun tabbyMayPair(leg: Transaction, other: Transaction, accountTypes: Map<Long, AccountType>): Boolean =
+        !TabbyMoney.isCardPayment(leg) || other.accountId?.let { accountTypes[it] } == AccountType.CREDIT_CARD
 
     /** The kind both legs of a linked pair get. */
     fun pairKind(a: Transaction, b: Transaction, accountTypes: Map<Long, AccountType> = emptyMap()): TransactionKind =

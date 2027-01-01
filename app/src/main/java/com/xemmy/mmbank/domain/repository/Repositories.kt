@@ -553,6 +553,9 @@ interface LedgerRepository {
     /** Puts an [answerMove] back: the added sides go and the payments are as they were. */
     suspend fun undoMove(done: com.xemmy.mmbank.domain.ledger.OwnMove.Done)
 
+    /** Files the Tabby top-ups and card payments captured before 0.206.0 as the user's own moves. */
+    suspend fun fileTabbyMoves()
+
     /** The kind learned for [merchant] (exact, then normalized key), or null. */
     suspend fun findKindForMerchant(merchant: String): com.xemmy.mmbank.domain.model.TransactionKind?
 

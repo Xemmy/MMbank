@@ -104,6 +104,10 @@ Where the work lives: `MMbank-SUBSCRIPTIONS-PLAN.md` (phases 1-8, all delivered)
 - An added side leaves balances corrected after the payment alone (`keepSteady`), is replaced by the bank's own message when it names that account (`replacedBy`; money out must say transfer), follows its payment's amount and time, and goes when the payment is deleted or retyped.
 - A crypto account kept by hand whose name says Binance is out of net worth while the connected Binance balance is added (`NetWorthScope.counts(exchangeAdded =)`). Activity shows a linked pair as one line (`foldMoves`).
 
+**Money through Tabby (0.206.0, do not undo)**
+- Pure `domain/paylater/TabbyMoney`: a top-up ("your new balance is", Tabby app, money in) and a card payment ("Tabby Card statement"), told from the body, which is all a row stores. Never learn an account or kind for them; they go on the one Tabby balance account, else in none on purpose (`historyOnly`).
+- A card payment (rule `builtin.en.transfer.tabby-card`, priority 12 so it beats the generic rule) adds the Tabby Card side through `answerMove`. A top-up pairs with a bank transfer of the same amount within 10 minutes (`TransferMatcher`), else stays received. Neither is ever "recorded twice" with a bank's row. `fileTabbyMoves` fixed earlier rows once.
+
 **Calmer screens (0.205.0)**
 - Home's "Due soon" (section id `cards_due`, kept so a hidden "Cards due" stays hidden) is `UpcomingPayments.dueSoon` (no subscriptions, due within 7 days or late) through `UpcomingRow` and `PaidFlow`. The weekly digest and the coach's card leave out what it lists, only while it is shown.
 - Each figure once on Home: no "Net cash flow" while "This month" shows, no "All accounts" total while it equals the net worth above it.

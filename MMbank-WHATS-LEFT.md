@@ -1,4 +1,4 @@
-# MMbank — what is left (after 0.205.0, 27 Dec 2026)
+# MMbank — what is left (after 0.206.0, 1 Jan 2027)
 
 Sources: Parts J, L and M of `MMbank-IMPROVEMENT-PLAN.md`, the working notes in `CLAUDE.md`, and the "Not covered by CI" lists in `MMbank-FEATURE-LOG.md`. What each release did, with its CI runs, is in the feature log.
 
@@ -21,6 +21,9 @@ Limits of "one transfer counts once" (0.203.4):
 - A deduction more than 15 minutes later that prints nothing to match is offered in Activity, not merged by itself.
 - If a bank sends only the order, and another plain deduction of the same amount follows within 15 minutes, the two become one. The balance check shows the difference.
 - Two banks heard only through a messaging app's notifications can be told apart only by the account endings they print.
+
+Limits of "money through Tabby" (0.206.0):
+- Only the two Tabby wordings seen are known. A top-up with no matching bank message stays "received".
 
 Limits of "fewer taps" (0.205.0):
 - "Due soon" leaves subscriptions to the Upcoming page: they charge by themselves.

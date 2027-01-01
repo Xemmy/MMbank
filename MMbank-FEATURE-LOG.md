@@ -7058,3 +7058,13 @@ Not covered by CI:
 Tests: the whole suite, with the numbers that depend on each other changed together.
 
 Not covered by CI: nothing new on screen but the example's name.
+
+## 0.206.0 — money through Tabby is your own money moving (1 Jan 2027)
+Reported with screenshots: a bank transfer into Tabby and the payment of the Tabby Card from that balance counted as spent, received and spent, and Activity offered to merge two of them.
+- A Tabby top-up and the bank's transfer that paid it are one transfer.
+- "Thanks for your payment" over "Your full Tabby Card statement…" is a card payment, and comes off the Tabby Card account when there is one.
+- Neither is offered as "recorded twice". Rows captured before are filed once when the app opens.
+
+Tests: `TabbyMoneyTest`, `PhoneRegexTest`. In a scratch harness on a real database: both message orders, with and without Tabby accounts, and the one-time pass run twice.
+
+Not covered by CI: the database writes and the one-time pass. Other Tabby wordings have not been seen.

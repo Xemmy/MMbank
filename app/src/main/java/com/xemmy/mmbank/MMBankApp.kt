@@ -24,6 +24,7 @@ class MMBankApp : Application() {
         container.refileSplitsOnce()
         // One-time: loan payments captured before 0.145.0 get their name, the Loans category and their loan link.
         container.fileLoanPaymentsOnce()
+        container.fileTabbyMovesOnce()
         // Re-arms the opt-in reminders that are on. Idempotent (unique work, KEEP).
         container.ensureReminders()
         // Same idempotent re-arm for the opt-in transaction-retention prune.

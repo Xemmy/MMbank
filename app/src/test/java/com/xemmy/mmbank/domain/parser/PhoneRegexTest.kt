@@ -33,6 +33,7 @@ class PhoneRegexTest {
         CardEndingExtractor, MessageDateExtractor, MessageAmountMask, BankDetailsParser, CaptureLogFormatter,
         TextNormalizer, TransactionParser.Companion, TransactionKindDetector, BillDetector, LoanPayment, NeverSubscription,
         PayLaterProviders, AiPayloadRedactor, LogRedactor, TransferHalf, com.xemmy.mmbank.domain.ledger.OwnMove,
+        com.xemmy.mmbank.domain.paylater.TabbyMoney,
     )
 
     /** Every pattern [reader] holds: on its own, in a list, or inside a rule of a list. */

@@ -177,6 +177,18 @@ object BuiltInRules {
             10,
         ),
 
+        // Tabby's thanks for a payment of its own card: "Thanks for your payment of AED X" over
+        // "Your full Tabby Card statement will be ready on ...". A card payment, never spending.
+        rule(
+            com.xemmy.mmbank.domain.paylater.TabbyMoney.CARD_PAYMENT_RULE,
+            "payment\\s+of\\s+$CUR\\s?$AMT.{0,40}?Your\\s+full\\s+Tabby\\s+Card\\s+statement",
+            TransactionDirection.DEBIT,
+            // Ahead of the generic "payment of AED X" rule.
+            12,
+            senderPattern = "tabby",
+            fixedMerchant = "Tabby",
+        ),
+
         // --- Tabby purchase confirmations (priority 10) ---
         // "Transaction of AED 20.00 At Tips and Toes was successful. Your
         // available Tabby Card limit is AED 7342.50." / "...At Glowhouse ME.
