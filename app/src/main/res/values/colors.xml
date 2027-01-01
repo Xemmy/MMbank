@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#0E1B2C</color>
+    <!-- A widget for the moment before it is drawn in the app's own colours (dark by default, like the app). -->
+    <color name="widget_loading_surface">#131823</color>
+    <color name="widget_loading_text">#A3A8B3</color>
 </resources>

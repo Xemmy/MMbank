@@ -35,7 +35,7 @@ class GenericExtractorsTest {
 
     @Test
     fun `no directional keyword yields no override`() {
-        assertNull(GenericExtractors.detectDirectionOverride("Binance Mastercard ••2957"))
+        assertNull(GenericExtractors.detectDirectionOverride("Binance Mastercard ••8642"))
     }
 
     @Test
@@ -54,17 +54,17 @@ class GenericExtractorsTest {
 
     @Test
     fun `spaced currency-first form`() {
-        val r = GenericExtractors.extractAmount("Your transaction of AED 46.12 was approved")
+        val r = GenericExtractors.extractAmount("Your transaction of AED 38.47 was approved")
         assertNotNull(r)
-        assertEquals(BigDecimal("46.12"), r!!.amount)
+        assertEquals(BigDecimal("38.47"), r!!.amount)
         assertEquals("AED", r.currencyCode)
     }
 
     @Test
     fun `non-spaced currency-first form`() {
-        val r = GenericExtractors.extractAmount("Transaction of AED229.59 At Sun & Sand Sports")
+        val r = GenericExtractors.extractAmount("Transaction of AED187.64 At Sun & Sand Sports")
         assertNotNull(r)
-        assertEquals(BigDecimal("229.59"), r!!.amount)
+        assertEquals(BigDecimal("187.64"), r!!.amount)
         assertEquals("AED", r.currencyCode)
     }
 
@@ -94,10 +94,10 @@ class GenericExtractorsTest {
     @Test
     fun `first plausible match wins over later amounts`() {
         val r = GenericExtractors.extractAmount(
-            "Transaction of AED229.59 At X was successful. Your available Tabby Card limit is AED 6446.53."
+            "Transaction of AED187.64 At X was successful. Your available Tabby Card limit is AED 6446.53."
         )
         assertNotNull(r)
-        assertEquals(BigDecimal("229.59"), r!!.amount)
+        assertEquals(BigDecimal("187.64"), r!!.amount)
     }
 
     @Test
@@ -132,7 +132,7 @@ class GenericExtractorsTest {
 
     @Test
     fun `random words are never a currency`() {
-        assertNull(GenericExtractors.extractAmount("Meeting room 46.12 booked for you"))
+        assertNull(GenericExtractors.extractAmount("Meeting room 38.47 booked for you"))
     }
 
     // --- Merchant ---
@@ -190,10 +190,10 @@ class GenericExtractorsTest {
     @Test
     fun `notification title is the merchant when no clause exists`() {
         assertEquals(
-            "CARREFOUR-MAF MKT YAS",
+            "CARREFOUR-MAF MKT MALL",
             GenericExtractors.extractMerchant(
-                "CARREFOUR-MAF MKT YAS AED229.59 with Binance Mastercard ••2957",
-                title = "CARREFOUR-MAF MKT YAS",
+                "CARREFOUR-MAF MKT MALL AED187.64 with Binance Mastercard ••8642",
+                title = "CARREFOUR-MAF MKT MALL",
             )
         )
     }
@@ -211,10 +211,10 @@ class GenericExtractorsTest {
     @Test
     fun `at clause wins over the title`() {
         assertEquals(
-            "Tesla Motors Netherlan",
+            "Apex Motors Netherlan",
             GenericExtractors.extractMerchant(
-                "Transaction of AED 46.12 At Tesla Motors Netherlan was successful. " +
-                    "Your available Tabby Card limit is AED 5125.48.",
+                "Transaction of AED 38.47 At Apex Motors Netherlan was successful. " +
+                    "Your available Tabby Card limit is AED 4630.90.",
                 title = "Tabby",
             )
         )
@@ -225,18 +225,39 @@ class GenericExtractorsTest {
     @Test
     fun `bullet card suffix is extracted`() {
         assertEquals(
-            "2957",
-            GenericExtractors.extractAccountSuffix("AED229.59 with Binance Mastercard ••2957")
+            "8642",
+            GenericExtractors.extractAccountSuffix("AED187.64 with Binance Mastercard ••8642")
         )
     }
 
     @Test
     fun `star account suffix is extracted`() {
-        assertEquals("617", GenericExtractors.extractAccountSuffix("debited from your account *617."))
+        assertEquals("208", GenericExtractors.extractAccountSuffix("debited from your account *208."))
     }
 
     @Test
     fun `no marker means no suffix`() {
-        assertNull(GenericExtractors.extractAccountSuffix("Card limit is AED 5125.48."))
+        assertNull(GenericExtractors.extractAccountSuffix("Card limit is AED 4630.90."))
+    }
+
+    // --- Every amount, each with its own currency ---
+
+    @Test
+    fun `a card ending or a date before the currency is not the amount`() {
+        fun all(text: String) = GenericExtractors.amounts(text).map { "${it.amount} ${it.currencyCode}" }.toList()
+        assertEquals(listOf("88.00 AED"), all("Card No 4321XXXX1234 AED 88.00"))
+        assertEquals(listOf("88.00 AED"), all("24/12/2026 AED 88.00"))
+        assertEquals(listOf("50 USD", "183.65 AED"), all("You spent 50 USD 183.65 AED"))
+        assertEquals(listOf("45.00 AED", "900.00 AED"), all("AED 45.00 spent. Balance AED 900.00"))
+    }
+
+    @Test
+    fun `an amount is read whole or not at all`() {
+        fun all(text: String) = GenericExtractors.amounts(text).map { "${it.amount} ${it.currencyCode}" }.toList()
+        assertEquals(emptyList<String>(), all("Rate USD 1,234.5678"))
+        assertEquals(listOf("100.50 AED"), all("AED 100.50has been debited"))
+        assertEquals(listOf("1000.50 AED"), all("AED 1,000.50من حسابك"))
+        assertEquals(emptyList<String>(), all("a loan of AED 5M"))
+        assertEquals(emptyList<String>(), all("AED 2 million in prizes"))
     }
 }

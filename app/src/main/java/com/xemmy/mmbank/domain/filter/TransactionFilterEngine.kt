@@ -1,10 +1,11 @@
 package com.xemmy.mmbank.domain.filter
 
+import com.xemmy.mmbank.domain.advice.DataHealth
 import com.xemmy.mmbank.domain.model.Account
-import com.xemmy.mmbank.domain.model.SpendingCategory
 import com.xemmy.mmbank.domain.model.Transaction
 import com.xemmy.mmbank.domain.model.TransactionDirection
 import com.xemmy.mmbank.domain.model.TransactionSource
+import java.io.Serializable
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
@@ -18,11 +19,17 @@ import java.time.ZoneId
 const val BALANCE_ADJUSTMENT_RULE_NAME = "Balance adjustment"
 
 /** Date dimension of the Activity filter. */
-sealed interface DateRangeFilter {
+sealed interface DateRangeFilter : Serializable {
     data object All : DateRangeFilter
     data object Today : DateRangeFilter
     data object Past7Days : DateRangeFilter
     data object Past30Days : DateRangeFilter
+
+    /** The calendar month today falls in, its first to its last day. */
+    data object ThisMonth : DateRangeFilter
+
+    /** The whole calendar month before this one. */
+    data object LastMonth : DateRangeFilter
     data object YearToDate : DateRangeFilter
 
     /**
@@ -37,14 +44,17 @@ sealed interface DateRangeFilter {
 }
 
 /** Account dimension of the Activity filter: any / only unassigned / one account. */
-sealed interface AccountFilter {
+sealed interface AccountFilter : Serializable {
     data object Any : AccountFilter
+    /** In no account and still to be sorted; rows set aside as "history only" are not included. */
     data object Unassigned : AccountFilter
+    /** In no account on purpose: "before I started tracking" (see `Transaction.historyOnly`). */
+    data object HistoryOnly : AccountFilter
     data class Specific(val id: Long) : AccountFilter
 }
 
 /** Person dimension of the Activity filter: any / only unassigned / one person. */
-sealed interface PersonFilter {
+sealed interface PersonFilter : Serializable {
     data object Any : PersonFilter
     data object Unassigned : PersonFilter
     data class Specific(val name: String) : PersonFilter
@@ -56,7 +66,7 @@ enum class AnalyticsStatusFilter(val label: String) {
     EXCLUDED_ONLY("Excluded only"),
 }
 
-/** All Activity-tab filters, folded into one value so the ViewModel combine stays small. */
+/** All Activity-tab filters, folded into one value so the ViewModel combine stays small. Kept while the app is closed, so [Serializable]. */
 data class ActivityFilters(
     val dateRange: DateRangeFilter = DateRangeFilter.All,
     val query: String = "",
@@ -70,19 +80,41 @@ data class ActivityFilters(
     val maxAmount: BigDecimal? = null,
     val source: TransactionSource? = null,
     val analyticsStatus: AnalyticsStatusFilter? = null,
-) {
+    /** Only rows of this kind -- e.g. every card payment, every refund. Null = any. */
+    val kind: com.xemmy.mmbank.domain.model.TransactionKind? = null,
+    /**
+     * Only rows filed under one of these categories (a category plus its
+     * sub-categories). Null = any. Set by a drill-down, e.g. from a Copilot
+     * answer; there's no picker for it, so it shows as a removable row in
+     * More filters. [NO_CATEGORY_ID] in the set also keeps the rows that
+     * have no category at all.
+     */
+    val categoryIds: Set<Long>? = null,
+    /** Only rows carrying at least one of these labels. Null = any. */
+    val labelIds: Set<Long>? = null,
+) : Serializable {
     /** True when anything beyond the default (show-everything) is set. */
     val active: Boolean
         get() = this != ActivityFilters()
+
+    companion object {
+        /**
+         * Stands for "no category" inside [categoryIds] (and an encoded
+         * `cat=` drill-down). Room ids start at 1 and the Spending page's
+         * stand-in category uses 0, so a negative id can never be a real one.
+         */
+        const val NO_CATEGORY_ID: Long = -1L
+    }
 }
 
 /** Inclusive calendar-day window a date filter resolves to. */
 data class DateWindow(val start: LocalDate, val end: LocalDate) {
-    fun contains(timestampMillis: Long, zone: ZoneId): Boolean {
-        val startMillis = start.atStartOfDay(zone).toInstant().toEpochMilli()
-        val endExclusiveMillis = end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-        return timestampMillis in startMillis until endExclusiveMillis
-    }
+
+    /** The window in time, first to last millisecond: worked out once, then compared with every row. */
+    fun millis(zone: ZoneId): LongRange =
+        start.atStartOfDay(zone).toInstant().toEpochMilli() until end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
+    fun contains(timestampMillis: Long, zone: ZoneId): Boolean = timestampMillis in millis(zone)
 }
 
 /**
@@ -102,14 +134,35 @@ object TransactionFilterEngine {
         bankNameOf: (String?) -> String? = { null },
         zone: ZoneId = ZoneId.systemDefault(),
         today: LocalDate = LocalDate.now(zone),
+        /** Label ids a transaction carries; only consulted while [ActivityFilters.labelIds] is set. */
+        labelsOf: (Long) -> Set<Long> = { emptySet() },
     ): List<Transaction> {
-        val window = resolveDateWindow(filters.dateRange, activeAccount(filters.account, accounts), today)
-        return transactions.filter { matches(it, filters, window, bankNameOf, zone) }
+        val window = resolveDateWindow(filters.dateRange, activeAccount(filters.account, accounts), today)?.millis(zone)
+        val query = filters.query.trim()
+        return transactions.filter { matches(it, filters, window, query, bankNameOf, labelsOf) }
     }
 
     /** The single selected account, if the filter names one that still exists. */
     fun activeAccount(filter: AccountFilter, accounts: List<Account>): Account? =
         (filter as? AccountFilter.Specific)?.let { spec -> accounts.firstOrNull { it.id == spec.id } }
+
+    /**
+     * How many independent secondary-filter categories (person, triage,
+     * amount, source, kind, analytics status, category) are active — drives
+     * the "More filters" badge count in the single-row filter bar.
+     */
+    fun activeSecondaryFilterCount(filters: ActivityFilters): Int {
+        var count = 0
+        if (filters.categoryIds != null) count++
+        if (filters.labelIds != null) count++
+        if (filters.person != PersonFilter.Any) count++
+        if (filters.triageOnly) count++
+        if (filters.minAmount != null || filters.maxAmount != null) count++
+        if (filters.source != null) count++
+        if (filters.kind != null) count++
+        if (filters.analyticsStatus != null) count++
+        return count
+    }
 
     /** Resolves a date filter to a concrete window; null = unbounded (All). */
     fun resolveDateWindow(
@@ -121,6 +174,8 @@ object TransactionFilterEngine {
         DateRangeFilter.Today -> DateWindow(today, today)
         DateRangeFilter.Past7Days -> DateWindow(today.minusDays(6), today)
         DateRangeFilter.Past30Days -> rolling30(today)
+        DateRangeFilter.ThisMonth -> wholeMonth(YearMonth.from(today))
+        DateRangeFilter.LastMonth -> wholeMonth(YearMonth.from(today).minusMonths(1))
         DateRangeFilter.YearToDate -> DateWindow(today.withDayOfYear(1), today)
         DateRangeFilter.StatementCycle ->
             activeAccount?.statementCycleDay?.let { statementCycleWindow(it, today) } ?: rolling30(today)
@@ -141,31 +196,34 @@ object TransactionFilterEngine {
         return DateWindow(start, end)
     }
 
+    private fun wholeMonth(month: YearMonth) = DateWindow(month.atDay(1), month.atEndOfMonth())
+
     private fun rolling30(today: LocalDate) = DateWindow(today.minusDays(29), today)
 
     private fun clampedDay(month: YearMonth, day: Int): LocalDate =
         month.atDay(day.coerceIn(1, month.lengthOfMonth()))
 
     /**
-     * "Inbox Zero" triage: rows still needing a human look — uncategorized
-     * captures plus system-generated balance corrections.
+     * "Needs review only": the rows the Review screen lists ([DataHealth.needsReview]) plus
+     * system-generated balance corrections. Transfers and card payments need no category.
      */
     fun needsTriage(tx: Transaction): Boolean =
-        tx.spendingCategory == SpendingCategory.UNCATEGORIZED ||
-            tx.matchedRuleName == BALANCE_ADJUSTMENT_RULE_NAME
+        DataHealth.needsReview(tx) || tx.matchedRuleName == BALANCE_ADJUSTMENT_RULE_NAME
 
     private fun matches(
         tx: Transaction,
         f: ActivityFilters,
-        window: DateWindow?,
+        window: LongRange?,
+        query: String,
         bankNameOf: (String?) -> String?,
-        zone: ZoneId,
+        labelsOf: (Long) -> Set<Long>,
     ): Boolean {
-        if (window != null && !window.contains(tx.timestampMillis, zone)) return false
+        if (window != null && tx.timestampMillis !in window) return false
         if (f.direction != null && tx.direction != f.direction) return false
         when (val a = f.account) {
             AccountFilter.Any -> Unit
-            AccountFilter.Unassigned -> if (tx.accountId != null) return false
+            AccountFilter.Unassigned -> if (!tx.needsAccount) return false
+            AccountFilter.HistoryOnly -> if (tx.accountId != null || !tx.historyOnly) return false
             is AccountFilter.Specific -> if (tx.accountId != a.id) return false
         }
         when (val p = f.person) {
@@ -177,13 +235,15 @@ object TransactionFilterEngine {
         if (f.minAmount != null && tx.amount < f.minAmount) return false
         if (f.maxAmount != null && tx.amount > f.maxAmount) return false
         if (f.source != null && tx.source != f.source) return false
+        if (f.kind != null && tx.kind != f.kind) return false
+        if (f.categoryIds != null && (tx.categoryId ?: ActivityFilters.NO_CATEGORY_ID) !in f.categoryIds) return false
+        if (f.labelIds != null && labelsOf(tx.id).none { it in f.labelIds }) return false
         when (f.analyticsStatus) {
             AnalyticsStatusFilter.INCLUDED_ONLY -> if (tx.excludeFromStats) return false
             AnalyticsStatusFilter.EXCLUDED_ONLY -> if (!tx.excludeFromStats) return false
             null -> Unit
         }
-        val q = f.query.trim()
-        if (q.isNotEmpty()) {
+        if (query.isNotEmpty()) {
             val haystack = listOfNotNull(
                 tx.merchant,
                 tx.rawMessage,
@@ -192,8 +252,9 @@ object TransactionFilterEngine {
                 tx.amount.toPlainString(),
                 tx.currencyCode,
                 tx.spendingCategory.label,
+                tx.note,
             )
-            if (haystack.none { it.contains(q, ignoreCase = true) }) return false
+            if (haystack.none { it.contains(query, ignoreCase = true) }) return false
         }
         return true
     }

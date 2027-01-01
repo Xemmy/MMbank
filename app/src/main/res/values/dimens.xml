@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Corner of a home-screen widget; from Android 12 on the phone's own (values-v31). -->
+    <dimen name="widget_corner">16dp</dimen>
+</resources>

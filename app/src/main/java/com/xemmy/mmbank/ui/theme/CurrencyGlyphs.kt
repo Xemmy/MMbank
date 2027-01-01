@@ -52,7 +52,7 @@ val DirhamSymbol: ImageVector by lazy {
 /**
  * The Dirham symbol tinted to [color]. [com.xemmy.mmbank.ui.util.AmountText]
  * embeds this as inline text content at digit cap height, baseline-aligned,
- * so AED amounts read like the banking apps' "Đ46,122.24". Content
+ * so AED amounts read like the banking apps' "Đ73,509.79". Content
  * description stays null: the surrounding inline content already carries a
  * "Đ" alternate for accessibility, and a second announcement would stutter.
  */

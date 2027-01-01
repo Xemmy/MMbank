@@ -1,6 +1,7 @@
 package com.xemmy.mmbank.diagnostics
 
 import android.content.Context
+import com.xemmy.mmbank.domain.parser.CaptureLogFormatter
 import com.xemmy.mmbank.util.LogRedactor
 import java.io.File
 import java.io.PrintWriter
@@ -8,6 +9,8 @@ import java.io.StringWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 
 /**
  * On-device crash/error log, readable from Settings → Diagnostics without adb.
@@ -63,8 +66,16 @@ object Diagnostics {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit().putInt(KEY_CRASH_STREAK, 0).apply()
     }
 
+    /**
+     * Work stopped because its screen was closed is not a fault. Coroutines report it as an exception
+     * all the same, and the log filled up with those. A time limit that ran out is still recorded.
+     */
+    internal fun isWorthRecording(throwable: Throwable): Boolean =
+        throwable !is CancellationException || throwable is TimeoutCancellationException
+
     /** Records a non-fatal exception caught in place of a crash; safe to call from any thread. */
     fun recordError(context: Context, tag: String, throwable: Throwable) {
+        if (!isWorthRecording(throwable)) return
         runCatching {
             val sw = StringWriter()
             throwable.printStackTrace(PrintWriter(sw))
@@ -76,6 +87,29 @@ object Diagnostics {
             }
             file.writeText(combined)
         }
+    }
+
+    /**
+     * Appends one line to the rolling capture log (what happened to each
+     * captured notification/SMS). Newest first, bounded, already redacted by
+     * [com.xemmy.mmbank.domain.parser.CaptureLogFormatter]. Never throws.
+     */
+    fun recordCapture(context: Context, entry: String) {
+        runCatching {
+            synchronized(captureLock) {
+                val file = captureFile(context)
+                val existing = if (file.exists()) file.readText() else ""
+                file.writeText(CaptureLogFormatter.prepend(existing, entry))
+            }
+        }
+    }
+
+    fun readCaptureLog(context: Context): String? = synchronized(captureLock) {
+        captureFile(context).takeIf { it.exists() }?.readText()?.take(12_000)
+    }
+
+    fun clearCaptureLog(context: Context) {
+        synchronized(captureLock) { captureFile(context).delete() }
     }
 
     fun readCrash(context: Context): String? =
@@ -92,6 +126,8 @@ object Diagnostics {
         errorsFile(context).delete()
     }
 
+    private val captureLock = Any()
+    private fun captureFile(context: Context) = File(context.filesDir, "capture_log.txt")
     private fun crashFile(context: Context) = File(context.filesDir, CRASH_FILE)
     private fun errorsFile(context: Context) = File(context.filesDir, ERRORS_FILE)
 }

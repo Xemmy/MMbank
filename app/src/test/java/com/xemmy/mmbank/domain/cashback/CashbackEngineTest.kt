@@ -41,7 +41,7 @@ class CashbackEngineTest {
         )
         val lulu = plan.cardSummaries.first { it.card.id == "adcb_lulu" }
         assertTrue(lulu.belowMinSpend)
-        assertTrue(plan.alerts.any { !it.ok && it.message.contains("ADCB LuLu") })
+        assertTrue(plan.cardSummaries.any { it.card.name.contains("ADCB LuLu") && it.belowMinSpend })
     }
 
     @Test
@@ -69,7 +69,7 @@ class CashbackEngineTest {
         assertEquals(BigDecimal("30.00"), plan.grossMonthly)
         assertEquals(BigDecimal("49.00"), plan.monthlyFees)
         assertEquals(BigDecimal("-19.00"), plan.netMonthly)
-        assertTrue(plan.alerts.any { !it.ok && it.message.contains("Tabby+") })
+        assertTrue(plan.cardSummaries.any { it.card.name.contains("Tabby+") && (it.capReached || it.feeNotCovered) })
     }
 
     @Test

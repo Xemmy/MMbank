@@ -20,7 +20,7 @@ class BackupCryptoTest {
     @Test
     fun `wrong password fails cleanly, not with garbage output`() {
         val blob = BackupCrypto.encrypt(payload, "rightpass".toCharArray())
-        val ex = assertThrows(IllegalArgumentException::class.java) {
+        val ex = assertThrows(WrongBackupPasswordException::class.java) {
             BackupCrypto.decrypt(blob, "wrongpass".toCharArray())
         }
         assertTrue(ex.message!!.contains("Wrong password"))
@@ -37,8 +37,11 @@ class BackupCryptoTest {
 
     @Test
     fun `non-backup file is rejected by magic check`() {
-        assertThrows(IllegalArgumentException::class.java) {
+        assertThrows(NotABackupException::class.java) {
             BackupCrypto.decrypt("this is definitely not a backup".toByteArray(), "pw".toCharArray())
+        }
+        assertThrows("an empty file", NotABackupException::class.java) {
+            BackupCrypto.decrypt(ByteArray(0), "pw".toCharArray())
         }
     }
 

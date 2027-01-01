@@ -14,11 +14,11 @@ import org.junit.Test
  * Phase 2 test matrix for signature-based routing, written against the
  * literal notification strings in the 99123.jpg reference:
  *
- *  - Tabby: title "Transaction of AED 46.12", body "At Tesla Motors Netherlan
- *    was successful. Your available Tabby Card limit is AED 5125.48."
+ *  - Tabby: title "Transaction of AED 38.47", body "At Apex Motors Netherlan
+ *    was successful. Your available Tabby Card limit is AED 4630.90."
  *    (spaced amount form, "At …" merchant clause)
- *  - Binance Mastercard: title "CARREFOUR-MAF MKT YAS", body "AED229.59 with
- *    Binance Mastercard ••2957" (non-spaced amount form, merchant is the
+ *  - Binance Mastercard: title "CARREFOUR-MAF MKT MALL", body "AED187.64 with
+ *    Binance Mastercard ••8642" (non-spaced amount form, merchant is the
  *    notification title — the plan's "prominent app header" fallback — plus
  *    a card suffix)
  *
@@ -71,9 +71,9 @@ class SignatureRoutingTest {
 
         val r = parser.parse(
             msg(
-                "At Tesla Motors Netherlan was successful. Your available Tabby Card limit is AED 5125.48.",
+                "At Apex Motors Netherlan was successful. Your available Tabby Card limit is AED 4630.90.",
                 sender = "com.tabby.customer",
-                title = "Transaction of AED 46.12",
+                title = "Transaction of AED 38.47",
             )
         )
         assertNotNull(r)
@@ -82,11 +82,11 @@ class SignatureRoutingTest {
         assertEquals("sig.tabby.card", r!!.matchedRuleName)
         assertEquals(11L, r.assignAccountId)
         assertEquals(TransactionDirection.DEBIT, r.direction)
-        // The purchase amount from the title ("AED 46.12", spaced form), not
+        // The purchase amount from the title ("AED 38.47", spaced form), not
         // the remaining card limit later in the body.
-        assertEquals(BigDecimal("46.12"), r.amount)
+        assertEquals(BigDecimal("38.47"), r.amount)
         assertEquals("AED", r.currencyCode)
-        assertEquals("Tesla Motors Netherlan", r.merchant)
+        assertEquals("Apex Motors Netherlan", r.merchant)
     }
 
     // --- 2. Binance Mastercard notification (verbatim): built-in rule ---
@@ -97,32 +97,32 @@ class SignatureRoutingTest {
 
         val r = parser.parse(
             msg(
-                "AED229.59 with Binance Mastercard ••2957",
+                "AED187.64 with Binance Mastercard ••8642",
                 sender = "com.google.android.apps.walletnfcrel",
-                title = "CARREFOUR-MAF MKT YAS",
+                title = "CARREFOUR-MAF MKT MALL",
             )
         )
         assertNotNull(r)
         assertEquals("builtin.sig.binance.card", r!!.matchedRuleName)
         assertEquals(TransactionDirection.DEBIT, r.direction)
-        // Non-spaced "AED229.59" form; "2957" is a card suffix, not an amount.
-        assertEquals(BigDecimal("229.59"), r.amount)
+        // Non-spaced "AED187.64" form; "8642" is a card suffix, not an amount.
+        assertEquals(BigDecimal("187.64"), r.amount)
         assertEquals("AED", r.currencyCode)
         // No "at …" clause in this shape: the merchant IS the notification
         // title (the plan's prominent-app-header fallback).
-        assertEquals("CARREFOUR-MAF MKT YAS", r.merchant)
-        assertEquals("2957", r.accountNumberSuffix)
+        assertEquals("CARREFOUR-MAF MKT MALL", r.merchant)
+        assertEquals("8642", r.accountNumberSuffix)
     }
 
     @Test
     fun `binance mastercard shape with at-clause still prefers the clause merchant`() {
         val parser = TransactionParser(BuiltInRules.all, "USD")
         val r = parser.parse(
-            msg("Binance Mastercard: Your transaction of AED 46.12 at CARREFOUR CITY MALL was approved.")
+            msg("Binance Mastercard: Your transaction of AED 38.47 at CARREFOUR CITY MALL was approved.")
         )
         assertNotNull(r)
         assertEquals("builtin.sig.binance.card", r!!.matchedRuleName)
-        assertEquals(BigDecimal("46.12"), r.amount)
+        assertEquals(BigDecimal("38.47"), r.amount)
         assertEquals("CARREFOUR CITY MALL", r.merchant)
     }
 
@@ -132,11 +132,11 @@ class SignatureRoutingTest {
     @Test
     fun `binance mastercard signature direction is overridden when the text says received`() {
         val parser = TransactionParser(BuiltInRules.all, "USD")
-        val r = parser.parse(msg("Binance Mastercard: You received a refund of AED 46.12"))
+        val r = parser.parse(msg("Binance Mastercard: You received a refund of AED 38.47"))
         assertNotNull(r)
         assertEquals("builtin.sig.binance.card", r!!.matchedRuleName)
         assertEquals(TransactionDirection.CREDIT, r.direction)
-        assertEquals(BigDecimal("46.12"), r.amount)
+        assertEquals(BigDecimal("38.47"), r.amount)
     }
 
     // --- 3. Collision rules: priority, then signature length, then registration order ---
@@ -248,5 +248,18 @@ class SignatureRoutingTest {
         assertEquals(BigDecimal("250.75"), r!!.amount)
         assertEquals("CARREFOUR DUBAI", r.merchant)
         assertEquals(TransactionDirection.DEBIT, r.direction)
+    }
+
+    @Test
+    fun `a declined binance mastercard message is not a spend`() {
+        val parser = TransactionParser(BuiltInRules.all, "USD")
+        assertNull(parser.parse(msg("Your Binance Mastercard purchase of AED 38.47 at NOON was declined")))
+    }
+
+    @Test
+    fun `a user's own signature rule is not stopped by the built-in guard`() {
+        val rule = sigRule("My declined log", listOf("MEGABANK CARD"))
+        val r = TransactionParser(listOf(rule), "USD").parse(msg("MEGABANK CARD purchase of AED 12.00 was declined"))
+        assertEquals("My declined log", r!!.matchedRuleName)
     }
 }

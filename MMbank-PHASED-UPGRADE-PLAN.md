@@ -124,13 +124,13 @@ Android personal-finance app. Kotlin, Jetpack Compose, Room, MVVM.
 3. Merchant extraction failing is non-fatal: proceed with an empty/`null` merchant, which naturally lands the transaction in UNCATEGORIZED and therefore in the Phase 4 triage view.
 
 ### 2.3 Generic fallback extractors
-- **Amount & currency:** one shared, flexible regex handling spaced and non-spaced forms — `AED 46.12` and `AED229.59` (both present in `99123.jpg`) — plus trailing-currency (`46.12 AED`) and thousands separators (`1,234.56`). Return the first plausible match; define "plausible" as currency-adjacent number with ≤ 2 decimals.
+- **Amount & currency:** one shared, flexible regex handling spaced and non-spaced forms — `AED 38.47` and `AED187.64` (both present in `99123.jpg`) — plus trailing-currency (`38.47 AED`) and thousands separators (`1,234.56`). Return the first plausible match; define "plausible" as currency-adjacent number with ≤ 2 decimals.
 - **Merchant scraper:** take text trailing `" at "` / `"At "` / `" to "` up to the next sentence or line boundary; strip trailing punctuation, dates, and reference codes. Fallback: prominent app header / vendor label at the start of the notification.
 
 ### 2.4 Tests — mandatory, written against the literal `99123.jpg` strings
 Create `SignatureRoutingTest` (or extend the existing parser suite):
-- Tabby limit notification (verbatim text) → routes to the Tabby rule, correct account/direction, amount parsed from the **non-spaced** `AED229.59` form.
-- Binance Mastercard notification (verbatim text) → routes correctly, amount parsed from the **spaced** `AED 46.12` form, merchant extracted from the `at …` clause.
+- Tabby limit notification (verbatim text) → routes to the Tabby rule, correct account/direction, amount parsed from the **non-spaced** `AED187.64` form.
+- Binance Mastercard notification (verbatim text) → routes correctly, amount parsed from the **spaced** `AED 38.47` form, merchant extracted from the `at …` clause.
 - Collision case: synthetic text containing two registered signatures → the priority/length tiebreak selects the expected rule.
 - Extraction-failure case: text containing a signature but no parseable amount → message is **not** consumed by the signature rule and falls through.
 - **Regression:** the entire existing regex-rule test suite still passes unmodified. If any existing test needs changing, treat that as a design smell and justify it explicitly in the commit message.
